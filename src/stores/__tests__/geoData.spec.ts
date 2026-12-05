@@ -1,8 +1,12 @@
 import type { AtlasId } from '@/types/branded'
+import { readFile } from 'node:fs/promises'
 import { validateConfig } from '@atlas-composer/specification'
+import { topology } from 'topojson-server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { startApplication } from '@/__tests__/composite-utils'
+import { readAtlasContours } from '@/__tests__/test-utils'
 import { err, ok } from '@/core/types/result'
+import { GeoDataService } from '@/services/data/geo-data-service'
 import { TerritoryDataLoader } from '@/services/data/territory-data-loader'
 import { Cartographer } from '@/services/rendering/cartographer-service'
 import { useAtlasStore } from '@/stores/atlas'
@@ -33,9 +37,100 @@ async function openFranceWithCartographer({ withComposite }: { withComposite: bo
   return { atlasConfig, geoDataStore }
 }
 
+// The world topology answered with each status in turn, each answer held until its release; startApplication stubs fetch too
+function stubWorldTopology(statuses: number[]) {
+  const world = JSON.stringify(topology({ territories: readAtlasContours('world') }))
+  const releases: Array<() => void> = []
+  const topologyFetches = vi.fn()
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (!url.endsWith('world-territories-50m.json')) {
+      return new Response(await readFile(`.${url}`, 'utf8'))
+    }
+    const status = statuses[topologyFetches.mock.calls.length]!
+    topologyFetches()
+    await new Promise<void>(resolve => releases.push(resolve))
+    return status === 200 ? new Response(world) : new Response('', { status })
+  })
+  return { topologyFetches, releaseAll: () => releases.splice(0).forEach(release => release()) }
+}
+
+// France in the custom composite view with a cartographer whose geographic data are the contours of France
+async function openFranceForNeighbors() {
+  await startApplication(FRANCE)
+  const geoDataStore = useGeoDataStore()
+  const callOfInitialization = vi.spyOn(geoDataStore, 'loadNeighbors').mockResolvedValue()
+  await useCompositionStore().initializeAtlas()
+  callOfInitialization.mockRestore()
+  vi.spyOn(GeoDataService.prototype, 'getCompleteData').mockResolvedValue(readAtlasContours('france'))
+  const cartographer = new Cartographer(useAtlasStore().currentAtlasConfig!.geoDataConfig, undefined, {
+    entryProvider: useCompositionEntriesStore().entryProvider,
+    parameterProvider: useParameterStore().parameterProvider,
+    activeTerritoryProvider: useViewStore().activeTerritoryProvider,
+  })
+  geoDataStore.cartographer = cartographer
+  return { geoDataStore, cartographer: geoDataStore.cartographer! }
+}
+
+const codesOf = (features: readonly GeoJSON.Feature[]) => features.map(feature => feature.properties?.code)
+
 describe('geoData store', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  describe('loadNeighbors', () => {
+    it('reads the world once for simultaneous calls', async () => {
+      const { geoDataStore, cartographer } = await openFranceForNeighbors()
+      const { topologyFetches, releaseAll } = stubWorldTopology([200])
+      const renderKey = geoDataStore.renderKey
+
+      const calls = [geoDataStore.loadNeighbors(), geoDataStore.loadNeighbors()]
+      await vi.waitFor(() => expect(topologyFetches).toHaveBeenCalled())
+      releaseAll()
+      await Promise.all(calls)
+
+      expect(topologyFetches).toHaveBeenCalledTimes(1)
+      expect(codesOf(cartographer.neighbors)).toContain('WD-724')
+      expect(codesOf(cartographer.neighbors)).not.toContain('WD-250')
+      expect(geoDataStore.renderKey).toBeGreaterThan(renderKey)
+    })
+
+    it('gives nothing without a cartographer, and the next call gives the neighbors without reading again', async () => {
+      const { geoDataStore, cartographer } = await openFranceForNeighbors()
+      const { topologyFetches, releaseAll } = stubWorldTopology([200])
+
+      geoDataStore.cartographer = null
+      const call = geoDataStore.loadNeighbors()
+      await vi.waitFor(() => expect(topologyFetches).toHaveBeenCalled())
+      releaseAll()
+      await call
+      expect(cartographer.neighbors).toEqual([])
+
+      geoDataStore.cartographer = cartographer
+      await geoDataStore.loadNeighbors()
+
+      expect(topologyFetches).toHaveBeenCalledTimes(1)
+      expect(codesOf(cartographer.neighbors)).toContain('WD-724')
+    })
+
+    it('reads the world again after a failed read', async () => {
+      const { geoDataStore, cartographer } = await openFranceForNeighbors()
+      const { topologyFetches, releaseAll } = stubWorldTopology([404, 200])
+
+      const failed = geoDataStore.loadNeighbors()
+      await vi.waitFor(() => expect(topologyFetches).toHaveBeenCalledTimes(1))
+      releaseAll()
+      await failed
+      expect(cartographer.neighbors).toEqual([])
+
+      const next = geoDataStore.loadNeighbors()
+      await vi.waitFor(() => expect(topologyFetches).toHaveBeenCalledTimes(2))
+      releaseAll()
+      await next
+
+      expect(codesOf(cartographer.neighbors)).toContain('WD-724')
+    })
   })
 
   describe('superseded loads', () => {

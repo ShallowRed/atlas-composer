@@ -189,6 +189,10 @@ export const useCompositionStore = defineStore('composition', () => {
       geoDataStore.setReinitializing(false)
       appStore.setReady()
       geoDataStore.triggerRender()
+      // The countries of the world are a context: the first render goes without them, the next one with them
+      if (viewMode === 'composite-custom' && atlasConfig.compositeTerritories) {
+        void geoDataStore.loadNeighbors()
+      }
 
       return ok(undefined)
     }
