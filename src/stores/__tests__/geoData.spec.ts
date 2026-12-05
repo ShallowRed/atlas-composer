@@ -1,10 +1,8 @@
 import type { AtlasId } from '@/types/branded'
-import { readFile } from 'node:fs/promises'
 import { validateConfig } from '@atlas-composer/specification'
-import { topology } from 'topojson-server'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { startApplication } from '@/__tests__/composite-utils'
-import { readAtlasContours } from '@/__tests__/test-utils'
+import { readAtlasContours, stubWorldTopology } from '@/__tests__/test-utils'
 import { err, ok } from '@/core/types/result'
 import { GeoDataService } from '@/services/data/geo-data-service'
 import { TerritoryDataLoader } from '@/services/data/territory-data-loader'
@@ -20,12 +18,14 @@ import { createTerritoryCode } from '@/types/branded'
 
 const FRANCE = 'france' as AtlasId
 
-// The cartographer is built without init(), which loads the geographic data
-async function openFranceWithCartographer({ withComposite }: { withComposite: boolean }) {
+// The cartographer is built without init(), which loads the geographic data; withoutNeighbors leaves out the read of the neighbors by initializeAtlas
+async function openFranceWithCartographer({ withComposite, withoutNeighbors = false }: { withComposite: boolean, withoutNeighbors?: boolean }) {
   await startApplication(FRANCE)
-  await useCompositionStore().initializeAtlas()
-  const atlasConfig = useAtlasStore().currentAtlasConfig!
   const geoDataStore = useGeoDataStore()
+  const loadNeighbors = withoutNeighbors ? vi.spyOn(geoDataStore, 'loadNeighbors').mockResolvedValue() : null
+  await useCompositionStore().initializeAtlas()
+  loadNeighbors?.mockRestore()
+  const atlasConfig = useAtlasStore().currentAtlasConfig!
   geoDataStore.cartographer = new Cartographer(atlasConfig.geoDataConfig, undefined, withComposite
     ? {
         entryProvider: useCompositionEntriesStore().entryProvider,
@@ -34,41 +34,20 @@ async function openFranceWithCartographer({ withComposite }: { withComposite: bo
         referenceScale: useProjectionStore().referenceScale,
       }
     : undefined)
-  return { atlasConfig, geoDataStore }
+  return { atlasConfig, geoDataStore, cartographer: geoDataStore.cartographer! }
 }
 
-// The world topology answered with each status in turn, each answer held until its release; startApplication stubs fetch too
-function stubWorldTopology(statuses: number[]) {
-  const world = JSON.stringify(topology({ territories: readAtlasContours('world') }))
+// The topology of the world answered with each status in turn, each answer held until its release
+function holdWorldTopology(statuses: number[]) {
   const releases: Array<() => void> = []
   const topologyFetches = vi.fn()
-  vi.stubGlobal('fetch', async (url: string) => {
-    if (!url.endsWith('world-territories-50m.json')) {
-      return new Response(await readFile(`.${url}`, 'utf8'))
-    }
+  stubWorldTopology(async (world) => {
     const status = statuses[topologyFetches.mock.calls.length]!
     topologyFetches()
     await new Promise<void>(resolve => releases.push(resolve))
     return status === 200 ? new Response(world) : new Response('', { status })
   })
   return { topologyFetches, releaseAll: () => releases.splice(0).forEach(release => release()) }
-}
-
-// France in the custom composite view with a cartographer whose geographic data are the contours of France
-async function openFranceForNeighbors() {
-  await startApplication(FRANCE)
-  const geoDataStore = useGeoDataStore()
-  const callOfInitialization = vi.spyOn(geoDataStore, 'loadNeighbors').mockResolvedValue()
-  await useCompositionStore().initializeAtlas()
-  callOfInitialization.mockRestore()
-  vi.spyOn(GeoDataService.prototype, 'getCompleteData').mockResolvedValue(readAtlasContours('france'))
-  const cartographer = new Cartographer(useAtlasStore().currentAtlasConfig!.geoDataConfig, undefined, {
-    entryProvider: useCompositionEntriesStore().entryProvider,
-    parameterProvider: useParameterStore().parameterProvider,
-    activeTerritoryProvider: useViewStore().activeTerritoryProvider,
-  })
-  geoDataStore.cartographer = cartographer
-  return { geoDataStore, cartographer: geoDataStore.cartographer! }
 }
 
 const codesOf = (features: readonly GeoJSON.Feature[]) => features.map(feature => feature.properties?.code)
@@ -80,9 +59,14 @@ describe('geoData store', () => {
   })
 
   describe('loadNeighbors', () => {
+    // The geographic data of the cartographer are the contours of France
+    beforeEach(() => {
+      vi.spyOn(GeoDataService.prototype, 'getCompleteData').mockResolvedValue(readAtlasContours('france'))
+    })
+
     it('reads the world once for simultaneous calls', async () => {
-      const { geoDataStore, cartographer } = await openFranceForNeighbors()
-      const { topologyFetches, releaseAll } = stubWorldTopology([200])
+      const { geoDataStore, cartographer } = await openFranceWithCartographer({ withComposite: true, withoutNeighbors: true })
+      const { topologyFetches, releaseAll } = holdWorldTopology([200])
       const renderKey = geoDataStore.renderKey
 
       const calls = [geoDataStore.loadNeighbors(), geoDataStore.loadNeighbors()]
@@ -97,8 +81,8 @@ describe('geoData store', () => {
     })
 
     it('gives nothing without a cartographer, and the next call gives the neighbors without reading again', async () => {
-      const { geoDataStore, cartographer } = await openFranceForNeighbors()
-      const { topologyFetches, releaseAll } = stubWorldTopology([200])
+      const { geoDataStore, cartographer } = await openFranceWithCartographer({ withComposite: true, withoutNeighbors: true })
+      const { topologyFetches, releaseAll } = holdWorldTopology([200])
 
       geoDataStore.cartographer = null
       const renderKey = geoDataStore.renderKey
@@ -117,8 +101,8 @@ describe('geoData store', () => {
     })
 
     it('reads the world again after a failed read', async () => {
-      const { geoDataStore, cartographer } = await openFranceForNeighbors()
-      const { topologyFetches, releaseAll } = stubWorldTopology([404, 200])
+      const { geoDataStore, cartographer } = await openFranceWithCartographer({ withComposite: true, withoutNeighbors: true })
+      const { topologyFetches, releaseAll } = holdWorldTopology([404, 200])
 
       const failed = geoDataStore.loadNeighbors()
       await vi.waitFor(() => expect(topologyFetches).toHaveBeenCalledTimes(1))

@@ -1,5 +1,6 @@
+import type { GeoBounds } from '@atlas-composer/specification'
 import type { GeoProjection } from 'd3-geo'
-import type { LonLatBox, ProjectionFrame } from '@/core/frames'
+import type { ProjectionFrame } from '@/core/frames'
 import type { GeoDataError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
 import type { EntryDrawing, EntryNeighbors, EntryPaths, TerritoryBorders, TerritoryTitle } from '@/services/rendering/d3-map-renderer'
@@ -119,7 +120,7 @@ export class Cartographer {
   // The countries of the world around the territories of the atlas
   private neighborFeatures: readonly GeoJSON.Feature[] = []
   // The box of each neighbor country, in the order of the neighbors
-  private neighborBoxes: readonly LonLatBox[] = []
+  private neighborBoxes: readonly GeoBounds[] = []
   // The paths of the neighbor countries of each entry at its last render, with the key that gave them
   private neighborPaths = new Map<string, { key: NeighborPathsKey, paths: string[] }>()
 

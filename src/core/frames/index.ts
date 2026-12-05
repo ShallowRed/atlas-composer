@@ -1,9 +1,7 @@
+import type { GeoBounds } from '@atlas-composer/specification'
 import type { GeoStreamWrapper } from 'd3-geo'
 
 import { inExtent } from '@atlas-composer/projection-core'
-
-export { boxesMeet, frameBox } from './frame-box'
-export type { LonLatBox } from './frame-box'
 
 type Point = [number, number]
 
@@ -42,6 +40,47 @@ export function invertOnGlobe(projection: InvertibleProjection, point: Point): P
   }
   const back = projection(inverse)
   return back !== null && Math.abs(back[0] - point[0]) <= ROUND_TRIP_TOLERANCE && Math.abs(back[1] - point[1]) <= ROUND_TRIP_TOLERANCE ? inverse : null
+}
+
+const POINTS_PER_SIDE = 17
+// The edge of a frame curves between two of its points on the globe
+const BOX_MARGIN = 1
+const MAX_BOX_LATITUDE = 85
+
+// The box of the points along the edge of the frame of a projection, inverted on the globe and widened by a degree, [[west, south], [east, north]]; null when a point of the edge has no inverse on the globe, when the frame crosses the meridian 180 or comes near a pole, as the edge then leaves out a part of the frame
+export function frameBox(projection: InvertibleProjection & { clipExtent?: () => Extent | null }): GeoBounds | null {
+  const extent = projection.clipExtent?.()
+  if (!extent) {
+    return null
+  }
+  const [[x0, y0], [x1, y1]] = extent
+  let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (let i = 0; i < POINTS_PER_SIDE; i++) {
+    const t = i / (POINTS_PER_SIDE - 1)
+    const x = x0 + (x1 - x0) * t
+    const y = y0 + (y1 - y0) * t
+    for (const point of [[x, y0], [x, y1], [x0, y], [x1, y]] as Point[]) {
+      const inverse = invertOnGlobe(projection, point)
+      if (!inverse) {
+        return null
+      }
+      west = Math.min(west, inverse[0])
+      east = Math.max(east, inverse[0])
+      south = Math.min(south, inverse[1])
+      north = Math.max(north, inverse[1])
+    }
+  }
+  const box: GeoBounds = [[west - BOX_MARGIN, south - BOX_MARGIN], [east + BOX_MARGIN, north + BOX_MARGIN]]
+  return box[1][0] - box[0][0] > 180 || box[0][1] < -MAX_BOX_LATITUDE || box[1][1] > MAX_BOX_LATITUDE ? null : box
+}
+
+// A box meets the box of a frame; as with geoBounds of d3-geo, the west of a box that crosses the meridian 180 exceeds its east, and the box counts as its two parts on each side of the meridian
+export function boxesMeet([[west, south], [east, north]]: GeoBounds, [[frameWest, frameSouth], [frameEast, frameNorth]]: GeoBounds): boolean {
+  if (north < frameSouth || south > frameNorth) {
+    return false
+  }
+  const spans: Point[] = west > east ? [[west, 180], [-180, east]] : [[west, east]]
+  return spans.some(([spanWest, spanEast]) => spanEast >= frameWest && spanWest <= frameEast)
 }
 
 // The scale k from the origin of the view and the translation t that carry the previous projection of a frame onto the current one

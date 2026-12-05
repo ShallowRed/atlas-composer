@@ -1,5 +1,5 @@
+import type { GeoBounds } from '@atlas-composer/specification'
 import type { GeoProjection } from 'd3-geo'
-import type { LonLatBox } from '@/core/frames'
 import { geoAzimuthalEqualArea, geoConicConformal, geoMercator } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 import { boxesMeet, frameBox } from '@/core/frames'
@@ -44,7 +44,7 @@ describe('frameBox', () => {
 })
 
 describe('boxesMeet', () => {
-  const frame: LonLatBox = [[0, 40], [10, 50]]
+  const frame: GeoBounds = [[0, 40], [10, 50]]
 
   it('meets a box that overlaps the frame, and misses a box beside it or above it', () => {
     expect(boxesMeet([[8, 48], [12, 52]], frame)).toBe(true)
@@ -54,7 +54,7 @@ describe('boxesMeet', () => {
 
   it('meets a box that crosses the meridian 180 on either side of it', () => {
     // geoBounds gives a west greater than the east for a box that crosses the meridian 180
-    const crossing: LonLatBox = [[170, -20], [-170, -10]]
+    const crossing: GeoBounds = [[170, -20], [-170, -10]]
 
     expect(boxesMeet(crossing, [[175, -18], [179, -12]])).toBe(true)
     expect(boxesMeet(crossing, [[-179, -18], [-175, -12]])).toBe(true)
