@@ -101,11 +101,13 @@ describe('geoData store', () => {
       const { topologyFetches, releaseAll } = stubWorldTopology([200])
 
       geoDataStore.cartographer = null
+      const renderKey = geoDataStore.renderKey
       const call = geoDataStore.loadNeighbors()
       await vi.waitFor(() => expect(topologyFetches).toHaveBeenCalled())
       releaseAll()
       await call
       expect(cartographer.neighbors).toEqual([])
+      expect(geoDataStore.renderKey).toBe(renderKey)
 
       geoDataStore.cartographer = cartographer
       await geoDataStore.loadNeighbors()

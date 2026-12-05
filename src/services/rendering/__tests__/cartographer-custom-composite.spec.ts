@@ -322,6 +322,21 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
     const others = (map: SVGSVGElement) => [...map.querySelectorAll(`g.world:not([data-entry="${scaled}"]) path`)].map(path => path.getAttribute('d'))
     expect(others(after)).toEqual(others(before))
   })
+
+  // A checked territory changes the codes of the layer, which the neighbors do not depend on
+  it('keeps the neighbors of each entry when a territory is unchecked', async () => {
+    await render()
+    const view = useViewStore()
+    const checked = [...view.activeTerritoryCodes]
+    const spy = vi.spyOn(D3MapRenderer, 'neighborPaths')
+    view.setActiveTerritories(checked.slice(1))
+    await render()
+    const computed = spy.mock.calls.length
+    spy.mockRestore()
+    view.setActiveTerritories(checked)
+
+    expect(computed).toBe(0)
+  })
 })
 
 describe('key of the paths of an entry', () => {
