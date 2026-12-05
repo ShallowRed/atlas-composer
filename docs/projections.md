@@ -49,7 +49,7 @@ The `pixelClipExtent` of a territory is `[x1, y1, x2, y2]`, in pixels relative t
 
 `useClipExtentEditor` draws the corners of the selected territory in the `composite-custom` view, and a drag moves a corner by steps of 5 pixels. `ProjectionLoader` divides the values by `referenceScale`, so the clipping follows the size requested from the loader.
 
-The territories of a custom composite are positioned by their scale and their translation, as [presets.md](presets.md) describes. The other maps go through `ProjectionService.getD3Projection`, in `src/services/projection/projection-service.ts`, which calls `fitExtent` on the data, or on the sphere when the map shows it. When `autoFitDomain` of the projection store is false, the function then multiplies the fitted scale by `scaleMultiplier`.
+The territories of a custom composite are positioned by their scale and their translation, as [presets.md](presets.md) describes. The other maps go through `ProjectionService.getD3Projection`, in `src/services/projection/projection-service.ts`, which calls `fitExtent` on the data, or on the sphere when the map shows it, inside a margin of 5 % of each side of the map. When `autoFitDomain` of the projection store is false, the function then multiplies the fitted scale by `scaleMultiplier`.
 
 ## Parameter registry
 
