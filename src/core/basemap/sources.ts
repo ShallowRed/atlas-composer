@@ -55,3 +55,8 @@ export const BASEMAP_SOURCE_DEFINITIONS = {
 export type BasemapSource = 'none' | keyof typeof BASEMAP_SOURCE_DEFINITIONS
 
 export const BASEMAP_SOURCES = ['none', ...Object.keys(BASEMAP_SOURCE_DEFINITIONS)] as BasemapSource[]
+
+// The folder of the tiles of a raster source, up to the last slash before its first placeholder: a policy or a filter that admits it admits no other service of the same host
+export function rasterTilesPrefix({ tiles }: RasterSourceDefinition): string {
+  return tiles.slice(0, tiles.lastIndexOf('/', tiles.indexOf('{')) + 1)
+}

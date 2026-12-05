@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BASEMAP_SOURCE_DEFINITIONS } from '../src/core/basemap/sources.js'
+import { BASEMAP_SOURCE_DEFINITIONS, rasterTilesPrefix } from '../src/core/basemap/sources.js'
 import { EARTHQUAKE_FEED } from '../src/core/examples/earthquake-feed.js'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -103,11 +103,11 @@ export function notFoundPagePlugin(): Plugin {
  * https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html
  */
 export function contentSecurityPolicyPlugin(): Plugin {
-  // A vector basemap fetches its tiles from the template of its TileJSON, admitted here by the origin of the TileJSON
+  // A raster basemap is admitted by the path of its tiles, which leaves out the other buckets of a shared host; a vector basemap fetches its tiles from the template of its TileJSON, admitted here by the origin of the TileJSON
   const connectSources = [...new Set([
-    EARTHQUAKE_FEED,
-    ...Object.values(BASEMAP_SOURCE_DEFINITIONS).map(source => source.kind === 'raster' ? source.tiles : source.tileJson),
-  ].map(url => new URL(url).origin))]
+    new URL(EARTHQUAKE_FEED).origin,
+    ...Object.values(BASEMAP_SOURCE_DEFINITIONS).map(source => source.kind === 'raster' ? rasterTilesPrefix(source) : new URL(source.tileJson).origin),
+  ])]
   return {
     name: 'content-security-policy',
     apply: 'build',
