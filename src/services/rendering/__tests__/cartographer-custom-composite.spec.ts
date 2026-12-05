@@ -276,6 +276,18 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
     }
   })
 
+  it.runIf(id === 'france-pseudo-d3cp')('traces in an entry only the neighbors whose box meets the box of its frame', async () => {
+    const spy = vi.spyOn(D3MapRenderer, 'neighborPaths')
+    cartographer.setNeighbors([...neighbors])
+    await render()
+    const traced = spy.mock.calls.map(([, , traced]) => traced.filter(Boolean).length)
+    spy.mockRestore()
+    cartographer.setNeighbors(neighbors)
+
+    expect(traced).toHaveLength(framedEntries().length)
+    expect(Math.min(...traced)).toBeLessThan(neighbors.length)
+  })
+
   it('draws no layer of neighbors without neighbors', async () => {
     cartographer.setNeighbors([])
     const svg = await render()

@@ -2,6 +2,9 @@ import type { GeoStreamWrapper } from 'd3-geo'
 
 import { inExtent } from '@atlas-composer/projection-core'
 
+export { boxesMeet, frameBox } from './frame-box'
+export type { LonLatBox } from './frame-box'
+
 type Point = [number, number]
 
 export type Extent = [[number, number], [number, number]]
