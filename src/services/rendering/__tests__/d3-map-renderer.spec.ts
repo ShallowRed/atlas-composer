@@ -144,3 +144,39 @@ describe('drawing of the territories through each entry of a composite', () => {
     expect(order).toEqual(['AA territories', 'AA borders', 'BB territories', 'BB borders'])
   })
 })
+
+describe('drawing of the neighbor countries through each entry of a composite', () => {
+  const subProjection = geoMercator().scale(1000).center([2.5, 45.5]).translate([300, 300]).clipExtent([[200, 200], [450, 400]])
+
+  function renderNeighbors() {
+    const svg = D3MapRenderer.createSvgElement(800, 600)
+    D3MapRenderer.renderNeighbors(svg, [
+      { code: 'AA', paths: D3MapRenderer.neighborPaths(collection.features, subProjection) },
+      { code: 'BB', paths: [] },
+    ])
+    return svg
+  }
+
+  it('gives the path of each neighbor through the sub-projection, empty outside its frame', () => {
+    // AA falls in the frame; BB, to the north east, outside it
+    expect(D3MapRenderer.neighborPaths(collection.features, subProjection)).toEqual([geoPath(subProjection)(collection.features[0]!), ''])
+  })
+
+  it('draws one group per entry in a layer that the pointer ignores, with a path per neighbor drawn', () => {
+    const layer = renderNeighbors().querySelector(':scope > g.world-layer')!
+    const groups = [...layer.querySelectorAll(':scope > g.world')]
+
+    expect(layer.getAttribute('pointer-events')).toBe('none')
+    expect(groups.map(group => group.getAttribute('data-entry'))).toEqual(['AA', 'BB'])
+    expect([...groups[0]!.querySelectorAll('path')].map(path => path.getAttribute('d'))).toEqual([geoPath(subProjection)(collection.features[0]!)])
+    expect(groups[1]!.querySelectorAll('path')).toHaveLength(0)
+  })
+
+  it('draws the neighbors with a translucent fill and a thin outline, without title', () => {
+    const path = renderNeighbors().querySelector('g.world path')!
+
+    expect(Number(path.getAttribute('fill-opacity'))).toBeLessThan(1)
+    expect(Number(path.getAttribute('stroke-width'))).toBeLessThan(TERRITORY_STROKE_WIDTH)
+    expect(path.querySelector('title')).toBeNull()
+  })
+})
