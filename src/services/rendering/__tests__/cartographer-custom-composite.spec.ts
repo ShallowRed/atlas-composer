@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { boundsPolygon, openAtlasWithCartographer, openView } from '@/__tests__/composite-utils'
 import { readAtlasContours, readPresetFiles } from '@/__tests__/test-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
-import { minWeightAt } from '@/core/geometry'
+import { minWeightAt, neighborCountries } from '@/core/geometry'
 import { Cartographer, samePathsKey } from '@/services/rendering/cartographer-service'
 import { D3MapRenderer } from '@/services/rendering/d3-map-renderer'
 import { useCompositionStore } from '@/stores/composition'
@@ -229,6 +229,98 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
 
     expect([...kept.keys()]).not.toContain(left)
     useCompositionStore().addTerritoryToComposite(left)
+  })
+})
+
+describe.each(readPresetFiles().filter(preset => preset.type === 'composite-custom'))('drawing of the neighbor countries of the custom composite of $id', ({ id, atlasId }) => {
+  let cartographer: NonNullable<Awaited<ReturnType<typeof openAtlasWithCartographer>>['cartographer']>
+  let neighbors: GeoJSON.Feature[]
+  const renderOptions = { mode: 'composite-custom', territoryMode: 'all-territories', projection: 'composite', width: 960, height: 500 } as const
+  const render = async () => (await cartographer.render(renderOptions)).svg
+
+  beforeAll(async () => {
+    const geoDataStore = await openAtlasWithCartographer(atlasId)
+    await openView('composite-custom')
+    await useCompositionStore().loadPreset({ presetId: createPresetId(id) })
+    cartographer = geoDataStore.cartographer!
+    const topology = toTopology(readAtlasContours(atlasId))
+    vi.stubGlobal('fetch', async (url: string) => new Response(JSON.stringify(url === cartographer.geoData.config.dataPath ? topology : {})))
+    await cartographer.init()
+    neighbors = neighborCountries(readAtlasContours('world'), readAtlasContours(atlasId).features)
+    cartographer.setNeighbors(neighbors)
+  })
+
+  afterAll(() => {
+    vi.unstubAllGlobals()
+  })
+
+  // The entries whose sub-projection has a clipExtent, in the order of the entries
+  const framedEntries = () => cartographer.customComposite!.getAllSubProjectionData()
+    .filter(({ projection }) => projection.clipExtent())
+    .map(({ territoryCode, projection }) => ({ code: territoryCode, projection }))
+
+  const neighborPaths = (map: SVGSVGElement) => [...map.querySelectorAll('g.world path')].map(path => path.getAttribute('d'))
+
+  it('draws the neighbors of each framed entry through its sub-projection, in a group under the entries that the pointer ignores', async () => {
+    const svg = await render()
+    const layer = svg.querySelector(':scope > g.world-layer')!
+    const children = [...svg.children]
+
+    expect(children.indexOf(layer)).toBeLessThan(children.findIndex(child => child.matches('g.entry')))
+    expect(layer.getAttribute('pointer-events')).toBe('none')
+    const groups = [...layer.querySelectorAll(':scope > g.world')]
+    expect(groups.map(group => group.getAttribute('data-entry'))).toEqual(framedEntries().map(({ code }) => code))
+    for (const [index, { projection }] of framedEntries().entries()) {
+      expect([...groups[index]!.querySelectorAll('path')].map(path => path.getAttribute('d')))
+        .toEqual(neighbors.map(feature => geoPath(projection)(feature)).filter(Boolean))
+    }
+  })
+
+  it('draws no layer of neighbors without neighbors', async () => {
+    cartographer.setNeighbors([])
+    const svg = await render()
+    cartographer.setNeighbors(neighbors)
+
+    expect(svg.querySelector('g.world-layer')).toBeNull()
+  })
+
+  it('recomputes the neighbors of the moved entry only, as a new cartographer draws them', async () => {
+    await render()
+    const moved = createTerritoryCode(framedEntries()[0]!.code)
+    const [x, y] = useParameterStore().getEffectiveParameters(moved).translateOffset ?? [0, 0]
+    useParameterStore().setTerritoryParameter(moved, 'translateOffset', [x + 12, y - 7])
+    const spy = vi.spyOn(D3MapRenderer, 'neighborPaths')
+    const kept = await render()
+    const computed = spy.mock.calls.map(([, projection]) => projection)
+    spy.mockRestore()
+
+    const fresh = new Cartographer(cartographer.geoData.config, undefined, {
+      entryProvider: useCompositionEntriesStore().entryProvider,
+      parameterProvider: useParameterStore().parameterProvider,
+      activeTerritoryProvider: useViewStore().activeTerritoryProvider,
+      referenceScale: useProjectionStore().referenceScale,
+    })
+    await fresh.init()
+    fresh.setNeighbors(neighbors)
+
+    expect(neighborPaths(kept)).toEqual(neighborPaths((await fresh.render(renderOptions)).svg))
+    expect(computed).toEqual([cartographer.customComposite!.getSubProjectionData(moved)!.projection])
+  })
+
+  // The scale of an entry changes the simplification of its territory in the other entries, which the neighbors do not depend on
+  it('keeps the neighbors of the other entries when the scale of an entry changes', async () => {
+    const before = await render()
+    const scaled = createTerritoryCode(framedEntries().at(-1)!.code)
+    const scaleMultiplier = useParameterStore().getEffectiveParameters(scaled).scaleMultiplier ?? 1
+    useParameterStore().setTerritoryParameter(scaled, 'scaleMultiplier', scaleMultiplier * 1.5)
+    const spy = vi.spyOn(D3MapRenderer, 'neighborPaths')
+    const after = await render()
+    const computed = spy.mock.calls.map(([, projection]) => projection)
+    spy.mockRestore()
+
+    expect(computed).toEqual([cartographer.customComposite!.getSubProjectionData(scaled)!.projection])
+    const others = (map: SVGSVGElement) => [...map.querySelectorAll(`g.world:not([data-entry="${scaled}"]) path`)].map(path => path.getAttribute('d'))
+    expect(others(after)).toEqual(others(before))
   })
 })
 

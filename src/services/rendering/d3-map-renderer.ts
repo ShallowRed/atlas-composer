@@ -2,7 +2,7 @@ import type { Selection } from 'd3'
 import type { GeoPath, GeoPermissibleObjects, GeoProjection } from 'd3-geo'
 import { select } from 'd3'
 import { geoPath } from 'd3-geo'
-import { getTerritoryFillColor, getTerritoryStrokeColor } from '@/utils/color-utils'
+import { getNeighborFill, getNeighborStroke, getTerritoryFillColor, getTerritoryStrokeColor } from '@/utils/color-utils'
 import { logger } from '@/utils/logger'
 
 const debug = logger.render.cartographer
@@ -36,6 +36,12 @@ export interface EntryPaths {
 export interface EntryDrawing {
   code: string
   paths: EntryPaths
+}
+
+/** The neighbor countries through the sub-projection of an entry of a composite: its code, and the d of each country, empty outside its frame */
+export interface EntryNeighbors {
+  code: string
+  paths: readonly string[]
 }
 
 export interface SphereRenderOptions {
@@ -118,6 +124,35 @@ export class D3MapRenderer {
       this.drawTerritories(group, drawn, paths.borders, options, code)
     }
     debug('Rendered %d territories through %d entries', geoData.features.length, entries.length)
+  }
+
+  // Each neighbor country through the sub-projection of an entry, which clips it to its frame
+  static neighborPaths(neighbors: readonly GeoJSON.Feature[], projection: GeoProjection): string[] {
+    const path = geoPath(projection)
+    return neighbors.map(feature => path(feature) || '')
+  }
+
+  // The neighbor countries of each entry in one group, which the pointer ignores, drawn before the groups of the entries and so under all the territories
+  static renderNeighbors(svg: SVGSVGElement, entries: readonly EntryNeighbors[]): void {
+    const fill = getNeighborFill()
+    const stroke = getNeighborStroke()
+    const layer = select(svg).append('g').attr('class', 'world-layer').attr('pointer-events', 'none')
+    for (const { code, paths } of entries) {
+      layer
+        .append('g')
+        .attr('class', 'world')
+        .attr('data-entry', code)
+        .selectAll('path')
+        .data(paths.filter(d => d))
+        .join('path')
+        .attr('d', d => d)
+        .attr('fill', fill.color)
+        .attr('fill-opacity', fill.opacity)
+        .attr('stroke', stroke.color)
+        .attr('stroke-opacity', stroke.opacity)
+        .attr('stroke-width', stroke.width)
+    }
+    debug('Rendered the neighbor countries through %d entries', entries.length)
   }
 
   // The borders of the territories through a path, or an empty string without territory

@@ -2,7 +2,7 @@ import type { GeoProjection } from 'd3-geo'
 import type { ProjectionFrame } from '@/core/frames'
 import type { GeoDataError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
-import type { EntryPaths, TerritoryBorders, TerritoryTitle } from '@/services/rendering/d3-map-renderer'
+import type { EntryDrawing, EntryNeighbors, EntryPaths, TerritoryBorders, TerritoryTitle } from '@/services/rendering/d3-map-renderer'
 import type { GeoDataConfig } from '@/types'
 import type { ProjectionParameterProvider, ProjectionParameters } from '@/types/projection-parameters'
 import type { ActiveTerritoryProvider, EntryProvider } from '@/types/territory'
@@ -30,6 +30,17 @@ export interface EntryPathsKey {
 
 export function samePathsKey(a: EntryPathsKey, b: EntryPathsKey): boolean {
   return a.projectionId === b.projectionId && a.parameters === b.parameters && a.topology === b.topology && a.codes === b.codes
+}
+
+// What the paths of the neighbor countries of an entry depend on: its projection and the parameters applied to it, and the collection of the neighbors
+interface NeighborPathsKey {
+  projectionId: string | undefined
+  parameters: string
+  neighbors: readonly GeoJSON.Feature[]
+}
+
+function sameNeighborPathsKey(a: NeighborPathsKey, b: NeighborPathsKey): boolean {
+  return a.projectionId === b.projectionId && a.parameters === b.parameters && a.neighbors === b.neighbors
 }
 
 // The parameters that d3 applies, each absent value written as null
@@ -105,6 +116,8 @@ export class Cartographer {
   private entryPaths = new Map<string, { key: EntryPathsKey, paths: EntryPaths }>()
   // The countries of the world around the territories of the atlas
   private neighborFeatures: readonly GeoJSON.Feature[] = []
+  // The paths of the neighbor countries of each entry at its last render, with the key that gave them
+  private neighborPaths = new Map<string, { key: NeighborPathsKey, paths: string[] }>()
 
   constructor(
     geoDataConfig: GeoDataConfig,
@@ -141,6 +154,7 @@ export class Cartographer {
 
   async init(): Promise<Result<void, GeoDataError>> {
     this.entryPaths.clear()
+    this.neighborPaths.clear()
     return this.geoDataService.loadData()
   }
 
@@ -322,22 +336,30 @@ export class Cartographer {
     // Each territory keeps the simplification at the scale of its own entry, in the frames of the other entries too
     const { territories, mesh, source } = this.simplify(rawData, feature => customComposite.getSubProjectionData(feature.properties?.code)?.projection)
     const codes = JSON.stringify(territories.features.map(feature => feature.properties?.code ?? null))
-    const entries = frames.map(({ code, projection }) => {
-      const key: EntryPathsKey = {
-        projectionId: this.parameterProvider?.getEffectiveParameters(createTerritoryCode(code)).projectionId,
-        parameters: appliedParameters(projection),
-        topology: source,
-        codes,
+    const neighbors = this.neighborFeatures
+    const entries: EntryDrawing[] = []
+    const entryNeighbors: EntryNeighbors[] = []
+    for (const { code, projection } of frames) {
+      const projectionId = this.parameterProvider?.getEffectiveParameters(createTerritoryCode(code)).projectionId
+      const parameters = appliedParameters(projection)
+      entries.push({ code, paths: this.pathsOfEntry(code, projection, territories, mesh, { projectionId, parameters, topology: source, codes }) })
+      // An entry without clipExtent would cover the other frames with its neighbors
+      if (neighbors.length > 0 && projection.clipExtent()) {
+        entryNeighbors.push({ code, paths: this.neighborPathsOfEntry(code, projection, { projectionId, parameters, neighbors }) })
       }
-      return { code, paths: this.pathsOfEntry(code, projection, territories, mesh, key) }
-    })
+    }
     // An entry that leaves the composition leaves the memory of the paths
-    for (const code of this.entryPaths.keys()) {
-      if (!frames.some(frame => frame.code === code)) {
-        this.entryPaths.delete(code)
+    for (const memory of [this.entryPaths, this.neighborPaths]) {
+      for (const code of memory.keys()) {
+        if (!frames.some(frame => frame.code === code)) {
+          memory.delete(code)
+        }
       }
     }
     const svg = this.createSphereSvg(projectionFn, width, height, showSphere ?? false)
+    if (neighbors.length > 0) {
+      D3MapRenderer.renderNeighbors(svg, entryNeighbors)
+    }
     D3MapRenderer.renderEntries(svg, territories, entries, { enableTooltips: true, titleOf, fillTerritories })
 
     return { svg, frames }
@@ -351,6 +373,17 @@ export class Cartographer {
     }
     const paths = D3MapRenderer.entryPaths(territories, projection, mesh)
     this.entryPaths.set(code, { key, paths })
+    return paths
+  }
+
+  // The paths of the neighbor countries of the last render of an entry when their key is the same, computed otherwise
+  private neighborPathsOfEntry(code: string, projection: GeoProjection, key: NeighborPathsKey): string[] {
+    const kept = this.neighborPaths.get(code)
+    if (kept && sameNeighborPathsKey(kept.key, key)) {
+      return kept.paths
+    }
+    const paths = D3MapRenderer.neighborPaths(key.neighbors, projection)
+    this.neighborPaths.set(code, { key, paths })
     return paths
   }
 }
