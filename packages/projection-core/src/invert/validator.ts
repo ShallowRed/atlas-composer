@@ -10,30 +10,33 @@ function normalizeBounds(bounds: GeoBounds | GeoBoundsArray): GeoBounds {
   return boundsFromArray(bounds)
 }
 
-export function invertWithBoundsValidation(
-  screenCoords: [number, number],
-  entries: SubProjectionEntry[],
-  options: InvertOptions = {},
-): InvertResult | null {
-  const { tolerance = 0.01, debug = false } = options
-  const [x, y] = screenCoords
+type ClipExtent = [[number, number], [number, number]]
 
-  // A sub-projection drawn later covers the ones before it: the last one whose clip extent contains the pixel draws it, and a sub-projection without clip extent draws every pixel
-  const entry = [...entries].reverse().find(({ projection }) => {
-    const clipExtent = projection.clipExtent?.()
-    return !clipExtent || inExtent(clipExtent, [x, y])
-  })
-  if (!entry?.projection.invert) {
-    if (debug) {
-      console.log(`[Invert] No sub-projection inverts [${x}, ${y}]`)
-    }
+function clipExtentOf({ projection }: SubProjectionEntry): ClipExtent | undefined {
+  return projection.clipExtent?.() ?? undefined
+}
+
+function sameClipExtent(a: ClipExtent | undefined, b: ClipExtent): boolean {
+  if (!a) {
+    return false
+  }
+  return a[0][0] === b[0][0] && a[0][1] === b[0][1] && a[1][0] === b[1][0] && a[1][1] === b[1][1]
+}
+
+function invertInEntry(
+  entry: SubProjectionEntry,
+  screenCoords: [number, number],
+  tolerance: number,
+  debug: boolean,
+): InvertResult | null {
+  const { bounds, id, projection } = entry
+  if (!projection.invert) {
     return null
   }
 
-  const { bounds, id } = entry
   let result: [number, number] | null
   try {
-    result = entry.projection.invert([x, y])
+    result = projection.invert(screenCoords)
   }
   catch (error) {
     if (debug) {
@@ -55,7 +58,40 @@ export function invertWithBoundsValidation(
   }
 
   if (debug) {
-    console.log(`[Invert] Matched ${id}: [${x}, ${y}] -> [${lon}, ${lat}]`)
+    console.log(`[Invert] Matched ${id}: [${screenCoords[0]}, ${screenCoords[1]}] -> [${lon}, ${lat}]`)
   }
   return { coordinates: result, territoryId: id }
+}
+
+export function invertWithBoundsValidation(
+  screenCoords: [number, number],
+  entries: SubProjectionEntry[],
+  options: InvertOptions = {},
+): InvertResult | null {
+  const { tolerance = 0.01, debug = false } = options
+  const [x, y] = screenCoords
+
+  // A sub-projection drawn later covers the ones before it: the last one whose clip extent contains the pixel draws it, and a sub-projection without clip extent draws every pixel
+  const topmostFirst = [...entries].reverse()
+  const top = topmostFirst.find((entry) => {
+    const clipExtent = clipExtentOf(entry)
+    return !clipExtent || inExtent(clipExtent, [x, y])
+  })
+  if (!top) {
+    if (debug) {
+      console.log(`[Invert] No sub-projection inverts [${x}, ${y}]`)
+    }
+    return null
+  }
+
+  // The sub-projections of a shared frame draw it together, each its own territory: the pixel belongs to the one whose bounds contain its inverse
+  const topClipExtent = clipExtentOf(top)
+  const candidates = topClipExtent ? topmostFirst.filter(entry => sameClipExtent(clipExtentOf(entry), topClipExtent)) : [top]
+  for (const entry of candidates) {
+    const result = invertInEntry(entry, screenCoords, tolerance, debug)
+    if (result) {
+      return result
+    }
+  }
+  return null
 }
