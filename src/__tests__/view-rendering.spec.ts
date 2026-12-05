@@ -1,14 +1,9 @@
-// Reference produced on commit afe1525, except the usa/composite-custom key, produced on the commit "fix(registry):
-// declare every preset of configs/presets once", the territories of the france/split, usa/split and europe/split keys
-// that the split preset omits, produced on the commit "fix(view): center each territory that the split preset omits on
-// its territory", the points of FR-RE in the france/split, france/composite-custom and europe/split keys, produced on
-// the commit "fix(atlases): widen the bounds of Réunion to cover the whole island", the NL-BQ1, NL-BQ2 and NL-BQ3
-// territories of the europe/split key, produced on the commit "fix(atlases): extract Bonaire, Saba and Sint Eustatius
-// from the Netherlands of the europe atlas", the NO-21 and NO-22 territories of the europe/split key and the
-// europe/unified key, produced on the commit "fix(atlases): extract Svalbard and Jan Mayen from Norway in the europe
-// atlas", the usa/unified key and the US-ALEU territory of the usa/split key, produced on the commit "fix(atlases):
-// give the Aleutian Islands their box across the antimeridian", and the keys of each atlas added since, produced on the
-// commit "feat(atlases): add the <atlas> atlas"; regenerate a key only on the commit that produced it.
+// The unified and split keys are produced on the commit "fix(projection): leave a margin around the fitted domain".
+// The composite-custom keys are produced on commit afe1525, except the usa/composite-custom key, produced on the commit
+// "fix(registry): declare every preset of configs/presets once", the points of FR-RE in the france/composite-custom key,
+// produced on the commit "fix(atlases): widen the bounds of Réunion to cover the whole island", and the composite-custom
+// keys of each atlas added since, produced on the commit "feat(atlases): add the <atlas> atlas"; regenerate a key only on
+// the commit that produced it.
 import type { Point } from '@/__tests__/composite-utils'
 import type { AtlasId } from '@/types/branded'
 import type { ProjectionParameters } from '@/types/projection-parameters'
