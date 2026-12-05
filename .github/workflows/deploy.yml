@@ -58,10 +58,16 @@ jobs:
         env:
           VITE_BASEMAP_BUILD_ID: ${{ github.sha }}
 
-      # The relief of the initial view of each atlas; without it, the site draws its basemaps, so neither step stops the deployment
+      # The relief of the initial view of each atlas; without it, the site draws its basemaps, so none of these steps stops the deployment
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
         timeout-minutes: 10
+        continue-on-error: true
+
+      # Ubuntu restricts the user namespaces that the Chromium sandbox needs; the hosted runner is discarded after the job, so lifting the restriction there leaves no machine without it
+      # https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md
+      - name: Allow the Chromium sandbox
+        run: echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns
         continue-on-error: true
 
       - name: Render cached basemaps
