@@ -608,6 +608,18 @@ describe('projection-loader', () => {
       expect(loader.load(mainland, { width: 960, height: 500 }).invert!([240, 188])).not.toBeNull()
       expect(loader.load(config, { width: 960, height: 500 }).invert!([240, 188])).toBeNull()
     })
+
+    it('inverts a point of Saint-Martin and a point of Saint-Barthélemy, which share a frame', () => {
+      const projection = loader.load(presetOf('france-proportional'), { width: 960, height: 500 })
+      const marigot: [number, number] = [-63.09, 18.07]
+      const gustavia: [number, number] = [-62.85, 17.9]
+
+      for (const point of [marigot, gustavia]) {
+        const [lon, lat] = projection.invert!(projection(point)!)!
+        expect(lon).toBeCloseTo(point[0], 6)
+        expect(lat).toBeCloseTo(point[1], 6)
+      }
+    })
   })
 
   describe('bounds across the antimeridian', () => {
