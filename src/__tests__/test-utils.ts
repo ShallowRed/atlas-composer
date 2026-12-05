@@ -11,6 +11,7 @@ import { createRequire } from 'node:module'
 import { buildTerritories, createNaturalEarthSource } from '@atlas-composer/preset-library'
 import { mount } from '@vue/test-utils'
 import { feature } from 'topojson-client'
+import { topology } from 'topojson-server'
 import { vi } from 'vitest'
 import { defineComponent } from 'vue'
 import atlasRegistry from '#configs/atlas-registry.json'
@@ -29,8 +30,12 @@ export function withSetup<T>(composable: () => T): T {
   return result
 }
 
+async function serveSiteFile(url: string): Promise<Response> {
+  return new Response(await readFile(`.${url}`, 'utf8'))
+}
+
 export async function loadAtlasFromConfigs(atlasId: AtlasId) {
-  vi.stubGlobal('fetch', async (url: string) => new Response(await readFile(`.${url}`, 'utf8')))
+  vi.stubGlobal('fetch', serveSiteFile)
   const result = await loadAtlasConfiguration(atlasId)
   if (!result.ok) {
     throw new Error(`${atlasId}: ${result.error.code}`)
@@ -114,6 +119,16 @@ export function readAtlasContours(atlasId: string, resolution: '10m' | '50m' = '
     contoursByAtlas.set(key, buildTerritories(atlas, source).collection)
   }
   return structuredClone(contoursByAtlas.get(key)!)
+}
+
+const WORLD_TOPOLOGY_FILE = 'world-territories-50m.json'
+let worldTopology: string | undefined
+
+// The files of the site, as loadAtlasFromConfigs serves them, and the topology of the world, built from the contours of readAtlasContours, through answer, which gives it by default
+export function stubWorldTopology(answer: (world: string) => Response | Promise<Response> = world => new Response(world)) {
+  worldTopology ??= JSON.stringify(topology({ territories: readAtlasContours('world') }))
+  const world = worldTopology
+  vi.stubGlobal('fetch', async (url: string) => url.endsWith(WORLD_TOPOLOGY_FILE) ? answer(world) : serveSiteFile(url))
 }
 
 // The entry of the composition demo for a preset, as loadCompositionDemo reads it

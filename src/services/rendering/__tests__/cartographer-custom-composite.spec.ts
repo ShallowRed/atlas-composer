@@ -232,32 +232,46 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
   })
 })
 
+// The cartographer of the geoData store, as its state unwraps it
+type StoreCartographer = NonNullable<Awaited<ReturnType<typeof openAtlasWithCartographer>>['cartographer']>
+
+const neighborsRenderOptions = { mode: 'composite-custom', territoryMode: 'all-territories', projection: 'composite', width: 960, height: 500 } as const
+
+// The cartographer of a composite-custom preset, initialized on the contours of its atlas, and the neighbor countries that it receives
+async function openPresetWithNeighbors(presetId: string, atlasId: AtlasId) {
+  const geoDataStore = await openAtlasWithCartographer(atlasId)
+  await openView('composite-custom')
+  await useCompositionStore().loadPreset({ presetId: createPresetId(presetId) })
+  const cartographer = geoDataStore.cartographer!
+  const topology = toTopology(readAtlasContours(atlasId))
+  vi.stubGlobal('fetch', async (url: string) => new Response(JSON.stringify(url === cartographer.geoData.config.dataPath ? topology : {})))
+  await cartographer.init()
+  const neighbors = neighborCountries(readAtlasContours('world'), readAtlasContours(atlasId).features)
+  cartographer.setNeighbors(neighbors)
+  return { cartographer, neighbors }
+}
+
+// The entries whose sub-projection has a clipExtent, in the order of the entries
+function framedEntriesOf(cartographer: StoreCartographer) {
+  return cartographer.customComposite!.getAllSubProjectionData()
+    .filter(({ projection }) => projection.clipExtent())
+    .map(({ territoryCode, projection }) => ({ code: territoryCode, projection }))
+}
+
 describe.each(readPresetFiles().filter(preset => preset.type === 'composite-custom'))('drawing of the neighbor countries of the custom composite of $id', ({ id, atlasId }) => {
-  let cartographer: NonNullable<Awaited<ReturnType<typeof openAtlasWithCartographer>>['cartographer']>
+  let cartographer: StoreCartographer
   let neighbors: GeoJSON.Feature[]
-  const renderOptions = { mode: 'composite-custom', territoryMode: 'all-territories', projection: 'composite', width: 960, height: 500 } as const
-  const render = async () => (await cartographer.render(renderOptions)).svg
+  const render = async () => (await cartographer.render(neighborsRenderOptions)).svg
 
   beforeAll(async () => {
-    const geoDataStore = await openAtlasWithCartographer(atlasId)
-    await openView('composite-custom')
-    await useCompositionStore().loadPreset({ presetId: createPresetId(id) })
-    cartographer = geoDataStore.cartographer!
-    const topology = toTopology(readAtlasContours(atlasId))
-    vi.stubGlobal('fetch', async (url: string) => new Response(JSON.stringify(url === cartographer.geoData.config.dataPath ? topology : {})))
-    await cartographer.init()
-    neighbors = neighborCountries(readAtlasContours('world'), readAtlasContours(atlasId).features)
-    cartographer.setNeighbors(neighbors)
+    ({ cartographer, neighbors } = await openPresetWithNeighbors(id, atlasId))
   })
 
   afterAll(() => {
     vi.unstubAllGlobals()
   })
 
-  // The entries whose sub-projection has a clipExtent, in the order of the entries
-  const framedEntries = () => cartographer.customComposite!.getAllSubProjectionData()
-    .filter(({ projection }) => projection.clipExtent())
-    .map(({ territoryCode, projection }) => ({ code: territoryCode, projection }))
+  const framedEntries = () => framedEntriesOf(cartographer)
 
   const neighborPaths = (map: SVGSVGElement) => [...map.querySelectorAll('g.world path')].map(path => path.getAttribute('d'))
 
@@ -274,18 +288,6 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
       expect([...groups[index]!.querySelectorAll('path')].map(path => path.getAttribute('d')))
         .toEqual(neighbors.map(feature => geoPath(projection)(feature)).filter(Boolean))
     }
-  })
-
-  it.runIf(id === 'france-pseudo-d3cp')('traces in an entry only the neighbors whose box meets the box of its frame', async () => {
-    const spy = vi.spyOn(D3MapRenderer, 'neighborPaths')
-    cartographer.setNeighbors([...neighbors])
-    await render()
-    const traced = spy.mock.calls.map(([, , traced]) => traced.filter(Boolean).length)
-    spy.mockRestore()
-    cartographer.setNeighbors(neighbors)
-
-    expect(traced).toHaveLength(framedEntries().length)
-    expect(Math.min(...traced)).toBeLessThan(neighbors.length)
   })
 
   it('draws no layer of neighbors without neighbors', async () => {
@@ -315,7 +317,7 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
     await fresh.init()
     fresh.setNeighbors(neighbors)
 
-    expect(neighborPaths(kept)).toEqual(neighborPaths((await fresh.render(renderOptions)).svg))
+    expect(neighborPaths(kept)).toEqual(neighborPaths((await fresh.render(neighborsRenderOptions)).svg))
     expect(computed).toEqual([cartographer.customComposite!.getSubProjectionData(moved)!.projection])
   })
 
@@ -348,6 +350,23 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
     view.setActiveTerritories(checked)
 
     expect(computed).toBe(0)
+  })
+})
+
+describe('neighbor countries traced in the frames of the custom composite of france-pseudo-d3cp', () => {
+  afterAll(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('traces in an entry only the neighbors whose box meets the box of its frame', async () => {
+    const { cartographer, neighbors } = await openPresetWithNeighbors('france-pseudo-d3cp', FRANCE)
+    const spy = vi.spyOn(D3MapRenderer, 'neighborPaths')
+    await cartographer.render(neighborsRenderOptions)
+    const traced = spy.mock.calls.map(([, , traced]) => traced.filter(Boolean).length)
+    spy.mockRestore()
+
+    expect(traced).toHaveLength(framedEntriesOf(cartographer).length)
+    expect(Math.min(...traced)).toBeLessThan(neighbors.length)
   })
 })
 
