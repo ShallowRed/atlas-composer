@@ -73,7 +73,7 @@
     "topojson-simplify": "^3.0.3",
     "vue": "^3.5.46",
     "vue-i18n": "11",
-    "vue-router": "^4.5.1"
+    "vue-router": "^5.5.3"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
