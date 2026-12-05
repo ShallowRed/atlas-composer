@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { readAtlasContours, stubWorldTopology } from '@/__tests__/test-utils'
+import { readAtlasContours, stubWorldTopology, WORLD_TOPOLOGY_FILE } from '@/__tests__/test-utils'
 import { loadWorldCountries } from '@/services/data/world-countries'
 
 describe('loadWorldCountries', () => {
@@ -21,6 +21,6 @@ describe('loadWorldCountries', () => {
 
     const result = await loadWorldCountries()
 
-    expect(result).toEqual({ ok: false, error: { code: 'JSON_FILE_NOT_FOUND', path: expect.stringContaining('world-territories-50m.json') } })
+    expect(result).toEqual({ ok: false, error: { code: 'JSON_FILE_NOT_FOUND', path: expect.stringContaining(WORLD_TOPOLOGY_FILE) } })
   })
 })
