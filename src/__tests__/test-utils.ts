@@ -121,10 +121,10 @@ export function readAtlasContours(atlasId: string, resolution: '10m' | '50m' = '
   return structuredClone(contoursByAtlas.get(key)!)
 }
 
-const WORLD_TOPOLOGY_FILE = 'world-territories-50m.json'
+export const WORLD_TOPOLOGY_FILE = 'world-territories-50m.json'
 let worldTopology: string | undefined
 
-// The files of the site, as loadAtlasFromConfigs serves them, and the topology of the world, built from the contours of readAtlasContours, through answer, which gives it by default
+// Stubs fetch with the files of the site, as loadAtlasFromConfigs serves them, and with the topology of the world built from readAtlasContours; answer gives the response for the topology, the topology itself by default
 export function stubWorldTopology(answer: (world: string) => Response | Promise<Response> = world => new Response(world)) {
   worldTopology ??= JSON.stringify(topology({ territories: readAtlasContours('world') }))
   const world = worldTopology
