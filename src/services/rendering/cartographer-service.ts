@@ -1,11 +1,13 @@
 import type { GeoProjection } from 'd3-geo'
-import type { ProjectionFrame } from '@/core/frames'
+import type { LonLatBox, ProjectionFrame } from '@/core/frames'
 import type { GeoDataError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
 import type { EntryDrawing, EntryNeighbors, EntryPaths, TerritoryBorders, TerritoryTitle } from '@/services/rendering/d3-map-renderer'
 import type { GeoDataConfig } from '@/types'
 import type { ProjectionParameterProvider, ProjectionParameters } from '@/types/projection-parameters'
 import type { ActiveTerritoryProvider, EntryProvider } from '@/types/territory'
+import { geoBounds } from 'd3-geo'
+import { boxesMeet, frameBox } from '@/core/frames'
 import { minWeightAt } from '@/core/geometry'
 import { GeoDataService } from '@/services/data/geo-data-service'
 import { CompositeProjection } from '@/services/projection/composite-projection'
@@ -116,6 +118,8 @@ export class Cartographer {
   private entryPaths = new Map<string, { key: EntryPathsKey, paths: EntryPaths }>()
   // The countries of the world around the territories of the atlas
   private neighborFeatures: readonly GeoJSON.Feature[] = []
+  // The box of each neighbor country, in the order of the neighbors
+  private neighborBoxes: readonly LonLatBox[] = []
   // The paths of the neighbor countries of each entry at its last render, with the key that gave them
   private neighborPaths = new Map<string, { key: NeighborPathsKey, paths: string[] }>()
 
@@ -150,6 +154,7 @@ export class Cartographer {
 
   setNeighbors(features: readonly GeoJSON.Feature[]): void {
     this.neighborFeatures = features
+    this.neighborBoxes = features.map(feature => geoBounds(feature))
   }
 
   async init(): Promise<Result<void, GeoDataError>> {
@@ -382,7 +387,10 @@ export class Cartographer {
     if (kept && sameNeighborPathsKey(kept.key, key)) {
       return kept.paths
     }
-    const paths = D3MapRenderer.neighborPaths(key.neighbors, projection)
+    // A neighbor whose box misses the box of the frame lies outside the frame, where d3 would clip it whole
+    const frame = frameBox(projection)
+    const traced = this.neighborBoxes.map(box => frame === null || boxesMeet(box, frame))
+    const paths = D3MapRenderer.neighborPaths(key.neighbors, projection, traced)
     this.neighborPaths.set(code, { key, paths })
     return paths
   }
