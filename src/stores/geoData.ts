@@ -7,11 +7,13 @@ import type { AtlasId } from '@/types/branded'
 
 import { DEFAULT_REFERENCE_SCALE } from '@atlas-composer/specification'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, markRaw, ref } from 'vue'
+import { neighborCountries } from '@/core/geometry'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { err, ok } from '@/core/types/result'
 import { TerritoryDataLoader } from '@/services/data/territory-data-loader'
 import { TerritoryFilterService } from '@/services/data/territory-filter-service'
+import { loadWorldCountries } from '@/services/data/world-countries'
 import { CompositeExportService } from '@/services/export/composite-export-service'
 
 import { Cartographer } from '@/services/rendering/cartographer-service'
@@ -301,6 +303,40 @@ export const useGeoDataStore = defineStore('geoData', () => {
     renderKey.value++
   }
 
+  // The read of the countries of the world, shared by simultaneous calls; a failed read is forgotten, and the next call reads again
+  let worldCountries: ReturnType<typeof loadWorldCountries> | null = null
+
+  const readWorldCountries = () => {
+    worldCountries ??= loadWorldCountries().then((result) => {
+      if (!result.ok) {
+        worldCountries = null
+        return result
+      }
+      return ok(markRaw(result.value))
+    })
+    return worldCountries
+  }
+
+  // The countries of the world around the territories of the atlas, given to the cartographer of the custom composite
+  const loadNeighbors = async (): Promise<void> => {
+    const world = await readWorldCountries()
+    if (!world.ok) {
+      debug('Neighbor countries not loaded: %O', world.error)
+      return
+    }
+
+    const target = cartographer.value
+    if (!target || useViewStore().viewMode !== 'composite-custom' || !useAtlasStore().currentAtlasConfig?.compositeTerritories) {
+      return
+    }
+    const atlas = await target.geoData.getCompleteData()
+    if (cartographer.value !== target) {
+      return
+    }
+    target.setNeighbors(markRaw(neighborCountries(world.value, atlas.features)))
+    triggerRender()
+  }
+
   const setReinitializing = (value: boolean) => {
     isReinitializing.value = value
   }
@@ -362,6 +398,7 @@ export const useGeoDataStore = defineStore('geoData', () => {
     failInitialization,
     getFilteredRawData,
     exportConfiguration,
+    loadNeighbors,
     triggerRender, // Expose method to force re-render
   }
 })

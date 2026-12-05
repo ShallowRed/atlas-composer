@@ -103,6 +103,8 @@ export class Cartographer {
   private parameterProvider: ProjectionParameterProvider | null = null
   // The paths of each entry of the custom composite at its last render, with the key that gave them
   private entryPaths = new Map<string, { key: EntryPathsKey, paths: EntryPaths }>()
+  // The countries of the world around the territories of the atlas
+  private neighborFeatures: readonly GeoJSON.Feature[] = []
 
   constructor(
     geoDataConfig: GeoDataConfig,
@@ -127,6 +129,14 @@ export class Cartographer {
 
   get geoData(): GeoDataService {
     return this.geoDataService
+  }
+
+  get neighbors(): readonly GeoJSON.Feature[] {
+    return this.neighborFeatures
+  }
+
+  setNeighbors(features: readonly GeoJSON.Feature[]): void {
+    this.neighborFeatures = features
   }
 
   async init(): Promise<Result<void, GeoDataError>> {

@@ -168,6 +168,17 @@ describe('composition store', () => {
     })
   })
 
+  describe('neighbor countries', () => {
+    it.each([['composite-custom', 1], ['split', 0]] as const)('loads the neighbors at the initialization of the %s view %d times', async (viewMode, calls) => {
+      await startApplication(FRANCE)
+      const loadNeighbors = vi.spyOn(useGeoDataStore(), 'loadNeighbors').mockResolvedValue()
+
+      await initializeInView(viewMode)
+
+      expect(loadNeighbors).toHaveBeenCalledTimes(calls)
+    })
+  })
+
   describe('state left by an initialization', () => {
     it('leaves the parameters, the territories and the canvas of the default preset in the composite-custom view', async () => {
       await startApplication(FRANCE)
