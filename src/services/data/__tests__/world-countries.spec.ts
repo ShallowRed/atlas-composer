@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readAtlasContours } from '@/__tests__/test-utils'
 import { loadWorldCountries } from '@/services/data/world-countries'
 
-// The topology of the world, which src/public/data holds once pnpm geodata:prepare has run
+// The file of the topology of the world; the tests serve a topology built from world-atlas by readAtlasContours
 const WORLD_TOPOLOGY = 'world-territories-50m.json'
 
 function stubFetch(answer: (url: string) => Promise<Response>) {
