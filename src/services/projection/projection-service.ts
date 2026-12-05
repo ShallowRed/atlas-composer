@@ -8,6 +8,10 @@ import { logger } from '@/utils/logger'
 
 const debug = logger.projection.service
 
+// The margin between the outline of the fitted domain and the edge of the map, as a fraction of each side, so that maps
+// of different sizes keep the ratios of their scales
+const FIT_MARGIN = 0.05
+
 export class ProjectionService {
   private projectionParams: ProjectionParameters | null = null
   private autoFitDomainEnabled: boolean = true
@@ -47,10 +51,11 @@ export class ProjectionService {
 
     applyPositioning(projection, params, 'global')
 
-    const inset = 0
+    const insetX = FIT_MARGIN * width
+    const insetY = FIT_MARGIN * height
     const domain = fitToSphere ? { type: 'Sphere' as const } : data
     projection.fitExtent(
-      [[inset, inset], [width - inset, height - inset]],
+      [[insetX, insetY], [width - insetX, height - insetY]],
       domain as any,
     )
 
