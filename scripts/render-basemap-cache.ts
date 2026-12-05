@@ -23,6 +23,7 @@ import { preview } from 'vite'
 import { logger } from '#scripts/utils/logger'
 import registry from '../configs/atlas-registry.json' with { type: 'json' }
 import { BASEMAP_CACHE_DIRECTORY, CACHED_PIXEL_RATIOS, FINGERPRINT_ATTRIBUTE } from '../src/core/basemap/cache.js'
+import { BASEMAP_SOURCE_DEFINITIONS, rasterTilesPrefix } from '../src/core/basemap/sources.js'
 
 const ATTEMPTS = 3
 const MAP_TIMEOUT = 60_000
@@ -35,6 +36,8 @@ const INDEX_PATTERN = new RegExp(`${BASEMAP_CACHE_DIRECTORY}/([^/]+)/index\\.jso
 // A map of the view, and its complete images: a map keeps its previous image under the new one until the new one is decoded, so the last image is the current one
 const MAP_PLOT = '.map-plot'
 const COMPLETE_IMAGE = `svg image[${FINGERPRINT_ATTRIBUTE}]`
+// The page reaches the preview server and the tiles of the relief only, and the run writes what it rendered into the deployed site
+const RELIEF_TILES = rasterTilesPrefix(BASEMAP_SOURCE_DEFINITIONS.relief)
 
 interface RenderedView {
   build: string
@@ -61,8 +64,12 @@ function viewsOf(atlas: (typeof registry.atlases)[number]): Array<{ name: string
 }
 
 async function renderView(browser: Browser, url: string, pixelRatio: number): Promise<RenderedView> {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: pixelRatio })
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: pixelRatio, serviceWorkers: 'block' })
   try {
+    const siteOrigin = new URL(url).origin
+    await context.route('**/*', route => new URL(route.request().url()).origin === siteOrigin || route.request().url().startsWith(RELIEF_TILES)
+      ? route.continue()
+      : route.abort())
     const page = await context.newPage()
     let build: string | null = null
     page.on('request', (request) => {
@@ -133,7 +140,7 @@ async function main() {
     if (!siteUrl) {
       throw new Error('the preview server gave no address')
     }
-    browser = await chromium.launch()
+    browser = await chromium.launch({ chromiumSandbox: true })
     const deadline = Date.now() + RUN_TIMEOUT
     for (const { name, query } of registry.atlases.flatMap(viewsOf)) {
       for (const pixelRatio of CACHED_PIXEL_RATIOS) {

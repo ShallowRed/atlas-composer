@@ -52,7 +52,7 @@ describe('contentSecurityPolicyPlugin', () => {
     expect(policy).toContain(`script-src 'self' ${sha256('a()')} ${sha256('b()')};`)
   })
 
-  it('admits the hosts of the basemaps and of the earthquake feed', () => {
-    expect(policyOf('')).toContain(`connect-src 'self' https://earthquake.usgs.gov https://s3.amazonaws.com https://tiles.maps.eox.at https://tiles.openfreemap.org;`)
+  it('admits the path of the tiles of each raster basemap, and the hosts of the vector basemap and of the earthquake feed', () => {
+    expect(policyOf('')).toContain(`connect-src 'self' https://earthquake.usgs.gov https://s3.amazonaws.com/elevation-tiles-prod/terrarium/ https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/ https://tiles.openfreemap.org;`)
   })
 })
