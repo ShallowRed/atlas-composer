@@ -43,6 +43,7 @@ describe('useTerritoryData', () => {
     await startApplication(ATLAS_ID)
     useCompositionEntriesStore().setEntries([{ code: GUADELOUPE, name: 'Guadeloupe' }])
     useViewStore().setActiveTerritories([])
+    useViewStore().viewMode = 'composite-custom'
 
     expect(listedCodes()).toEqual([])
   })
