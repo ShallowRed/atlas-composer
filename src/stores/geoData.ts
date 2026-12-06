@@ -346,15 +346,6 @@ export const useGeoDataStore = defineStore('geoData', () => {
     isReinitializing.value = value
   }
 
-  async function getFilteredRawData(): Promise<GeoJSON.FeatureCollection | null> {
-    if (!cartographer.value) {
-      return null
-    }
-    const territoryCodes = filteredTerritories.value.map(territory => territory.code)
-    const viewStore = useViewStore()
-    return cartographer.value.geoData.getRawUnifiedData(viewStore.territoryMode, territoryCodes)
-  }
-
   function exportConfiguration(): Result<CompositeProjectionConfig, ExportError> {
     const customComposite = cartographer.value?.customComposite
     const atlasConfig = useAtlasStore().currentAtlasConfig
@@ -401,7 +392,6 @@ export const useGeoDataStore = defineStore('geoData', () => {
     clearAllData,
     clearError,
     failInitialization,
-    getFilteredRawData,
     exportConfiguration,
     loadNeighbors,
     // The countries of the world, for the drawing of a zone and for the layer of the countries around the territories

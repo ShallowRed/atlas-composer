@@ -18,7 +18,8 @@ export interface GraticuleOverlayConfig {
   showGraticule: boolean
   width: number
   height: number
-  projection: d3.GeoProjection
+  // Undefined when the last render drew nothing
+  projection?: d3.GeoProjection
   territoryScales?: Map<string, number>
   territoryBounds?: Map<string, [[number, number], [number, number]]>
   effectiveScale?: number

@@ -6,15 +6,7 @@ import type {
   GraticuleLevel,
   GraticuleOverlayConfig,
 } from '@/types/graticule'
-import type { ProjectionParameters } from '@/types/projection-parameters'
 import { geoPath, select } from 'd3'
-import { geoConicConformal } from 'd3-geo'
-import { parameterRegistry } from '@/core/parameters'
-import { applyPositioning } from '@/core/positioning'
-import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
-import { ProjectionFactory } from '@/core/projections/factory'
-import { projectionRegistry } from '@/core/projections/registry'
-import { ProjectionStrategy } from '@/core/projections/types'
 import { GraticuleService } from '@/services/rendering/graticule-service'
 import { logger } from '@/utils/logger'
 
@@ -23,10 +15,6 @@ const debug = logger.render.overlay
 interface InternalGraticuleConfig extends GraticuleOverlayConfig {
   customComposite?: CompositeProjection | null
   viewMode?: ViewMode
-  projectionId?: string
-  geoData?: GeoJSON.FeatureCollection | GeoJSON.Feature | { type: 'Sphere' }
-  projectionParams?: ProjectionParameters
-  showSphere?: boolean
 }
 
 export class GraticuleOverlayService {
@@ -38,34 +26,16 @@ export class GraticuleOverlayService {
       return
     }
 
-    debug('applyGraticuleOverlays: showGraticule=%s, viewMode=%s, projectionId=%s', config.showGraticule, config.viewMode, config.projectionId)
+    debug('applyGraticuleOverlays: showGraticule=%s, viewMode=%s', config.showGraticule, config.viewMode)
 
     const existingOverlay = select(svg).select('.graticule-overlays')
     if (!existingOverlay.empty()) {
       existingOverlay.remove()
     }
 
-    let projection: GeoProjection | undefined = config.projection
-
-    if (!projection && config.projectionId) {
-      projection = this.createProjectionForOverlay(
-        config.projectionId,
-        config.width,
-        config.height,
-        config.geoData,
-        config.projectionParams,
-        config.showSphere,
-      )
-    }
-
-    if (!projection) {
+    if (!config.projection) {
       debug('No projection available for graticule overlay')
       return
-    }
-
-    const resolvedConfig: InternalGraticuleConfig = {
-      ...config,
-      projection,
     }
 
     const overlayGroup = select(svg)
@@ -75,96 +45,16 @@ export class GraticuleOverlayService {
 
     if (config.viewMode === 'composite-custom' && config.customComposite) {
       debug('>>> Using COMPOSITE graticule rendering')
-      this.renderCompositeGraticule(overlayGroup, resolvedConfig)
+      this.renderCompositeGraticule(overlayGroup, config)
     }
     else {
       debug('>>> Using SIMPLE graticule rendering')
-      this.renderSimpleGraticule(overlayGroup, resolvedConfig)
+      this.renderSimpleGraticule(overlayGroup, config)
     }
 
     if (overlayGroup.node()?.childNodes.length === 0) {
       overlayGroup.remove()
     }
-  }
-
-  private static createProjectionForOverlay(
-    projectionId: string,
-    width: number,
-    height: number,
-    geoData?: GeoJSON.FeatureCollection | GeoJSON.Feature | { type: 'Sphere' },
-    params?: ProjectionParameters,
-    showSphere?: boolean,
-    forceSimpleProjection = false,
-  ): GeoProjection | undefined {
-    const definition = projectionRegistry.get(projectionId)
-    if (!definition) {
-      return undefined
-    }
-
-    if (forceSimpleProjection && definition.strategy === ProjectionStrategy.D3_COMPOSITE) {
-      const projection = geoConicConformal()
-      applyPositioning(projection, params ?? {}, 'global')
-
-      const domain = showSphere ? { type: 'Sphere' as const } : geoData
-      if (domain && typeof projection.fitExtent === 'function') {
-        projection.fitExtent([[0, 0], [width, height]], domain as any)
-        const scaleMultiplier = params?.scaleMultiplier ?? parameterRegistry.getDefaultValue('scaleMultiplier')
-        if (scaleMultiplier !== 1.0) {
-          projection.scale(projection.scale() * scaleMultiplier)
-        }
-      }
-      else {
-        projection.translate([width / 2, height / 2])
-      }
-
-      return projection
-    }
-
-    const projection = ProjectionFactory.createById(projectionId)
-    if (!projection) {
-      return undefined
-    }
-
-    if (definition.strategy === ProjectionStrategy.D3_COMPOSITE) {
-      if (definition.metadata?.requiresCustomFit && definition.metadata.customFit) {
-        const customFit = definition.metadata.customFit
-        const scaleFactor = width / customFit.referenceWidth
-        if (typeof projection.scale === 'function') {
-          projection.scale(customFit.defaultScale * scaleFactor)
-        }
-        if (typeof projection.translate === 'function') {
-          projection.translate([width / 2, height / 2])
-        }
-      }
-      else {
-        const defaultScale = 900
-        const scaleFactor = width / DEFAULT_CANVAS_DIMENSIONS.width
-        if (typeof projection.scale === 'function') {
-          projection.scale(defaultScale * scaleFactor)
-        }
-        if (typeof projection.translate === 'function') {
-          projection.translate([width / 2, height / 2])
-        }
-      }
-      return projection
-    }
-
-    const scaleMultiplier = params?.scaleMultiplier ?? parameterRegistry.getDefaultValue('scaleMultiplier')
-
-    applyPositioning(projection, params ?? {}, 'global')
-
-    const domain = showSphere ? { type: 'Sphere' as const } : geoData
-    if (domain && typeof projection.fitExtent === 'function') {
-      projection.fitExtent([[0, 0], [width, height]], domain as any)
-      if (scaleMultiplier !== 1.0 && typeof projection.scale === 'function') {
-        projection.scale(projection.scale() * scaleMultiplier)
-      }
-    }
-    else if (typeof projection.translate === 'function') {
-      projection.translate([width / 2, height / 2])
-    }
-
-    return projection
   }
 
   private static renderSimpleGraticule(

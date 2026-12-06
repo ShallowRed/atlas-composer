@@ -221,7 +221,7 @@ async function renderMap() {
       createBorderZoneOverlays(svg, customComposite)
     }
 
-    await applyOverlays(svg)
+    applyOverlays(svg)
     if (isEditable.value) {
       renderSelection(svg)
     }

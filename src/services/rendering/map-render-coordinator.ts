@@ -4,7 +4,6 @@ import type { CompositeProjection } from '@/services/projection/composite-projec
 import type { CompositeRenderOptions, RenderedMap, SimpleRenderOptions } from '@/services/rendering/cartographer-service'
 import type { TerritoryTitle } from '@/services/rendering/d3-map-renderer'
 import type { Territory, ViewMode } from '@/types'
-import type { ProjectionParameters } from '@/types/projection-parameters'
 import { FINGERPRINT_ATTRIBUTE } from '@/core/basemap'
 import { GraticuleOverlayService } from '@/services/rendering/graticule-overlay-service'
 import { MapOverlayService } from '@/services/rendering/map-overlay-service'
@@ -191,13 +190,9 @@ export class MapRenderCoordinator {
       width: number
       height: number
       projection?: GeoProjection
-      projectionId?: string
       viewMode?: ViewMode
       customComposite?: CompositeProjection | null
       effectiveScale?: number
-      geoData?: GeoJSON.FeatureCollection | GeoJSON.Feature | { type: 'Sphere' }
-      projectionParams?: ProjectionParameters
-      showSphere?: boolean
     },
   ): void {
     if (!config.showGraticule) {
@@ -208,14 +203,10 @@ export class MapRenderCoordinator {
       showGraticule: config.showGraticule,
       width: config.width,
       height: config.height,
-      projection: config.projection as GeoProjection,
-      projectionId: config.projectionId,
+      projection: config.projection,
       viewMode: config.viewMode,
       customComposite: config.customComposite,
       effectiveScale: config.effectiveScale,
-      geoData: config.geoData,
-      projectionParams: config.projectionParams,
-      showSphere: config.showSphere,
     })
   }
 }
