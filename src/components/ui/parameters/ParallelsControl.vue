@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import type { AxisControl, LatitudeBand } from '@/core/parameters'
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import LatitudeBandSlider from '@/components/ui/forms/LatitudeBandSlider.vue'
+import NumberField from '@/components/ui/forms/NumberField.vue'
+import { orderedPairLimits, parallelsForBand } from '@/core/parameters'
+
+const props = defineProps<{
+  modelValue: [number, number]
+  controls: readonly AxisControl[]
+  // Latitudes covered by the territories, null when none is known
+  band: LatitudeBand | null
+}>()
+
+const emit = defineEmits<{
+  'update:modelValue': [value: [number, number]]
+}>()
+
+const { t } = useI18n()
+
+const limits = computed(() => orderedPairLimits(props.modelValue, props.controls[0]!.format))
+
+const isCylindrical = computed(() => props.modelValue[0] === -props.modelValue[1])
+
+function updateParallel(index: number, value: number) {
+  const updated: [number, number] = [...props.modelValue]
+  updated[index] = value
+  emit('update:modelValue', updated)
+}
+</script>
+
+<template>
+  <div class="space-y-1">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.parallels') }}</span>
+      <button
+        v-if="band"
+        type="button"
+        class="btn btn-ghost btn-xs"
+        @click="emit('update:modelValue', parallelsForBand(band))"
+      >
+        {{ t('projectionParams.parallelsRule') }}
+      </button>
+    </div>
+    <LatitudeBandSlider
+      v-if="band"
+      :model-value="modelValue"
+      :band="band"
+      :control="controls[0]!"
+      @update:model-value="emit('update:modelValue', $event)"
+    />
+    <div class="grid grid-cols-2 gap-2">
+      <NumberField
+        v-for="index in [0, 1]"
+        :key="index"
+        :model-value="modelValue[index]!"
+        :label="index === 0 ? t('projectionParams.parallel1') : t('projectionParams.parallel2')"
+        :prefix="index === 0 ? 'φ₁' : 'φ₂'"
+        scrub
+        :control="controls[index]!"
+        :limits="limits[index]"
+        @update:model-value="(value: number) => updateParallel(index, value)"
+      />
+    </div>
+    <p
+      v-if="isCylindrical"
+      class="text-xs text-warning"
+    >
+      {{ t('projectionParams.cylindricalParallels') }}
+    </p>
+  </div>
+</template>
