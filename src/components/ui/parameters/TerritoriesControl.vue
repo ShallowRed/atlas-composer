@@ -42,6 +42,7 @@ const compositionStore = useCompositionStore()
 
 const backButton = ref<HTMLButtonElement>()
 const rowButtons = ref<HTMLButtonElement[]>([])
+const listHeading = ref<HTMLElement>()
 
 // A traced zone has a name that the person writes, and leaves the composition by its own button
 const selectedZone = computed(() => selectedTerritory.value && isZoneCode(selectedTerritory.value.code) ? selectedTerritory.value : null)
@@ -58,14 +59,15 @@ function renameSelectedZone(event: Event) {
   }
 }
 
-// The focus goes back to the first row of the list, as when the settings close
+// The focus goes to the first row of the list, or to its heading when no territory remains
 async function removeSelectedZone() {
   if (selectedZone.value) {
     const { code } = selectedZone.value
     clearSelection()
     compositionStore.removeZone(code)
     await nextTick()
-    rowButtons.value[0]?.focus()
+    const target = rowButtons.value[0] ?? listHeading.value
+    target?.focus()
   }
 }
 
@@ -123,7 +125,11 @@ onUnmounted(clearSelection)
 <template>
   <template v-if="selectedTerritory === null">
     <div class="flex items-center justify-between gap-2 mb-2">
-      <h3 class="text-sm font-semibold flex items-center gap-2">
+      <h3
+        ref="listHeading"
+        tabindex="-1"
+        class="text-sm font-semibold flex items-center gap-2"
+      >
         <i class="ri-shapes-line" />
         {{ t('territory.territories') }}
       </h3>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AlertType } from '@/components/ui/primitives/Alert.vue'
 import Alert from '@/components/ui/primitives/Alert.vue'
+import { useOpenDialogs } from '@/composables/useOpenDialogs'
 
 export interface Toast {
   id: string
@@ -15,10 +16,12 @@ defineProps<{
 const emit = defineEmits<{
   close: [id: string]
 }>()
+
+const { topDialog } = useOpenDialogs()
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport :to="topDialog ?? 'body'">
     <TransitionGroup
       tag="div"
       class="toast toast-top toast-end z-[1000] max-w-[calc(100vw-2rem)] whitespace-normal"

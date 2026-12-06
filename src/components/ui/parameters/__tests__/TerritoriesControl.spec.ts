@@ -2,7 +2,7 @@ import type { AtlasId, ProjectionId, TerritoryCode } from '@/types/branded'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
-import { openCompositeWithContours, startApplication } from '@/__tests__/composite-utils'
+import { openCompositeWithContours, openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
 import { parallelsForBand } from '@/core/parameters'
 import i18n from '@/i18n'
 import { useCompositionStore } from '@/stores/composition'
@@ -113,6 +113,21 @@ describe('territoriesControl', () => {
     expect(useCompositionEntriesStore().hasEntry(zone)).toBe(false)
     expect(wrapper.find(`button[data-territory="${zone}"]`).exists()).toBe(false)
     expect((document.activeElement as HTMLElement | null)?.dataset.territory).toBeDefined()
+    wrapper.unmount()
+  })
+
+  it('gives the focus to the heading of the list when the last zone of the free world leaves', async () => {
+    i18n.global.locale.value = 'en'
+    await openFreeWorldWithCartographer()
+    const zone = useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+    const wrapper = mount(TerritoriesControl, { global: { plugins: [i18n] }, attachTo: document.body })
+    await wrapper.find(`button[data-territory="${zone}"]`).trigger('click')
+    await nextTick()
+
+    await wrapper.findAll('button').find(button => button.text().includes('Remove the zone'))!.trigger('click')
+    await nextTick()
+
+    expect(document.activeElement).toBe(wrapper.find('h3').element)
     wrapper.unmount()
   })
 })

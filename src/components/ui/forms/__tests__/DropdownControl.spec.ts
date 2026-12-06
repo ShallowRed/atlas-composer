@@ -406,6 +406,34 @@ describe('dropdownControl', () => {
       expect(isOpen(wrapper)).toBe(false)
     })
 
+    it('gives the focus back to its button before it emits the choice', async () => {
+      const focused: (Element | null)[] = []
+      wrapper = mount(DropdownControl, {
+        props: { 'label': 'test.label', 'options': defaultOptions, 'modelValue': 'option1', 'onUpdate:modelValue': () => focused.push(document.activeElement) },
+        attachTo: document.body,
+      })
+      await wrapper.find('.btn').trigger('click')
+      await wrapper.findAll('[role="option"]')[1]!.trigger('click')
+
+      expect(focused).toEqual([wrapper.find('.btn').element])
+    })
+
+    it('keeps Escape for an open menu and leaves it to the window around a closed one', async () => {
+      wrapper = mount(DropdownControl, {
+        props: { label: 'test.label', options: defaultOptions, modelValue: 'option1' },
+      })
+      const button = wrapper.find('.btn')
+      const escape = () => {
+        const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true })
+        button.element.dispatchEvent(event)
+        return event.defaultPrevented
+      }
+      await button.trigger('click')
+
+      expect(escape()).toBe(true)
+      expect(escape()).toBe(false)
+    })
+
     it('should navigate down with ArrowDown when dropdown is open', async () => {
       wrapper = mount(DropdownControl, {
         props: {
