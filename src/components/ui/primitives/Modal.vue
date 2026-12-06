@@ -23,6 +23,16 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
+// Written out, so that Tailwind generates each class
+const MAX_WIDTH_CLASSES: Record<NonNullable<Props['maxWidth']>, string> = {
+  'sm': 'lg:max-w-sm',
+  'md': 'lg:max-w-md',
+  'lg': 'lg:max-w-lg',
+  'xl': 'lg:max-w-xl',
+  '2xl': 'lg:max-w-2xl',
+  '4xl': 'lg:max-w-4xl',
+}
+
 const modalBoxRef = ref<HTMLElement | null>(null)
 
 function close() {
@@ -51,7 +61,7 @@ watch(() => props.modelValue, async (isOpen) => {
       <div
         ref="modalBoxRef"
         class="modal-box max-h-60vh"
-        :class="`max-w-${maxWidth}`"
+        :class="MAX_WIDTH_CLASSES[maxWidth]"
         tabindex="-1"
       >
         <!-- Header -->

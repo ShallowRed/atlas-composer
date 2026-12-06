@@ -645,5 +645,16 @@
   },
   "zones": {
     "defaultName": "Zone {n}"
+  },
+  "start": {
+    "label": "Starting point",
+    "world": "Free world",
+    "atlas": "Atlas",
+    "pickAtlas": "Choose an atlas",
+    "gallery": "See the atlas gallery"
+  },
+  "freeWorld": {
+    "description": "Draw zones anywhere on the world and compose their insets, without starting from an atlas.",
+    "open": "Start from the world"
   }
 }

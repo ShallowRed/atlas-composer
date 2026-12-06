@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAtlasList } from '@/composables/useAtlasList'
 import { DEFAULT_ATLAS } from '@/core/atlases/registry'
+import { FREE_WORLD_ATLAS_ID } from '@/core/atlases/utils'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -22,6 +23,31 @@ const chosenAtlas = computed(() =>
     <h1 class="text-3xl font-bold">
       {{ t('nav.atlases') }}
     </h1>
+
+    <div class="flex flex-wrap items-center gap-4 rounded-box border border-base-300 p-4">
+      <i
+        class="ri-earth-line text-3xl"
+        aria-hidden="true"
+      />
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <h2 class="font-semibold">
+          {{ t('start.world') }}
+        </h2>
+        <p class="text-sm text-base-content/70">
+          {{ t('freeWorld.description') }}
+        </p>
+      </div>
+      <RouterLink
+        :to="{ path: '/', query: { atlas: FREE_WORLD_ATLAS_ID, view: 'composite-custom' } }"
+        class="btn"
+      >
+        {{ t('freeWorld.open') }}
+        <i
+          class="ri-arrow-right-line"
+          aria-hidden="true"
+        />
+      </RouterLink>
+    </div>
 
     <div class="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
       <nav

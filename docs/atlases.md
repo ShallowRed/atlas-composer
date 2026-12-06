@@ -4,7 +4,7 @@ An atlas is a set of territories with its presets. `configs/atlas-registry.json`
 
 ## Registry
 
-`src/core/atlases/registry.ts` imports the registry when the application is built, so the list of atlases, their presets and their behavior are available at startup. The registry also holds the groups of the atlas menu.
+`src/core/atlases/registry.ts` imports the registry when the application is built, so the list of atlases, their presets and their behavior are available at startup. The registry also holds the groups of the window of the atlases, which `AtlasPicker` shows.
 
 An entry points to its configuration by `configPath`, relative to `configs/`. `loadAtlasConfiguration` in `src/services/atlas/atlas-config-loader.ts` reads this file the first time the atlas is used and keeps the result in memory by atlas id.
 
@@ -52,7 +52,7 @@ The built-in composite draws every territory, and the unified and split views fo
 
 `name`, `description`, `shortName`, `region` and each `label` accept a string or an object keyed by language, with `en` required. `resolveI18nValue` in `src/core/atlases/i18n-utils.ts` returns the value of the requested locale, then `en`, then the first key.
 
-`loadAtlasConfiguration` keeps the territory names as written in the file, and the interface resolves them in the current locale; an exported preset holds the `en` value. `useTerritoryModeOptions` resolves the labels of the territory modes in the current locale. `getAvailableAtlasesGrouped` passes no locale, so the atlas menu shows the `en` value.
+`loadAtlasConfiguration` keeps the territory names as written in the file, and the interface resolves them in the current locale; an exported preset holds the `en` value. `useTerritoryModeOptions` resolves the labels of the territory modes in the current locale. `getAvailableAtlasesGrouped` passes no locale, and `useAtlasGroups` resolves the names of the atlases and of their groups in the current locale for the window of the atlases and the gallery.
 
 ## View modes and controls
 

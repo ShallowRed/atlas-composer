@@ -27,4 +27,18 @@ describe('atlasesView', () => {
     expect(await openAtlasesPage('/atlas')).toBe('France')
     expect(await openAtlasesPage('/atlas?atlas=atlantis')).toBe('France')
   })
+
+  it('opens the free world from its entry', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: defineComponent({ render: () => null }) },
+        { path: '/atlas', component: AtlasesView },
+      ],
+    })
+    await router.push('/atlas')
+    const wrapper = mount(AtlasesView, { global: { plugins: [i18n, router] } })
+
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toContain('/?atlas=world&view=composite-custom')
+  })
 })

@@ -645,5 +645,16 @@
   },
   "zones": {
     "defaultName": "Zone {n}"
+  },
+  "start": {
+    "label": "Point de départ",
+    "world": "Monde libre",
+    "atlas": "Atlas",
+    "pickAtlas": "Choisir un atlas",
+    "gallery": "Voir la galerie des atlas"
+  },
+  "freeWorld": {
+    "description": "Tracez des zones n'importe où sur le monde et composez leurs encarts, sans partir d'un atlas.",
+    "open": "Partir du monde"
   }
 }
