@@ -5,7 +5,7 @@ import type { EntryPathsKey } from '@/services/rendering/cartographer-service'
 import type { AtlasId } from '@/types/branded'
 import { geoPath } from 'd3-geo'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { boundsPolygon, openAtlasWithCartographer, openView } from '@/__tests__/composite-utils'
+import { boundsPolygon, openAtlasWithCartographer, openFreeWorldWithCartographer, openView } from '@/__tests__/composite-utils'
 import { readAtlasContours, readPresetFiles } from '@/__tests__/test-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
 import { minWeightAt, neighborCountries } from '@/core/geometry'
@@ -379,5 +379,28 @@ describe('key of the paths of an entry', () => {
     expect(samePathsKey(key, { ...key, parameters: '[1]' })).toBe(false)
     expect(samePathsKey(key, { ...key, topology: {} })).toBe(false)
     expect(samePathsKey(key, { ...key, codes: '["BB"]' })).toBe(false)
+  })
+})
+
+describe('drawing of the countries of the world in the free world', () => {
+  afterAll(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('draws, in the group of a zone, each country whose box meets the box of its frame', async () => {
+    const geoDataStore = await openFreeWorldWithCartographer()
+    const cartographer = geoDataStore.cartographer!
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify(toTopology(readAtlasContours('world')))))
+    await cartographer.init()
+    const code = useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+    const world = readAtlasContours('world').features
+    cartographer.setNeighbors(neighborCountries(readAtlasContours('world'), []))
+
+    const svg = (await cartographer.render(neighborsRenderOptions)).svg
+    const drawn = svg.querySelectorAll(`g.world[data-entry="${code}"] path`).length
+
+    expect(cartographer.neighbors).toHaveLength(world.length)
+    expect(drawn).toBeGreaterThan(5)
+    expect(drawn).toBeLessThan(world.length)
   })
 })

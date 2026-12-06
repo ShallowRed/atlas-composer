@@ -1,4 +1,17 @@
-import type { AtlasConfig, TerritoryConfig } from '@/types'
+import type { AtlasConfig, TerritoryConfig, ViewMode } from '@/types'
+import { createAtlasId } from '@/types/branded'
+
+// The atlas of the free world, the only atlas without catalogue, whose custom composite holds traced zones
+export const FREE_WORLD_ATLAS_ID = createAtlasId('world')
+
+export function isFreeWorld(atlasId: string, viewMode: ViewMode): boolean {
+  return atlasId === FREE_WORLD_ATLAS_ID && viewMode === 'composite-custom'
+}
+
+// An atlas with a catalogue, or the free world, composes its entries in a custom composite
+export function hasCustomComposite(atlasConfig: Pick<AtlasConfig, 'id'> & { compositeTerritories?: object }, viewMode: ViewMode): boolean {
+  return Boolean(atlasConfig.compositeTerritories) || isFreeWorld(atlasConfig.id, viewMode)
+}
 
 export function getTerritoriesForMode(
   territories: TerritoryConfig[],

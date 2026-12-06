@@ -8,6 +8,7 @@ import type { AtlasId } from '@/types/branded'
 import { DEFAULT_REFERENCE_SCALE } from '@atlas-composer/specification'
 import { defineStore } from 'pinia'
 import { computed, markRaw, ref } from 'vue'
+import { hasCustomComposite, isFreeWorld } from '@/core/atlases/utils'
 import { neighborCountries } from '@/core/geometry'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { err, ok } from '@/core/types/result'
@@ -106,8 +107,7 @@ export const useGeoDataStore = defineStore('geoData', () => {
       debug('Using the atlas config %s (composite territories: %d)', atlasConfigOverride ? 'of the initialization' : 'of the atlas store', atlasConfig.compositeTerritories?.territories.length ?? 0)
 
       const geoDataConfig = atlasConfig.geoDataConfig
-      // An atlas without catalogue has no custom composite
-      const compositeConfig = atlasConfig.compositeTerritories
+      const withComposite = hasCustomComposite(atlasConfig, useViewStore().viewMode)
 
       const parameterStore = useParameterStore()
       const projectionParams = parameterStore.globalEffectiveParameters
@@ -115,12 +115,14 @@ export const useGeoDataStore = defineStore('geoData', () => {
       const newCartographer = new Cartographer(
         geoDataConfig,
         projectionParams,
-        compositeConfig && {
-          entryProvider: useCompositionEntriesStore().entryProvider,
-          parameterProvider: parameterStore.parameterProvider,
-          activeTerritoryProvider: useViewStore().activeTerritoryProvider,
-          referenceScale: projectionStore.referenceScale,
-        },
+        withComposite
+          ? {
+              entryProvider: useCompositionEntriesStore().entryProvider,
+              parameterProvider: parameterStore.parameterProvider,
+              activeTerritoryProvider: useViewStore().activeTerritoryProvider,
+              referenceScale: projectionStore.referenceScale,
+            }
+          : undefined,
       )
       const result = await newCartographer.init()
       if (generation !== initializationGeneration) {
@@ -142,7 +144,7 @@ export const useGeoDataStore = defineStore('geoData', () => {
 
       const cartographerId = Date.now()
 
-      debug('Cartographer created (id: %d, atlas: %s, territories: %d)', cartographerId, atlasConfig.id, Object.keys(compositeConfig || {}).length)
+      debug('Cartographer created (id: %d, atlas: %s, custom composite: %s)', cartographerId, atlasConfig.id, withComposite)
       isInitialized.value = true
       return ok(undefined)
     }
@@ -304,17 +306,17 @@ export const useGeoDataStore = defineStore('geoData', () => {
   }
 
   // The read of the countries of the world, shared by simultaneous calls; a failed read is forgotten, and the next call reads again
-  let worldCountries: ReturnType<typeof loadWorldCountries> | null = null
+  let worldCountriesRead: ReturnType<typeof loadWorldCountries> | null = null
 
   const readWorldCountries = () => {
-    worldCountries ??= loadWorldCountries().then((result) => {
+    worldCountriesRead ??= loadWorldCountries().then((result) => {
       if (!result.ok) {
-        worldCountries = null
+        worldCountriesRead = null
         return result
       }
       return ok(markRaw(result.value))
     })
-    return worldCountries
+    return worldCountriesRead
   }
 
   // The countries of the world around the territories of the atlas, given to the cartographer of the custom composite
@@ -326,14 +328,17 @@ export const useGeoDataStore = defineStore('geoData', () => {
     }
 
     const target = cartographer.value
-    if (!target || useViewStore().viewMode !== 'composite-custom' || !useAtlasStore().currentAtlasConfig?.compositeTerritories) {
+    const viewMode = useViewStore().viewMode
+    const atlasConfig = useAtlasStore().currentAtlasConfig
+    if (!target || viewMode !== 'composite-custom' || !atlasConfig || !hasCustomComposite(atlasConfig, viewMode)) {
       return
     }
-    const atlas = await target.geoData.getCompleteData()
+    // The free world draws every country around its zones; an atlas leaves out each country that contains one of its territories
+    const atlasFeatures = isFreeWorld(atlasConfig.id, viewMode) ? [] : (await target.geoData.getCompleteData()).features
     if (cartographer.value !== target) {
       return
     }
-    target.setNeighbors(markRaw(neighborCountries(world.value, atlas.features)))
+    target.setNeighbors(markRaw(neighborCountries(world.value, atlasFeatures)))
     triggerRender()
   }
 
@@ -353,7 +358,7 @@ export const useGeoDataStore = defineStore('geoData', () => {
   function exportConfiguration(): Result<CompositeProjectionConfig, ExportError> {
     const customComposite = cartographer.value?.customComposite
     const atlasConfig = useAtlasStore().currentAtlasConfig
-    if (!customComposite || !atlasConfig?.compositeTerritories) {
+    if (!customComposite || !atlasConfig || !hasCustomComposite(atlasConfig, useViewStore().viewMode)) {
       return err({ code: 'EXPORT_NOT_AVAILABLE' })
     }
 
@@ -399,6 +404,8 @@ export const useGeoDataStore = defineStore('geoData', () => {
     getFilteredRawData,
     exportConfiguration,
     loadNeighbors,
+    // The countries of the world, for the drawing of a zone and for the layer of the countries around the territories
+    worldCountries: readWorldCountries,
     triggerRender, // Expose method to force re-render
   }
 })

@@ -4,7 +4,7 @@ import type { CompositionEntry } from '@/types/territory'
 import { describe, expect, it } from 'vitest'
 import { readPresetFiles } from '@/__tests__/test-utils'
 import { FALLBACK_PROJECTION_ID } from '@/core/projections/defaults'
-import { compositionStateFromConfig, compositionStateWithoutConfig, entryName, insertInCatalogueOrder } from '../composition-state'
+import { compositionStateFromConfig, compositionStateWithoutConfig, emptyCompositionState, entryName, insertInCatalogueOrder } from '../composition-state'
 import { extractTerritoryParameters } from '../converter'
 
 const compositePresets = readPresetFiles()
@@ -63,6 +63,12 @@ describe('entryName', () => {
 
   it('gives the fallback name for a code that the catalogue does not declare', () => {
     expect(entryName('FR-XX', { en: 'Elsewhere' }, catalogue)).toEqual({ en: 'Elsewhere' })
+  })
+})
+
+describe('emptyCompositionState', () => {
+  it('gives no entry, no active code, no parameter and the default canvas', () => {
+    expect(emptyCompositionState()).toEqual({ territoryParameters: {}, activeTerritories: [], entries: [], canvas: { referenceScale: 2700, dimensions: { width: 960, height: 500 } } })
   })
 })
 

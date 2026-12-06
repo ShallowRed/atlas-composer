@@ -4,7 +4,8 @@ import type { TerritoryCode } from '@/types/branded'
 import type { ProjectionParameters } from '@/types/projection-parameters'
 import type { CompositionEntry, TerritoryConfig } from '@/types/territory'
 
-import { FALLBACK_PROJECTION_ID } from '@/core/projections/defaults'
+import { DEFAULT_REFERENCE_SCALE } from '@atlas-composer/specification'
+import { DEFAULT_CANVAS_DIMENSIONS, FALLBACK_PROJECTION_ID } from '@/core/projections/defaults'
 import { referenceParameters } from '@/core/territories/territory-reset-service'
 import { isZoneCode } from '@/core/zones'
 import { extractTerritoryParameters } from './converter'
@@ -37,6 +38,16 @@ export function compositionStateWithoutConfig(territoryCodes: TerritoryCode[]): 
     activeTerritories: [],
     entries: [],
     canvas: null,
+  }
+}
+
+// The state of an empty free world: no entry, no active code, the default canvas
+export function emptyCompositionState(): CompositionState {
+  return {
+    territoryParameters: {},
+    activeTerritories: [],
+    entries: [],
+    canvas: { referenceScale: DEFAULT_REFERENCE_SCALE, dimensions: { ...DEFAULT_CANVAS_DIMENSIONS } },
   }
 }
 

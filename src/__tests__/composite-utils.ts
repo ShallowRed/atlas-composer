@@ -11,6 +11,7 @@ import { vi } from 'vitest'
 import { loadAtlasFromConfigs, readAtlasContours } from '@/__tests__/test-utils'
 import { resolveI18nValue } from '@/core/atlases/i18n-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
+import { FREE_WORLD_ATLAS_ID } from '@/core/atlases/utils'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { ok } from '@/core/types/result'
 import { CompositeExportService } from '@/services/export/composite-export-service'
@@ -57,19 +58,29 @@ export async function startApplication(atlasId: AtlasId) {
   vi.spyOn(geoDataStore, 'reinitialize').mockResolvedValue(ok(undefined))
 }
 
-// A real cartographer on the configuration of the atlas, without geographic data
-export async function openAtlasWithCartographer(atlasId: AtlasId) {
-  await startApplication(atlasId)
-  await useCompositionStore().initializeAtlas()
-  const atlasConfig = useAtlasStore().currentAtlasConfig!
+// A real cartographer of the custom composite on the configuration of the current atlas, without geographic data
+function attachCartographer() {
   const geoDataStore = useGeoDataStore()
-  geoDataStore.cartographer = new Cartographer(atlasConfig.geoDataConfig, undefined, {
+  geoDataStore.cartographer = new Cartographer(useAtlasStore().currentAtlasConfig!.geoDataConfig, undefined, {
     entryProvider: useCompositionEntriesStore().entryProvider,
     parameterProvider: useParameterStore().parameterProvider,
     activeTerritoryProvider: useViewStore().activeTerritoryProvider,
     referenceScale: useProjectionStore().referenceScale,
   })
   return geoDataStore
+}
+
+export async function openAtlasWithCartographer(atlasId: AtlasId) {
+  await startApplication(atlasId)
+  await useCompositionStore().initializeAtlas()
+  return attachCartographer()
+}
+
+// The free world, empty, with a real cartographer of its custom composite, without geographic data
+export async function openFreeWorldWithCartographer() {
+  await startApplication(FREE_WORLD_ATLAS_ID)
+  await useCompositionStore().openFreeWorld()
+  return attachCartographer()
 }
 
 export async function openView(view: ViewMode) {

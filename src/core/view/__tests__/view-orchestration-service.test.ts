@@ -80,6 +80,20 @@ describe('viewOrchestrationService', () => {
     })
   })
 
+  describe('shouldShowTerritorySelection', () => {
+    it('shows the territories to include in the custom composite of an atlas and with its territory selector', () => {
+      expect(ViewOrchestrationService.shouldShowTerritorySelection(createViewState({ viewMode: 'composite-custom' }))).toBe(true)
+      expect(ViewOrchestrationService.shouldShowTerritorySelection(createViewState({ viewMode: 'split' }))).toBe(true)
+      expect(ViewOrchestrationService.shouldShowTerritorySelection(createViewState({ viewMode: 'built-in-composite' }))).toBe(false)
+    })
+
+    it('hides them in the free world, which has no catalogue', () => {
+      const world = { ...createViewState().atlasConfig, id: 'world', hasTerritorySelector: false }
+
+      expect(ViewOrchestrationService.shouldShowTerritorySelection(createViewState({ viewMode: 'composite-custom', atlasConfig: world }))).toBe(false)
+    })
+  })
+
   describe('isViewModeDisabled', () => {
     it('should disable view mode when only one view mode is supported', async () => {
       const { getAvailableViewModes } = await import('@/core/atlases/registry')

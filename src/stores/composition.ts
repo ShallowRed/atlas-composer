@@ -7,7 +7,7 @@ import type { GeoDataError, ImportError, InitializationError, PresetApplicationE
 import type { Result } from '@/core/types/result'
 import type { SharedLink, SharedLinkProposal } from '@/core/view'
 import type { SupportedLocale } from '@/i18n'
-import type { AtlasId, TerritoryCode, ViewMode } from '@/types'
+import type { AtlasConfig, AtlasId, TerritoryCode, ViewMode } from '@/types'
 import type { PresetId } from '@/types/branded'
 import type { AtlasInitializationOptions, PresetLoadOptions } from '@/types/initialization'
 import type { ProjectionParameters } from '@/types/projection-parameters'
@@ -16,13 +16,13 @@ import type { CompositionEntry } from '@/types/territory'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { getAtlasConfig, getAvailableViewModes, getDefaultPresetForViewMode, getDefaultViewMode } from '@/core/atlases/registry'
-import { getInitialTerritoryMode } from '@/core/atlases/utils'
+import { FREE_WORLD_ATLAS_ID, getInitialTerritoryMode, hasCustomComposite, isFreeWorld } from '@/core/atlases/utils'
 import { parameterRegistry } from '@/core/parameters'
 import { frameRect, territoryRect } from '@/core/positioning/fit'
-import { checkAtlasCompatibility, compositionStateFromConfig, compositionStateWithoutConfig } from '@/core/presets'
+import { checkAtlasCompatibility, compositionStateFromConfig, compositionStateWithoutConfig, emptyCompositionState } from '@/core/presets'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
-import { ARRANGEMENTS, freeCell, proposeAddition, proposeComposition } from '@/core/territories/proposal'
+import { ARRANGEMENTS, freeCell, proposeAddition, proposeComposition, SCALE_MODES } from '@/core/territories/proposal'
 import { defaultTerritoryParameters, TerritoryResetService } from '@/core/territories/territory-reset-service'
 import { err, ok } from '@/core/types/result'
 import { DEFAULT_SELECTED_PROJECTION } from '@/core/view'
@@ -82,6 +82,11 @@ export const useCompositionStore = defineStore('composition', () => {
   async function startMapView(sharedLink?: SharedLink): Promise<void> {
     geoDataStore.clearError()
 
+    // A link of the free world, or a link without atlas nor view while the stores hold the free world, opens an empty free world
+    const freeWorld = sharedLink?.atlas || sharedLink?.view
+      ? sharedLink.atlas !== undefined && sharedLink.view !== undefined && isFreeWorld(sharedLink.atlas, sharedLink.view)
+      : isFreeWorld(atlasStore.selectedAtlasId, viewStore.viewMode)
+
     if (sharedLink?.atlas) {
       atlasStore.selectedAtlasId = sharedLink.atlas
     }
@@ -92,6 +97,7 @@ export const useCompositionStore = defineStore('composition', () => {
     const result = await initializeAtlas({
       preserveViewMode: sharedLink?.view !== undefined,
       sharedLink,
+      freeWorld,
     })
 
     if (!result.ok) {
@@ -117,7 +123,7 @@ export const useCompositionStore = defineStore('composition', () => {
   async function initialize(
     options: AtlasInitializationOptions,
   ): Promise<Result<void, InitializationError>> {
-    const { preserveViewMode = false, sharedLink } = options
+    const { preserveViewMode = false, sharedLink, freeWorld = false } = options
     const atlasId = atlasStore.selectedAtlasId
     const run = ++initializationRun
     const isSuperseded = () => run !== initializationRun
@@ -126,6 +132,25 @@ export const useCompositionStore = defineStore('composition', () => {
       geoDataStore.setReinitializing(false)
       appStore.setFailed()
       return err(error)
+    }
+
+    const defaultPresetState = async (atlasConfig: AtlasConfig, viewMode: ViewMode): Promise<Result<CompositionState, InitializationError>> => {
+      const defaultPresetId = getDefaultPresetForViewMode(atlasId, viewMode)?.id as PresetId | undefined
+      if (!defaultPresetId) {
+        return err({ code: 'ATLAS_NO_DEFAULT_PRESET', atlasId, viewMode })
+      }
+      const presetResult = await PresetLoader.loadPreset(defaultPresetId)
+      if (!presetResult.ok) {
+        return err(presetResult.error)
+      }
+      const preset = presetResult.value
+      const validation = PresetValidationService.validatePreset(preset, atlasConfig)
+      if (!validation.ok) {
+        return err(validation.error)
+      }
+      return ok(preset.type === 'composite-custom'
+        ? compositionStateFromConfig(preset.config)
+        : compositionStateWithoutConfig(new AtlasService(atlasId).getAllTerritories().map(territory => territory.code)))
     }
 
     try {
@@ -138,13 +163,14 @@ export const useCompositionStore = defineStore('composition', () => {
       }
 
       const atlasConfig = getAtlasConfig(atlasId)
-      const atlasService = new AtlasService(atlasId)
 
-      const currentViewMode = viewStore.viewMode as ViewMode
+      const currentViewMode = viewStore.viewMode
       const availableViewModes = getAvailableViewModes(atlasId)
-      const viewMode = preserveViewMode && availableViewModes.includes(currentViewMode)
-        ? currentViewMode
-        : getDefaultViewMode(atlasId)
+      const viewMode: ViewMode = freeWorld
+        ? 'composite-custom'
+        : preserveViewMode && availableViewModes.includes(currentViewMode)
+          ? currentViewMode
+          : getDefaultViewMode(atlasId)
 
       const linkTerritoryMode = sharedLink?.territoryMode
       const territoryMode = linkTerritoryMode && atlasConfig.territoryModeOptions?.some(option => option.value === linkTerritoryMode)
@@ -155,34 +181,19 @@ export const useCompositionStore = defineStore('composition', () => {
       geoDataStore.setReinitializing(true)
       clearAllApplicationData()
 
-      const defaultPresetId = getDefaultPresetForViewMode(atlasId, viewMode)?.id as PresetId | undefined
-      if (!defaultPresetId) {
-        return fail({ code: 'ATLAS_NO_DEFAULT_PRESET', atlasId, viewMode })
-      }
-
-      const presetResult = await PresetLoader.loadPreset(defaultPresetId)
+      const state = freeWorld ? ok(emptyCompositionState()) : await defaultPresetState(atlasConfig, viewMode)
       if (isSuperseded()) {
         return ok(undefined)
       }
-      if (!presetResult.ok) {
-        return fail(presetResult.error)
+      if (!state.ok) {
+        return fail(state.error)
       }
-
-      const preset = presetResult.value
-      const validation = PresetValidationService.validatePreset(preset, atlasConfig)
-      if (!validation.ok) {
-        return fail(validation.error)
-      }
-
-      const state = preset.type === 'composite-custom'
-        ? compositionStateFromConfig(preset.config)
-        : compositionStateWithoutConfig(atlasService.getAllTerritories().map(territory => territory.code))
 
       viewStore.viewMode = viewMode
       viewStore.territoryMode = territoryMode
       projectionStore.selectedProjection = DEFAULT_SELECTED_PROJECTION[viewMode]
       projectionStore.compositeProjection = atlasConfig.projectionPreferences?.defaultCompositeProjection ?? null
-      applyCompositionState(state)
+      applyCompositionState(state.value)
 
       viewStore.clearViewPreset()
       await viewStore.loadAvailableViewPresets()
@@ -224,7 +235,7 @@ export const useCompositionStore = defineStore('composition', () => {
       appStore.setReady()
       geoDataStore.triggerRender()
       // The countries of the world are a context: the first render goes without them, the next one with them
-      if (viewMode === 'composite-custom' && atlasConfig.compositeTerritories) {
+      if (viewMode === 'composite-custom' && hasCustomComposite(atlasConfig, viewMode)) {
         void geoDataStore.loadNeighbors()
       }
 
@@ -314,8 +325,8 @@ export const useCompositionStore = defineStore('composition', () => {
       return
     }
 
-    // An atlas without catalogue has no custom composite
-    if (!atlasStore.currentAtlasConfig?.compositeTerritories) {
+    const atlasConfig = atlasStore.currentAtlasConfig
+    if (!atlasConfig || !hasCustomComposite(atlasConfig, viewStore.viewMode)) {
       geoDataStore.triggerRender()
       return
     }
@@ -500,8 +511,9 @@ export const useCompositionStore = defineStore('composition', () => {
     return { en: nameIn('en'), ...Object.fromEntries((Object.keys(SUPPORTED_LOCALES) as SupportedLocale[]).map(locale => [locale, nameIn(locale)])) }
   }
 
-  // A zone traced on the world enters the entries after the zones at the head and before every other entry: during a proposal in its first free cell,
-  // else in the first free cell of the canvas, its placement becoming its reference
+  // A zone traced on the world enters the entries after the zones at the head and before every other entry. The free world composes
+  // its zones again while the composition follows its proposal; else the zone goes in the first free cell, during a proposal as an addition,
+  // outside one as its own reference
   function addZone(bounds: GeoBounds): TerritoryCode {
     if (isInitializing.value) {
       throw new Error('No zone is traced during the initialization of an atlas')
@@ -509,6 +521,16 @@ export const useCompositionStore = defineStore('composition', () => {
     const code = nextZoneCode(entriesStore.entries)
     entriesStore.addEntry({ code, name: zoneName(code), bounds: normalizeBox(bounds) }, atlasStore.territoryCodes)
     const proposal = presetDefaults.proposal
+    const hadZone = entriesStore.zoneCodes.length > 1
+    if (isFreeWorld(atlasStore.selectedAtlasId, viewStore.viewMode) && (proposal ? !differsFromReference.value : !hadZone)) {
+      // The free world composes its zones again while the composition follows its proposal
+      startProposal([...(proposal ? [...proposal.codes, ...proposal.additions] : []), code], {
+        arrangement: proposal?.arrangement ?? ARRANGEMENTS[0],
+        scaleMode: proposal?.scaleMode ?? SCALE_MODES[0],
+      })
+      debug('Zone %s added', code)
+      return code
+    }
     if (proposal) {
       addToProposal(code, proposal)
     }
@@ -681,7 +703,9 @@ export const useCompositionStore = defineStore('composition', () => {
 
   async function selectAtlas(atlasId: AtlasId): Promise<void> {
     const previousAtlasId = atlasStore.selectedAtlasId
-    if (atlasId === previousAtlasId) {
+    const previousViewMode = viewStore.viewMode
+    // The atlas of the free world, chosen from the free world, opens in its default view
+    if (atlasId === previousAtlasId && !isFreeWorld(previousAtlasId, previousViewMode)) {
       return
     }
 
@@ -692,14 +716,31 @@ export const useCompositionStore = defineStore('composition', () => {
       debug('Atlas changed: %s -> %s', previousAtlasId, atlasId)
       return
     }
+    await restoreAtlas(previousAtlasId, previousViewMode, { code: 'ATLAS_SWITCH_FAILED', atlasId, cause: result.error })
+  }
 
-    debug('Atlas change failed: %O', result.error)
+  // The free world, empty, in the custom composite view of the atlas world
+  async function openFreeWorld(): Promise<void> {
+    const previousAtlasId = atlasStore.selectedAtlasId
+    const previousViewMode = viewStore.viewMode
+    atlasStore.selectedAtlasId = FREE_WORLD_ATLAS_ID
+    viewStore.viewMode = 'composite-custom'
+    const result = await initializeAtlas({ preserveViewMode: true, freeWorld: true })
 
-    atlasStore.selectedAtlasId = previousAtlasId
-    uiStore.showErrorToast({ code: 'ATLAS_SWITCH_FAILED', atlasId, cause: result.error }, 5000)
+    if (result.ok) {
+      debug('Free world opened from %s', previousAtlasId)
+      return
+    }
+    await restoreAtlas(previousAtlasId, previousViewMode, { code: 'ATLAS_SWITCH_FAILED', atlasId: FREE_WORLD_ATLAS_ID, cause: result.error })
+  }
 
-    // The failed initialization cleared the data of the previous atlas
-    const restored = await initializeAtlas({ preserveViewMode: true })
+  // After a failed change, the previous atlas in its previous view, the failed initialization having cleared its data
+  async function restoreAtlas(atlasId: AtlasId, viewMode: ViewMode, failure: Parameters<typeof uiStore.showErrorToast>[0]): Promise<void> {
+    debug('Atlas change failed: %O', failure)
+    atlasStore.selectedAtlasId = atlasId
+    viewStore.viewMode = viewMode
+    uiStore.showErrorToast(failure, 5000)
+    const restored = await initializeAtlas({ preserveViewMode: true, freeWorld: isFreeWorld(atlasId, viewMode) })
     if (!restored.ok) {
       debug('Atlas restore failed: %O', restored.error)
     }
@@ -723,6 +764,7 @@ export const useCompositionStore = defineStore('composition', () => {
     recomposeProposal,
     resetCanvas,
     selectAtlas,
+    openFreeWorld,
     selectViewMode,
   }
 })

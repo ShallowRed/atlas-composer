@@ -1,8 +1,10 @@
 import type { AtlasId } from '@/types/branded'
 import { validateConfig } from '@atlas-composer/specification'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { startApplication } from '@/__tests__/composite-utils'
-import { readAtlasContours, stubWorldTopology } from '@/__tests__/test-utils'
+import { openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
+import { loadAtlasFromConfigs, readAtlasContours, stubWorldTopology } from '@/__tests__/test-utils'
+import { getAtlasConfig } from '@/core/atlases/registry'
+import { FREE_WORLD_ATLAS_ID } from '@/core/atlases/utils'
 import { err, ok } from '@/core/types/result'
 import { GeoDataService } from '@/services/data/geo-data-service'
 import { TerritoryDataLoader } from '@/services/data/territory-data-loader'
@@ -100,6 +102,36 @@ describe('geoData store', () => {
       expect(codesOf(cartographer.neighbors)).toContain('WD-724')
     })
 
+    it('gives the free world every country of the world, the countries of its own atlas included', async () => {
+      const geoDataStore = await openFreeWorldWithCartographer()
+      useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+      stubWorldTopology()
+      // The read that the opening started, without the topology of the world, fails and is forgotten
+      await vi.waitFor(async () => {
+        await geoDataStore.loadNeighbors()
+        expect(geoDataStore.cartographer!.neighbors).toHaveLength(readAtlasContours('world').features.length)
+      })
+      expect(codesOf(geoDataStore.cartographer!.neighbors)).toContain('WD-250')
+      const countries = await geoDataStore.worldCountries()
+      expect(countries.ok && countries.value.features).toHaveLength(readAtlasContours('world').features.length)
+    })
+
+    it('reads the countries of the world once for the drawing of a zone and for the neighbors, during an initialization as after it', async () => {
+      const { geoDataStore } = await openFranceWithCartographer({ withComposite: true, withoutNeighbors: true })
+      const { topologyFetches, releaseAll } = holdWorldTopology([200])
+      const initialization = useCompositionStore().initializeAtlas()
+      expect(useCompositionStore().isInitializing).toBe(true)
+
+      const reads = [geoDataStore.worldCountries(), geoDataStore.worldCountries(), geoDataStore.loadNeighbors()]
+      await vi.waitFor(() => expect(topologyFetches).toHaveBeenCalled())
+      releaseAll()
+      const [first, second] = await Promise.all(reads) as Array<Awaited<ReturnType<typeof geoDataStore.worldCountries>>>
+      await initialization
+
+      expect(topologyFetches).toHaveBeenCalledTimes(1)
+      expect(first!.ok && second!.ok && first!.value === second!.value).toBe(true)
+    })
+
     it('reads the world again after a failed read', async () => {
       const { geoDataStore, cartographer } = await openFranceWithCartographer({ withComposite: true, withoutNeighbors: true })
       const { topologyFetches, releaseAll } = holdWorldTopology([404, 200])
@@ -144,6 +176,24 @@ describe('geoData store', () => {
       } as unknown as TerritoryDataLoader)
       return releases
     }
+
+    it('gives a custom composite to the cartographer of the free world, and none to the atlas world in the unified view', async () => {
+      const { geoDataStore, init } = await holdCartographerInit()
+      init.mockResolvedValue(ok(undefined))
+      await loadAtlasFromConfigs(FREE_WORLD_ATLAS_ID)
+      useAtlasStore().selectedAtlasId = FREE_WORLD_ATLAS_ID
+      const world = getAtlasConfig(FREE_WORLD_ATLAS_ID)
+
+      useViewStore().viewMode = 'composite-custom'
+      await geoDataStore.reinitialize(world)
+      expect(geoDataStore.cartographer!.customComposite).not.toBeNull()
+      expect(geoDataStore.canImport).toBe(true)
+
+      useViewStore().viewMode = 'unified'
+      await geoDataStore.reinitialize(world)
+      expect(geoDataStore.cartographer!.customComposite).toBeNull()
+      expect(geoDataStore.canImport).toBe(false)
+    })
 
     it('keeps the cartographer of the latest initialization when an earlier one answers last', async () => {
       const { geoDataStore, releases, atlasConfig } = await holdCartographerInit()

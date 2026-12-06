@@ -150,7 +150,7 @@ onMounted(() => compositionStore.startMapView(readSharedLink()))
           class="mb-6"
         />
         <TerritorySelectionSection
-          v-if="viewOrchestration.shouldShowTerritorySelector.value || isCompositeCustomMode"
+          v-if="viewOrchestration.shouldShowTerritorySelection.value"
           v-show="!hasSelectedTerritory"
           class="mb-6"
         />

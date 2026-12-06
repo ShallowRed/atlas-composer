@@ -3,10 +3,12 @@ import type { BuiltComposite, ClipExtent, Point } from '@/__tests__/composite-ut
 import type { AtlasId } from '@/types/branded'
 import { validateConfig } from '@atlas-composer/specification'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { buildApplicationComposite, distance, gridAcrossBounds, importIntoApplication, loadCompositeWithLoader, loadPresetIntoApplication, loadWithLoader, openCompositeWithContours, pointsInBounds } from '@/__tests__/composite-utils'
+import { buildApplicationComposite, distance, gridAcrossBounds, importIntoApplication, loadCompositeWithLoader, loadPresetIntoApplication, loadWithLoader, openCompositeWithContours, openFreeWorldWithCartographer, pointsInBounds } from '@/__tests__/composite-utils'
 import { readAtlasConfig, readCompositeSources } from '@/__tests__/test-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
+import { CompositeImportService } from '@/services/export/composite-import-service'
 import { useCompositionStore } from '@/stores/composition'
+import { useViewStore } from '@/stores/view'
 
 const TOLERANCE = 1e-6
 
@@ -146,5 +148,60 @@ describe('france with two traced zones, composite', () => {
 
   it('draws and routes each point as the loader does', () => {
     expect(failures).toEqual([])
+  })
+})
+
+// The ten zones of the measure of the contract, from the Alps to Hawaii
+const TEN_ZONES: Array<[Point, Point]> = [
+  [[5, 43.5], [16, 48.5]],
+  [[-25, 63], [-13, 67]],
+  [[43, -26], [51, -11.5]],
+  [[55.2, -21.4], [55.9, -20.8]],
+  [[10, 76], [34, 81]],
+  [[-62, 14.3], [-60.8, 16.6]],
+  [[135, 33], [141, 37]],
+  [[166, -47.5], [179, -34]],
+  [[-76, -55], [-63, -40]],
+  [[-160.5, 18.8], [-154.7, 22.3]],
+]
+
+describe('the free world with ten zones, composite', () => {
+  const failures: string[] = []
+  let exported: CompositeProjectionConfig
+
+  beforeAll(async () => {
+    await openFreeWorldWithCartographer()
+    for (const bounds of TEN_ZONES) {
+      useCompositionStore().addZone(bounds)
+    }
+    const application = buildApplicationComposite('world' as AtlasId)
+    exported = JSON.parse(JSON.stringify(application.exportToJSON())) as CompositeProjectionConfig
+    const boxes = exported.territories.map(({ code, bounds }) => ({ code, source: 'file', bounds: bounds as [Point, Point] }))
+    failures.push(...compareWithLoader(application.composite(exported.canvasDimensions), loadCompositeWithLoader(exported), exported.territories.map(({ code }) => code), boxes)
+      .map(([code, failure]) => `${code}: ${failure}`))
+  })
+
+  it('exports a valid file of the atlas world with the ten zones', () => {
+    expect(validateConfig(exported)).toMatchObject({ valid: true, errors: [] })
+    expect(exported.metadata.atlasId).toBe('world')
+    expect(exported.territories.map(({ code }) => code).sort()).toEqual(TEN_ZONES.map((_, index) => `ZZ-${index + 1}`).sort())
+  })
+
+  it('draws and routes each point as the loader does', () => {
+    expect(failures).toEqual([])
+  })
+
+  it('gives back the same zones, names and boxes once imported in the free world and exported again', async () => {
+    await openFreeWorldWithCartographer()
+    const read = CompositeImportService.importFromJSON(JSON.stringify(exported), { atlasConfig: getAtlasConfig('world' as AtlasId), canvasDimensions: exported.canvasDimensions })
+    if (!read.ok) {
+      throw new Error(read.error.code)
+    }
+    expect(await useCompositionStore().importConfiguration(read.value)).toMatchObject({ ok: true })
+    expect(useViewStore().viewMode).toBe('composite-custom')
+    const again = JSON.parse(JSON.stringify(buildApplicationComposite('world' as AtlasId).exportToJSON())) as CompositeProjectionConfig
+
+    expect(again.territories.map(({ code, name, bounds }) => ({ code, name, bounds })))
+      .toEqual(exported.territories.map(({ code, name, bounds }) => ({ code, name, bounds })))
   })
 })

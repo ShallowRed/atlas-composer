@@ -1,5 +1,6 @@
 import type { ViewState } from '@/core/view'
 import { computed } from 'vue'
+import { isFreeWorld } from '@/core/atlases/utils'
 import { ViewOrchestrationService } from '@/core/view'
 import { useAtlasStore } from '@/stores/atlas'
 import { useViewStore } from '@/stores/view'
@@ -24,6 +25,9 @@ export function useViewState() {
     viewStore.viewMode === 'unified',
   )
 
+  // The free world has no catalogue and no preset: the controls that read them are hidden
+  const isFreeWorldMode = computed(() => isFreeWorld(atlasStore.selectedAtlasId, viewStore.viewMode))
+
   const viewState = computed<ViewState | null>(() => {
     const atlasConfig = atlasStore.currentAtlasConfig
     if (!atlasConfig)
@@ -43,6 +47,9 @@ export function useViewState() {
     ),
     shouldShowTerritorySelector: computed(() =>
       viewState.value ? ViewOrchestrationService.shouldShowTerritorySelector(viewState.value) : false,
+    ),
+    shouldShowTerritorySelection: computed(() =>
+      viewState.value ? ViewOrchestrationService.shouldShowTerritorySelection(viewState.value) : false,
     ),
     isViewModeDisabled: computed(() =>
       viewState.value ? ViewOrchestrationService.isViewModeDisabled(viewState.value) : true,
@@ -71,6 +78,7 @@ export function useViewState() {
     isCompositeExistingMode,
     isSplitMode,
     isUnifiedMode,
+    isFreeWorldMode,
 
     viewOrchestration,
   }

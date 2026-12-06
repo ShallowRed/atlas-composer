@@ -47,7 +47,7 @@ export const usePresetDefaultsStore = defineStore('presetDefaults', () => {
       additions: [...proposal.value.additions, territoryCode],
       reasons: { ...proposal.value.reasons, [territoryCode]: reason },
     }
-    presetParameters.value = { ...presetParameters.value, [territoryCode]: { ...parameters } }
+    addToReference(territoryCode, parameters)
   }
 
   // A zone placed outside a proposal enters the reference with its parameters, so that the reset keeps it
