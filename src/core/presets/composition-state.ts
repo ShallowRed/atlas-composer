@@ -6,6 +6,7 @@ import type { CompositionEntry, TerritoryConfig } from '@/types/territory'
 
 import { FALLBACK_PROJECTION_ID } from '@/core/projections/defaults'
 import { referenceParameters } from '@/core/territories/territory-reset-service'
+import { isZoneCode } from '@/core/zones'
 import { extractTerritoryParameters } from './converter'
 
 export interface CompositionState {
@@ -45,8 +46,13 @@ export function entryName(code: string, fallback: I18nValue, catalogue: readonly
 }
 
 // The entries with an entry inserted before the first entry that follows it in the order of the catalogue,
-// at the end for a code that the catalogue does not declare
+// at the end for a code that the catalogue does not declare; a zone goes after the zones at the head and before any other entry,
+// so that the first box that holds a point, which receives it, is the box of a zone traced over a territory
 export function insertInCatalogueOrder(entries: readonly CompositionEntry[], entry: CompositionEntry, catalogueCodes: readonly string[]): CompositionEntry[] {
+  if (isZoneCode(entry.code)) {
+    const head = entries.findIndex(({ code }) => !isZoneCode(code))
+    return head === -1 ? [...entries, entry] : [...entries.slice(0, head), entry, ...entries.slice(head)]
+  }
   const rank = catalogueCodes.indexOf(entry.code)
   const next = rank === -1 ? -1 : entries.findIndex(({ code }) => catalogueCodes.indexOf(code) > rank)
   return next === -1 ? [...entries, entry] : [...entries.slice(0, next), entry, ...entries.slice(next)]

@@ -3,6 +3,7 @@ import type { GeoPermissibleObjects } from 'd3-geo'
 import type { I18nValue } from '#types'
 import type { LatitudeBand } from '@/core/parameters'
 import type { CanvasRect } from '@/core/positioning'
+import type { TerritoryPlacement } from '@/core/positioning/fit'
 import type { CompositionState } from '@/core/presets/composition-state'
 import type { ProjectionReason } from '@/core/projections/defaults'
 import type { ProjectionId, TerritoryCode } from '@/types/branded'
@@ -10,7 +11,7 @@ import type { ProjectionParameters } from '@/types/projection-parameters'
 
 import { geoArea, geoBounds } from 'd3-geo'
 import { floorToFormat, parallelsForBand, parameterRegistry, REFERENCE_SCALE_CONTROL, roundToFormat } from '@/core/parameters'
-import { fittedScale, fitTerritory } from '@/core/positioning/fit'
+import { fittedScale, fitTerritory, shapeFrame } from '@/core/positioning/fit'
 import { insertInCatalogueOrder } from '@/core/presets/composition-state'
 import { PROPOSED_PROJECTION_IDS } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
@@ -30,6 +31,8 @@ export interface ProposedTerritory {
   geometry: GeoPermissibleObjects
   center: [number, number]
   band: LatitudeBand
+  // The frame shows the projected geometry; the frame of another territory is its cell
+  frameFitsShape?: boolean
 }
 
 export interface ProposalOptions {
@@ -149,10 +152,20 @@ function multiplierFor(scale: number, referenceScale: number, { projectionId }: 
   return floorToFormat(scale / referenceScale, control!.format)
 }
 
+// The placement of a territory in a cell, with the frame of its projected geometry when it asks for it
+function placeIn(territory: ProposedTerritory, parameters: ProjectionParameters, cell: CanvasRect, options: { canvas: CanvasDimensions, referenceScale: number, scaleMultiplier: number }): TerritoryPlacement {
+  const placement = fitTerritory(territory.geometry, parameters, cell, options)
+  return territory.frameFitsShape
+    ? { ...placement, pixelClipExtent: shapeFrame(territory.geometry, { ...parameters, ...placement }, options) }
+    : placement
+}
+
 // The entries follow the order of the catalogue, whatever the order of the territories; the placement follows their order by area
 export function proposeComposition(territories: ProposedTerritory[], { arrangement, scaleMode, canvas }: ProposalOptions, catalogueCodes: readonly TerritoryCode[]): { state: CompositionState, reasons: Partial<Record<TerritoryCode, ProjectionReason>> } {
   const ordered = byArea(territories)
-  const { main, insets } = arrangeZones(Math.max(ordered.length - 1, 0), canvas, arrangement)
+  // A traced zone alone leaves the strip of the insets free, so that the next zone finds a cell there
+  const insetCount = ordered.length === 1 && ordered[0]!.frameFitsShape ? 1 : Math.max(ordered.length - 1, 0)
+  const { main, insets } = arrangeZones(insetCount, canvas, arrangement)
   const fitted = ordered.map((territory, index) => {
     const { projectionId, reason } = suggestProjection(territory.geometry)
     const parameters = proposedParameters(territory, projectionId)
@@ -169,7 +182,7 @@ export function proposeComposition(territories: ProposedTerritory[], { arrangeme
     const scaleMultiplier = scaleMode === 'uniform' || index === 0 ? 1 : multiplierFor(scale, referenceScale, parameters)
     territoryParameters[territory.code] = {
       ...parameters,
-      ...fitTerritory(territory.geometry, parameters, zone, { canvas, referenceScale, scaleMultiplier }),
+      ...placeIn(territory, parameters, zone, { canvas, referenceScale, scaleMultiplier }),
     }
     reasons[territory.code] = reason
   }
@@ -209,5 +222,5 @@ export function proposeAddition(territory: ProposedTerritory, cell: CanvasRect, 
   const { projectionId, reason } = suggestProjection(territory.geometry)
   const parameters = proposedParameters(territory, projectionId)
   const scaleMultiplier = multiplierFor(fittedScale(territory.geometry, parameters, cell), referenceScale, parameters)
-  return { parameters: { ...parameters, ...fitTerritory(territory.geometry, parameters, cell, { canvas, referenceScale, scaleMultiplier }) }, reason }
+  return { parameters: { ...parameters, ...placeIn(territory, parameters, cell, { canvas, referenceScale, scaleMultiplier }) }, reason }
 }

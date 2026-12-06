@@ -1,14 +1,16 @@
 import type { AtlasId, TerritoryCode } from '@/types/branded'
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it, vi } from 'vitest'
-import { openCompositeWithContours, openView, startApplication, territoriesWithContours } from '@/__tests__/composite-utils'
-import { withSetup } from '@/__tests__/test-utils'
+import { importIntoApplication, openCompositeWithContours, openView, startApplication, territoriesWithContours } from '@/__tests__/composite-utils'
+import { readPresetFiles, withSetup } from '@/__tests__/test-utils'
 import { useTerritoryTransforms } from '@/composables/useTerritoryTransforms'
 import { useUrlState } from '@/composables/useUrlState'
 import { rectFromFrame, subProjectionAnchor } from '@/core/positioning'
+import { shapeFrame } from '@/core/positioning/fit'
 import { freeCell } from '@/core/territories/proposal'
 import { ok } from '@/core/types/result'
 import { parseSharedLink } from '@/core/view'
+import { boxPolygon } from '@/core/zones'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
@@ -319,5 +321,70 @@ describe('a proposal in a shared link', () => {
 
     expect(usePresetDefaultsStore().proposal).toBeNull()
     expect(useViewStore().activeTerritoryCodes.size).toBeGreaterThan(0)
+  })
+})
+
+describe('a traced zone in the canvas', () => {
+  const ALPS = [[5, 43.5], [16, 48.5]] as [[number, number], [number, number]]
+  // The frame of a zone shows its projected box
+  function framesItsBox(code: TerritoryCode) {
+    const parameters = parametersOf(code)
+    const canvas = useProjectionStore().canvasDimensions!
+    const referenceScale = useProjectionStore().referenceScale!
+    const entry = useCompositionEntriesStore().entries.find(candidate => candidate.code === code)!
+    return shapeFrame(boxPolygon(entry.bounds!), parameters, { canvas, referenceScale })
+  }
+
+  it('enters an atlas without proposal in the first free cell, as its own reference', async () => {
+    await openCompositeWithContours('france' as AtlasId)
+    const code = useCompositionStore().addZone(ALPS)
+    const presetDefaults = usePresetDefaultsStore()
+
+    expect(presetDefaults.proposal).toBeNull()
+    expect(presetDefaults.presetParameters[code]).toEqual(parametersOf(code))
+    expect(parametersOf(code).pixelClipExtent).toEqual(framesItsBox(code))
+    expect(overlaps(code, activeExcept(code))).toBe(false)
+    expect(useCompositionEntriesStore().entries[0]!.code).toBe(code)
+  })
+
+  it('enters a proposal as an addition, framed on its box, and keeps that frame when composed again', async () => {
+    await propose()
+    const code = useCompositionStore().addZone(ALPS)
+
+    expect(usePresetDefaultsStore().proposal!.additions).toEqual([code])
+    expect(parametersOf(code).pixelClipExtent).toEqual(framesItsBox(code))
+
+    useParameterStore().setTerritoryParameter(code, 'scaleMultiplier', 3)
+    useCompositionStore().recomposeProposal({ arrangement: 'insets-bottom' })
+
+    expect(parametersOf(code).scaleMultiplier).not.toBe(3)
+    expect(parametersOf(code).pixelClipExtent).toEqual(framesItsBox(code))
+    expect(overlaps(code, activeExcept(code))).toBe(false)
+
+    useCompositionStore().recomposeProposal({ scaleMode: 'uniform' })
+    expect(parametersOf(code).pixelClipExtent).toEqual(framesItsBox(code))
+  })
+
+  it('enters an imported composition whose codes have no shape, without error', async () => {
+    const preset = readPresetFiles().find(({ id }) => id === 'france-proportional')!
+    const config = JSON.parse(preset.json)
+    const [first] = config.territories
+    config.territories.push(
+      { ...first, code: 'FR-XX', name: 'Absent', bounds: undefined },
+      { ...first, code: 'ZZ-1', name: 'Zone without box', bounds: undefined },
+    )
+    await importIntoApplication(JSON.stringify(config))
+    useGeoDataStore().territoriesData = territoriesWithContours('france' as AtlasId)
+
+    expect(useCompositionStore().addZone(ALPS)).toBe('ZZ-2')
+  })
+
+  it('leaves the proposal when removed, which keeps its other territories', async () => {
+    await propose()
+    const code = useCompositionStore().addZone(ALPS)
+    useCompositionStore().removeZone(code)
+
+    expect(usePresetDefaultsStore().proposal).toMatchObject({ codes: [MAIN, RYUKYU], additions: [] })
+    expect(usePresetDefaultsStore().proposal!.reasons).not.toHaveProperty(code)
   })
 })

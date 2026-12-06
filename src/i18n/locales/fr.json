@@ -642,5 +642,8 @@
   },
   "mapEditor": {
     "label": "Carte de la composition. Flèches : déplacer le territoire sélectionné, de 10 px avec Maj. Échap : désélectionner."
+  },
+  "zones": {
+    "defaultName": "Zone {n}"
   }
 }

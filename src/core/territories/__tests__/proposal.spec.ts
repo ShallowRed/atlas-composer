@@ -1,10 +1,13 @@
 import type { ProposedTerritory } from '../proposal'
 import { describe, expect, it } from 'vitest'
 import { parallelsForBand } from '@/core/parameters'
+import { rectFromFrame, subProjectionAnchor } from '@/core/positioning'
+import { territoryRect } from '@/core/positioning/fit'
 import { PROPOSED_PROJECTION_IDS } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
+import { proposedZone } from '@/core/zones'
 import { createTerritoryCode } from '@/types/branded'
-import { arrangeZones, freeCell, proposeComposition, suggestProjection } from '../proposal'
+import { arrangeZones, freeCell, proposeAddition, proposeComposition, suggestProjection } from '../proposal'
 
 const canvas = { width: 960, height: 500 }
 
@@ -93,6 +96,48 @@ describe('proposeComposition', () => {
     const { territoryParameters } = proposeComposition([MAIN, ISLAND, SOUTH], { ...options, scaleMode: 'uniform' }, CATALOGUE).state
 
     expect(Object.values(territoryParameters).map(({ scaleMultiplier }) => scaleMultiplier)).toEqual([1, 1, 1])
+  })
+})
+
+describe('proposeComposition with traced zones', () => {
+  const options = { arrangement: 'insets-right', scaleMode: 'readable', canvas } as const
+  const ALPS = proposedZone({ code: createTerritoryCode('ZZ-1'), name: 'Zone 1', bounds: [[5, 43.5], [16, 48.5]] })
+  const ICELAND = proposedZone({ code: createTerritoryCode('ZZ-2'), name: 'Zone 2', bounds: [[-25, 63], [-13, 67]] })
+
+  it('writes the zones first, in the order received, then the territories in the order of the catalogue', () => {
+    const { entries } = proposeComposition([MAIN, ICELAND, SOUTH, ALPS, ISLAND], options, CATALOGUE).state
+
+    expect(entries.map(({ code }) => code)).toEqual(['ZZ-2', 'ZZ-1', SOUTH.code, MAIN.code, ISLAND.code])
+  })
+
+  it('frames a zone on its projected box and a territory on its cell', () => {
+    const { state } = proposeComposition([MAIN, ALPS], options, CATALOGUE)
+    const { referenceScale, dimensions } = state.canvas!
+    const parameters = state.territoryParameters[ALPS.code]!
+    const framed = rectFromFrame(parameters.pixelClipExtent!, subProjectionAnchor(dimensions, parameters.translateOffset!))
+    const shape = territoryRect(ALPS.geometry, { ...parameters, pixelClipExtent: undefined }, { canvas: dimensions, referenceScale })
+
+    expect([shape.left - framed.left, shape.top - framed.top, framed.right - shape.right, framed.bottom - shape.bottom].every(gap => gap >= -1e-9 && gap < 0.1 + 1e-9)).toBe(true)
+  })
+
+  it('leaves the strip of the insets free for a zone alone, and gives the whole canvas to a territory alone', () => {
+    const zoneAlone = proposeComposition([ALPS], options, CATALOGUE).state.territoryParameters[ALPS.code]!
+    const territoryAlone = proposeComposition([MAIN], options, CATALOGUE).state.territoryParameters[MAIN.code]!
+    const { main } = arrangeZones(1, canvas, 'insets-right')
+    const rightOf = (parameters: typeof zoneAlone) => rectFromFrame(parameters.pixelClipExtent!, subProjectionAnchor(canvas, parameters.translateOffset!)).right
+
+    expect(rightOf(zoneAlone)).toBeLessThanOrEqual(main.right)
+    expect(rightOf(territoryAlone)).toBeGreaterThan(main.right)
+  })
+
+  it('frames a zone added after a proposal on its projected box', () => {
+    const cell = { left: 800, top: 0, right: 950, bottom: 150 }
+    const { parameters } = proposeAddition(ALPS, cell, { canvas, referenceScale: 2000 })
+    const framed = rectFromFrame(parameters.pixelClipExtent!, subProjectionAnchor(canvas, parameters.translateOffset!))
+    const shape = territoryRect(ALPS.geometry, { ...parameters, pixelClipExtent: undefined }, { canvas, referenceScale: 2000 })
+
+    expect(framed.right - framed.left).toBeCloseTo(shape.right - shape.left, 1)
+    expect(framed.left).toBeGreaterThanOrEqual(cell.left)
   })
 })
 

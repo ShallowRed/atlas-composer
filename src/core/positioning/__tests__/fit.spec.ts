@@ -7,7 +7,7 @@ import { defaultTerritoryParameters } from '@/core/territories/territory-reset-s
 import { CompositeProjection } from '@/services/projection/composite-projection'
 import { createProjectionId, createTerritoryCode } from '@/types/branded'
 import { applyPositioning } from '../applicator'
-import { fittedScale, fitTerritory, territoryRect } from '../fit'
+import { fittedScale, fitTerritory, shapeFrame, territoryRect } from '../fit'
 
 const canvas = { width: 960, height: 500 }
 const CODE = createTerritoryCode('XX')
@@ -64,5 +64,20 @@ describe('territoryRect', () => {
     const [[x0, y0], [x1, y1]] = geoPath(projection.scale(2 * REFERENCE_SCALE)).bounds(territory)
 
     expect(territoryRect(territory, parameters, { canvas, referenceScale: REFERENCE_SCALE })).toEqual({ left: 580 + x0, top: 200 + y0, right: 580 + x1, bottom: 200 + y1 })
+  })
+})
+
+describe('shapeFrame', () => {
+  it.each(FAMILIES)('frames the projected geometry of a placed territory, rounded outward to the tenth of a pixel, in %s', (_, parameters) => {
+    const scaleMultiplier = Math.floor(fittedScale(territory, parameters, zone) / REFERENCE_SCALE * 100) / 100
+    const placed = { ...parameters, ...fitTerritory(territory, parameters, zone, { canvas, referenceScale: REFERENCE_SCALE, scaleMultiplier }) }
+    const frame = shapeFrame(territory, placed, { canvas, referenceScale: REFERENCE_SCALE })
+    const rect = territoryRect(territory, { ...placed, pixelClipExtent: undefined }, { canvas, referenceScale: REFERENCE_SCALE })
+    const framed = territoryRect(territory, { ...placed, pixelClipExtent: frame }, { canvas, referenceScale: REFERENCE_SCALE })
+
+    expect(frame.every(value => Math.abs(value * 10 - Math.round(value * 10)) < 1e-9)).toBe(true)
+    expect([rect.left - framed.left, rect.top - framed.top, framed.right - rect.right, framed.bottom - rect.bottom].every(gap => gap >= -1e-9 && gap < 0.1 + 1e-9)).toBe(true)
+    expect(framed.left).toBeGreaterThanOrEqual(zone.left)
+    expect(framed.right).toBeLessThanOrEqual(zone.right)
   })
 })

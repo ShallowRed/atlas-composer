@@ -1,4 +1,4 @@
-import type { CompositeProjectionConfig } from '@atlas-composer/specification'
+import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/specification'
 import type { CompositionState } from '@/core/presets'
 import type { ProjectionFamilyType } from '@/core/projections/types'
 import type { CompositionProposal, ProposalOptions, ProposedTerritory } from '@/core/territories/proposal'
@@ -6,23 +6,28 @@ import type { TerritoryResetOperation } from '@/core/territories/types'
 import type { GeoDataError, ImportError, InitializationError, PresetApplicationError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
 import type { SharedLink, SharedLinkProposal } from '@/core/view'
+import type { SupportedLocale } from '@/i18n'
 import type { AtlasId, TerritoryCode, ViewMode } from '@/types'
 import type { PresetId } from '@/types/branded'
 import type { AtlasInitializationOptions, PresetLoadOptions } from '@/types/initialization'
 import type { ProjectionParameters } from '@/types/projection-parameters'
+import type { CompositionEntry } from '@/types/territory'
 
 import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
 import { getAtlasConfig, getAvailableViewModes, getDefaultPresetForViewMode, getDefaultViewMode } from '@/core/atlases/registry'
 import { getInitialTerritoryMode } from '@/core/atlases/utils'
 import { parameterRegistry } from '@/core/parameters'
-import { territoryRect } from '@/core/positioning/fit'
+import { frameRect, territoryRect } from '@/core/positioning/fit'
 import { checkAtlasCompatibility, compositionStateFromConfig, compositionStateWithoutConfig } from '@/core/presets'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
-import { freeCell, proposeAddition, proposeComposition } from '@/core/territories/proposal'
+import { ARRANGEMENTS, freeCell, proposeAddition, proposeComposition } from '@/core/territories/proposal'
 import { defaultTerritoryParameters, TerritoryResetService } from '@/core/territories/territory-reset-service'
 import { err, ok } from '@/core/types/result'
 import { DEFAULT_SELECTED_PROJECTION } from '@/core/view'
+import { isZoneCode, nextZoneCode, normalizeBox, proposedZone, zoneNumber } from '@/core/zones'
+import i18n, { SUPPORTED_LOCALES } from '@/i18n'
 import { AtlasService } from '@/services/atlas/atlas-service'
 import { CompositeImportService } from '@/services/export/composite-import-service'
 import { PresetLoader } from '@/services/presets/preset-loader'
@@ -58,6 +63,21 @@ export const useCompositionStore = defineStore('composition', () => {
   const viewStore = useViewStore()
 
   let initializationRun = 0
+  // From the entry in initializeAtlas to its end, for the most recent initialization: a zone traced then would be cleared
+  const isInitializing = ref(false)
+
+  // The territories of the list, or their parameters, differ from the reference: the preset, the imported file or the proposal.
+  // In the custom composite, the list is the active entries; elsewhere, the territories of the topology
+  const differsFromReference = computed(() => {
+    const codes = viewStore.viewMode === 'composite-custom'
+      ? entriesStore.entries.map(({ code }) => code).filter(code => viewStore.activeTerritoryCodes.has(code))
+      : geoDataStore.filteredTerritories.map(({ code }) => code)
+    return presetDefaults.territoriesDifferFromPreset(
+      Object.fromEntries(codes.map(code => [code, parameterStore.getTerritoryParameters(code as TerritoryCode)])),
+      viewStore.activeTerritoryCodes,
+      viewStore.viewMode === 'composite-custom',
+    )
+  })
 
   async function startMapView(sharedLink?: SharedLink): Promise<void> {
     geoDataStore.clearError()
@@ -80,8 +100,22 @@ export const useCompositionStore = defineStore('composition', () => {
     }
   }
 
-  async function initializeAtlas(
-    options: AtlasInitializationOptions = {},
+  async function initializeAtlas(options: AtlasInitializationOptions = {}): Promise<Result<void, InitializationError>> {
+    isInitializing.value = true
+    const pending = initialize(options)
+    const run = initializationRun
+    try {
+      return await pending
+    }
+    finally {
+      if (run === initializationRun) {
+        isInitializing.value = false
+      }
+    }
+  }
+
+  async function initialize(
+    options: AtlasInitializationOptions,
   ): Promise<Result<void, InitializationError>> {
     const { preserveViewMode = false, sharedLink } = options
     const atlasId = atlasStore.selectedAtlasId
@@ -385,8 +419,23 @@ export const useCompositionStore = defineStore('composition', () => {
     viewStore.addTerritoryToComposite(territoryCode)
   }
 
+  // A zone with a box, or a territory of the atlas with a geometry and bounds
+  function hasShape(territoryCode: TerritoryCode): boolean {
+    if (isZoneCode(territoryCode)) {
+      return entriesStore.entries.some(({ code, bounds }) => code === territoryCode && bounds)
+    }
+    return geoDataStore.territoriesData.some(({ code }) => code === territoryCode) && atlasStore.latitudeBand(territoryCode) !== null
+  }
+
   // A territory of the atlas as a proposal reads it: its geometry, and the name, the bounds, the center and the latitudes of the bounds of its configuration
   function proposedTerritory(territoryCode: TerritoryCode): ProposedTerritory {
+    if (isZoneCode(territoryCode)) {
+      const entry = entriesStore.entries.find(({ code }) => code === territoryCode)
+      if (!entry) {
+        throw new Error(`Zone ${territoryCode} has no entry`)
+      }
+      return proposedZone(entry)
+    }
     const territory = geoDataStore.territoriesData.find(candidate => candidate.code === territoryCode)
     const band = atlasStore.latitudeBand(territoryCode)
     if (!territory || !band) {
@@ -400,7 +449,7 @@ export const useCompositionStore = defineStore('composition', () => {
   function startProposal(territoryCodes: TerritoryCode[], options: Pick<ProposalOptions, 'arrangement' | 'scaleMode'>): void {
     const canvas = projectionStore.canvasDimensions ?? DEFAULT_CANVAS_DIMENSIONS
     const { state, reasons } = proposeComposition(territoryCodes.map(proposedTerritory), { ...options, canvas }, atlasStore.territoryCodes)
-    for (const { code } of atlasStore.atlasService.getAllTerritories()) {
+    for (const code of new Set([...atlasStore.territoryCodes, ...territoryCodes])) {
       parameterStore.clearAllTerritoryOverrides(code as TerritoryCode)
     }
     applyCompositionState(state, { codes: state.activeTerritories, additions: [], ...options, reasons })
@@ -422,19 +471,68 @@ export const useCompositionStore = defineStore('composition', () => {
 
   // A territory checked during a proposal, fitted at the current reference scale: the first free cell avoids the rectangle of each active territory and of each territory of the reference
   function addToProposal(territoryCode: TerritoryCode, proposal: CompositionProposal): void {
-    const canvas = projectionStore.canvasDimensions ?? DEFAULT_CANVAS_DIMENSIONS
-    const referenceScale = projectionStore.referenceScale ?? presetDefaults.referenceCanvas().referenceScale
-    const rectOf = (code: string, parameters: ProjectionParameters) =>
-      territoryRect(proposedTerritory(code as TerritoryCode).geometry, parameters, { canvas, referenceScale })
-    const occupied = [
-      ...[...viewStore.activeTerritoryCodes].map(code => rectOf(code, parameterStore.getTerritoryParameters(code))),
-      ...Object.entries(presetDefaults.presetParameters).map(([code, parameters]) => rectOf(code, parameters)),
-    ]
-    const cell = freeCell(occupied, proposal.codes.length, { arrangement: proposal.arrangement, canvas })
-    const { parameters, reason } = proposeAddition(proposedTerritory(territoryCode), cell, { canvas, referenceScale })
+    const { parameters, reason } = proposeInFreeCell(territoryCode, proposal.codes.length, proposal.arrangement)
     parameterStore.clearAllTerritoryOverrides(territoryCode)
     parameterStore.setTerritoryParameters(territoryCode, parameters)
     presetDefaults.addToProposal(territoryCode, parameters, reason)
+  }
+
+  // The projection of a territory fitted at the current reference scale in the first cell that avoids the rectangle of each active territory and of each territory of the reference
+  function proposeInFreeCell(territoryCode: TerritoryCode, composedCount: number, arrangement: CompositionProposal['arrangement']) {
+    const canvas = projectionStore.canvasDimensions ?? DEFAULT_CANVAS_DIMENSIONS
+    const referenceScale = projectionStore.referenceScale ?? presetDefaults.referenceCanvas().referenceScale
+    // A code without frame and without shape, such as a code of an imported file that the atlas does not declare, occupies nothing
+    const rectOf = (code: TerritoryCode, parameters: ProjectionParameters) => {
+      const framed = frameRect(parameters, canvas)
+      return framed ? [framed] : hasShape(code) ? [territoryRect(proposedTerritory(code).geometry, parameters, { canvas, referenceScale })] : []
+    }
+    const occupied = [
+      ...[...viewStore.activeTerritoryCodes].flatMap(code => rectOf(code, parameterStore.getTerritoryParameters(code))),
+      ...Object.entries(presetDefaults.presetParameters).flatMap(([code, parameters]) => rectOf(code as TerritoryCode, parameters)),
+    ]
+    const cell = freeCell(occupied, composedCount, { arrangement, canvas })
+    return proposeAddition(proposedTerritory(territoryCode), cell, { canvas, referenceScale })
+  }
+
+  function zoneName(code: TerritoryCode): CompositionEntry['name'] {
+    const number = zoneNumber(code)
+    const nameIn = (locale: SupportedLocale) => i18n.global.t('zones.defaultName', { n: number }, { locale })
+    return { en: nameIn('en'), ...Object.fromEntries((Object.keys(SUPPORTED_LOCALES) as SupportedLocale[]).map(locale => [locale, nameIn(locale)])) }
+  }
+
+  // A zone traced on the world enters the entries after the zones at the head and before every other entry: during a proposal in its first free cell,
+  // else in the first free cell of the canvas, its placement becoming its reference
+  function addZone(bounds: GeoBounds): TerritoryCode {
+    if (isInitializing.value) {
+      throw new Error('No zone is traced during the initialization of an atlas')
+    }
+    const code = nextZoneCode(entriesStore.entries)
+    entriesStore.addEntry({ code, name: zoneName(code), bounds: normalizeBox(bounds) }, atlasStore.territoryCodes)
+    const proposal = presetDefaults.proposal
+    if (proposal) {
+      addToProposal(code, proposal)
+    }
+    else {
+      const { parameters } = proposeInFreeCell(code, viewStore.activeTerritoryCodes.size, ARRANGEMENTS[0])
+      parameterStore.clearAllTerritoryOverrides(code)
+      parameterStore.setTerritoryParameters(code, parameters)
+      presetDefaults.addToReference(code, parameters)
+    }
+    viewStore.addTerritoryToComposite(code)
+    debug('Zone %s added', code)
+    return code
+  }
+
+  function removeZone(code: TerritoryCode): void {
+    viewStore.removeTerritoryFromComposite(code)
+    entriesStore.removeEntry(code)
+    parameterStore.clearAllTerritoryOverrides(code)
+    presetDefaults.removeFromReference(code)
+    debug('Zone %s removed', code)
+  }
+
+  function renameZone(code: TerritoryCode, name: string): void {
+    entriesStore.renameEntry(code, name)
   }
 
   function resetTerritory(operation: TerritoryResetOperation): void {
@@ -608,6 +706,8 @@ export const useCompositionStore = defineStore('composition', () => {
   }
 
   return {
+    isInitializing,
+    differsFromReference,
     startMapView,
     initializeAtlas,
     loadPreset,
@@ -616,6 +716,9 @@ export const useCompositionStore = defineStore('composition', () => {
     resetTransforms,
     resetTerritoryToDefaults,
     addTerritoryToComposite,
+    addZone,
+    removeZone,
+    renameZone,
     startProposal,
     recomposeProposal,
     resetCanvas,
