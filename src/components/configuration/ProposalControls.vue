@@ -1,22 +1,43 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import type { TerritoryCode } from '@/types/branded'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NewCompositionModal from '@/components/configuration/NewCompositionModal.vue'
 import ProposalOptionsControls from '@/components/configuration/ProposalOptionsControls.vue'
+import DropdownControl from '@/components/ui/forms/DropdownControl.vue'
 import { useTerritoryTransforms } from '@/composables/useTerritoryTransforms'
 import { useViewState } from '@/composables/useViewState'
+import { zoneNumber } from '@/core/zones'
 import { useAppStore } from '@/stores/app'
 import { useCompositionStore } from '@/stores/composition'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 
 const { t } = useI18n()
-const { differsFromReference } = useTerritoryTransforms()
+const { territories, differsFromReference } = useTerritoryTransforms()
 const { isFreeWorldMode } = useViewState()
 const appStore = useAppStore()
 const compositionStore = useCompositionStore()
+const entriesStore = useCompositionEntriesStore()
 const presetDefaults = usePresetDefaultsStore()
 
 const showNewComposition = ref(false)
+
+const NO_MAIN_MAP = 'none'
+
+// By number of zone, an order that the choice of the main map keeps
+const mainMapOptions = computed(() => [
+  { value: NO_MAIN_MAP, label: t('zones.mainMap.none') },
+  ...[...territories.value]
+    .sort((a, b) => zoneNumber(a.code) - zoneNumber(b.code))
+    .map(({ code, name }) => ({ value: code, label: name })),
+])
+
+const mainMap = computed(() => entriesStore.entries.find(({ traced }) => traced)?.code ?? NO_MAIN_MAP)
+
+function chooseMainMap(value: string) {
+  compositionStore.recomposeProposal({ mainMap: value === NO_MAIN_MAP ? null : value as TerritoryCode })
+}
 </script>
 
 <template>
@@ -33,6 +54,15 @@ const showNewComposition = ref(false)
     </button>
 
     <template v-if="presetDefaults.proposal">
+      <DropdownControl
+        v-if="isFreeWorldMode"
+        :model-value="mainMap"
+        :label="t('zones.mainMap.label')"
+        :options="mainMapOptions"
+        icon="ri-map-2-line"
+        :disabled="differsFromReference"
+        @update:model-value="chooseMainMap"
+      />
       <ProposalOptionsControls
         :arrangement="presetDefaults.proposal.arrangement"
         :scale-mode="presetDefaults.proposal.scaleMode"

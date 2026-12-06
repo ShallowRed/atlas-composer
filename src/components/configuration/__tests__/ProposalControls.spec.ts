@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { openCompositeWithContours, openFreeWorldWithCartographer } from '@/__tests__/composite-utils'
+import DropdownControl from '@/components/ui/forms/DropdownControl.vue'
 import ImportControls from '@/components/ui/import/ImportControls.vue'
 import PresetSelector from '@/components/ui/presets/PresetSelector.vue'
 import i18n from '@/i18n'
@@ -65,6 +66,38 @@ describe('proposal controls', () => {
     const wrapper = mount(ProposalControls, { global: { plugins: [i18n] }, attachTo: document.body })
 
     expect(wrapper.text()).not.toContain('New composition')
+  })
+
+  it('chooses the main map of the free world among the zones, by number, until a zone is adjusted', async () => {
+    i18n.global.locale.value = 'en'
+    await openFreeWorldWithCartographer()
+    const wrapper = mount(ProposalControls, { global: { plugins: [i18n] }, attachTo: document.body })
+    const mainMap = () => wrapper.findAllComponents(DropdownControl).find(control => control.props('label') === 'Main map')
+    expect(mainMap()).toBeUndefined()
+
+    const small = useCompositionStore().addZone([[-62, 15.8], [-61, 16.6]])
+    const wide = useCompositionStore().addZone([[-90, 7], [-58, 28]])
+    await nextTick()
+    const options = [{ value: 'none', label: 'None' }, { value: small, label: 'Zone 1' }, { value: wide, label: 'Zone 2' }]
+    expect(mainMap()!.props()).toMatchObject({ modelValue: 'none', options, disabled: false })
+
+    mainMap()!.vm.$emit('update:modelValue', small)
+    await nextTick()
+    expect(mainMap()!.props()).toMatchObject({ modelValue: small, options })
+
+    mainMap()!.vm.$emit('update:modelValue', 'none')
+    useParameterStore().setTerritoryParameter(small, 'scaleMultiplier', 2)
+    await nextTick()
+    expect(mainMap()!.props()).toMatchObject({ modelValue: 'none', disabled: true })
+  })
+
+  it('shows no main map in an atlas', async () => {
+    await openJapanInEnglish()
+    useCompositionStore().startProposal([MAIN, RYUKYU], { arrangement: 'insets-right', scaleMode: 'readable' })
+    const wrapper = mount(ProposalControls, { global: { plugins: [i18n] }, attachTo: document.body })
+
+    expect(wrapper.text()).toContain('Arrangement')
+    expect(wrapper.text()).not.toContain('Main map')
   })
 
   it('hides the preset layouts in the free world, which has no preset, and keeps the import', async () => {
