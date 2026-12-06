@@ -59,11 +59,22 @@ export function boxPolygon([[west, south], [east, north]]: GeoBounds): GeoJSON.P
   }
 }
 
+// The edge of the box as one closed line, with points along the parallels: a box across the antimeridian goes on past 180 degrees.
+// Cut at the edge of a frame, a line gets no segment along this edge, as a polygon would
+export function boxOutline([[west, south], [east, north]]: GeoBounds): GeoJSON.LineString {
+  const [coordinates] = boxPolygon([[west, south], [east < west ? east + 360 : east, north]]).coordinates
+  return { type: 'LineString', coordinates: coordinates! }
+}
+
 // The boxes of a drawing of the world from -180 to 180 degrees: a box across the antimeridian, whose west is east of its east, gives two
 export function boxRects([[west, south], [east, north]]: GeoBounds): GeoBounds[] {
   return west <= east
     ? [[[west, south], [east, north]]]
     : [[[west, south], [180, north]], [[-180, south], [east, north]]]
+}
+
+export function coversWorld(bounds: GeoBounds | undefined): boolean {
+  return bounds !== undefined && bounds.flat().every((value, index) => value === WORLD_BOX.flat()[index])
 }
 
 type ZoneBoxes = Pick<CompositionEntry, 'bounds' | 'traced'>
@@ -87,6 +98,18 @@ export function zonePrecedes(zone: ZoneBoxes, other: ZoneBoxes): boolean {
     return false
   }
   return !(zone.bounds && other.traced && containsBox(zone.bounds, other.traced))
+}
+
+// A frame drawn later covers the previous ones: the zones of the whole world come first, then the other zones, each after the zones that contain it, then the territories.
+// The order of the entries, which decides where a place goes, puts a zone before the zones that contain it
+export function drawingOrder<T>(items: readonly T[], entryOf: (item: T) => Pick<CompositionEntry, 'code' | 'bounds'>): T[] {
+  const isZone = (item: T) => isZoneCode(entryOf(item).code)
+  const isWorldZone = (item: T) => isZone(item) && coversWorld(entryOf(item).bounds)
+  return [
+    ...items.filter(isWorldZone),
+    ...items.filter(item => isZone(item) && !isWorldZone(item)).reverse(),
+    ...items.filter(item => !isZone(item)),
+  ]
 }
 
 // A zone as a proposal places it: the polygon of its box, whose projected rectangle becomes its frame. The main map fills its cell with the world around its box

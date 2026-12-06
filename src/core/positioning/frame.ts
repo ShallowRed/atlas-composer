@@ -59,7 +59,7 @@ export function rectFromCorners([[x0, y0], [x1, y1]]: [[number, number], [number
   return { left: Math.min(x0, x1), top: Math.min(y0, y1), right: Math.max(x0, x1), bottom: Math.max(y0, y1) }
 }
 
-// The frames in the order of the composition, each with its territories in that order
+// The frames in the order of the borders, each with its territories in that order
 export function framesOfTerritories(borders: readonly CompositionBorder[]): FrameOfTerritories[] {
   const frames: FrameOfTerritories[] = []
   for (const border of borders) {

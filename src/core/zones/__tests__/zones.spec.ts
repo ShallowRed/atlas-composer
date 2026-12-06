@@ -1,7 +1,7 @@
 import type { GeoBounds } from '@atlas-composer/specification'
 import { geoArea, geoContains } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
-import { boxPolygon, boxRects, isZoneCode, isZoneLargeEnough, nextZoneCode, normalizeBox, proposedZone, WORLD_BOX, zoneCode, zonePrecedes } from '@/core/zones'
+import { boxOutline, boxPolygon, boxRects, drawingOrder, isZoneCode, isZoneLargeEnough, nextZoneCode, normalizeBox, proposedZone, WORLD_BOX, zoneCode, zonePrecedes } from '@/core/zones'
 import { createTerritoryCode } from '@/types/branded'
 
 const ALPS: GeoBounds = [[5, 43.5], [16, 48.5]]
@@ -94,5 +94,28 @@ describe('zonePrecedes', () => {
   it('leaves apart a zone without box', () => {
     expect(zonePrecedes({}, CARIBBEAN)).toBe(false)
     expect(zonePrecedes(CARIBBEAN, {})).toBe(false)
+  })
+})
+
+describe('drawingOrder', () => {
+  it('draws the zones of the whole world, then the other zones from the last entry, then the territories in their order', () => {
+    const entries = [
+      { code: zoneCode(1), bounds: ALPS },
+      { code: zoneCode(2), bounds: [[0, 40], [20, 50]] as GeoBounds },
+      { code: zoneCode(3), bounds: WORLD_BOX },
+      { code: createTerritoryCode('FR-MET'), bounds: WORLD_BOX },
+      { code: createTerritoryCode('FR-GP') },
+    ]
+
+    expect(drawingOrder(entries, entry => entry).map(({ code }) => code)).toEqual(['ZZ-3', 'ZZ-2', 'ZZ-1', 'FR-MET', 'FR-GP'])
+  })
+})
+
+describe('boxOutline', () => {
+  it('closes the line of a box, which goes on past 180 degrees across the antimeridian', () => {
+    const { coordinates } = boxOutline([[177, -21], [-178, -12]])
+
+    expect(coordinates[0]).toEqual(coordinates.at(-1))
+    expect(Math.max(...coordinates.map(([lon]) => lon!))).toBe(182)
   })
 })

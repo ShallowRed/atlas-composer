@@ -387,14 +387,33 @@ describe('drawing of the countries of the world in the free world', () => {
     vi.unstubAllGlobals()
   })
 
-  it('draws, in the group of a zone, each country whose box meets the box of its frame', async () => {
+  async function openWithCountries() {
     const geoDataStore = await openFreeWorldWithCartographer()
     const cartographer = geoDataStore.cartographer!
     vi.stubGlobal('fetch', async () => new Response(JSON.stringify(toTopology(readAtlasContours('world')))))
     await cartographer.init()
+    cartographer.setNeighbors(neighborCountries(readAtlasContours('world'), []))
+    return cartographer
+  }
+
+  it('draws the main map, then each zone after the zones that contain it', async () => {
+    const cartographer = await openWithCountries()
+    const compositionStore = useCompositionStore()
+    const guadeloupe = compositionStore.addZone([[-62, 15.8], [-61, 16.6]])
+    const antilles = compositionStore.addZone([[-63, 14], [-60, 18]])
+    const caribbean = compositionStore.addZone([[-90, 7], [-58, 28]])
+    compositionStore.recomposeProposal({ mainMap: caribbean })
+
+    const { svg, frames } = await cartographer.render(neighborsRenderOptions)
+
+    expect(frames.map(({ code }) => code)).toEqual([caribbean, antilles, guadeloupe])
+    expect([...svg.querySelectorAll<SVGGElement>('g.world')].map(group => group.dataset.entry)).toEqual([caribbean, antilles, guadeloupe])
+  })
+
+  it('draws, in the group of a zone, each country whose box meets the box of its frame', async () => {
+    const cartographer = await openWithCountries()
     const code = useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
     const world = readAtlasContours('world').features
-    cartographer.setNeighbors(neighborCountries(readAtlasContours('world'), []))
 
     const svg = (await cartographer.render(neighborsRenderOptions)).svg
     const drawn = svg.querySelectorAll(`g.world[data-entry="${code}"] path`).length

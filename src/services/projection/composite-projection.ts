@@ -14,6 +14,7 @@ import { applyPositioning, completeRotate, subProjectionAnchor, subProjectionSca
 import { FALLBACK_PROJECTION_ID } from '@/core/projections/defaults'
 import { ProjectionFactory } from '@/core/projections/factory'
 import { projectionRegistry } from '@/core/projections/registry'
+import { drawingOrder } from '@/core/zones'
 import { isConicProjection } from '@/types/d3-geo-extended'
 import { logger } from '@/utils/logger'
 
@@ -146,8 +147,13 @@ export class CompositeProjection {
     )
   }
 
+  private drawnSubProjections(): SubProjectionConfig[] {
+    return drawingOrder(this.subProjections, ({ territoryCode, bounds }) => ({ code: territoryCode, bounds }))
+  }
+
+  // In the order of the drawing
   getCompositionBorders(_width = 800, _height = 600): CompositionBorder[] {
-    return this.subProjections
+    return this.drawnSubProjections()
       .filter(sp => sp.bounds)
       .map((subProj) => {
         const currentClipExtent = subProj.projection.clipExtent?.()
@@ -225,13 +231,14 @@ export class CompositeProjection {
     }
   }
 
+  // In the order of the drawing
   getAllSubProjectionData(): Array<{
     territoryCode: string
     projection: GeoProjection
     bounds?: [[number, number], [number, number]]
     scale: number
   }> {
-    return this.subProjections.map(subProj => ({
+    return this.drawnSubProjections().map(subProj => ({
       territoryCode: subProj.territoryCode,
       projection: subProj.projection,
       bounds: subProj.bounds,

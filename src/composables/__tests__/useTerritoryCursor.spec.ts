@@ -2,7 +2,11 @@ import type { AtlasId, TerritoryCode } from '@/types'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
+import { openFreeWorldWithCartographer } from '@/__tests__/composite-utils'
 import { loadAtlasFromConfigs, withSetup } from '@/__tests__/test-utils'
+import { framesOfTerritories } from '@/core/positioning/frame'
+import { useCompositionStore } from '@/stores/composition'
+import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
 import { useViewStore } from '@/stores/view'
 import { useTerritoryCursor } from '../useTerritoryCursor'
@@ -197,5 +201,27 @@ describe('useTerritoryCursor', () => {
     }
 
     expect(parameterStore.getEffectiveParameters(GUIANA).translateOffset).toEqual([-506.44, 2000])
+  })
+})
+
+describe('a zone laid over a frame that contains it', () => {
+  const CARIBBEAN = [[-90, 7], [-58, 28]] as [[number, number], [number, number]]
+  const GUADELOUPE = [[-62, 15.8], [-61, 16.6]] as [[number, number], [number, number]]
+
+  // The overlays of the frames, the last one on top, which takes the pointer
+  function overlayCodes() {
+    const composite = useGeoDataStore().cartographer!.customComposite!
+    composite.build(960, 500)
+    return framesOfTerritories(composite.getCompositionBorders()).flatMap(({ territoryCodes }) => territoryCodes)
+  }
+
+  it.each([['the wide zone first', [CARIBBEAN, GUADELOUPE]], ['the small zone first', [GUADELOUPE, CARIBBEAN]]])('takes the pointer, with or without a main map, when the person traces %s', async (_, boxes) => {
+    await openFreeWorldWithCartographer()
+    const codes = new Map(boxes.map(bounds => [bounds, useCompositionStore().addZone(bounds)]))
+    const expected = [codes.get(CARIBBEAN), codes.get(GUADELOUPE)]
+
+    expect(overlayCodes()).toEqual(expected)
+    useCompositionStore().recomposeProposal({ mainMap: codes.get(CARIBBEAN) })
+    expect(overlayCodes()).toEqual(expected)
   })
 })
