@@ -1,7 +1,7 @@
 import type { AtlasConfigError, GeoDataError, JsonFileError } from '@/core/types/errors'
 import { computed, onMounted, shallowRef } from 'vue'
 import { useTerritoryNames } from '@/composables/useTerritoryNames'
-import { boxRects } from '@/core/zones'
+import { boxRects, zoneBox } from '@/core/zones'
 import { renderDrawingMap } from '@/services/rendering/zone-drawing'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
@@ -43,9 +43,9 @@ export function useZoneDrawing() {
     }
     return entriesStore.entries
       .filter(({ code, bounds }) => bounds && viewStore.activeTerritoryCodes.has(code))
-      .flatMap(({ code, name, bounds }) => boxRects(bounds!).map((box, index) => ({
-        key: `${code}-${index}`,
-        name: territoryName(code, name),
+      .flatMap(entry => boxRects(zoneBox(entry)!).map((box, index) => ({
+        key: `${entry.code}-${index}`,
+        name: territoryName(entry.code, entry.name),
         rect: drawing.boxRect(box),
       })))
   })

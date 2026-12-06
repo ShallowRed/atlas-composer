@@ -1,7 +1,7 @@
 import type { GeoBounds } from '@atlas-composer/specification'
 import { geoArea, geoContains } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
-import { boxPolygon, boxRects, isZoneCode, isZoneLargeEnough, nextZoneCode, normalizeBox, proposedZone, zoneCode } from '@/core/zones'
+import { boxPolygon, boxRects, isZoneCode, isZoneLargeEnough, nextZoneCode, normalizeBox, proposedZone, WORLD_BOX, zoneCode, zonePrecedes } from '@/core/zones'
 import { createTerritoryCode } from '@/types/branded'
 
 const ALPS: GeoBounds = [[5, 43.5], [16, 48.5]]
@@ -49,8 +49,50 @@ describe('zone boxes', () => {
     expect(proposedZone(entry)).toMatchObject({ code: 'ZZ-1', name: { en: 'Alps' }, bounds: ALPS, center: [10.5, 46], band: [43.5, 48.5], frameFitsShape: true })
   })
 
+  it('proposes the main map with the whole world as bounds, centered on the box traced for it', () => {
+    const proposed = proposedZone({ code: zoneCode(1), name: 'Alps', bounds: ALPS }, true)
+
+    expect(proposed).toMatchObject({ bounds: WORLD_BOX, traced: ALPS, center: [10.5, 46], band: [43.5, 48.5] })
+    expect(proposed.frameFitsShape).toBeUndefined()
+    // An entry that is the main map stays so, and gets its box back
+    expect(proposedZone({ code: zoneCode(1), name: 'Alps', bounds: WORLD_BOX, traced: ALPS })).toMatchObject({ bounds: WORLD_BOX, traced: ALPS })
+    expect(proposedZone({ code: zoneCode(1), name: 'Alps', bounds: WORLD_BOX, traced: ALPS }, false)).toMatchObject({ bounds: ALPS, frameFitsShape: true })
+  })
+
   it('splits a box across the antimeridian in two boxes of the drawing', () => {
     expect(boxRects(ALPS)).toEqual([ALPS])
     expect(boxRects([[177, -21], [-178, -12]])).toEqual([[[177, -21], [180, -12]], [[-180, -21], [-178, -12]]])
+  })
+})
+
+describe('zonePrecedes', () => {
+  const CARIBBEAN = { bounds: [[-90, 7], [-58, 28]] as GeoBounds }
+  const GUADELOUPE = { bounds: [[-62, 15.8], [-61, 16.6]] as GeoBounds }
+  const mainMap = ({ bounds }: { bounds: GeoBounds }) => ({ bounds: WORLD_BOX, traced: bounds })
+
+  it('puts a zone before a zone that contains it, and leaves apart boxes side by side', () => {
+    expect(zonePrecedes(GUADELOUPE, CARIBBEAN)).toBe(true)
+    expect(zonePrecedes(CARIBBEAN, GUADELOUPE)).toBe(false)
+    expect(zonePrecedes({ bounds: ALPS }, CARIBBEAN)).toBe(false)
+  })
+
+  it('puts an inset before the main map, and after it a zone that locates it', () => {
+    expect(zonePrecedes(GUADELOUPE, mainMap(CARIBBEAN))).toBe(true)
+    expect(zonePrecedes({ bounds: ALPS }, mainMap(GUADELOUPE))).toBe(true)
+    expect(zonePrecedes(CARIBBEAN, mainMap(GUADELOUPE))).toBe(false)
+    expect(zonePrecedes({ bounds: WORLD_BOX }, mainMap(GUADELOUPE))).toBe(false)
+  })
+
+  it('compares a box across the antimeridian by its two parts', () => {
+    const fiji = { bounds: [[177, -21], [-178, -12]] as GeoBounds }
+
+    expect(zonePrecedes({ bounds: [[178, -18], [179, -17]] }, fiji)).toBe(true)
+    expect(zonePrecedes({ bounds: [[-60, -18], [-50, -17]] }, fiji)).toBe(false)
+    expect(zonePrecedes(fiji, { bounds: WORLD_BOX })).toBe(true)
+  })
+
+  it('leaves apart a zone without box', () => {
+    expect(zonePrecedes({}, CARIBBEAN)).toBe(false)
+    expect(zonePrecedes(CARIBBEAN, {})).toBe(false)
   })
 })

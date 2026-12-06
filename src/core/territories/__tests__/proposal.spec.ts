@@ -104,10 +104,18 @@ describe('proposeComposition with traced zones', () => {
   const ALPS = proposedZone({ code: createTerritoryCode('ZZ-1'), name: 'Zone 1', bounds: [[5, 43.5], [16, 48.5]] })
   const ICELAND = proposedZone({ code: createTerritoryCode('ZZ-2'), name: 'Zone 2', bounds: [[-25, 63], [-13, 67]] })
 
-  it('writes the zones first, in the order received, then the territories in the order of the catalogue', () => {
-    const { entries } = proposeComposition([MAIN, ICELAND, SOUTH, ALPS, ISLAND], options, CATALOGUE).state
+  it('writes the zones first, from the smallest, whatever the order received, then the territories in the order of the catalogue', () => {
+    for (const territories of [[MAIN, ICELAND, SOUTH, ALPS, ISLAND], [ALPS, ISLAND, MAIN, ICELAND, SOUTH]]) {
+      const { entries } = proposeComposition(territories, options, CATALOGUE).state
 
-    expect(entries.map(({ code }) => code)).toEqual(['ZZ-2', 'ZZ-1', SOUTH.code, MAIN.code, ISLAND.code])
+      expect(entries.map(({ code }) => code)).toEqual(['ZZ-2', 'ZZ-1', SOUTH.code, MAIN.code, ISLAND.code])
+    }
+  })
+
+  it('writes the smaller of two zones that share places first', () => {
+    const savoy = proposedZone({ code: createTerritoryCode('ZZ-3'), name: 'Zone 3', bounds: [[4, 45], [7, 46.5]] })
+
+    expect(proposeComposition([ALPS, savoy], options, CATALOGUE).state.entries.map(({ code }) => code)).toEqual(['ZZ-3', 'ZZ-1'])
   })
 
   it('frames a zone on its projected box and a territory on its cell', () => {
@@ -128,6 +136,20 @@ describe('proposeComposition with traced zones', () => {
 
     expect(rightOf(zoneAlone)).toBeLessThanOrEqual(main.right)
     expect(rightOf(territoryAlone)).toBeGreaterThan(main.right)
+  })
+
+  it('gives the main area to the main map, smaller than another zone or alone, and the strip of the insets to the others', () => {
+    const mainMap = proposedZone({ code: createTerritoryCode('ZZ-2'), name: 'Zone 2', bounds: [[-25, 63], [-13, 67]] }, true)
+    const frameOf = ({ state }: ReturnType<typeof proposeComposition>) => {
+      const { pixelClipExtent, translateOffset } = state.territoryParameters[mainMap.code]!
+      return rectFromFrame(pixelClipExtent!, subProjectionAnchor(canvas, translateOffset!))
+    }
+    const { main } = arrangeZones(1, canvas, 'insets-right')
+
+    for (const territories of [[ALPS, mainMap], [mainMap]]) {
+      const frame = frameOf(proposeComposition(territories, options, CATALOGUE))
+      expect([frame.left - main.left, frame.top - main.top, main.right - frame.right, main.bottom - frame.bottom].every(gap => gap >= 0 && gap <= 1)).toBe(true)
+    }
   })
 
   it('frames a zone added after a proposal on its projected box', () => {

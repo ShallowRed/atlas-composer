@@ -33,6 +33,8 @@ export interface ProposedTerritory {
   band: LatitudeBand
   // The frame shows the projected geometry; the frame of another territory is its cell
   frameFitsShape?: boolean
+  // The box of the main map, which takes the main area whatever its extent
+  traced?: GeoBounds
 }
 
 export interface ProposalOptions {
@@ -140,10 +142,10 @@ export function arrangeZones(insetCount: number, canvas: CanvasDimensions, arran
   }
 }
 
-// The territory of largest spherical area first, then by code, whatever the order of the checked territories
-function byArea(territories: ProposedTerritory[]): ProposedTerritory[] {
+// The main map first, then the territory of largest spherical area, then by code, whatever the order of the checked territories
+function placementOrder(territories: ProposedTerritory[]): ProposedTerritory[] {
   const areas = new Map(territories.map(territory => [territory.code, geoArea(territory.geometry)]))
-  return [...territories].sort((a, b) => areas.get(b.code)! - areas.get(a.code)! || a.code.localeCompare(b.code))
+  return [...territories].sort((a, b) => Number(b.traced !== undefined) - Number(a.traced !== undefined) || areas.get(b.code)! - areas.get(a.code)! || a.code.localeCompare(b.code))
 }
 
 // The multiplier that brings the reference scale to a scale, rounded down to the format of its control
@@ -160,11 +162,11 @@ function placeIn(territory: ProposedTerritory, parameters: ProjectionParameters,
     : placement
 }
 
-// The entries follow the order of the catalogue, whatever the order of the territories; the placement follows their order by area
+// The entries follow the order of the catalogue and the nesting of the zones, whatever the order of the territories. The main map enters first, so that each of its insets goes before it, then the zones from the smallest: without a main map, it receives the places that it shares with a larger one
 export function proposeComposition(territories: ProposedTerritory[], { arrangement, scaleMode, canvas }: ProposalOptions, catalogueCodes: readonly TerritoryCode[]): { state: CompositionState, reasons: Partial<Record<TerritoryCode, ProjectionReason>> } {
-  const ordered = byArea(territories)
+  const ordered = placementOrder(territories)
   // A traced zone alone leaves the strip of the insets free, so that the next zone finds a cell there
-  const insetCount = ordered.length === 1 && ordered[0]!.frameFitsShape ? 1 : Math.max(ordered.length - 1, 0)
+  const insetCount = ordered.length === 1 && (ordered[0]!.frameFitsShape || ordered[0]!.traced) ? 1 : Math.max(ordered.length - 1, 0)
   const { main, insets } = arrangeZones(insetCount, canvas, arrangement)
   const fitted = ordered.map((territory, index) => {
     const { projectionId, reason } = suggestProjection(territory.geometry)
@@ -187,8 +189,10 @@ export function proposeComposition(territories: ProposedTerritory[], { arrangeme
     reasons[territory.code] = reason
   }
 
-  const entries = territories.reduce<CompositionState['entries']>(
-    (placed, { code, name, bounds }) => insertInCatalogueOrder(placed, { code, name, bounds }, catalogueCodes),
+  const mainMap = ordered.filter(({ traced }) => traced)
+  const fromSmallest = ordered.filter(({ traced }) => !traced).reverse()
+  const entries = [...mainMap, ...fromSmallest].reduce<CompositionState['entries']>(
+    (placed, { code, name, bounds, traced }) => insertInCatalogueOrder(placed, { code, name, bounds, ...(traced && { traced }) }, catalogueCodes),
     [],
   )
 

@@ -10,7 +10,7 @@ import { shapeFrame } from '@/core/positioning/fit'
 import { freeCell } from '@/core/territories/proposal'
 import { ok } from '@/core/types/result'
 import { parseSharedLink } from '@/core/view'
-import { boxPolygon } from '@/core/zones'
+import { boxPolygon, WORLD_BOX } from '@/core/zones'
 import { CompositeImportService } from '@/services/export/composite-import-service'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
@@ -395,6 +395,7 @@ describe('traced zones in the free world', () => {
   const ICELAND = [[-25, 63], [-13, 67]] as [[number, number], [number, number]]
   const MADAGASCAR = [[43, -26], [51, -11.5]] as [[number, number], [number, number]]
   const frames = (codes: TerritoryCode[]) => codes.map(parametersOf)
+  const entryCodes = () => useCompositionEntriesStore().entries.map(({ code }) => code)
 
   it('composes the first zone in the main area and leaves the strip of the insets free', async () => {
     await openFreeWorldWithCartographer()
@@ -444,10 +445,10 @@ describe('traced zones in the free world', () => {
     expect([parametersOf(first), parametersOf(second)]).toEqual([adjusted, placed])
   })
 
-  it('keeps the zones of an imported file', async () => {
-    await openFreeWorldWithCartographer()
-    useCompositionStore().addZone(ALPS)
-    useCompositionStore().addZone(ICELAND)
+  const CARIBBEAN = [[-90, 7], [-58, 28]] as [[number, number], [number, number]]
+  const GUADELOUPE = [[-62, 15.8], [-61, 16.6]] as [[number, number], [number, number]]
+
+  async function exportThenImport() {
     const exported = buildApplicationComposite('world' as AtlasId).exportToJSON()
     await openFreeWorldWithCartographer()
     const read = CompositeImportService.importFromJSON(JSON.stringify(exported), { atlasConfig: useAtlasStore().currentAtlasConfig!, canvasDimensions: useProjectionStore().canvasDimensions! })
@@ -455,9 +456,79 @@ describe('traced zones in the free world', () => {
       throw new Error(read.error.code)
     }
     await useCompositionStore().importConfiguration(read.value)
+  }
+
+  it('keeps the zones of an imported file', async () => {
+    await openFreeWorldWithCartographer()
+    useCompositionStore().addZone(ALPS)
+    useCompositionStore().addZone(ICELAND)
+    await exportThenImport()
     const third = useCompositionStore().addZone(MADAGASCAR)
 
-    expect(useCompositionEntriesStore().entries.map(({ code }) => code)).toEqual(['ZZ-1', 'ZZ-2', third])
+    expect(entryCodes()).toEqual(['ZZ-2', 'ZZ-1', third])
     expect(usePresetDefaultsStore().proposal).toBeNull()
+  })
+
+  it('puts a zone before the main map of an imported file', async () => {
+    await openFreeWorldWithCartographer()
+    const caribbean = useCompositionStore().addZone(CARIBBEAN)
+    useCompositionStore().recomposeProposal({ mainMap: caribbean })
+    await exportThenImport()
+
+    const guadeloupe = useCompositionStore().addZone(GUADELOUPE)
+
+    expect(entryCodes()).toEqual([guadeloupe, caribbean])
+  })
+
+  it('composes a zone as the main map, which a change of arrangement and a new zone keep, then as a zone again', async () => {
+    await openFreeWorldWithCartographer()
+    const guadeloupe = useCompositionStore().addZone(GUADELOUPE)
+    const caribbean = useCompositionStore().addZone(CARIBBEAN)
+    const entries = [...useCompositionEntriesStore().entries]
+    const parameters = frames([guadeloupe, caribbean])
+    expect(entryCodes()).toEqual([guadeloupe, caribbean])
+
+    useCompositionStore().recomposeProposal({ mainMap: caribbean })
+    expect(useCompositionEntriesStore().entries[1]).toMatchObject({ code: caribbean, bounds: WORLD_BOX, traced: CARIBBEAN })
+    expect(usePresetDefaultsStore().proposal).not.toHaveProperty('mainMap')
+    expect(useCompositionStore().differsFromReference).toBe(false)
+
+    useCompositionStore().recomposeProposal({ mainMap: null })
+    expect(useCompositionEntriesStore().entries).toEqual(entries)
+    expect(frames([guadeloupe, caribbean])).toEqual(parameters)
+
+    useCompositionStore().recomposeProposal({ mainMap: guadeloupe })
+    expect(entryCodes()).toEqual([guadeloupe, caribbean])
+
+    useCompositionStore().recomposeProposal({ arrangement: 'insets-bottom' })
+    const alps = useCompositionStore().addZone(ALPS)
+    expect(entryCodes()).toEqual([alps, guadeloupe, caribbean])
+    expect(useCompositionEntriesStore().entries.filter(({ traced }) => traced).map(({ code }) => code)).toEqual([guadeloupe])
+
+    useCompositionStore().removeZone(guadeloupe)
+    expect(useCompositionEntriesStore().entries.some(({ traced }) => traced)).toBe(false)
+  })
+
+  it('puts a zone before the main map of an adjusted composition', async () => {
+    await openFreeWorldWithCartographer()
+    const caribbean = useCompositionStore().addZone(CARIBBEAN)
+    useCompositionStore().recomposeProposal({ mainMap: caribbean })
+    useParameterStore().setTerritoryParameter(caribbean, 'scaleMultiplier', 0.8)
+
+    const guadeloupe = useCompositionStore().addZone(GUADELOUPE)
+
+    expect(usePresetDefaultsStore().proposal!.additions).toEqual([guadeloupe])
+    expect(entryCodes()).toEqual([guadeloupe, caribbean])
+  })
+
+  it('puts a zone of the whole world after every other zone, the main map included', async () => {
+    await openFreeWorldWithCartographer()
+    const world = useCompositionStore().addZone(WORLD_BOX)
+    const caribbean = useCompositionStore().addZone(CARIBBEAN)
+    const guadeloupe = useCompositionStore().addZone(GUADELOUPE)
+    expect(entryCodes()).toEqual([guadeloupe, caribbean, world])
+
+    useCompositionStore().recomposeProposal({ mainMap: caribbean })
+    expect(entryCodes()).toEqual([guadeloupe, caribbean, world])
   })
 })
