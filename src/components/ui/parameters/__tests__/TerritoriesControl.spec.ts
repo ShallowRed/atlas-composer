@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { openCompositeWithContours, openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
 import { parallelsForBand } from '@/core/parameters'
+import { WORLD_BOX } from '@/core/zones'
 import i18n from '@/i18n'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
@@ -100,6 +101,11 @@ describe('territoriesControl', () => {
     const rule = wrapper.findAll('button').find(button => button.text() === i18n.global.t('projectionParams.parallelsRule'))!
     await rule.trigger('click')
     expect(useParameterStore().getTerritoryParameters(zone).parallels).toEqual(parallelsForBand([43.5, 48.5]))
+    // The main map keeps the band of the box traced for it
+    useCompositionEntriesStore().setEntries(useCompositionEntriesStore().entries.map(entry => entry.code === zone ? { ...entry, bounds: WORLD_BOX, traced: [[5, 40], [16, 50]] } : entry))
+    await nextTick()
+    await rule.trigger('click')
+    expect(useParameterStore().getTerritoryParameters(zone).parallels).toEqual(parallelsForBand([40, 50]))
     const name = wrapper.find('input[type="text"]')
     await name.setValue('  ')
     await name.trigger('change')

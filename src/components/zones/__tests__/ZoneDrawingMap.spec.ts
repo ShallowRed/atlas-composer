@@ -65,6 +65,15 @@ describe('zoneDrawingMap', () => {
     expect(wrapper.findAll('[data-entry-rect]')).toHaveLength(2)
   })
 
+  it('draws the box traced for the main map', async () => {
+    const code = 'ZZ-1' as TerritoryCode
+    useCompositionEntriesStore().setEntries([{ code, name: 'Zone 1', bounds: [[-180, -90], [180, 90]], traced: [[0, 0], [36, 18]] }])
+    useViewStore().setActiveTerritories([code])
+    const wrapper = await mountMap()
+
+    expect(Number(wrapper.find('[data-entry-rect] rect').attributes('width'))).toBeCloseTo(96)
+  })
+
   it('moves the view with the arrows', async () => {
     const wrapper = await mountMap()
     const group = () => wrapper.find('svg > g').attributes('transform')

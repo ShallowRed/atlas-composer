@@ -48,6 +48,8 @@ function failureReason(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+type StartProposalOptions = Pick<ProposalOptions, 'arrangement' | 'scaleMode'> & { mainMap?: TerritoryCode | null }
+
 // Use cases that write several stores. It imports the other stores: a store that
 // imports it forms a cycle, which knip --cycles refuses.
 export const useCompositionStore = defineStore('composition', () => {
@@ -449,13 +451,13 @@ export const useCompositionStore = defineStore('composition', () => {
   }
 
   // A territory of the atlas as a proposal reads it: its geometry, and the name, the bounds, the center and the latitudes of the bounds of its configuration
-  function proposedTerritory(territoryCode: TerritoryCode): ProposedTerritory {
+  function proposedTerritory(territoryCode: TerritoryCode, mainMap?: TerritoryCode | null): ProposedTerritory {
     if (isZoneCode(territoryCode)) {
       const entry = entriesStore.entries.find(({ code }) => code === territoryCode)
       if (!entry) {
         throw new Error(`Zone ${territoryCode} has no entry`)
       }
-      return proposedZone(entry)
+      return proposedZone(entry, mainMap === undefined ? undefined : mainMap === territoryCode)
     }
     const territory = geoDataStore.territoriesData.find(candidate => candidate.code === territoryCode)
     const band = atlasStore.latitudeBand(territoryCode)
@@ -466,10 +468,11 @@ export const useCompositionStore = defineStore('composition', () => {
     return { code: territoryCode, name, bounds, geometry: territory.data, center, band }
   }
 
-  // The proposal of the checked territories becomes the reference of the reset; the global parameters stay
-  function startProposal(territoryCodes: TerritoryCode[], options: Pick<ProposalOptions, 'arrangement' | 'scaleMode'>): void {
+  // The proposal of the checked territories becomes the reference of the reset; the global parameters stay.
+  // The main map of the entries stays the main map, unless the options give another one, or null for none
+  function startProposal(territoryCodes: TerritoryCode[], { mainMap, ...options }: StartProposalOptions): void {
     const canvas = projectionStore.canvasDimensions ?? DEFAULT_CANVAS_DIMENSIONS
-    const { state, reasons } = proposeComposition(territoryCodes.map(proposedTerritory), { ...options, canvas }, atlasStore.territoryCodes)
+    const { state, reasons } = proposeComposition(territoryCodes.map(code => proposedTerritory(code, mainMap)), { ...options, canvas }, atlasStore.territoryCodes)
     for (const code of new Set([...atlasStore.territoryCodes, ...territoryCodes])) {
       parameterStore.clearAllTerritoryOverrides(code as TerritoryCode)
     }
@@ -478,8 +481,8 @@ export const useCompositionStore = defineStore('composition', () => {
     debug('Proposal of %d territories', territoryCodes.length)
   }
 
-  // A new arrangement or scale composes again the territories of the proposal, those added after it included
-  function recomposeProposal(options: Partial<Pick<ProposalOptions, 'arrangement' | 'scaleMode'>>): void {
+  // A new arrangement, scale or main map composes again the territories of the proposal, those added after it included
+  function recomposeProposal(options: Partial<StartProposalOptions>): void {
     const proposal = presetDefaults.proposal
     if (!proposal) {
       throw new Error('No proposal to compose again')
@@ -487,6 +490,7 @@ export const useCompositionStore = defineStore('composition', () => {
     startProposal([...proposal.codes, ...proposal.additions], {
       arrangement: options.arrangement ?? proposal.arrangement,
       scaleMode: options.scaleMode ?? proposal.scaleMode,
+      mainMap: options.mainMap,
     })
   }
 
@@ -521,7 +525,7 @@ export const useCompositionStore = defineStore('composition', () => {
     return { en: nameIn('en'), ...Object.fromEntries((Object.keys(SUPPORTED_LOCALES) as SupportedLocale[]).map(locale => [locale, nameIn(locale)])) }
   }
 
-  // A zone traced on the world enters the entries after the zones at the head and before every other entry. The free world composes
+  // A zone traced on the world enters the zones at the head of the entries, before the first one that it precedes. The free world composes
   // its zones again while the composition follows its proposal; else the zone goes in the first free cell, during a proposal as an addition,
   // outside one as its own reference
   function addZone(bounds: GeoBounds): TerritoryCode {

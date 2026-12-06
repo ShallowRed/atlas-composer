@@ -9,6 +9,9 @@ const ZONE_CODE = /^ZZ-([1-9]\d*)$/
 // Smallest side of a zone, in degrees, under which a drag counts as a click
 const MIN_ZONE_SPAN = 0.2
 
+// The bounds of the main map, which receives the places that no inset holds
+export const WORLD_BOX: GeoBounds = [[-180, -90], [180, 90]]
+
 // Step of the points along a parallel, in degrees, so that a conic or an azimuthal bends the edges of a zone
 const EDGE_STEP = 1
 
@@ -63,19 +66,43 @@ export function boxRects([[west, south], [east, north]]: GeoBounds): GeoBounds[]
     : [[[west, south], [180, north]], [[-180, south], [east, north]]]
 }
 
-// A zone as a proposal places it: the polygon of its box, whose projected rectangle becomes its frame
-export function proposedZone({ code, name, bounds }: CompositionEntry): ProposedTerritory {
-  if (!bounds) {
+type ZoneBoxes = Pick<CompositionEntry, 'bounds' | 'traced'>
+
+// The box that the person traced
+export function zoneBox({ bounds, traced }: ZoneBoxes): GeoBounds | undefined {
+  return traced ?? bounds
+}
+
+function containsBox(outer: GeoBounds, inner: GeoBounds): boolean {
+  return boxRects(inner).every(([[west, south], [east, north]]) =>
+    boxRects(outer).some(([[outerWest, outerSouth], [outerEast, outerNorth]]) =>
+      outerWest <= west && outerSouth <= south && east <= outerEast && north <= outerNorth))
+}
+
+// The first entry whose bounds hold a place receives it: a zone comes before a zone that contains it.
+// A zone that contains the box traced for the main map locates it on a wider map, and comes after it
+export function zonePrecedes(zone: ZoneBoxes, other: ZoneBoxes): boolean {
+  const box = zoneBox(zone)
+  if (!box || !other.bounds || !containsBox(other.bounds, box)) {
+    return false
+  }
+  return !(zone.bounds && other.traced && containsBox(zone.bounds, other.traced))
+}
+
+// A zone as a proposal places it: the polygon of its box, whose projected rectangle becomes its frame. The main map fills its cell with the world around its box
+export function proposedZone(entry: CompositionEntry, isMainMap = entry.traced !== undefined): ProposedTerritory {
+  const { code, name } = entry
+  const box = zoneBox(entry)
+  if (!box) {
     throw new Error(`Zone ${code} has no bounds`)
   }
-  const [[west, south], [east, north]] = bounds
+  const [[west, south], [east, north]] = box
   return {
     code,
     name,
-    bounds,
-    geometry: boxPolygon(bounds),
+    geometry: boxPolygon(box),
     center: [(west + east) / 2, (south + north) / 2],
     band: [south, north],
-    frameFitsShape: true,
+    ...(isMainMap ? { bounds: WORLD_BOX, traced: box } : { bounds: box, frameFitsShape: true }),
   }
 }

@@ -17,7 +17,7 @@ import Alert from '@/components/ui/primitives/Alert.vue'
 import { useTabList } from '@/composables/useTabList'
 import { formatValue, latitudeBandOf, orderedPairLimits, parallelsForBand, parameterRegistry } from '@/core/parameters'
 import { getDisplayedCenter, getDisplayedRotate, getPositionParameter, updatePositioningAxis } from '@/core/positioning'
-import { isZoneCode } from '@/core/zones'
+import { isZoneCode, zoneBox } from '@/core/zones'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useParameterStore } from '@/stores/parameters'
@@ -87,8 +87,9 @@ const band = computed(() => {
   if (!isZoneCode(props.territoryCode)) {
     return atlasStore.latitudeBand(props.territoryCode)
   }
-  const bounds = entriesStore.entries.find(entry => entry.code === props.territoryCode)?.bounds
-  return bounds ? latitudeBandOf(bounds) : null
+  const entry = entriesStore.entries.find(({ code }) => code === props.territoryCode)
+  const box = entry && zoneBox(entry)
+  return box ? latitudeBandOf(box) : null
 })
 
 const parallelsLimits = computed(() => parallelsControls.value

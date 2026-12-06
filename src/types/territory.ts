@@ -22,6 +22,8 @@ export interface CompositionEntry {
   code: TerritoryCode
   name: I18nValue
   bounds?: BoundingBox
+  // The box traced for the zone that is the main map of the free world, whose bounds are the whole world
+  traced?: BoundingBox
 }
 
 // The entries of the custom composite, with the name that the export writes, read at each build of the composite in their order

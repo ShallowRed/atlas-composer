@@ -205,3 +205,59 @@ describe('the free world with ten zones, composite', () => {
       .toEqual(exported.territories.map(({ code, name, bounds }) => ({ code, name, bounds })))
   })
 })
+
+describe('the free world with a main map, composite', () => {
+  const CARIBBEAN: [Point, Point] = [[-90, 7], [-58, 28]]
+  const LESSER_ANTILLES: [Point, Point] = [[-63, 14], [-60, 18]]
+  const GUADELOUPE: [Point, Point] = [[-62, 15.8], [-61, 16.6]]
+  const ICELAND: [Point, Point] = [[-25, 63], [-13, 67]]
+  // Larger than the Caribbean
+  const AUSTRALIA: [Point, Point] = [[112, -44], [154, -10]]
+  const HAVANA: Point = [-82.4, 23.1]
+
+  async function exportWithMainMap(mainMap: [Point, Point]) {
+    await openFreeWorldWithCartographer()
+    const compositionStore = useCompositionStore()
+    const codes = new Map([CARIBBEAN, GUADELOUPE, AUSTRALIA, LESSER_ANTILLES, ICELAND].map(bounds => [bounds, compositionStore.addZone(bounds)]))
+    compositionStore.recomposeProposal({ mainMap: codes.get(mainMap) })
+    compositionStore.recomposeProposal({ arrangement: 'insets-bottom' })
+
+    const application = buildApplicationComposite('world' as AtlasId)
+    const exported = JSON.parse(JSON.stringify(application.exportToJSON())) as CompositeProjectionConfig
+    const loaded = loadCompositeWithLoader(exported)
+    const boxes = [...codes].map(([bounds, code]) => ({ code, source: 'zone', bounds }))
+    const failures = compareWithLoader(application.composite(exported.canvasDimensions), loaded, [...codes.values()], boxes)
+    // The frames are apart: the one that holds the projected point tells the zone that received it
+    const boxOf = (point: Point) => {
+      const projected = loaded.project(point)
+      const holder = projected && [...codes].find(([, code]) => {
+        const [[left, top], [right, bottom]] = loaded.clipExtents.get(code)!
+        return projected[0] >= left && projected[0] <= right && projected[1] >= top && projected[1] <= bottom
+      })
+      return holder ? holder[0] : null
+    }
+    return { exported, failures, boxOf, codes }
+  }
+
+  it('exports a valid file whose last territory is the main map, and sends each place to the smallest zone that holds it, else to the main map', async () => {
+    const { exported, failures, boxOf, codes } = await exportWithMainMap(CARIBBEAN)
+
+    expect(validateConfig(exported)).toMatchObject({ valid: true, errors: [] })
+    expect(exported.territories.at(-1)).toMatchObject({ code: codes.get(CARIBBEAN), bounds: [[-180, -90], [180, 90]] })
+    expect(exported.territories.some(territory => 'traced' in territory)).toBe(false)
+    expect(failures).toEqual([])
+    expect(pointsInBounds(GUADELOUPE).every(point => boxOf(point) === GUADELOUPE)).toBe(true)
+    expect(boxOf([-60.98, 14.01])).toBe(LESSER_ANTILLES)
+    expect(boxOf([134, -25])).toBe(AUSTRALIA)
+    expect(boxOf(HAVANA)).toBe(CARIBBEAN)
+    expect(boxOf([139.7, 35.7])).toBeNull()
+  })
+
+  it('sends a place of the main map to it, and the places around it to a zone that contains it', async () => {
+    const { failures, boxOf } = await exportWithMainMap(GUADELOUPE)
+
+    expect(failures).toEqual([])
+    expect(pointsInBounds(GUADELOUPE).every(point => boxOf(point) === GUADELOUPE)).toBe(true)
+    expect(boxOf(HAVANA)).toBe(CARIBBEAN)
+  })
+})
