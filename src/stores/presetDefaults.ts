@@ -50,6 +50,27 @@ export const usePresetDefaultsStore = defineStore('presetDefaults', () => {
     presetParameters.value = { ...presetParameters.value, [territoryCode]: { ...parameters } }
   }
 
+  // A zone placed outside a proposal enters the reference with its parameters, so that the reset keeps it
+  function addToReference(territoryCode: TerritoryCode, parameters: ProjectionParameters) {
+    presetParameters.value = { ...presetParameters.value, [territoryCode]: { ...parameters } }
+  }
+
+  // A removed zone leaves the reference and the proposal; a proposal without territory becomes null
+  function removeFromReference(territoryCode: TerritoryCode) {
+    const { [territoryCode]: _removed, ...rest } = presetParameters.value
+    presetParameters.value = rest
+    if (!proposal.value) {
+      return
+    }
+    const { [territoryCode]: _reason, ...reasons } = proposal.value.reasons
+    const codes = proposal.value.codes.filter(code => code !== territoryCode)
+    const additions = proposal.value.additions.filter(code => code !== territoryCode)
+    // The additions become the composed territories when none of these remains, so that the cells of the proposal stay defined
+    proposal.value = codes.length > 0
+      ? { ...proposal.value, codes, additions, reasons }
+      : additions.length > 0 ? { ...proposal.value, codes: additions, additions: [], reasons } : null
+  }
+
   function clearAll() {
     presetParameters.value = {}
     presetGlobalParameters.value = null
@@ -108,6 +129,8 @@ export const usePresetDefaultsStore = defineStore('presetDefaults', () => {
     proposal,
     storePresetDefaults,
     storeProposal,
+    addToReference,
+    removeFromReference,
     addToProposal,
     storeGlobalParameters,
     storePresetCanvas,

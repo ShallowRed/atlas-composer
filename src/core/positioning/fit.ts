@@ -66,13 +66,30 @@ export function fitTerritory(
   }
 }
 
+function anchorOf(parameters: ProjectionParameters, canvas: CanvasDimensions): [number, number] {
+  return subProjectionAnchor(canvas, parameters.translateOffset ?? parameterRegistry.getDefaultValue('translateOffset'))
+}
+
+// The rectangle of the canvas that the frame of a territory covers, null without frame
+export function frameRect(parameters: ProjectionParameters, canvas: CanvasDimensions): CanvasRect | null {
+  return parameters.pixelClipExtent ? rectFromFrame(parameters.pixelClipExtent, anchorOf(parameters, canvas)) : null
+}
+
 // The rectangle of the canvas that an active territory covers: its frame when it has one, else the box of its projected geometry
 export function territoryRect(geometry: GeoPermissibleObjects, parameters: ProjectionParameters, { canvas, referenceScale }: { canvas: CanvasDimensions, referenceScale: number }): CanvasRect {
-  const anchor = subProjectionAnchor(canvas, parameters.translateOffset ?? parameterRegistry.getDefaultValue('translateOffset'))
-  if (parameters.pixelClipExtent) {
-    return rectFromFrame(parameters.pixelClipExtent, anchor)
+  const framed = frameRect(parameters, canvas)
+  if (framed) {
+    return framed
   }
+  const anchor = anchorOf(parameters, canvas)
   const projection = positionedProjection(parameters).scale(subProjectionScale(referenceScale, parameters.scaleMultiplier ?? parameterRegistry.getDefaultValue('scaleMultiplier')))
   const [[x0, y0], [x1, y1]] = geoPath(projection).bounds(geometry)
   return rectFromFrame([x0, y0, x1, y1], anchor)
+}
+
+// The frame of a placed territory that shows its projected geometry, rounded outward to the tenth of a pixel so that it holds the whole geometry: the frame of a traced zone shows its box
+export function shapeFrame(geometry: GeoPermissibleObjects, parameters: ProjectionParameters, { canvas, referenceScale }: { canvas: CanvasDimensions, referenceScale: number }): FrameExtent {
+  const rect = territoryRect(geometry, { ...parameters, pixelClipExtent: undefined }, { canvas, referenceScale })
+  const [left, top, right, bottom] = frameFromRect(rect, anchorOf(parameters, canvas))
+  return [Math.floor(left * 10) / 10, Math.floor(top * 10) / 10, Math.ceil(right * 10) / 10, Math.ceil(bottom * 10) / 10]
 }

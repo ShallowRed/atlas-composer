@@ -5,7 +5,7 @@ import type { AtlasId, PresetId, ProjectionId, TerritoryCode } from '@/types/bra
 import type { ViewMode } from '@/types/composite'
 import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { openAtlasWithCartographer, startApplication } from '@/__tests__/composite-utils'
+import { buildApplicationComposite, openAtlasWithCartographer, openCompositeWithContours, startApplication } from '@/__tests__/composite-utils'
 import { readPresetFiles } from '@/__tests__/test-utils'
 import { compositionStateFromConfig } from '@/core/presets/composition-state'
 import { extractTerritoryParameters } from '@/core/presets/converter'
@@ -1043,5 +1043,78 @@ describe('composition store', () => {
 
       expect(geoDataStore.error).toEqual({ code: 'JSON_FILE_NOT_FOUND', path: expect.stringContaining('/presets/') })
     })
+  })
+})
+
+describe('traced zones in an atlas', () => {
+  const ALPS = [[5, 43.5], [16, 48.5]] as [[number, number], [number, number]]
+  const ICELAND = [[-25, 63], [-13, 67]] as [[number, number], [number, number]]
+  const MADAGASCAR = [[43, -26], [51, -11.5]] as [[number, number], [number, number]]
+
+  async function openFrance() {
+    await openCompositeWithContours(FRANCE)
+    return useCompositionStore()
+  }
+
+  it('gives each zone the next code, after the largest number', async () => {
+    const compositionStore = await openFrance()
+    const codes = [ALPS, ICELAND, MADAGASCAR].map(bounds => compositionStore.addZone(bounds))
+    compositionStore.removeZone(codes[1]!)
+
+    expect(codes).toEqual(['ZZ-1', 'ZZ-2', 'ZZ-3'])
+    expect(compositionStore.addZone(ICELAND)).toBe('ZZ-4')
+  })
+
+  it('removes the entry, the active code, the parameters and the reference of a zone', async () => {
+    const compositionStore = await openFrance()
+    const code = compositionStore.addZone(ALPS)
+    compositionStore.removeZone(code)
+
+    expect(useCompositionEntriesStore().hasEntry(code)).toBe(false)
+    expect(useViewStore().activeTerritoryCodes.has(code)).toBe(false)
+    expect(useParameterStore().getTerritoryProjection(code)).toBeFalsy()
+    expect(code in usePresetDefaultsStore().presetParameters).toBe(false)
+  })
+
+  it('refuses a zone during the initialization of an atlas', async () => {
+    const compositionStore = await openFrance()
+    const initialization = compositionStore.initializeAtlas()
+
+    expect(compositionStore.isInitializing).toBe(true)
+    expect(() => compositionStore.addZone(ALPS)).toThrow()
+    await initialization
+    expect(compositionStore.isInitializing).toBe(false)
+  })
+
+  it('renames a zone in its entry', async () => {
+    const compositionStore = await openFrance()
+    const code = compositionStore.addZone(ALPS)
+    compositionStore.renameZone(code, 'Alpes')
+
+    expect(useCompositionEntriesStore().entries.find(entry => entry.code === code)?.name).toBe('Alpes')
+    expect(buildApplicationComposite(FRANCE).exportToJSON().territories.find(territory => territory.code === code)?.name).toBe('Alpes')
+  })
+
+  it('writes the zones at the head of the entries, in their order, and a checked territory after them', async () => {
+    const compositionStore = await openFrance()
+    const [first, second] = [ALPS, ICELAND].map(bounds => compositionStore.addZone(bounds))
+    const unchecked = useAtlasStore().territoryCodes.find(code => !useViewStore().activeTerritoryCodes.has(code))!
+    compositionStore.addTerritoryToComposite(unchecked)
+    const codes = useCompositionEntriesStore().entries.map(({ code }) => code)
+
+    expect(codes.slice(0, 2)).toEqual([first, second])
+    expect(codes.indexOf(unchecked)).toBeGreaterThan(1)
+  })
+
+  it('keeps a zone active with the parameters of its placement after the reset of every territory', async () => {
+    const compositionStore = await openFrance()
+    const code = compositionStore.addZone(ALPS)
+    const placed = useParameterStore().getTerritoryParameters(code)
+    useParameterStore().setTerritoryParameter(code, 'scaleMultiplier', 3)
+    compositionStore.resetTransforms()
+
+    expect(useViewStore().activeTerritoryCodes.has(code)).toBe(true)
+    expect(useCompositionEntriesStore().hasEntry(code)).toBe(true)
+    expect(useParameterStore().getTerritoryParameters(code)).toEqual(placed)
   })
 })

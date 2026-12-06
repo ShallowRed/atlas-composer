@@ -85,6 +85,16 @@ describe('insertInCatalogueOrder', () => {
     expect(insertInCatalogueOrder([entry('A'), entry('C')], entry('X'), catalogueCodes)).toEqual([entry('A'), entry('C'), entry('X')])
   })
 
+  it('inserts a zone after the zones at the head and before any other entry', () => {
+    expect(insertInCatalogueOrder([entry('A'), entry('C')], entry('ZZ-1'), catalogueCodes)).toEqual([entry('ZZ-1'), entry('A'), entry('C')])
+    expect(insertInCatalogueOrder([entry('ZZ-1'), entry('A')], entry('ZZ-2'), catalogueCodes)).toEqual([entry('ZZ-1'), entry('ZZ-2'), entry('A')])
+    expect(insertInCatalogueOrder([entry('ZZ-1')], entry('ZZ-2'), catalogueCodes)).toEqual([entry('ZZ-1'), entry('ZZ-2')])
+  })
+
+  it('inserts a territory of the catalogue after the zones', () => {
+    expect(insertInCatalogueOrder([entry('ZZ-1'), entry('C')], entry('A'), catalogueCodes)).toEqual([entry('ZZ-1'), entry('A'), entry('C')])
+  })
+
   it('passes over the entries whose code the catalogue does not declare', () => {
     expect(insertInCatalogueOrder([entry('X'), entry('C')], entry('B'), catalogueCodes)).toEqual([entry('X'), entry('B'), entry('C')])
   })

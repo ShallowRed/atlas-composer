@@ -31,13 +31,7 @@ function territoryDiffers(code: TerritoryCode): boolean {
 }
 
 function territoriesDiffer(): boolean {
-  const viewStore = useViewStore()
-  const parameterStore = useParameterStore()
-  return usePresetDefaultsStore().territoriesDifferFromPreset(
-    Object.fromEntries(displayedCodes().map(code => [code, parameterStore.getTerritoryParameters(code)])),
-    viewStore.activeTerritoryCodes,
-    viewStore.viewMode === 'composite-custom',
-  )
+  return useCompositionStore().differsFromReference
 }
 
 function globalDiffers(): boolean {

@@ -1,0 +1,74 @@
+import type { GeoBounds } from '@atlas-composer/specification'
+import type { ProposedTerritory } from '@/core/territories/proposal'
+import type { TerritoryCode } from '@/types/branded'
+import type { CompositionEntry } from '@/types/territory'
+
+// A zone is an entry of the composition traced on the world, whose code is ZZ-<n>: the ISO 3166-1 leaves ZZ to its users
+const ZONE_CODE = /^ZZ-([1-9]\d*)$/
+
+// Smallest side of a zone, in degrees, under which a drag counts as a click
+const MIN_ZONE_SPAN = 0.2
+
+// Step of the points along a parallel, in degrees, so that a conic or an azimuthal bends the edges of a zone
+const EDGE_STEP = 1
+
+export function isZoneCode(code: string): boolean {
+  return ZONE_CODE.test(code)
+}
+
+export function zoneCode(number: number): TerritoryCode {
+  return `ZZ-${number}` as TerritoryCode
+}
+
+// The number of a zone code, 0 for another code
+export function zoneNumber(code: string): number {
+  return Number(ZONE_CODE.exec(code)?.[1] ?? 0)
+}
+
+// One more than the largest number of the zones of the entries, so that a removed number comes back only when no larger one remains
+export function nextZoneCode(entries: readonly Pick<CompositionEntry, 'code'>[]): TerritoryCode {
+  return zoneCode(Math.max(0, ...entries.map(({ code }) => zoneNumber(code))) + 1)
+}
+
+// Longitudes and latitudes in order, within the globe and rounded to the hundredth of a degree
+export function normalizeBox([[x0, y0], [x1, y1]]: GeoBounds): GeoBounds {
+  const round = (value: number) => Math.round(value * 100) / 100
+  const lat = (value: number) => round(Math.max(-90, Math.min(90, value)))
+  const lon = (value: number) => round(Math.max(-180, Math.min(180, value)))
+  return [
+    [lon(Math.min(x0, x1)), lat(Math.min(y0, y1))],
+    [lon(Math.max(x0, x1)), lat(Math.max(y0, y1))],
+  ]
+}
+
+export function isZoneLargeEnough([[west, south], [east, north]]: GeoBounds): boolean {
+  return east - west >= MIN_ZONE_SPAN && north - south >= MIN_ZONE_SPAN
+}
+
+// The box as a polygon of d3, whose exterior ring turns clockwise, with points along the parallels
+export function boxPolygon([[west, south], [east, north]]: GeoBounds): GeoJSON.Polygon {
+  const steps = Math.max(1, Math.ceil((east - west) / EDGE_STEP))
+  const along = (lat: number, from: number, to: number) =>
+    Array.from({ length: steps + 1 }, (_, index): [number, number] => [from + (to - from) * index / steps, lat])
+  return {
+    type: 'Polygon',
+    coordinates: [[...along(north, west, east), ...along(south, east, west), [west, north]]],
+  }
+}
+
+// A zone as a proposal places it: the polygon of its box, whose projected rectangle becomes its frame
+export function proposedZone({ code, name, bounds }: CompositionEntry): ProposedTerritory {
+  if (!bounds) {
+    throw new Error(`Zone ${code} has no bounds`)
+  }
+  const [[west, south], [east, north]] = bounds
+  return {
+    code,
+    name,
+    bounds,
+    geometry: boxPolygon(bounds),
+    center: [(west + east) / 2, (south + north) / 2],
+    band: [south, north],
+    frameFitsShape: true,
+  }
+}

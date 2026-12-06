@@ -48,4 +48,31 @@ describe('presetDefaults store', () => {
 
     expect(usePresetDefaultsStore().presetParameters).toEqual({})
   })
+  describe('reference of a traced zone', () => {
+    const ZONE_1 = 'ZZ-1' as TerritoryCode
+    const ZONE_2 = 'ZZ-2' as TerritoryCode
+    const proposalOf = (codes: TerritoryCode[], additions: TerritoryCode[]) =>
+      ({ codes, additions, arrangement: 'insets-right', scaleMode: 'readable', reasons: { [ZONE_1]: 'eastWest', [ZONE_2]: 'eastWest' } }) as const
+
+    it('enters the reference outside a proposal and leaves it when removed', () => {
+      const store = usePresetDefaultsStore()
+      store.addToReference(ZONE_1, guadeloupe)
+      expect(store.presetParameters[ZONE_1]).toEqual(guadeloupe)
+
+      store.removeFromReference(ZONE_1)
+      expect(store.presetParameters).toEqual({})
+    })
+
+    it('makes the additions the composed territories when none of these remains, then empties the proposal', () => {
+      const store = usePresetDefaultsStore()
+      store.storeProposal(proposalOf([ZONE_1], [ZONE_2]))
+
+      store.removeFromReference(ZONE_1)
+      expect(store.proposal).toMatchObject({ codes: [ZONE_2], additions: [], reasons: { [ZONE_2]: 'eastWest' } })
+      expect(store.proposal!.reasons).not.toHaveProperty(ZONE_1)
+
+      store.removeFromReference(ZONE_2)
+      expect(store.proposal).toBeNull()
+    })
+  })
 })
