@@ -131,7 +131,7 @@ async function compose() {
     />
 
     <template #actions>
-      <span class="text-sm text-base-content/70 mr-auto self-center">
+      <span class="text-sm text-base-content/70 flex-1 self-center">
         {{ t('proposal.checkedCount', checked.size) }}
       </span>
       <button
