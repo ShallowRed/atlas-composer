@@ -116,23 +116,23 @@ function downloadSuccess() {
         {{ t('export.jsonDescription') }}
       </p>
       <!-- Action buttons -->
-      <div class="flex gap-2 mt-4 justify-stretch items-stretch">
+      <div class="flex flex-col gap-2 mt-4 sm:flex-row">
         <button
-          class="btn btn-sm btn-outline gap-1 flex-1"
+          class="btn btn-sm btn-outline gap-1 sm:flex-1"
           @click="showPreview = !showPreview"
         >
           <i :class="showPreview ? 'ri-eye-off-line' : 'ri-eye-line'" />
           {{ showPreview ? t('export.hidePreview') : t('export.showPreview') }}
         </button>
         <button
-          class="btn btn-sm btn-outline gap-1 flex-1"
+          class="btn btn-sm btn-outline gap-1 sm:flex-1"
           @click="copyToClipboard"
         >
           <i class="ri-file-copy-line" />
           {{ t('export.copyToClipboard') }}
         </button>
         <button
-          class="btn btn-sm btn-outline btn-primary gap-1 flex-1"
+          class="btn btn-sm btn-outline btn-primary gap-1 sm:flex-1"
           @click="downloadFile"
         >
           <i class="ri-download-line" />
