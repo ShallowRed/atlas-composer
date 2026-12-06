@@ -106,10 +106,11 @@ const allOptions = computed<Option[]>(() => {
 })
 
 function selectOption(value: string, keepOpen = false) {
-  localValue.value = value
+  // The button has the focus before the choice, so that a window that the choice opens gives it back there
   if (!keepOpen) {
     closeDropdown()
   }
+  localValue.value = value
 }
 
 function handleBlur(event: FocusEvent) {
@@ -150,8 +151,9 @@ function handleKeyDown(event: KeyboardEvent) {
       break
 
     case 'Escape':
-      event.preventDefault()
+      // A closed menu leaves Escape to the window that contains it
       if (isOpen.value) {
+        event.preventDefault()
         closeDropdown()
       }
       break
@@ -249,9 +251,7 @@ function openDropdown() {
 function closeDropdown() {
   isOpen.value = false
   focusedIndex.value = -1
-  nextTick(() => {
-    buttonComponentRef.value?.buttonRef?.focus()
-  })
+  buttonComponentRef.value?.buttonRef?.focus()
 }
 
 function handleOptionKeyDown(event: KeyboardEvent, value: string) {

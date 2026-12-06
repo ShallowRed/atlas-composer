@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useOpenDialogs } from '@/composables/useOpenDialogs'
 
 interface Props {
   modelValue: boolean
@@ -22,6 +23,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { addDialog, removeDialog } = useOpenDialogs()
 
 // Written out, so that Tailwind generates each class
 const MAX_WIDTH_CLASSES: Record<NonNullable<Props['maxWidth']>, string> = {
@@ -33,30 +35,54 @@ const MAX_WIDTH_CLASSES: Record<NonNullable<Props['maxWidth']>, string> = {
   '4xl': 'lg:max-w-4xl',
 }
 
+const titleId = useId()
+const dialogRef = ref<HTMLDialogElement | null>(null)
 const modalBoxRef = ref<HTMLElement | null>(null)
 
 function close() {
   emit('update:modelValue', false)
 }
 
-watch(() => props.modelValue, async (isOpen) => {
-  if (isOpen) {
-    await nextTick()
-    await nextTick()
+// The close event of a dialog closed by Escape; the one of a dialog already removed from the page comes too late
+function handleClose(event: Event) {
+  if (event.target === dialogRef.value) {
+    close()
+  }
+}
 
-    setTimeout(() => {
-      modalBoxRef.value?.focus()
-    }, 0)
+// showModal keeps the focus inside the window
+watch(dialogRef, (dialog) => {
+  if (dialog) {
+    dialog.showModal()
+    addDialog(dialog)
+    modalBoxRef.value?.focus()
+  }
+}, { immediate: true, flush: 'post' })
+
+// Closed before its removal from the page, the dialog gives the focus back to the element that had it
+function closeDialog() {
+  if (dialogRef.value) {
+    removeDialog(dialogRef.value)
+    dialogRef.value.close()
+  }
+}
+watch(() => props.modelValue, (isOpen) => {
+  if (!isOpen) {
+    closeDialog()
   }
 })
+onBeforeUnmount(closeDialog)
 </script>
 
 <template>
   <Teleport to="body">
-    <div
+    <dialog
       v-if="modelValue"
+      ref="dialogRef"
       class="modal modal-open modal-bottom lg:modal-middle"
+      :aria-labelledby="titleId"
       @click.self="close"
+      @close="handleClose"
     >
       <div
         ref="modalBoxRef"
@@ -66,7 +92,10 @@ watch(() => props.modelValue, async (isOpen) => {
       >
         <!-- Header -->
         <div class="mb-4 flex items-center justify-between">
-          <h3 class="text-lg font-bold">
+          <h3
+            :id="titleId"
+            class="text-lg font-bold"
+          >
             <slot name="title">
               <i
                 v-if="icon"
@@ -97,6 +126,6 @@ watch(() => props.modelValue, async (isOpen) => {
           <slot name="actions" />
         </div>
       </div>
-    </div>
+    </dialog>
   </Teleport>
 </template>
