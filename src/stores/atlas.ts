@@ -2,12 +2,13 @@ import type { LoadedAtlasConfig } from '@/core/atlases/loader'
 import type { LatitudeBand } from '@/core/parameters'
 import type { AtlasConfigError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
-import type { AtlasConfig, AtlasId, TerritoryCode, TerritoryConfig } from '@/types'
+import type { AtlasConfig, AtlasId, TerritoryCode, TerritoryCollection, TerritoryConfig } from '@/types'
 
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import {
   DEFAULT_ATLAS,
+  getAllTerritories,
   getAtlasConfig,
   getAtlasSpecificConfig,
   getLoadedConfig,
@@ -16,7 +17,6 @@ import {
 import { getInitialTerritoryMode as initialTerritoryModeOf } from '@/core/atlases/utils'
 import { latitudeBandOf } from '@/core/parameters'
 import { loadAtlasConfiguration } from '@/services/atlas/atlas-config-loader'
-import { AtlasService } from '@/services/atlas/atlas-service'
 
 export const useAtlasStore = defineStore('atlas', () => {
   const selectedAtlasId = ref<AtlasId>(DEFAULT_ATLAS as AtlasId)
@@ -25,19 +25,16 @@ export const useAtlasStore = defineStore('atlas', () => {
     isAtlasLoaded(selectedAtlasId.value) ? getAtlasConfig(selectedAtlasId.value) : undefined,
   )
 
-  const atlasService = computed(() => {
+  // The selected atlas once its configuration is loaded, the default atlas before
+  const loadedAtlasId = computed(() => {
+    // The registry cache is not reactive: the loaded configuration tells when to read it again
     void currentAtlasConfig.value?.id
-
-    const isLoaded = isAtlasLoaded(selectedAtlasId.value)
-    if (!isLoaded) {
-      return new AtlasService(DEFAULT_ATLAS)
-    }
-    return new AtlasService(selectedAtlasId.value)
+    return isAtlasLoaded(selectedAtlasId.value) ? selectedAtlasId.value : DEFAULT_ATLAS
   })
 
-  const territories = computed<TerritoryConfig[]>(() => {
-    return atlasService.value.getAllTerritories()
-  })
+  const territories = computed<TerritoryConfig[]>(() => getAllTerritories(loadedAtlasId.value))
+
+  const territoryModes = computed<Record<string, TerritoryCollection>>(() => getAtlasSpecificConfig(loadedAtlasId.value).territoryModes)
 
   // The collections of the selected atlas once its configuration is loaded: the registry cache that holds them is not reactive
   const territoryCollections = computed(() => currentAtlasConfig.value?.id === selectedAtlasId.value
@@ -90,8 +87,8 @@ export const useAtlasStore = defineStore('atlas', () => {
   return {
     selectedAtlasId,
     currentAtlasConfig,
-    atlasService,
     territories,
+    territoryModes,
     territoryCodes,
     territory,
     territoryCenter,

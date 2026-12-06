@@ -96,7 +96,7 @@ describe('useUrlState', () => {
 
     function snapshot() {
       const parameterStore = useParameterStore()
-      const territories = useGeoDataStore().allActiveTerritories.map(({ code }) => [
+      const territories = useGeoDataStore().filteredTerritories.map(({ code }) => [
         code,
         parameterStore.getTerritoryParameters(code).scaleMultiplier ?? 1,
         parameterStore.getTerritoryTranslation(code),

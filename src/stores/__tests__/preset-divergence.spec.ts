@@ -40,7 +40,7 @@ function globalDiffers(): boolean {
 
 function codeOutsidePreset(): TerritoryCode {
   const presetCodes = Object.keys(usePresetDefaultsStore().presetParameters)
-  const code = useAtlasStore().atlasService.getAllTerritories().map(t => t.code).find(c => !presetCodes.includes(c))
+  const code = useAtlasStore().territories.map(t => t.code).find(c => !presetCodes.includes(c))
   return code as TerritoryCode
 }
 
@@ -88,7 +88,7 @@ function canvasDiffers(): boolean {
 }
 
 function atlasCodes(): TerritoryCode[] {
-  return useAtlasStore().atlasService.getAllTerritories().map(({ code }) => code as TerritoryCode)
+  return useAtlasStore().territories.map(({ code }) => code as TerritoryCode)
 }
 
 async function addOutsidePreset(): Promise<TerritoryCode> {

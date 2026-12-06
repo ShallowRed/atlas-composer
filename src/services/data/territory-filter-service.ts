@@ -1,4 +1,4 @@
-import type { Territory, TerritoryConfig } from '@/types'
+import type { Territory, TerritoryCollection, TerritoryConfig } from '@/types'
 import type { TerritoryCode } from '@/types/branded'
 
 import { getTerritoriesForMode } from '@/core/atlases/utils'
@@ -7,7 +7,7 @@ export interface TerritoryFilterOptions {
   hasTerritorySelector: boolean
   territoryMode: string
   allTerritories: TerritoryConfig[]
-  territoryModes: any[]
+  territoryModes: Record<string, TerritoryCollection>
 }
 
 export class TerritoryFilterService {

@@ -62,17 +62,13 @@ export const useGeoDataStore = defineStore('geoData', () => {
       return territories
     }
 
-    const atlasService = atlasStore.atlasService
-
     return TerritoryFilterService.filterTerritories(territories, {
       hasTerritorySelector: atlasConfig.hasTerritorySelector,
       territoryMode: viewStore.territoryMode,
-      allTerritories: atlasService.getAllTerritories(),
-      territoryModes: atlasService.getTerritoryModes() as any,
+      allTerritories: atlasStore.territories,
+      territoryModes: atlasStore.territoryModes,
     })
   })
-
-  const allActiveTerritories = computed(() => filteredTerritories.value)
 
   // A configuration file applies to the custom composite of the cartographer
   const canImport = computed(() => cartographer.value?.customComposite != null)
@@ -173,7 +169,8 @@ export const useGeoDataStore = defineStore('geoData', () => {
       const loader = TerritoryDataLoader.create()
       const result = await loader.loadUnifiedData(service, territoryMode, {
         atlasConfig: atlasStore.currentAtlasConfig,
-        atlasService: atlasStore.atlasService,
+        allTerritories: atlasStore.territories,
+        territoryModes: atlasStore.territoryModes,
         hasTerritorySelector: atlasStore.currentAtlasConfig.hasTerritorySelector ?? false,
         isWildcard: atlasStore.currentAtlasConfig.isWildcard ?? false,
       })
@@ -241,7 +238,8 @@ export const useGeoDataStore = defineStore('geoData', () => {
           const loader = TerritoryDataLoader.create()
           const result = await loader.loadUnifiedData(service, territoryMode, {
             atlasConfig: atlasStore.currentAtlasConfig!,
-            atlasService: atlasStore.atlasService,
+            allTerritories: atlasStore.territories,
+            territoryModes: atlasStore.territoryModes,
             hasTerritorySelector: atlasStore.currentAtlasConfig!.hasTerritorySelector ?? false,
             isWildcard: atlasStore.currentAtlasConfig!.isWildcard ?? false,
           })
@@ -391,7 +389,6 @@ export const useGeoDataStore = defineStore('geoData', () => {
     renderKey, // Expose render key for components to watch
 
     filteredTerritories,
-    allActiveTerritories,
     canImport,
 
     reinitialize,
