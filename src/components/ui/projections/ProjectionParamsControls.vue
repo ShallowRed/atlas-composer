@@ -3,12 +3,11 @@ import type { ProjectionFamilyType } from '@/core/projections/types'
 import type { ProjectionParameters } from '@/types/projection-parameters'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import LatitudeBandSlider from '@/components/ui/forms/LatitudeBandSlider.vue'
-import NumberField from '@/components/ui/forms/NumberField.vue'
 import ParameterInput from '@/components/ui/forms/ParameterInput.vue'
 import ToggleControl from '@/components/ui/forms/ToggleControl.vue'
+import ParallelsControl from '@/components/ui/parameters/ParallelsControl.vue'
 import ProjectionDropdown from '@/components/ui/projections/ProjectionDropdown.vue'
-import { orderedPairLimits, parallelsForBand, parameterRegistry } from '@/core/parameters'
+import { parameterRegistry } from '@/core/parameters'
 import { getDisplayedRotate, supportsPanning, updatePositioningAxis } from '@/core/positioning'
 import { projectionRegistry } from '@/core/projections/registry'
 import { useAtlasStore } from '@/stores/atlas'
@@ -52,16 +51,6 @@ const scaleMultiplierControl = computed(() => parameterStore.getAxisControls(pro
 
 // The band of the territories that the view shows
 const band = computed(() => atlasStore.displayedLatitudeBand(geoDataStore.filteredTerritories.map(territory => territory.code)))
-
-const parallelsLimits = computed(() => parallelsControls.value
-  ? orderedPairLimits(parallels.value, parallelsControls.value[0]!.format)
-  : undefined)
-
-function updateParallel(index: number, value: number) {
-  const updated = [...parallels.value] as [number, number]
-  updated[index] = value
-  handleParameterChange('parallels', updated)
-}
 
 const relevantParameters = computed(() => {
   return Object.entries(parameterConstraints.value.constraints)
@@ -155,42 +144,13 @@ function reset() {
         />
       </div>
 
-      <div
-        v-if="hasParallelsParameter && parallelsControls && parallelsLimits"
-        class="space-y-1"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.parallels') }}</span>
-          <button
-            v-if="band"
-            type="button"
-            class="btn btn-ghost btn-xs"
-            @click="handleParameterChange('parallels', parallelsForBand(band))"
-          >
-            {{ t('projectionParams.parallelsRule') }}
-          </button>
-        </div>
-        <LatitudeBandSlider
-          v-if="band"
-          :model-value="parallels"
-          :band="band"
-          :control="parallelsControls[0]!"
-          @update:model-value="(value: [number, number]) => handleParameterChange('parallels', value)"
-        />
-        <div class="grid grid-cols-2 gap-2">
-          <NumberField
-            v-for="index in [0, 1]"
-            :key="index"
-            :model-value="parallels[index]!"
-            :label="index === 0 ? t('projectionParams.parallel1') : t('projectionParams.parallel2')"
-            :prefix="index === 0 ? 'φ₁' : 'φ₂'"
-            scrub
-            :control="parallelsControls[index]!"
-            :limits="parallelsLimits[index]"
-            @update:model-value="(value: number) => updateParallel(index, value)"
-          />
-        </div>
-      </div>
+      <ParallelsControl
+        v-if="hasParallelsParameter && parallelsControls"
+        :model-value="parallels"
+        :controls="parallelsControls"
+        :band="band"
+        @update:model-value="handleParameterChange('parallels', $event)"
+      />
 
       <div class="space-y-3">
         <ToggleControl

@@ -8,14 +8,14 @@ import type {
 
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import LatitudeBandSlider from '@/components/ui/forms/LatitudeBandSlider.vue'
 import NumberField from '@/components/ui/forms/NumberField.vue'
 import ParameterInput from '@/components/ui/forms/ParameterInput.vue'
+import ParallelsControl from '@/components/ui/parameters/ParallelsControl.vue'
 
 import ParameterValidationFeedback from '@/components/ui/parameters/ParameterValidationFeedback.vue'
 import Alert from '@/components/ui/primitives/Alert.vue'
 import { useTabList } from '@/composables/useTabList'
-import { formatValue, latitudeBandOf, orderedPairLimits, parallelsForBand, parameterRegistry } from '@/core/parameters'
+import { formatValue, latitudeBandOf, parameterRegistry } from '@/core/parameters'
 import { getDisplayedCenter, getDisplayedRotate, getPositionParameter, updatePositioningAxis } from '@/core/positioning'
 import { isZoneCode, zoneBox } from '@/core/zones'
 import { useAtlasStore } from '@/stores/atlas'
@@ -91,18 +91,6 @@ const band = computed(() => {
   const box = entry && zoneBox(entry)
   return box ? latitudeBandOf(box) : null
 })
-
-const parallelsLimits = computed(() => parallelsControls.value
-  ? orderedPairLimits(parallels.value, parallelsControls.value[0]!.format)
-  : undefined)
-
-const hasCylindricalParallels = computed(() => parallels.value[0] === -parallels.value[1])
-
-function updateParallel(index: number, value: number) {
-  const updated = [...parallels.value] as [number, number]
-  updated[index] = value
-  handleParameterChange('parallels', updated)
-}
 
 const offsetAxes = computed(() => [
   { prefix: 'X', label: t('projectionParams.translateX') },
@@ -290,48 +278,13 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
           </div>
         </div>
 
-        <div
-          v-if="hasProjectionSpecificParameters && parallelsControls && parallelsLimits"
-          class="space-y-1"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.parallels') }}</span>
-            <button
-              v-if="band"
-              type="button"
-              class="btn btn-ghost btn-xs"
-              @click="handleParameterChange('parallels', parallelsForBand(band))"
-            >
-              {{ t('projectionParams.parallelsRule') }}
-            </button>
-          </div>
-          <LatitudeBandSlider
-            v-if="band"
-            :model-value="parallels"
-            :band="band"
-            :control="parallelsControls[0]!"
-            @update:model-value="(value: [number, number]) => handleParameterChange('parallels', value)"
-          />
-          <div class="grid grid-cols-2 gap-2">
-            <NumberField
-              v-for="index in [0, 1]"
-              :key="index"
-              :model-value="parallels[index]!"
-              :label="index === 0 ? t('projectionParams.parallel1') : t('projectionParams.parallel2')"
-              :prefix="index === 0 ? 'φ₁' : 'φ₂'"
-              scrub
-              :control="parallelsControls[index]!"
-              :limits="parallelsLimits[index]"
-              @update:model-value="(value: number) => updateParallel(index, value)"
-            />
-          </div>
-          <p
-            v-if="hasCylindricalParallels"
-            class="text-xs text-warning"
-          >
-            {{ t('projectionParams.cylindricalParallels') }}
-          </p>
-        </div>
+        <ParallelsControl
+          v-if="hasProjectionSpecificParameters && parallelsControls"
+          :model-value="parallels"
+          :controls="parallelsControls"
+          :band="band"
+          @update:model-value="handleParameterChange('parallels', $event)"
+        />
       </div>
 
       <div
