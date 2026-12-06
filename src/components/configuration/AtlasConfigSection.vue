@@ -2,29 +2,45 @@
 import type { ViewMode } from '@/types'
 import type { AtlasId } from '@/types/branded'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import AtlasPicker from '@/components/configuration/AtlasPicker.vue'
+import StartSelector from '@/components/configuration/StartSelector.vue'
 import DropdownControl from '@/components/ui/forms/DropdownControl.vue'
-import { useAtlasGroups } from '@/composables/useAtlasGroups'
 import { useViewMode } from '@/composables/useViewMode'
 import { useViewState } from '@/composables/useViewState'
-import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
 import { useViewStore } from '@/stores/view'
 import { getViewModeIcon } from '@/utils/view-modes'
 
 const { viewModeOptions } = useViewMode()
-const { viewOrchestration } = useViewState()
+const { viewOrchestration, isFreeWorldMode } = useViewState()
 
 const { t } = useI18n()
 // Below xl, the map column is too narrow for the two selectors and the actions on one row
 const isBelowXl = useBreakpoints(breakpointsTailwind).smaller('xl')
-const atlasStore = useAtlasStore()
 const compositionStore = useCompositionStore()
 const viewStore = useViewStore()
 
-const { atlasGroups } = useAtlasGroups()
+const pickerOpen = ref(false)
+
+// The starting point has no state of its own: the free world is the atlas world in the custom composite view.
+// Atlas, chosen from the free world, opens the window of the atlases, and closing it keeps the free world
+const start = computed({
+  get: () => isFreeWorldMode.value ? 'world' as const : 'atlas' as const,
+  set: (value) => {
+    if (value === start.value) {
+      return
+    }
+    if (value === 'world') {
+      void compositionStore.openFreeWorld()
+    }
+    else {
+      pickerOpen.value = true
+    }
+  },
+})
 
 const viewModeOptionsWithIcons = computed(() => {
   return viewModeOptions.value.map(mode => ({
@@ -37,14 +53,12 @@ const viewModeOptionsWithIcons = computed(() => {
 <template>
   <!-- The actions slot is rendered at two places so that the DOM order follows the visual order: after the atlas below xl, where the view selector takes its own row, after the view selector from xl -->
   <div class="flex flex-wrap items-start gap-x-3 gap-y-2 xl:flex-nowrap">
-    <DropdownControl
-      class="min-w-0 lg:w-56"
-      hide-label
-      :model-value="atlasStore.selectedAtlasId"
-      :label="t('settings.region')"
-      icon="ri-map-2-line"
-      :option-groups="atlasGroups"
-      @update:model-value="compositionStore.selectAtlas($event as AtlasId)"
+    <StartSelector v-model="start" />
+    <AtlasPicker
+      v-model:open="pickerOpen"
+      class="lg:w-56"
+      :show-trigger="!isFreeWorldMode"
+      @choose="compositionStore.selectAtlas($event as AtlasId)"
     />
     <div
       v-if="isBelowXl"
@@ -53,6 +67,7 @@ const viewModeOptionsWithIcons = computed(() => {
       <slot name="actions" />
     </div>
     <DropdownControl
+      v-if="!isFreeWorldMode"
       class="min-w-0 max-xl:basis-full xl:w-80 xl:flex-none"
       hide-label
       :model-value="viewStore.viewMode"
