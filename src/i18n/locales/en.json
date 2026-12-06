@@ -689,7 +689,11 @@
       "name": "Name of the zone",
       "remove": "Remove the zone"
     },
-    "empty": "Trace a zone on the world to start the composition."
+    "empty": "Trace a zone on the world to start the composition.",
+    "mainMap": {
+      "label": "Main map",
+      "none": "None"
+    }
   },
   "start": {
     "label": "Starting point",
