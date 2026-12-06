@@ -3,8 +3,10 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { openCompositeWithContours, startApplication } from '@/__tests__/composite-utils'
+import { parallelsForBand } from '@/core/parameters'
 import i18n from '@/i18n'
 import { useCompositionStore } from '@/stores/composition'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useParameterStore } from '@/stores/parameters'
 import { useViewStore } from '@/stores/view'
 import TerritoriesControl from '../TerritoriesControl.vue'
@@ -83,6 +85,34 @@ describe('territoriesControl', () => {
     await nextTick()
 
     expect(wrapper.text()).not.toContain('Proposed for a territory')
+    wrapper.unmount()
+  })
+
+  it('renames and removes a traced zone from its settings, and gives the band of its box to a conic', async () => {
+    i18n.global.locale.value = 'en'
+    await openCompositeWithContours(FRANCE)
+    const zone = useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+    useParameterStore().setTerritoryParameter(zone, 'projectionId', 'conic-conformal' as ProjectionId)
+    const wrapper = mount(TerritoriesControl, { global: { plugins: [i18n] }, attachTo: document.body })
+    await wrapper.find(`button[data-territory="${zone}"]`).trigger('click')
+    await nextTick()
+
+    const rule = wrapper.findAll('button').find(button => button.text() === i18n.global.t('projectionParams.parallelsRule'))!
+    await rule.trigger('click')
+    expect(useParameterStore().getTerritoryParameters(zone).parallels).toEqual(parallelsForBand([43.5, 48.5]))
+    const name = wrapper.find('input[type="text"]')
+    await name.setValue('  ')
+    await name.trigger('change')
+    expect((name.element as HTMLInputElement).value).toBe('Zone 1')
+    await name.setValue('Alps')
+    await name.trigger('change')
+    expect(useCompositionEntriesStore().entries.find(entry => entry.code === zone)?.name).toBe('Alps')
+
+    await wrapper.findAll('button').find(button => button.text().includes('Remove the zone'))!.trigger('click')
+    await nextTick()
+    expect(useCompositionEntriesStore().hasEntry(zone)).toBe(false)
+    expect(wrapper.find(`button[data-territory="${zone}"]`).exists()).toBe(false)
+    expect((document.activeElement as HTMLElement | null)?.dataset.territory).toBeDefined()
     wrapper.unmount()
   })
 })

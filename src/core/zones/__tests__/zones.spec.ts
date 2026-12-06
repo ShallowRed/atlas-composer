@@ -1,7 +1,7 @@
 import type { GeoBounds } from '@atlas-composer/specification'
 import { geoArea, geoContains } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
-import { boxPolygon, isZoneCode, isZoneLargeEnough, nextZoneCode, normalizeBox, proposedZone, zoneCode } from '@/core/zones'
+import { boxPolygon, boxRects, isZoneCode, isZoneLargeEnough, nextZoneCode, normalizeBox, proposedZone, zoneCode } from '@/core/zones'
 import { createTerritoryCode } from '@/types/branded'
 
 const ALPS: GeoBounds = [[5, 43.5], [16, 48.5]]
@@ -47,5 +47,10 @@ describe('zone boxes', () => {
     const entry = { code: zoneCode(1), name: { en: 'Alps' }, bounds: ALPS }
 
     expect(proposedZone(entry)).toMatchObject({ code: 'ZZ-1', name: { en: 'Alps' }, bounds: ALPS, center: [10.5, 46], band: [43.5, 48.5], frameFitsShape: true })
+  })
+
+  it('splits a box across the antimeridian in two boxes of the drawing', () => {
+    expect(boxRects(ALPS)).toEqual([ALPS])
+    expect(boxRects([[177, -21], [-178, -12]])).toEqual([[[177, -21], [180, -12]], [[-180, -21], [-178, -12]]])
   })
 })

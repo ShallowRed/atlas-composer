@@ -1,6 +1,6 @@
 import type { AxisControl } from '../index'
 import { describe, expect, it } from 'vitest'
-import { boundDomain, CANVAS_LENGTH_CONTROL, ceilToFormat, floorToFormat, formatValue, isOutsideTrack, orderedPairLimits, parallelsForBand, parameterRegistry, parseValue, REFERENCE_SCALE_CONTROL, roundToFormat, roundToStep, stepFactor, stepValue, toDomain, trackScale, valueAtTrackPosition } from '../index'
+import { boundDomain, CANVAS_LENGTH_CONTROL, ceilToFormat, floorToFormat, formatValue, isOutsideTrack, latitudeBandOf, orderedPairLimits, parallelsForBand, parameterRegistry, parseValue, REFERENCE_SCALE_CONTROL, roundToFormat, roundToStep, stepFactor, stepValue, toDomain, trackScale, valueAtTrackPosition } from '../index'
 
 const [longitude, latitude] = parameterRegistry.getAxisControls('center', 'CYLINDRICAL')!
 const [left] = parameterRegistry.getAxisControls('pixelClipExtent', 'CONIC')!
@@ -140,5 +140,11 @@ describe('rounding toward a direction at the precision of a format', () => {
     expect(floorToFormat(18_934.7, { maximumSignificantDigits: 4 })).toBe(18_930)
     expect(ceilToFormat(0.08637, { maximumSignificantDigits: 3 })).toBe(0.0864)
     expect(floorToFormat(0, { maximumSignificantDigits: 3 })).toBe(0)
+  })
+})
+
+describe('latitudeBandOf', () => {
+  it('gives the south and the north of a box', () => {
+    expect(latitudeBandOf([[5, 43.5], [16, 48.5]])).toEqual([43.5, 48.5])
   })
 })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { breakpointsTailwind, useBreakpoints, useElementSize } from '@vueuse/core'
-import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AtlasConfigSection from '@/components/configuration/AtlasConfigSection.vue'
 import BuiltInCompositeControls from '@/components/configuration/BuiltInCompositeControls.vue'
@@ -17,14 +17,18 @@ import CardContainer from '@/components/ui/primitives/CardContainer.vue'
 import ShareButton from '@/components/ui/settings/ShareButton.vue'
 import SplitView from '@/components/views/SplitView.vue'
 import UnifiedView from '@/components/views/UnifiedView.vue'
+import ZoneBoundsForm from '@/components/zones/ZoneBoundsForm.vue'
+import ZoneDrawingMap from '@/components/zones/ZoneDrawingMap.vue'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
+import { useTabList } from '@/composables/useTabList'
 import { useUrlState } from '@/composables/useUrlState'
 import { useViewState } from '@/composables/useViewState'
 import { BASEMAP_SOURCE_DEFINITIONS } from '@/core/basemap'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
 
@@ -44,6 +48,7 @@ const {
   isCompositeExistingMode,
   isSplitMode,
   isUnifiedMode,
+  isFreeWorldMode,
   viewOrchestration,
 } = useViewState()
 
@@ -73,6 +78,29 @@ onMounted(() => compositionStore.startMapView(readSharedLink()))
 
 // The map view clears the composition at each mount
 useCompositionLossGuard().guardPage(() => t('zones.loss.leavePage'))
+
+// In the custom composite, the tab Zones shows the world to trace a zone on, the tab Composition the map of the composite.
+// Each opening of an empty free world shows Zones; tracing a zone keeps the tab
+const MAP_TABS = ['zones', 'composition'] as const
+type MapTab = typeof MAP_TABS[number]
+const entriesStore = useCompositionEntriesStore()
+const chosenMapTab = ref<MapTab>('composition')
+watch([contentKey, isFreeWorldMode, () => entriesStore.zoneCodes.length], ([key, freeWorld, zoneCount], previous) => {
+  if (freeWorld && zoneCount === 0) {
+    chosenMapTab.value = 'zones'
+  }
+  else if (key !== previous?.[0]) {
+    chosenMapTab.value = 'composition'
+  }
+}, { immediate: true })
+const mapTab = computed<MapTab>(() => isCompositeCustomMode.value ? chosenMapTab.value : 'composition')
+const { tabId, panelId, onTabKeydown } = useTabList(useTemplateRef<HTMLButtonElement[]>('mapTabButtons'), computed(() => MAP_TABS), mapTab, (tab) => {
+  chosenMapTab.value = tab
+})
+
+function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
+  compositionStore.addZone(box)
+}
 </script>
 
 <template>
@@ -91,12 +119,52 @@ useCompositionLossGuard().guardPage(() => t('zones.loss.leavePage'))
           <DisplayOptionsSection class="mt-3" />
         </template>
         <div class="main-content-wrapper relative flex h-full w-full flex-col gap-1 max-lg:h-auto">
+          <div
+            v-if="isCompositeCustomMode"
+            role="tablist"
+            class="tabs tabs-border tabs-sm flex-none"
+          >
+            <button
+              v-for="tab in MAP_TABS"
+              :id="tabId(tab)"
+              ref="mapTabButtons"
+              :key="tab"
+              type="button"
+              role="tab"
+              class="tab"
+              :class="{ 'tab-active': mapTab === tab }"
+              :aria-selected="mapTab === tab"
+              :aria-controls="panelId(tab)"
+              :tabindex="mapTab === tab ? 0 : -1"
+              @click="chosenMapTab = tab"
+              @keydown="onTabKeydown"
+            >
+              {{ t(`zones.tabs.${tab}`) }}
+            </button>
+          </div>
+          <div
+            v-if="mapTab === 'zones'"
+            :id="panelId('zones')"
+            role="tabpanel"
+            :aria-labelledby="tabId('zones')"
+            class="flex min-h-0 flex-1 flex-col gap-3 max-lg:min-h-96"
+          >
+            <ZoneDrawingMap @draw="traceZone" />
+            <ZoneBoundsForm
+              :disabled="compositionStore.zoneTracingDisabled"
+              @add="traceZone"
+            />
+          </div>
           <Transition
+            v-else
             name="fade"
             mode="out-in"
           >
             <div
+              :id="isCompositeCustomMode ? panelId('composition') : undefined"
               :key="contentKey"
+              :role="isCompositeCustomMode ? 'tabpanel' : undefined"
+              :aria-labelledby="isCompositeCustomMode ? tabId('composition') : undefined"
               class="relative min-h-0 flex-1"
             >
               <SplitView v-if="viewOrchestration.shouldShowSplitView.value" />

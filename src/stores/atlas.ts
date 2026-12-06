@@ -14,6 +14,7 @@ import {
   isAtlasLoaded,
 } from '@/core/atlases/registry'
 import { getInitialTerritoryMode as initialTerritoryModeOf } from '@/core/atlases/utils'
+import { latitudeBandOf } from '@/core/parameters'
 import { loadAtlasConfiguration } from '@/services/atlas/atlas-config-loader'
 import { AtlasService } from '@/services/atlas/atlas-service'
 
@@ -76,7 +77,7 @@ export const useAtlasStore = defineStore('atlas', () => {
   // Latitudes south and north of the bounds that the configuration declares for a territory
   function latitudeBand(territoryCode: string): LatitudeBand | null {
     const bounds = territories.value.find(territory => territory.code === territoryCode)?.bounds
-    return bounds ? [bounds[0][1], bounds[1][1]] : null
+    return bounds ? latitudeBandOf(bounds) : null
   }
 
   function displayedLatitudeBand(territoryCodes: readonly string[]): LatitudeBand | null {
