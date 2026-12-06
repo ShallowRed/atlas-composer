@@ -7,6 +7,7 @@ import PresetSelector from '@/components/ui/presets/PresetSelector.vue'
 import Alert from '@/components/ui/primitives/Alert.vue'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import { useTerritoryTransforms } from '@/composables/useTerritoryTransforms'
+import { useViewState } from '@/composables/useViewState'
 
 const { t } = useI18n()
 
@@ -15,6 +16,7 @@ const {
 } = useTerritoryTransforms()
 
 const { hasSelectedTerritory } = useSelectedTerritory()
+const { isFreeWorldMode } = useViewState()
 </script>
 
 <template>
@@ -30,7 +32,7 @@ const { hasSelectedTerritory } = useSelectedTerritory()
       v-show="!hasSelectedTerritory"
       class="flex flex-col gap-3 mb-8"
     >
-      <PresetSelector />
+      <PresetSelector v-if="!isFreeWorldMode" />
       <ImportControls />
     </div>
 

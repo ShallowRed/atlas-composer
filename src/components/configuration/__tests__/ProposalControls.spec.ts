@@ -2,11 +2,14 @@ import type { AtlasId, TerritoryCode } from '@/types/branded'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
-import { openCompositeWithContours } from '@/__tests__/composite-utils'
+import { openCompositeWithContours, openFreeWorldWithCartographer } from '@/__tests__/composite-utils'
+import ImportControls from '@/components/ui/import/ImportControls.vue'
+import PresetSelector from '@/components/ui/presets/PresetSelector.vue'
 import i18n from '@/i18n'
 import { useCompositionStore } from '@/stores/composition'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
+import CompositeCustomControls from '../CompositeCustomControls.vue'
 import ProposalControls from '../ProposalControls.vue'
 import ProposalOptionsControls from '../ProposalOptionsControls.vue'
 
@@ -54,5 +57,21 @@ describe('proposal controls', () => {
     await nextTick()
 
     expect(usePresetDefaultsStore().proposal).toMatchObject({ codes: [MAIN, RYUKYU], arrangement: 'insets-bottom', scaleMode: 'readable' })
+  })
+  it('hides the new composition in the free world, which has no catalogue', async () => {
+    i18n.global.locale.value = 'en'
+    await openFreeWorldWithCartographer()
+    const wrapper = mount(ProposalControls, { global: { plugins: [i18n] }, attachTo: document.body })
+
+    expect(wrapper.text()).not.toContain('New composition')
+  })
+
+  it('hides the preset layouts in the free world, which has no preset, and keeps the import', async () => {
+    i18n.global.locale.value = 'en'
+    await openFreeWorldWithCartographer()
+    const wrapper = mount(CompositeCustomControls, { global: { plugins: [i18n] }, attachTo: document.body })
+
+    expect(wrapper.findComponent(PresetSelector).exists()).toBe(false)
+    expect(wrapper.findComponent(ImportControls).exists()).toBe(true)
   })
 })

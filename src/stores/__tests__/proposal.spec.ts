@@ -1,7 +1,7 @@
 import type { AtlasId, TerritoryCode } from '@/types/branded'
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it, vi } from 'vitest'
-import { importIntoApplication, openCompositeWithContours, openView, startApplication, territoriesWithContours } from '@/__tests__/composite-utils'
+import { buildApplicationComposite, importIntoApplication, openCompositeWithContours, openFreeWorldWithCartographer, openView, startApplication, territoriesWithContours } from '@/__tests__/composite-utils'
 import { readPresetFiles, withSetup } from '@/__tests__/test-utils'
 import { useTerritoryTransforms } from '@/composables/useTerritoryTransforms'
 import { useUrlState } from '@/composables/useUrlState'
@@ -11,6 +11,7 @@ import { freeCell } from '@/core/territories/proposal'
 import { ok } from '@/core/types/result'
 import { parseSharedLink } from '@/core/view'
 import { boxPolygon } from '@/core/zones'
+import { CompositeImportService } from '@/services/export/composite-import-service'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
@@ -386,5 +387,77 @@ describe('a traced zone in the canvas', () => {
 
     expect(usePresetDefaultsStore().proposal).toMatchObject({ codes: [MAIN, RYUKYU], additions: [] })
     expect(usePresetDefaultsStore().proposal!.reasons).not.toHaveProperty(code)
+  })
+})
+
+describe('traced zones in the free world', () => {
+  const ALPS = [[5, 43.5], [16, 48.5]] as [[number, number], [number, number]]
+  const ICELAND = [[-25, 63], [-13, 67]] as [[number, number], [number, number]]
+  const MADAGASCAR = [[43, -26], [51, -11.5]] as [[number, number], [number, number]]
+  const frames = (codes: TerritoryCode[]) => codes.map(parametersOf)
+
+  it('composes the first zone in the main area and leaves the strip of the insets free', async () => {
+    await openFreeWorldWithCartographer()
+    const code = useCompositionStore().addZone(ALPS)
+
+    expect(usePresetDefaultsStore().proposal).toMatchObject({ codes: [code], additions: [], arrangement: 'insets-right', scaleMode: 'readable' })
+    const canvas = useProjectionStore().canvasDimensions!
+    expect(rectOf(parametersOf(code)).right).toBeLessThan(canvas.width - 100)
+  })
+
+  it('composes every zone again while the composition follows its proposal, with the options chosen before', async () => {
+    await openFreeWorldWithCartographer()
+    const first = useCompositionStore().addZone(ALPS)
+    const second = useCompositionStore().addZone(ICELAND)
+
+    expect([...usePresetDefaultsStore().proposal!.codes].sort()).toEqual([first, second])
+    expect(usePresetDefaultsStore().proposal!.additions).toEqual([])
+    expect(overlaps(first, frames([second]))).toBe(false)
+
+    useCompositionStore().recomposeProposal({ arrangement: 'insets-bottom' })
+    const third = useCompositionStore().addZone(MADAGASCAR)
+    expect(usePresetDefaultsStore().proposal).toMatchObject({ arrangement: 'insets-bottom', additions: [] })
+    expect(usePresetDefaultsStore().proposal!.codes).toContain(third)
+
+    for (const code of [first, second, third]) {
+      useCompositionStore().removeZone(code)
+    }
+    expect(usePresetDefaultsStore().proposal).toBeNull()
+    const next = useCompositionStore().addZone(ALPS)
+    expect(usePresetDefaultsStore().proposal).toMatchObject({ codes: [next], additions: [] })
+  })
+
+  it('places a zone in a free cell once a zone is adjusted, and keeps the adjusted zone', async () => {
+    await openFreeWorldWithCartographer()
+    const first = useCompositionStore().addZone(ALPS)
+    useParameterStore().setTerritoryParameter(first, 'scaleMultiplier', 0.8)
+    const adjusted = parametersOf(first)
+    const second = useCompositionStore().addZone(ICELAND)
+
+    expect(usePresetDefaultsStore().proposal!.additions).toEqual([second])
+    expect(parametersOf(first)).toEqual(adjusted)
+    expect(overlaps(second, frames([first]))).toBe(false)
+
+    const placed = parametersOf(second)
+    const third = useCompositionStore().addZone(MADAGASCAR)
+    expect(usePresetDefaultsStore().proposal!.additions).toEqual([second, third])
+    expect([parametersOf(first), parametersOf(second)]).toEqual([adjusted, placed])
+  })
+
+  it('keeps the zones of an imported file', async () => {
+    await openFreeWorldWithCartographer()
+    useCompositionStore().addZone(ALPS)
+    useCompositionStore().addZone(ICELAND)
+    const exported = buildApplicationComposite('world' as AtlasId).exportToJSON()
+    await openFreeWorldWithCartographer()
+    const read = CompositeImportService.importFromJSON(JSON.stringify(exported), { atlasConfig: useAtlasStore().currentAtlasConfig!, canvasDimensions: useProjectionStore().canvasDimensions! })
+    if (!read.ok) {
+      throw new Error(read.error.code)
+    }
+    await useCompositionStore().importConfiguration(read.value)
+    const third = useCompositionStore().addZone(MADAGASCAR)
+
+    expect(useCompositionEntriesStore().entries.map(({ code }) => code)).toEqual(['ZZ-1', 'ZZ-2', third])
+    expect(usePresetDefaultsStore().proposal).toBeNull()
   })
 })

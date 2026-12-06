@@ -1,6 +1,7 @@
 import type { AtlasConfig, AtlasId, ViewMode } from '@/types'
 
 import { getAvailableViewModes } from '@/core/atlases/registry'
+import { isFreeWorld } from '@/core/atlases/utils'
 
 export interface ViewState {
   viewMode: ViewMode
@@ -25,6 +26,12 @@ export class ViewOrchestrationService {
       return false
     }
     return state.viewMode !== 'built-in-composite' && state.viewMode !== 'composite-custom'
+  }
+
+  // The section of the territories to include: the selector of the territory mode, and the catalogue of the custom composite, which the free world has not
+  static shouldShowTerritorySelection(state: ViewState): boolean {
+    return !isFreeWorld(state.atlasConfig.id, state.viewMode)
+      && (ViewOrchestrationService.shouldShowTerritorySelector(state) || state.viewMode === 'composite-custom')
   }
 
   static isViewModeDisabled(state: ViewState): boolean {

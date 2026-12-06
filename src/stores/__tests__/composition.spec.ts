@@ -5,12 +5,13 @@ import type { AtlasId, PresetId, ProjectionId, TerritoryCode } from '@/types/bra
 import type { ViewMode } from '@/types/composite'
 import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildApplicationComposite, openAtlasWithCartographer, openCompositeWithContours, startApplication } from '@/__tests__/composite-utils'
+import { buildApplicationComposite, openAtlasWithCartographer, openCompositeWithContours, openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
 import { readPresetFiles } from '@/__tests__/test-utils'
 import { compositionStateFromConfig } from '@/core/presets/composition-state'
 import { extractTerritoryParameters } from '@/core/presets/converter'
 import { FALLBACK_PROJECTION_ID } from '@/core/projections/defaults'
 import { err, ok } from '@/core/types/result'
+import { parseSharedLink } from '@/core/view'
 import { JsonFileLoader } from '@/services/data/json-file-loader'
 import { PresetLoader } from '@/services/presets/preset-loader'
 import { Cartographer } from '@/services/rendering/cartographer-service'
@@ -1116,5 +1117,75 @@ describe('traced zones in an atlas', () => {
     expect(useViewStore().activeTerritoryCodes.has(code)).toBe(true)
     expect(useCompositionEntriesStore().hasEntry(code)).toBe(true)
     expect(useParameterStore().getTerritoryParameters(code)).toEqual(placed)
+  })
+})
+
+describe('the free world', () => {
+  const WORLD = 'world' as AtlasId
+
+  it('opens the atlas world in the custom composite view, empty, with the default canvas', async () => {
+    const geoDataStore = await openFreeWorldWithCartographer()
+
+    expect(useAtlasStore().selectedAtlasId).toBe(WORLD)
+    expect(useViewStore().viewMode).toBe('composite-custom')
+    expect(useCompositionEntriesStore().entries).toEqual([])
+    expect(useViewStore().activeTerritoryCodes.size).toBe(0)
+    expect(useProjectionStore().canvasDimensions).toEqual({ width: 960, height: 500 })
+    expect(geoDataStore.canImport).toBe(true)
+    expect(geoDataStore.exportConfiguration()).toMatchObject({ ok: false, error: { code: 'EXPORT_NO_TERRITORY' } })
+  })
+
+  it('opens from a link of the free world, and again from a link without atlas nor view while the stores hold it', async () => {
+    await startApplication(FRANCE)
+    await useCompositionStore().startMapView(parseSharedLink({ atlas: 'world', view: 'composite-custom' }))
+    expect([useAtlasStore().selectedAtlasId, useViewStore().viewMode]).toEqual([WORLD, 'composite-custom'])
+    expect(useCompositionEntriesStore().entries).toEqual([])
+    expect(useViewStore().activeTerritoryCodes.size).toBe(0)
+    expect(useProjectionStore().canvasDimensions).toEqual({ width: 960, height: 500 })
+
+    await useCompositionStore().startMapView(parseSharedLink({}))
+    expect([useAtlasStore().selectedAtlasId, useViewStore().viewMode]).toEqual([WORLD, 'composite-custom'])
+  })
+
+  it('keeps the unified view for a link of the atlas world without view', async () => {
+    await startApplication(FRANCE)
+    await useCompositionStore().initializeAtlas()
+    expect(useViewStore().viewMode).toBe('composite-custom')
+
+    await useCompositionStore().startMapView(parseSharedLink({ atlas: 'world' }))
+    expect([useAtlasStore().selectedAtlasId, useViewStore().viewMode]).toEqual([WORLD, 'unified'])
+  })
+
+  it('opens the atlas world in the unified view, from france and from the free world', async () => {
+    await startApplication(FRANCE)
+    await useCompositionStore().initializeAtlas()
+    await useCompositionStore().selectAtlas(WORLD)
+    expect(useViewStore().viewMode).toBe('unified')
+
+    await useCompositionStore().openFreeWorld()
+    await useCompositionStore().selectAtlas(WORLD)
+    expect(useViewStore().viewMode).toBe('unified')
+    expect(useGeoDataStore().canImport).toBe(false)
+  })
+
+  it('restores the previous atlas in its previous view when the free world fails to open', async () => {
+    await startApplication(FRANCE)
+    await useCompositionStore().initializeAtlas()
+    await useCompositionStore().selectViewMode('split')
+    vi.spyOn(useGeoDataStore(), 'reinitialize').mockResolvedValueOnce(err({ code: 'GEO_DATA_LOAD_FAILED', reason: 'offline' } as never))
+    await useCompositionStore().openFreeWorld()
+
+    expect([useAtlasStore().selectedAtlasId, useViewStore().viewMode]).toEqual([FRANCE, 'split'])
+    expect(useUIStore().toasts.at(-1)).toMatchObject({ error: { code: 'ATLAS_SWITCH_FAILED' } })
+  })
+
+  it('reopens an empty free world when another atlas fails to open from it', async () => {
+    await openFreeWorldWithCartographer()
+    useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+    vi.spyOn(useGeoDataStore(), 'reinitialize').mockResolvedValueOnce(err({ code: 'GEO_DATA_LOAD_FAILED', reason: 'offline' } as never))
+    await useCompositionStore().selectAtlas(FRANCE)
+
+    expect([useAtlasStore().selectedAtlasId, useViewStore().viewMode]).toEqual([WORLD, 'composite-custom'])
+    expect(useCompositionEntriesStore().entries).toEqual([])
   })
 })
