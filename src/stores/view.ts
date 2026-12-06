@@ -158,7 +158,7 @@ export const useViewStore = defineStore('view', () => {
       case 'split': {
         const presetTerritories = preset.config.territories ?? {}
         const parameters: Record<string, ProjectionParameters> = {}
-        for (const { code, center } of getAtlasStore().atlasService.getAllTerritories()) {
+        for (const { code, center } of getAtlasStore().territories) {
           const projection = presetTerritories[code]?.projection
           parameters[code] = projection
             ? referenceParameters({ projectionId: projection.id, ...projection.parameters })

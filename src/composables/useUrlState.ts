@@ -35,7 +35,7 @@ export function useUrlState() {
     const writesEveryTerritory = viewStore.viewMode === 'composite-custom'
 
     const territories = new Map<string, SharedLinkTerritory>()
-    for (const territory of geoDataStore.allActiveTerritories) {
+    for (const territory of geoDataStore.filteredTerritories) {
       const code = territory.code as TerritoryCode
       const scale = parameterStore.getTerritoryParameters(code).scaleMultiplier ?? defaultScale
       const { x, y } = parameterStore.getTerritoryTranslation(code)

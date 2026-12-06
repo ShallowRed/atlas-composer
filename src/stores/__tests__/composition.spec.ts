@@ -43,7 +43,7 @@ async function readPresetConfig(file: string) {
 }
 
 function territoryCodes(): TerritoryCode[] {
-  return useAtlasStore().atlasService.getAllTerritories().map(({ code }) => code as TerritoryCode)
+  return useAtlasStore().territories.map(({ code }) => code as TerritoryCode)
 }
 
 // The entry of a territory as the catalogue gives it
@@ -900,18 +900,22 @@ describe('composition store', () => {
       expect(useCompositionEntriesStore().entries.find(({ code }) => code === SAINT_MARTIN)).toEqual(catalogueEntry(SAINT_MARTIN))
     })
 
-    it('keeps the entry of a territory unchecked then checked again', async () => {
-      await openAtlasWithCartographer(FRANCE)
+    it('keeps the entry of a territory unchecked then checked again, and asks for a render each time', async () => {
+      const geoDataStore = await openAtlasWithCartographer(FRANCE)
       const entries = [...useCompositionEntriesStore().entries]
       // The bounds of the preset differ from those of the catalogue
       expect(entries.find(({ code }) => code === METROPOLE)!.bounds).not.toEqual(catalogueEntry(METROPOLE).bounds)
-      useViewStore().removeTerritoryFromComposite(METROPOLE)
+      const { renderKey } = geoDataStore
+      useCompositionStore().removeTerritoryFromComposite(METROPOLE)
 
       expect(useCompositionEntriesStore().entries).toEqual(entries)
+      expect(useViewStore().activeTerritoryCodes.has(METROPOLE)).toBe(false)
+      expect(geoDataStore.renderKey).toBe(renderKey + 1)
 
       useCompositionStore().addTerritoryToComposite(METROPOLE)
 
       expect(useCompositionEntriesStore().entries).toEqual(entries)
+      expect(geoDataStore.renderKey).toBe(renderKey + 2)
     })
 
     it('gives the default parameters to a territory outside the preset, and a sub-projection to the cartographer of the initialization', async () => {
@@ -935,7 +939,7 @@ describe('composition store', () => {
       await useCompositionStore().initializeAtlas()
       const [code] = useViewStore().activeTerritoryCodes
       const parameters = useParameterStore().getTerritoryParameters(code!)
-      useViewStore().removeTerritoryFromComposite(code!)
+      useCompositionStore().removeTerritoryFromComposite(code!)
 
       useCompositionStore().addTerritoryToComposite(code!)
 

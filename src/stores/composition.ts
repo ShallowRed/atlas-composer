@@ -15,7 +15,7 @@ import type { CompositionEntry } from '@/types/territory'
 
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { getAtlasConfig, getAvailableViewModes, getDefaultPresetForViewMode, getDefaultViewMode } from '@/core/atlases/registry'
+import { getAllTerritories, getAtlasConfig, getAvailableViewModes, getDefaultPresetForViewMode, getDefaultViewMode } from '@/core/atlases/registry'
 import { FREE_WORLD_ATLAS_ID, getInitialTerritoryMode, hasCustomComposite, isFreeWorld } from '@/core/atlases/utils'
 import { parameterRegistry } from '@/core/parameters'
 import { frameRect, territoryRect } from '@/core/positioning/fit'
@@ -28,7 +28,6 @@ import { err, ok } from '@/core/types/result'
 import { DEFAULT_SELECTED_PROJECTION } from '@/core/view'
 import { isZoneCode, nextZoneCode, normalizeBox, proposedZone, zoneNumber } from '@/core/zones'
 import i18n, { SUPPORTED_LOCALES } from '@/i18n'
-import { AtlasService } from '@/services/atlas/atlas-service'
 import { CompositeImportService } from '@/services/export/composite-import-service'
 import { PresetLoader } from '@/services/presets/preset-loader'
 import { PresetValidationService } from '@/services/validation/preset-validation-service'
@@ -154,7 +153,7 @@ export const useCompositionStore = defineStore('composition', () => {
       }
       return ok(preset.type === 'composite-custom'
         ? compositionStateFromConfig(preset.config)
-        : compositionStateWithoutConfig(new AtlasService(atlasId).getAllTerritories().map(territory => territory.code)))
+        : compositionStateWithoutConfig(getAllTerritories(atlasId).map(territory => territory.code)))
     }
 
     try {
@@ -393,7 +392,7 @@ export const useCompositionStore = defineStore('composition', () => {
 
   function resetTransforms(): void {
     const operation = TerritoryResetService.calculateBulkReset({
-      territories: atlasStore.atlasService.getAllTerritories(),
+      territories: atlasStore.territories,
       presetParameters: presetDefaults.presetParameters,
     })
 
@@ -432,6 +431,13 @@ export const useCompositionStore = defineStore('composition', () => {
       entriesStore.addEntry({ code: territoryCode, name, bounds }, atlasStore.territoryCodes)
     }
     viewStore.addTerritoryToComposite(territoryCode)
+    geoDataStore.triggerRender()
+  }
+
+  // An unchecked territory keeps its entry and its parameters for the next check
+  function removeTerritoryFromComposite(territoryCode: TerritoryCode): void {
+    viewStore.removeTerritoryFromComposite(territoryCode)
+    geoDataStore.triggerRender()
   }
 
   // A zone with a box, or a territory of the atlas with a geometry and bounds
@@ -618,7 +624,7 @@ export const useCompositionStore = defineStore('composition', () => {
   // The scale and the position of each territory of a link
   function applySharedLinkTerritories(link: SharedLink): void {
     const selectedProjection = projectionStore.selectedProjection
-    const atlasTerritories = new Set<string>(atlasStore.atlasService.getAllTerritories().map(territory => territory.code))
+    const atlasTerritories = new Set<string>(atlasStore.territoryCodes)
     for (const [territory, { scale, translation }] of link.territories) {
       if (!atlasTerritories.has(territory)) {
         continue
@@ -763,6 +769,7 @@ export const useCompositionStore = defineStore('composition', () => {
     resetTransforms,
     resetTerritoryToDefaults,
     addTerritoryToComposite,
+    removeTerritoryFromComposite,
     addZone,
     removeZone,
     renameZone,

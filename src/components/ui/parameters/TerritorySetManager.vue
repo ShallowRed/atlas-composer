@@ -9,13 +9,11 @@ import { useTerritoryGroups } from '@/composables/useTerritoryGroups'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
 import { useGeoDataStore } from '@/stores/geoData'
-import { useViewStore } from '@/stores/view'
 
 const { t } = useI18n()
 const { localize } = useLocalizedName()
 const atlasStore = useAtlasStore()
 const compositionStore = useCompositionStore()
-const viewStore = useViewStore()
 const geoDataStore = useGeoDataStore()
 
 type ToggledGroup = Omit<TerritoryGroup, 'territories'> & {
@@ -79,12 +77,11 @@ const territoryGroups = computed((): ToggledGroup[] => {
 
 function toggleTerritory(code: TerritoryCode, isActive: boolean) {
   if (isActive) {
-    viewStore.removeTerritoryFromComposite(code)
+    compositionStore.removeTerritoryFromComposite(code)
   }
   else {
     compositionStore.addTerritoryToComposite(code)
   }
-  geoDataStore.triggerRender()
 }
 </script>
 

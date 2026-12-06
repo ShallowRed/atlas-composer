@@ -52,7 +52,7 @@ export async function startApplication(atlasId: AtlasId) {
   // The geographic data of src/public/data is not versioned
   const geoDataStore = useGeoDataStore()
   vi.spyOn(geoDataStore, 'loadAllAtlasData').mockImplementation(async () => {
-    geoDataStore.territoriesData = atlasStore.atlasService.getAllTerritories() as unknown as Territory[]
+    geoDataStore.territoriesData = atlasStore.territories as unknown as Territory[]
     return ok(undefined)
   })
   vi.spyOn(geoDataStore, 'reinitialize').mockResolvedValue(ok(undefined))

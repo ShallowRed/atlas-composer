@@ -1,4 +1,4 @@
-import type { Territory, TerritoryConfig } from '@/types'
+import type { Territory, TerritoryCollection, TerritoryConfig } from '@/types'
 
 import { getTerritoriesForMode } from '@/core/atlases/utils'
 
@@ -43,7 +43,8 @@ export class TerritoryDataLoader {
     mode: string,
     options: {
       atlasConfig: any
-      atlasService: any
+      allTerritories: TerritoryConfig[]
+      territoryModes: Record<string, TerritoryCollection>
       hasTerritorySelector: boolean
       isWildcard: boolean
     },
@@ -70,14 +71,13 @@ export class TerritoryDataLoader {
         }))
       }
       else {
-        allTerritories = options.atlasService.getAllTerritories()
+        allTerritories = options.allTerritories
       }
 
-      const territoryModes = options.atlasService.getTerritoryModes()
       const allowedTerritories = getTerritoriesForMode(
         allTerritories,
         mode,
-        territoryModes,
+        options.territoryModes,
       )
       territoryCodes = allowedTerritories.map(t => t.code)
     }

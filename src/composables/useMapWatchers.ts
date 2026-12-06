@@ -103,7 +103,7 @@ export function useMapWatchers(
           showMapLimits: uiStore.showMapLimits,
           fillTerritories: uiStore.fillTerritories,
           territoryParametersVersion: parameterStore.territoryParametersVersion,
-          allActiveTerritoriesCount: geoDataStore.allActiveTerritories.length,
+          filteredTerritoriesCount: geoDataStore.filteredTerritories.length,
           activeTerritoryCodes: viewStore.activeTerritoryCodes,
           locale: locale.value,
         }
