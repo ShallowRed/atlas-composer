@@ -2,7 +2,8 @@ import type { Selection } from 'd3'
 import type { GeoProjection } from 'd3-geo'
 import type { CompositeProjection } from '@/services/projection/composite-projection'
 import type { ViewMode } from '@/types'
-import { select } from 'd3'
+import { geoPath, select } from 'd3'
+import { boxOutline, coversWorld } from '@/core/zones'
 import { logger } from '@/utils/logger'
 
 const debug = logger.render.overlay
@@ -108,6 +109,28 @@ export class MapOverlayService {
       .attr('height', d => d.height)
 
       .call(sel => this.compositionBorderStyle(sel))
+
+    this.renderInsetOutlines(overlayGroup, composite)
+  }
+
+  // On the main map, whose bounds are the whole world, a dotted outline shows the place of each other entry
+  private static renderInsetOutlines(overlayGroup: Selection<any, any, any, any>, composite: CompositeProjection): void {
+    const entries = composite.getAllSubProjectionData()
+    const mainMap = entries.find(({ bounds }) => coversWorld(bounds))
+    if (!mainMap) {
+      return
+    }
+    const path = geoPath(mainMap.projection)
+    const outlines = entries.flatMap(({ bounds }) => bounds && !coversWorld(bounds) ? path(boxOutline(bounds)) ?? [] : [])
+
+    overlayGroup
+      .selectAll('path.inset-outline')
+      .data(outlines)
+      .join('path')
+      .attr('d', outline => outline)
+      .call(sel => this.compositionBorderStyle(sel))
+      .attr('class', 'inset-outline')
+      .attr('stroke-dasharray', '3 2')
   }
 
   private static renderExistingCompositeBorders(

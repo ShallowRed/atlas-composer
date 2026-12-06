@@ -332,7 +332,7 @@ export class Cartographer {
     const subProjections = customComposite.getAllSubProjectionData()
     const rawData = await this.getRawDataForComposite(territoryMode, subProjections.map(({ territoryCode }) => territoryCode))
 
-    // One frame per active territory, in the order of the configuration
+    // One frame per active territory, in the order of the drawing
     const frames = subProjections.map(({ territoryCode, projection }) => ({
       code: territoryCode,
       projection,
