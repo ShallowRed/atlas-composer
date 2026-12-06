@@ -1,0 +1,282 @@
+<script setup lang="ts">
+import type { GeoBounds } from '@atlas-composer/specification'
+import { computed, ref, useId, useTemplateRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useErrorMessage } from '@/composables/useErrorMessage'
+import { useZoneDrawing } from '@/composables/useZoneDrawing'
+import { isZoneLargeEnough, normalizeBox } from '@/core/zones'
+import { getTerritoryFillColor, getTerritoryStrokeColor } from '@/utils/color-utils'
+
+type Point = [number, number]
+
+const emit = defineEmits<{
+  draw: [box: GeoBounds]
+}>()
+
+const { t } = useI18n()
+const { errorMessage } = useErrorMessage()
+const { map, entryRects, error, isLoading, disabled, retry } = useZoneDrawing()
+const svg = useTemplateRef<SVGSVGElement>('svg')
+const hintId = useId()
+
+const MIN_ZOOM = 1
+const MAX_ZOOM = 200
+const ZOOM_STEP = 2
+// Share of the width of the map that an arrow moves the view by
+const PAN_STEP = 0.1
+
+const tool = ref<'draw' | 'pan'>('draw')
+const view = ref({ k: 1, x: 0, y: 0 })
+const draft = ref<{ from: Point, to: Point } | null>(null)
+let panStart: { pointer: Point, x: number, y: number } | null = null
+
+const landFill = getTerritoryFillColor()
+const landStroke = getTerritoryStrokeColor()
+
+// The point of the viewBox under the pointer
+function viewBoxPoint(event: PointerEvent | WheelEvent): Point {
+  const matrix = svg.value!.getScreenCTM()!.inverse()
+  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix)
+  return [point.x, point.y]
+}
+
+// The pixel of the world before the zoom, under a point of the viewBox
+function worldPoint([x, y]: Point): Point {
+  return [(x - view.value.x) / view.value.k, (y - view.value.y) / view.value.k]
+}
+
+// Keeps some of the world in view
+function clamped(k: number, x: number, y: number) {
+  const { width, height } = map.value!
+  return {
+    k,
+    x: Math.min(width / 2, Math.max(width / 2 - width * k, x)),
+    y: Math.min(height / 2, Math.max(height / 2 - height * k, y)),
+  }
+}
+
+function zoomAround([px, py]: Point, factor: number) {
+  const { k, x, y } = view.value
+  const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, k * factor))
+  view.value = next === MIN_ZOOM ? { k: 1, x: 0, y: 0 } : clamped(next, px - (px - x) * next / k, py - (py - y) * next / k)
+}
+
+function zoomCenter(factor: number) {
+  zoomAround([map.value!.width / 2, map.value!.height / 2], factor)
+}
+
+function onWheel(event: WheelEvent) {
+  event.preventDefault()
+  zoomAround(viewBoxPoint(event), Math.exp(-event.deltaY * 0.002))
+}
+
+// The arrows move the view, + and - change the zoom
+function onKeydown(event: KeyboardEvent) {
+  const step = map.value!.width * PAN_STEP
+  const moves: Record<string, Point> = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }
+  const move = moves[event.key]
+  if (move) {
+    event.preventDefault()
+    view.value = clamped(view.value.k, view.value.x + move[0], view.value.y + move[1])
+  }
+  else if (event.key === '+' || event.key === '=') {
+    zoomCenter(ZOOM_STEP)
+  }
+  else if (event.key === '-') {
+    zoomCenter(1 / ZOOM_STEP)
+  }
+}
+
+function onPointerDown(event: PointerEvent) {
+  if (event.button !== 0) {
+    return
+  }
+  svg.value!.setPointerCapture?.(event.pointerId)
+  const point = viewBoxPoint(event)
+  if (tool.value === 'pan') {
+    panStart = { pointer: point, x: view.value.x, y: view.value.y }
+  }
+  else if (!disabled.value) {
+    const at = worldPoint(point)
+    draft.value = { from: at, to: at }
+  }
+}
+
+function onPointerMove(event: PointerEvent) {
+  const point = viewBoxPoint(event)
+  if (panStart) {
+    view.value = clamped(view.value.k, panStart.x + point[0] - panStart.pointer[0], panStart.y + point[1] - panStart.pointer[1])
+  }
+  else if (draft.value) {
+    draft.value = { ...draft.value, to: worldPoint(point) }
+  }
+}
+
+function onPointerUp() {
+  panStart = null
+  if (draft.value) {
+    const box = normalizeBox([map.value!.invert(draft.value.from), map.value!.invert(draft.value.to)])
+    draft.value = null
+    if (isZoneLargeEnough(box) && !disabled.value) {
+      emit('draw', box)
+    }
+  }
+}
+
+const draftRect = computed(() => {
+  if (!draft.value) {
+    return null
+  }
+  const [[x0, y0], [x1, y1]] = [draft.value.from, draft.value.to]
+  return { x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) }
+})
+
+const transform = computed(() => `translate(${view.value.x},${view.value.y}) scale(${view.value.k})`)
+</script>
+
+<template>
+  <div class="flex h-full min-h-0 flex-col gap-2">
+    <div class="relative min-h-0 flex-1 overflow-hidden rounded-sm border border-base-300 bg-base-200">
+      <!-- The tools and the zoom come before the map in the order of the tab key -->
+      <div
+        v-if="map"
+        class="absolute left-2 top-2 z-10 join"
+        role="group"
+        :aria-label="t('zones.drawing.tools')"
+      >
+        <button
+          v-for="option in (['draw', 'pan'] as const)"
+          :key="option"
+          type="button"
+          class="btn btn-sm join-item"
+          :class="tool === option ? 'btn-neutral' : 'bg-base-100'"
+          :aria-pressed="tool === option"
+          @click="tool = option"
+        >
+          <i
+            :class="option === 'draw' ? 'ri-shape-line' : 'ri-hand'"
+            aria-hidden="true"
+          />
+          {{ t(`zones.drawing.${option}`) }}
+        </button>
+      </div>
+
+      <div
+        v-if="map"
+        class="absolute right-2 top-2 z-10 join join-vertical"
+      >
+        <button
+          v-for="control in [
+            { label: 'zoomIn', icon: 'ri-add-line', action: () => zoomCenter(ZOOM_STEP) },
+            { label: 'zoomOut', icon: 'ri-subtract-line', action: () => zoomCenter(1 / ZOOM_STEP) },
+            { label: 'reset', icon: 'ri-earth-line', action: () => (view = { k: 1, x: 0, y: 0 }) },
+          ]"
+          :key="control.label"
+          type="button"
+          class="btn btn-sm btn-square join-item bg-base-100"
+          :aria-label="t(`zones.drawing.${control.label}`)"
+          :title="t(`zones.drawing.${control.label}`)"
+          @click="control.action"
+        >
+          <i
+            :class="control.icon"
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+      <div
+        v-if="isLoading"
+        class="skeleton absolute inset-0 rounded-none opacity-50"
+        role="status"
+        :aria-label="t('zones.drawing.loading')"
+      />
+      <div
+        v-else-if="error"
+        class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center"
+        role="alert"
+      >
+        <p class="text-sm">
+          {{ errorMessage(error) }}
+        </p>
+        <button
+          type="button"
+          class="btn btn-sm"
+          @click="retry"
+        >
+          {{ t('zones.drawing.retry') }}
+        </button>
+      </div>
+      <svg
+        v-else-if="map"
+        ref="svg"
+        class="block h-full w-full touch-none select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+        :class="tool === 'pan' ? 'cursor-grab active:cursor-grabbing' : disabled ? 'cursor-wait' : 'cursor-crosshair'"
+        :viewBox="`0 0 ${map.width} ${map.height}`"
+        preserveAspectRatio="xMidYMid meet"
+        role="application"
+        tabindex="0"
+        :aria-label="t('zones.drawing.label')"
+        :aria-describedby="hintId"
+        @wheel="onWheel"
+        @keydown="onKeydown"
+        @pointerdown="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerUp"
+      >
+        <g :transform="transform">
+          <path
+            :d="map.outline"
+            class="fill-base-100"
+          />
+          <path
+            :d="map.graticule"
+            fill="none"
+            class="stroke-base-content/10"
+            vector-effect="non-scaling-stroke"
+          />
+          <path
+            :d="map.land"
+            :fill="landFill"
+            :stroke="landStroke"
+            stroke-width="0.5"
+            vector-effect="non-scaling-stroke"
+          />
+          <g
+            v-for="{ key, name, rect } in entryRects"
+            :key="key"
+            data-entry-rect
+          >
+            <rect
+              v-bind="rect"
+              class="fill-base-content/5 stroke-base-content"
+              stroke-width="1.5"
+              vector-effect="non-scaling-stroke"
+            />
+            <text
+              :x="rect.x"
+              :y="rect.y"
+              :dy="-4 / view.k"
+              :font-size="12 / view.k"
+              class="fill-base-content font-medium"
+            >{{ name }}</text>
+          </g>
+          <rect
+            v-if="draftRect"
+            v-bind="draftRect"
+            class="fill-base-content/10 stroke-base-content"
+            stroke-dasharray="4 3"
+            stroke-width="1.5"
+            vector-effect="non-scaling-stroke"
+          />
+        </g>
+      </svg>
+    </div>
+    <p
+      :id="hintId"
+      class="flex-none text-xs text-base-content/70"
+    >
+      {{ tool === 'draw' ? t('zones.drawing.hint') : t('zones.drawing.panHint') }}
+    </p>
+  </div>
+</template>

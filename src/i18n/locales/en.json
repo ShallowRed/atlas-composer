@@ -659,7 +659,37 @@
       "importFile": "Importing this file",
       "compose": "Composing",
       "leavePage": "Leaving the page"
-    }
+    },
+    "tabs": {
+      "zones": "Zones",
+      "composition": "Composition"
+    },
+    "drawing": {
+      "label": "Map of the world to trace a zone on",
+      "tools": "Tool",
+      "draw": "Trace",
+      "pan": "Move",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "reset": "See the whole world",
+      "hint": "Drag on the map to trace a zone.",
+      "panHint": "Drag to move the map. The wheel, + and - change the zoom, the arrows move the map.",
+      "loading": "Loading the world",
+      "retry": "Try again"
+    },
+    "form": {
+      "label": "Trace a zone by its bounds",
+      "west": "West (°)",
+      "south": "South (°)",
+      "east": "East (°)",
+      "north": "North (°)",
+      "add": "Add the zone"
+    },
+    "detail": {
+      "name": "Name of the zone",
+      "remove": "Remove the zone"
+    },
+    "empty": "Trace a zone on the world to start the composition."
   },
   "start": {
     "label": "Starting point",

@@ -9,6 +9,8 @@ import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import { useTerritoryTransforms } from '@/composables/useTerritoryTransforms'
 import { FALLBACK_PROJECTION_ID, PROPOSED_PROJECTION_IDS } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
+import { isZoneCode } from '@/core/zones'
+import { useCompositionStore } from '@/stores/composition'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useViewStore } from '@/stores/view'
@@ -36,8 +38,36 @@ const viewStore = useViewStore()
 
 const presetDefaults = usePresetDefaultsStore()
 
+const compositionStore = useCompositionStore()
+
 const backButton = ref<HTMLButtonElement>()
 const rowButtons = ref<HTMLButtonElement[]>([])
+
+// A traced zone has a name that the person writes, and leaves the composition by its own button
+const selectedZone = computed(() => selectedTerritory.value && isZoneCode(selectedTerritory.value.code) ? selectedTerritory.value : null)
+
+// An emptied name gives back the current name
+function renameSelectedZone(event: Event) {
+  const input = event.target as HTMLInputElement
+  const name = input.value.trim()
+  if (selectedZone.value && name) {
+    compositionStore.renameZone(selectedZone.value.code, name)
+  }
+  else if (selectedZone.value) {
+    input.value = selectedZone.value.name
+  }
+}
+
+// The focus goes back to the first row of the list, as when the settings close
+async function removeSelectedZone() {
+  if (selectedZone.value) {
+    const { code } = selectedZone.value
+    clearSelection()
+    compositionStore.removeZone(code)
+    await nextTick()
+    rowButtons.value[0]?.focus()
+  }
+}
 
 // The reason of the projection that the proposal gave to the selected territory, while the territory keeps it
 const projectionReason = computed(() => {
@@ -154,6 +184,32 @@ onUnmounted(clearSelection)
         @click="resetTerritoryToDefaults(selectedTerritory.code)"
       >
         <i class="ri-restart-line text-base" />
+      </button>
+    </div>
+
+    <div
+      v-if="selectedZone"
+      class="mb-6 flex items-end gap-2"
+    >
+      <label class="flex min-w-0 flex-1 flex-col gap-1 text-xs">
+        {{ t('zones.detail.name') }}
+        <input
+          type="text"
+          class="input input-sm w-full"
+          :value="selectedZone.name"
+          @change="renameSelectedZone"
+        >
+      </label>
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost text-error"
+        @click="removeSelectedZone"
+      >
+        <i
+          class="ri-delete-bin-line"
+          aria-hidden="true"
+        />
+        {{ t('zones.detail.remove') }}
       </button>
     </div>
 

@@ -117,6 +117,11 @@ export function isOutsideTrack(value: number, track: ScaleTrack): boolean {
   return value < track.min || value > track.max
 }
 
+// The latitudes of a box, south then north
+export function latitudeBandOf([[, south], [, north]]: [[number, number], [number, number]]): LatitudeBand {
+  return [south, north]
+}
+
 // Standard parallels at one sixth and five sixths of the band, the usual rule for a conic, rounded to the tenth; on a band too narrow for two distinct tenths, the edges of the band rounded outward
 export function parallelsForBand([south, north]: LatitudeBand): LatitudeBand {
   const span = north - south

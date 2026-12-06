@@ -56,6 +56,13 @@ export function boxPolygon([[west, south], [east, north]]: GeoBounds): GeoJSON.P
   }
 }
 
+// The boxes of a drawing of the world from -180 to 180 degrees: a box across the antimeridian, whose west is east of its east, gives two
+export function boxRects([[west, south], [east, north]]: GeoBounds): GeoBounds[] {
+  return west <= east
+    ? [[[west, south], [east, north]]]
+    : [[[west, south], [180, north]], [[-180, south], [east, north]]]
+}
+
 // A zone as a proposal places it: the polygon of its box, whose projected rectangle becomes its frame
 export function proposedZone({ code, name, bounds }: CompositionEntry): ProposedTerritory {
   if (!bounds) {

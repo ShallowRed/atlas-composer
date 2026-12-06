@@ -659,7 +659,37 @@
       "importFile": "Importer ce fichier",
       "compose": "Composer",
       "leavePage": "Quitter la page"
-    }
+    },
+    "tabs": {
+      "zones": "Zones",
+      "composition": "Composition"
+    },
+    "drawing": {
+      "label": "Carte du monde où tracer une zone",
+      "tools": "Outil",
+      "draw": "Tracer",
+      "pan": "Déplacer",
+      "zoomIn": "Zoomer",
+      "zoomOut": "Dézoomer",
+      "reset": "Voir le monde entier",
+      "hint": "Faites glisser sur la carte pour tracer une zone.",
+      "panHint": "Faites glisser pour déplacer la carte. La molette, + et - changent le zoom, les flèches déplacent la carte.",
+      "loading": "Chargement du monde",
+      "retry": "Réessayer"
+    },
+    "form": {
+      "label": "Tracer une zone par ses bornes",
+      "west": "Ouest (°)",
+      "south": "Sud (°)",
+      "east": "Est (°)",
+      "north": "Nord (°)",
+      "add": "Ajouter la zone"
+    },
+    "detail": {
+      "name": "Nom de la zone",
+      "remove": "Retirer la zone"
+    },
+    "empty": "Tracez une zone sur le monde pour commencer la composition."
   },
   "start": {
     "label": "Point de départ",

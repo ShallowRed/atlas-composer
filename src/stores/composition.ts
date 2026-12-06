@@ -65,6 +65,8 @@ export const useCompositionStore = defineStore('composition', () => {
   let initializationRun = 0
   // From the entry in initializeAtlas to its end, for the most recent initialization: a zone traced then would be cleared
   const isInitializing = ref(false)
+  // A zone traced during the initialization of an atlas or the load of a layout would be cleared
+  const zoneTracingDisabled = computed(() => isInitializing.value || appStore.showSkeleton)
 
   // The codes of the list of the panel: in the custom composite, the active entries in their order, zones included;
   // elsewhere, the territories of the topology
@@ -750,6 +752,7 @@ export const useCompositionStore = defineStore('composition', () => {
 
   return {
     isInitializing,
+    zoneTracingDisabled,
     listedCodes,
     differsFromReference,
     startMapView,

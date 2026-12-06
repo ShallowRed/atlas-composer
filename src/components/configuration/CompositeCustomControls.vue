@@ -25,7 +25,7 @@ const { isFreeWorldMode } = useViewState()
       v-if="shouldShowEmptyState"
       type="info"
     >
-      {{ t('territory.noOverseas') }}
+      {{ isFreeWorldMode ? t('zones.empty') : t('territory.noOverseas') }}
     </Alert>
 
     <div

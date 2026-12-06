@@ -6,7 +6,7 @@ import type {
   ProjectionParameters,
 } from '@/types/projection-parameters'
 
-import { computed, nextTick, ref, useId } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LatitudeBandSlider from '@/components/ui/forms/LatitudeBandSlider.vue'
 import NumberField from '@/components/ui/forms/NumberField.vue'
@@ -14,9 +14,12 @@ import ParameterInput from '@/components/ui/forms/ParameterInput.vue'
 
 import ParameterValidationFeedback from '@/components/ui/parameters/ParameterValidationFeedback.vue'
 import Alert from '@/components/ui/primitives/Alert.vue'
-import { formatValue, orderedPairLimits, parallelsForBand, parameterRegistry } from '@/core/parameters'
+import { useTabList } from '@/composables/useTabList'
+import { formatValue, latitudeBandOf, orderedPairLimits, parallelsForBand, parameterRegistry } from '@/core/parameters'
 import { getDisplayedCenter, getDisplayedRotate, getPositionParameter, updatePositioningAxis } from '@/core/positioning'
+import { isZoneCode } from '@/core/zones'
 import { useAtlasStore } from '@/stores/atlas'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useParameterStore } from '@/stores/parameters'
 import { useViewStore } from '@/stores/view'
 
@@ -30,6 +33,7 @@ const props = defineProps<Props>()
 
 const { t, locale } = useI18n()
 const atlasStore = useAtlasStore()
+const entriesStore = useCompositionEntriesStore()
 const viewStore = useViewStore()
 const parameterStore = useParameterStore()
 
@@ -78,7 +82,14 @@ const pixelClipExtentArray = computed(() => {
   return effectiveParameters.value.pixelClipExtent ?? parameterRegistry.getDefaultValue('pixelClipExtent')
 })
 
-const band = computed(() => atlasStore.latitudeBand(props.territoryCode))
+// The catalogue gives the band of a territory, and the box of its entry the band of a traced zone, which the catalogue ignores
+const band = computed(() => {
+  if (!isZoneCode(props.territoryCode)) {
+    return atlasStore.latitudeBand(props.territoryCode)
+  }
+  const bounds = entriesStore.entries.find(entry => entry.code === props.territoryCode)?.bounds
+  return bounds ? latitudeBandOf(bounds) : null
+})
 
 const parallelsLimits = computed(() => parallelsControls.value
   ? orderedPairLimits(parallels.value, parallelsControls.value[0]!.format)
@@ -184,31 +195,12 @@ const chosenGroup = ref<GroupId>('layout')
 
 const activeGroup = computed(() => groupTabs.value.some(tab => tab.id === chosenGroup.value) ? chosenGroup.value : 'layout')
 
-const tabsId = useId()
-const tabButtons = ref<HTMLButtonElement[]>([])
-
-const tabId = (group: GroupId) => `${tabsId}-tab-${group}`
-const panelId = (group: GroupId) => `${tabsId}-panel-${group}`
-
-// Keyboard interaction of the WAI-ARIA tabs pattern, with automatic activation
-async function moveToTab(event: KeyboardEvent) {
-  const tabs = groupTabs.value
-  const current = tabs.findIndex(tab => tab.id === activeGroup.value)
-  const targets: Record<string, number> = {
-    ArrowRight: (current + 1) % tabs.length,
-    ArrowLeft: (current - 1 + tabs.length) % tabs.length,
-    Home: 0,
-    End: tabs.length - 1,
-  }
-  const target = tabs[targets[event.key] ?? -1]
-  if (!target) {
-    return
-  }
-  event.preventDefault()
-  chosenGroup.value = target.id
-  await nextTick()
-  tabButtons.value.find(button => button.id === tabId(chosenGroup.value))?.focus()
-}
+const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
+  useTemplateRef<HTMLButtonElement[]>('tabButtons'),
+  computed(() => groupTabs.value.map(tab => tab.id)),
+  activeGroup,
+  (group) => { chosenGroup.value = group },
+)
 </script>
 
 <template>
