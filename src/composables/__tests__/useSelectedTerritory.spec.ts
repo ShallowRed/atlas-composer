@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { startApplication } from '@/__tests__/composite-utils'
 import { withSetup } from '@/__tests__/test-utils'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useViewStore } from '@/stores/view'
 
@@ -20,6 +21,8 @@ async function openView(viewMode: 'composite-custom' | 'unified') {
   useGeoDataStore().territoriesData = [territory(GUADELOUPE, 'Guadeloupe'), territory(MARTINIQUE, 'Martinique')]
   const viewStore = useViewStore()
   viewStore.setActiveTerritories([GUADELOUPE, MARTINIQUE])
+  // In the custom composite, each active code has an entry
+  useCompositionEntriesStore().setEntries([{ code: GUADELOUPE, name: 'Guadeloupe' }, { code: MARTINIQUE, name: 'Martinique' }])
   viewStore.viewMode = viewMode
   const selection = withSetup(useSelectedTerritory)
   selection.clearSelection()

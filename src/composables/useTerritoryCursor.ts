@@ -49,12 +49,12 @@ export function useTerritoryCursor({ container }: TerritoryCursorOptions) {
     if (!overlay || !svg) {
       return null
     }
-    const [first, ...others] = select<Element, FrameOfTerritories>(overlay).datum().territoryCodes
+    const { territoryCodes: [first, ...others], rect } = select<Element, FrameOfTerritories>(overlay).datum()
     if (others.length === 0) {
       return first as TerritoryCode
     }
     const point = SelectionOverlayService.canvasPointOf(svg, event.clientX, event.clientY)
-    const shapeOf = (code: string) => SelectionOverlayService.shapeOf(svg, code, point)
+    const shapeOf = (code: string) => SelectionOverlayService.shapeOf(svg, code, point, rect)
     return nearestTerritory(point, [shapeOf(first), ...others.map(shapeOf)], selectedTerritory.value?.code) as TerritoryCode
   }
 

@@ -61,9 +61,10 @@ export class SelectionOverlayService {
     return [point.x, point.y]
   }
 
-  // The box of the shapes that an entry draws for its own territory, null when it draws none, and whether a shape holds the point of
-  // the canvas. The groups of the territories have no transform: the coordinates of their paths are those of the canvas.
-  static shapeOf(svg: SVGSVGElement, code: string, [x, y]: [number, number]): TerritoryShape {
+  // The box of the shapes that an entry draws for its own territory, and whether a shape holds the point of the canvas; an entry that
+  // draws none, such as a traced zone, takes the rectangle of its frame as box. The groups of the territories have no transform:
+  // the coordinates of their paths are those of the canvas.
+  static shapeOf(svg: SVGSVGElement, code: string, [x, y]: [number, number], frameRect: CanvasRect): TerritoryShape {
     const paths = [...svg.querySelectorAll<SVGPathElement>('g.territories path[data-territory][data-entry]')]
       .filter(path => path.getAttribute('data-territory') === code && path.getAttribute('data-entry') === code && path.getAttribute('d'))
     const boxes = paths.map(path => path.getBBox())
@@ -74,7 +75,7 @@ export class SelectionOverlayService {
           right: Math.max(...boxes.map(box => box.x + box.width)),
           bottom: Math.max(...boxes.map(box => box.y + box.height)),
         }
-      : null
+      : frameRect
     return { territoryCode: code, rect, holdsPoint: paths.some(path => path.isPointInFill(new DOMPoint(x, y))) }
   }
 
