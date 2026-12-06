@@ -66,14 +66,16 @@ export const useCompositionStore = defineStore('composition', () => {
   // From the entry in initializeAtlas to its end, for the most recent initialization: a zone traced then would be cleared
   const isInitializing = ref(false)
 
-  // The territories of the list, or their parameters, differ from the reference: the preset, the imported file or the proposal.
-  // In the custom composite, the list is the active entries; elsewhere, the territories of the topology
+  // The codes of the list of the panel: in the custom composite, the active entries in their order, zones included;
+  // elsewhere, the territories of the topology
+  const listedCodes = computed<TerritoryCode[]>(() => viewStore.viewMode === 'composite-custom'
+    ? entriesStore.entries.map(({ code }) => code).filter(code => viewStore.activeTerritoryCodes.has(code))
+    : geoDataStore.filteredTerritories.map(({ code }) => code as TerritoryCode))
+
+  // The territories of the list, or their parameters, differ from the reference: the preset, the imported file or the proposal
   const differsFromReference = computed(() => {
-    const codes = viewStore.viewMode === 'composite-custom'
-      ? entriesStore.entries.map(({ code }) => code).filter(code => viewStore.activeTerritoryCodes.has(code))
-      : geoDataStore.filteredTerritories.map(({ code }) => code)
     return presetDefaults.territoriesDifferFromPreset(
-      Object.fromEntries(codes.map(code => [code, parameterStore.getTerritoryParameters(code as TerritoryCode)])),
+      Object.fromEntries(listedCodes.value.map(code => [code, parameterStore.getTerritoryParameters(code)])),
       viewStore.activeTerritoryCodes,
       viewStore.viewMode === 'composite-custom',
     )
@@ -748,6 +750,7 @@ export const useCompositionStore = defineStore('composition', () => {
 
   return {
     isInitializing,
+    listedCodes,
     differsFromReference,
     startMapView,
     initializeAtlas,

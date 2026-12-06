@@ -1,12 +1,12 @@
 import { computed } from 'vue'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
-import { useGeoDataStore } from '@/stores/geoData'
+import { useCompositionStore } from '@/stores/composition'
 
 export function useTerritoryVisibility() {
   const appStore = useAppStore()
   const atlasStore = useAtlasStore()
-  const geoDataStore = useGeoDataStore()
+  const compositionStore = useCompositionStore()
 
   const shouldShowEmptyState = computed(() => {
     if (appStore.showSkeleton)
@@ -14,7 +14,7 @@ export function useTerritoryVisibility() {
     if (!atlasStore.currentAtlasConfig)
       return true
 
-    return geoDataStore.allActiveTerritories.length === 0
+    return compositionStore.listedCodes.length === 0
   })
 
   return {

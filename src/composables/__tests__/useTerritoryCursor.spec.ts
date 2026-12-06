@@ -176,6 +176,17 @@ describe('useTerritoryCursor', () => {
     expect(pick(148, 66)).toBe(SAINT_BARTHELEMY)
   })
 
+  it('takes the frame as the shape of an entry that draws no territory, such as a traced zone, after a shape under the pointer', () => {
+    // Saint Martin draws nothing in its group, as a zone without geometry
+    const { pick } = sharedFrame({
+      [SAINT_BARTHELEMY]: { box: { x: 70, y: 30, width: 8, height: 6 } },
+    })
+
+    expect(pick(148, 66)).toBe(SAINT_BARTHELEMY)
+    expect(pick(20, 20)).toBe(SAINT_MARTIN)
+    expect(pick(200, 100)).toBe(SAINT_MARTIN)
+  })
+
   it('moves the territory by the arrows within the domain of the position', () => {
     const { cursor } = setup()
     const parameterStore = useParameterStore()
