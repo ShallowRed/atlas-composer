@@ -1,5 +1,11 @@
 # @atlas-composer/projection-core
 
+## 1.4.1
+
+### Patch Changes
+
+- 1acbf52: `invertWithBoundsValidation` inverts a pixel of a frame that several sub-projections share in the one whose bounds contain its inverse, trying them from the last drawn to the first. In the `france-proportional` preset, where Saint-Martin and Saint-Barthélemy share a frame, `invert` returns the coordinates of a point of Saint-Martin. A pixel of a frame drawn over another frame is inverted in the topmost frame alone.
+
 ## 1.4.0
 
 ### Minor Changes
