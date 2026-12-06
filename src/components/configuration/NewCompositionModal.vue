@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import ProposalOptionsControls from '@/components/configuration/ProposalOptionsControls.vue'
 import Modal from '@/components/ui/primitives/Modal.vue'
 import { useCollectionSet } from '@/composables/useCollectionSet'
+import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { useTerritoryGroups } from '@/composables/useTerritoryGroups'
 import { useCompositionStore } from '@/stores/composition'
 
@@ -19,6 +20,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { confirmLoss } = useCompositionLossGuard()
 const compositionStore = useCompositionStore()
 const groups = useTerritoryGroups(useCollectionSet('territoryManager', 'mutually-exclusive'))
 
@@ -65,7 +67,10 @@ function close() {
   emit('update:modelValue', false)
 }
 
-function compose() {
+async function compose() {
+  if (!await confirmLoss(t('zones.loss.compose'))) {
+    return
+  }
   compositionStore.startProposal([...checked.value], { arrangement: arrangement.value, scaleMode: scaleMode.value })
   close()
 }

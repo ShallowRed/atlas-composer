@@ -1,12 +1,14 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { ImportError } from '@/core/types/errors'
-import type { AtlasId } from '@/types/branded'
+import type { AtlasId, TerritoryCode } from '@/types/branded'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openAtlasWithCartographer, startApplication } from '@/__tests__/composite-utils'
+import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { err, ok } from '@/core/types/result'
 import i18n from '@/i18n'
 import { useCompositionStore } from '@/stores/composition'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import ImportModal from '../ImportModal.vue'
 
 const CONFIG = { metadata: { atlasName: { en: 'Japan', fr: 'Japon' } }, territories: [] } as unknown as CompositeProjectionConfig
@@ -103,5 +105,21 @@ describe('importModal', () => {
     const wrapper = await openWithFile()
 
     expect(applyButton(wrapper).attributes('disabled')).toBeDefined()
+  })
+
+  it('applies the file after the confirmation when the composition holds a traced zone', async () => {
+    const compositionStore = useCompositionStore()
+    vi.spyOn(compositionStore, 'readConfigurationFile').mockResolvedValue(ok(CONFIG))
+    const importConfiguration = vi.spyOn(compositionStore, 'importConfiguration').mockResolvedValue(ok(undefined))
+    useCompositionEntriesStore().setEntries([{ code: 'ZZ-1' as TerritoryCode, name: 'Zone 1', bounds: [[5, 43.5], [16, 48.5]] }])
+
+    const wrapper = await openWithFile()
+    await applyButton(wrapper).trigger('click')
+    await flushPromises()
+    expect(importConfiguration).not.toHaveBeenCalled()
+
+    useCompositionLossGuard().answer(true)
+    await flushPromises()
+    expect(importConfiguration).toHaveBeenCalledOnce()
   })
 })

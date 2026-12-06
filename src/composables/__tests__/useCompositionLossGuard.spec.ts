@@ -1,0 +1,71 @@
+import type { TerritoryCode } from '@/types/branded'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { defineComponent } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
+
+const ZONE = { code: 'ZZ-1' as TerritoryCode, name: 'Zone 1', bounds: [[5, 43.5], [16, 48.5]] as [[number, number], [number, number]] }
+
+describe('useCompositionLossGuard', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  afterEach(() => {
+    useCompositionLossGuard().answer(false)
+  })
+
+  it('goes on at once without zone', async () => {
+    const { confirmLoss, pendingAction } = useCompositionLossGuard()
+
+    expect(await confirmLoss('Opening this atlas')).toBe(true)
+    expect(pendingAction.value).toBeNull()
+  })
+
+  it('asks with a zone, and goes on on Continue only', async () => {
+    useCompositionEntriesStore().setEntries([ZONE])
+    const guard = useCompositionLossGuard()
+
+    const cancelled = guard.confirmLoss('Opening this atlas')
+    expect(guard.pendingAction.value).toBe('Opening this atlas')
+    guard.answer(false)
+    expect(await cancelled).toBe(false)
+
+    const confirmed = guard.confirmLoss('Importing this file')
+    useCompositionLossGuard().answer(true)
+    expect(await confirmed).toBe(true)
+    expect(guard.pendingAction.value).toBeNull()
+  })
+
+  it('keeps the page when the leave is cancelled, and warns before a reload with a zone only', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: defineComponent({ setup: () => useCompositionLossGuard().guardPage(() => 'Leaving the page'), render: () => null }) },
+        { path: '/about', component: defineComponent({ render: () => null }) },
+      ],
+    })
+    await router.push('/')
+    mount(defineComponent({ template: '<RouterView />' }), { global: { plugins: [router] } })
+    await router.isReady()
+
+    const unload = () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    expect(unload()).toBe(false)
+
+    useCompositionEntriesStore().setEntries([ZONE])
+    expect(unload()).toBe(true)
+    const leave = router.push('/about')
+    await flushPromises()
+    expect(useCompositionLossGuard().pendingAction.value).toBe('Leaving the page')
+    useCompositionLossGuard().answer(false)
+    await leave
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+})

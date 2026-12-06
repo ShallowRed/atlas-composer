@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import AtlasConfigSection from '@/components/configuration/AtlasConfigSection.vue'
 import BuiltInCompositeControls from '@/components/configuration/BuiltInCompositeControls.vue'
 import CompositeCustomControls from '@/components/configuration/CompositeCustomControls.vue'
+import CompositionLossDialog from '@/components/configuration/CompositionLossDialog.vue'
 import DisplayOptionsSection from '@/components/configuration/DisplayOptionsSection.vue'
 import ProposalControls from '@/components/configuration/ProposalControls.vue'
 import SplitControls from '@/components/configuration/SplitControls.vue'
@@ -16,6 +17,7 @@ import CardContainer from '@/components/ui/primitives/CardContainer.vue'
 import ShareButton from '@/components/ui/settings/ShareButton.vue'
 import SplitView from '@/components/views/SplitView.vue'
 import UnifiedView from '@/components/views/UnifiedView.vue'
+import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import { useUrlState } from '@/composables/useUrlState'
 import { useViewState } from '@/composables/useViewState'
@@ -68,6 +70,9 @@ watch(hasSelectedTerritory, async (selected) => {
 })
 
 onMounted(() => compositionStore.startMapView(readSharedLink()))
+
+// The map view clears the composition at each mount
+useCompositionLossGuard().guardPage(() => t('zones.loss.leavePage'))
 </script>
 
 <template>
@@ -136,6 +141,7 @@ onMounted(() => compositionStore.startMapView(readSharedLink()))
       </CardContainer>
     </template>
     <template #right-sidebar>
+      <CompositionLossDialog />
       <CardContainer
         v-show="viewOrchestration.shouldShowRightSidebar.value"
         ref="settingsCard"

@@ -2,9 +2,11 @@ import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { openCompositeWithContours, startApplication } from '@/__tests__/composite-utils'
+import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { ok } from '@/core/types/result'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import DropdownControl from '../../forms/DropdownControl.vue'
 import PresetSelector from '../PresetSelector.vue'
@@ -64,5 +66,21 @@ describe('presetSelector', () => {
     await flushPromises()
 
     expect(dropdown.props('modelValue')).toBe('japan-standard')
+  })
+
+  it('loads the layout after the confirmation when the composition holds a traced zone, and not after Cancel', async () => {
+    await startApplication(FRANCE)
+    const loadPreset = vi.spyOn(useCompositionStore(), 'loadPreset').mockResolvedValue(ok(undefined))
+    useCompositionEntriesStore().setEntries([{ code: 'ZZ-1' as TerritoryCode, name: 'Zone 1', bounds: [[5, 43.5], [16, 48.5]] }])
+
+    await selectPreset()
+    useCompositionLossGuard().answer(false)
+    await flushPromises()
+    expect(loadPreset).not.toHaveBeenCalled()
+
+    await selectPreset()
+    useCompositionLossGuard().answer(true)
+    await flushPromises()
+    expect(loadPreset).toHaveBeenCalledOnce()
   })
 })
