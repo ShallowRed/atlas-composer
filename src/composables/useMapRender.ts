@@ -160,21 +160,9 @@ export function useMapRender(props: MapRenderProps) {
     return rendered.svg
   }
 
-  async function applyOverlays(svg: SVGSVGElement) {
+  function applyOverlays(svg: SVGSVGElement) {
     const { width, height } = size.value
     const overlayProjectionId = projectionStore.compositeProjection || projectionStore.selectedProjection
-
-    let graticuleGeoData: GeoJSON.FeatureCollection | GeoJSON.Feature | { type: 'Sphere' } | undefined
-    if (props.mode === 'composite') {
-      graticuleGeoData = await geoDataStore.getFilteredRawData() ?? undefined
-    }
-    else {
-      graticuleGeoData = props.geoData ?? undefined
-    }
-
-    const graticuleParams = props.territoryCode
-      ? parameterStore.getEffectiveParameters(props.territoryCode)
-      : parameterStore.globalEffectiveParameters
 
     const isCompositeMode = props.mode === 'composite'
     const overlayViewMode = isCompositeMode ? viewStore.viewMode : undefined
@@ -204,12 +192,8 @@ export function useMapRender(props: MapRenderProps) {
       width,
       height,
       projection: renderProjection,
-      projectionId: overlayProjectionId,
       viewMode: overlayViewMode,
       customComposite: isCompositeMode ? (cartographer?.customComposite as any) : undefined,
-      geoData: graticuleGeoData,
-      projectionParams: graticuleParams,
-      showSphere: showSphere.value,
     })
   }
 

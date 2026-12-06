@@ -1,4 +1,3 @@
-import type { GeoProjection } from 'd3-geo'
 import type { ViewMode } from '@/types'
 import { geoMercator } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
@@ -16,9 +15,7 @@ function graticulePaths(viewMode: ViewMode, options: { withProjection: boolean, 
     width: 800,
     height: 600,
     viewMode,
-    projectionId: 'mercator',
-    // The coordinator passes the projection of the last render, which is undefined when nothing was drawn
-    projection: (options.withProjection ? geoMercator().fitSize([800, 600], { type: 'Sphere' }) : undefined) as GeoProjection,
+    projection: options.withProjection ? geoMercator().fitSize([800, 600], { type: 'Sphere' }) : undefined,
     customComposite: options.customComposite,
   })
   return svg.querySelectorAll('.graticule-overlays path').length
