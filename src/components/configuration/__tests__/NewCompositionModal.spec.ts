@@ -1,9 +1,11 @@
 import type { AtlasId, TerritoryCode } from '@/types/branded'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { openCompositeWithContours } from '@/__tests__/composite-utils'
+import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import i18n from '@/i18n'
+import { useCompositionStore } from '@/stores/composition'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import NewCompositionModal from '../NewCompositionModal.vue'
 
@@ -39,7 +41,7 @@ describe('new composition window', () => {
 
     expect(document.body.textContent).toContain('2 territories checked')
     buttonNamed('Compose')!.click()
-    await nextTick()
+    await flushPromises()
 
     expect(usePresetDefaultsStore().proposal).toMatchObject({ codes: expect.arrayContaining([MAIN, RYUKYU]), arrangement: 'insets-right', scaleMode: 'readable' })
     expect(wrapper.props('modelValue')).toBe(false)
@@ -73,5 +75,24 @@ describe('new composition window', () => {
 
     expect(single.length).toBeGreaterThan(0)
     expect(single.every(section => section.querySelector('button') === null)).toBe(true)
+  })
+
+  it('composes after the confirmation when the composition holds a traced zone', async () => {
+    await openInEnglish('japan')
+    useCompositionStore().addZone([[135, 33], [141, 37]])
+    const wrapper = mount(NewCompositionModal, { props: { 'modelValue': false, 'onUpdate:modelValue': (open: boolean) => wrapper.setProps({ modelValue: open }) }, global: { plugins: [i18n] }, attachTo: document.body })
+    await wrapper.setProps({ modelValue: true })
+    checkboxesIn(document.body).find(checkbox => checkbox.closest('label')!.textContent!.trim() === 'Ryukyu Islands')!.click()
+    await nextTick()
+
+    buttonNamed('Compose')!.click()
+    await flushPromises()
+    expect(useCompositionLossGuard().pendingAction.value).toBe('Composing')
+    expect(wrapper.props('modelValue')).toBe(true)
+
+    useCompositionLossGuard().answer(true)
+    await flushPromises()
+    expect(usePresetDefaultsStore().proposal).toMatchObject({ codes: [RYUKYU] })
+    expect(wrapper.props('modelValue')).toBe(false)
   })
 })

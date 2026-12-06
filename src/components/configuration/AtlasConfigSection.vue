@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 import AtlasPicker from '@/components/configuration/AtlasPicker.vue'
 import StartSelector from '@/components/configuration/StartSelector.vue'
 import DropdownControl from '@/components/ui/forms/DropdownControl.vue'
+import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { useViewMode } from '@/composables/useViewMode'
 import { useViewState } from '@/composables/useViewState'
 import { useCompositionStore } from '@/stores/composition'
@@ -24,6 +25,25 @@ const compositionStore = useCompositionStore()
 const viewStore = useViewStore()
 
 const pickerOpen = ref(false)
+const { confirmLoss } = useCompositionLossGuard()
+
+async function openFreeWorld() {
+  if (await confirmLoss(t('zones.loss.openFreeWorld'))) {
+    await compositionStore.openFreeWorld()
+  }
+}
+
+async function selectAtlas(atlasId: AtlasId) {
+  if (await confirmLoss(t('zones.loss.openAtlas'))) {
+    await compositionStore.selectAtlas(atlasId)
+  }
+}
+
+async function selectViewMode(viewMode: ViewMode) {
+  if (await confirmLoss(t('zones.loss.changeView'))) {
+    await compositionStore.selectViewMode(viewMode)
+  }
+}
 
 // The starting point has no state of its own: the free world is the atlas world in the custom composite view.
 // Atlas, chosen from the free world, opens the window of the atlases, and closing it keeps the free world
@@ -34,7 +54,7 @@ const start = computed({
       return
     }
     if (value === 'world') {
-      void compositionStore.openFreeWorld()
+      void openFreeWorld()
     }
     else {
       pickerOpen.value = true
@@ -58,7 +78,7 @@ const viewModeOptionsWithIcons = computed(() => {
       v-model:open="pickerOpen"
       class="lg:w-56"
       :show-trigger="!isFreeWorldMode"
-      @choose="compositionStore.selectAtlas($event as AtlasId)"
+      @choose="selectAtlas($event)"
     />
     <div
       v-if="isBelowXl"
@@ -75,7 +95,7 @@ const viewModeOptionsWithIcons = computed(() => {
       icon="ri-layout-grid-line"
       :disabled="viewOrchestration.isViewModeDisabled.value"
       :options="viewModeOptionsWithIcons"
-      @update:model-value="compositionStore.selectViewMode($event as ViewMode)"
+      @update:model-value="selectViewMode($event as ViewMode)"
     />
     <div
       v-if="!isBelowXl"

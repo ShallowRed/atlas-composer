@@ -200,7 +200,9 @@
   "share": {
     "button": "Partager",
     "copied": "Copié !",
-    "error": "Échec de la copie"
+    "error": "Échec de la copie",
+    "withoutZones": "Le lien ne contient pas les zones tracées.",
+    "copiedWithoutZones": "Copié, sans les zones tracées"
   },
   "presets": {
     "label": "Mise en page prédéfinie",
@@ -644,7 +646,20 @@
     "label": "Carte de la composition. Flèches : déplacer le territoire sélectionné, de 10 px avec Maj. Échap : désélectionner."
   },
   "zones": {
-    "defaultName": "Zone {n}"
+    "defaultName": "Zone {n}",
+    "loss": {
+      "title": "Remplacer la composition",
+      "message": "{action} remplace la composition et ses zones tracées.",
+      "cancel": "Annuler",
+      "confirm": "Continuer",
+      "openAtlas": "Ouvrir cet atlas",
+      "openFreeWorld": "Ouvrir le Monde libre",
+      "changeView": "Changer de vue",
+      "applyPreset": "Appliquer cette mise en page",
+      "importFile": "Importer ce fichier",
+      "compose": "Composer",
+      "leavePage": "Quitter la page"
+    }
   },
   "start": {
     "label": "Point de départ",

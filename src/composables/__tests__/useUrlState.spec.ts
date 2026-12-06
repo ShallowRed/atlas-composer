@@ -1,6 +1,6 @@
 import type { AtlasId, ProjectionId, TerritoryCode } from '@/types/branded'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { startApplication } from '@/__tests__/composite-utils'
+import { openCompositeWithContours, openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
 import { useProjectionPanning } from '@/composables/useProjectionPanning'
 import { parseSharedLink } from '@/core/view'
 import { JsonFileLoader } from '@/services/data/json-file-loader'
@@ -233,6 +233,31 @@ describe('useUrlState', () => {
       await openLink({ t: '{"s_NOWHERE":2}' })
 
       expect(useParameterStore().getTerritoryParameters('NOWHERE' as TerritoryCode).scaleMultiplier).toBeUndefined()
+    })
+  })
+
+  describe('traced zones', () => {
+    it('writes no zone and no proposal in the link of the free world', async () => {
+      route.query = {}
+      await openFreeWorldWithCartographer()
+      useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+      const state = useUrlState().serializeState()
+
+      expect(JSON.stringify(state)).not.toContain('ZZ-')
+      expect(state).not.toHaveProperty('proposal')
+      expect(state).not.toHaveProperty('arrangement')
+      expect(state).not.toHaveProperty('scaleMode')
+    })
+
+    it('writes the territories of a proposal without its zones', async () => {
+      route.query = {}
+      await openCompositeWithContours('japan' as AtlasId)
+      useCompositionStore().startProposal(['JP-MAIN', 'JP-RYU'] as TerritoryCode[], { arrangement: 'insets-right', scaleMode: 'readable' })
+      useCompositionStore().addZone([[135, 33], [141, 37]])
+      const state = useUrlState().serializeState()
+
+      expect(JSON.stringify(state)).toContain('JP-RYU')
+      expect(JSON.stringify(state)).not.toContain('ZZ-')
     })
   })
 })

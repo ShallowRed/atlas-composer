@@ -2,15 +2,18 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useUrlState } from '@/composables/useUrlState'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 
 const { t } = useI18n()
 const { copyShareableUrl } = useUrlState()
+const entriesStore = useCompositionEntriesStore()
+const hasZones = computed(() => entriesStore.zoneCodes.length > 0)
 
 const copied = ref(false)
 const error = ref(false)
 let timeoutId: number | undefined
 
-const label = computed(() => t(copied.value ? 'share.copied' : error.value ? 'share.error' : 'share.button'))
+const label = computed(() => t(copied.value ? (hasZones.value ? 'share.copiedWithoutZones' : 'share.copied') : error.value ? 'share.error' : 'share.button'))
 
 async function handleCopy() {
   const success = await copyShareableUrl()
@@ -45,6 +48,7 @@ async function handleCopy() {
       'btn-success btn-soft': copied,
       'btn-error btn-soft': error,
     }"
+    :title="hasZones ? t('share.withoutZones') : undefined"
     @click="handleCopy"
   >
     <i

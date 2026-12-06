@@ -1,8 +1,10 @@
 import type { Mock } from 'vitest'
+import type { TerritoryCode } from '@/types/branded'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import ShareButton from '../ShareButton.vue'
 
 vi.mock('vue-i18n', () => ({
@@ -152,5 +154,19 @@ describe('shareButton', () => {
     expect(mockCopyShareableUrl).toHaveBeenCalledTimes(3)
 
     expect(wrapper.find('.btn-success').exists()).toBe(true)
+  })
+
+  it('says that the link holds no traced zone when the composition has one', async () => {
+    mockCopyShareableUrl.mockResolvedValue(true)
+    const wrapper = mount(ShareButton)
+    expect(wrapper.find('button').attributes('title')).toBeUndefined()
+
+    useCompositionEntriesStore().setEntries([{ code: 'ZZ-1' as TerritoryCode, name: 'Zone 1', bounds: [[5, 43.5], [16, 48.5]] }])
+    await nextTick()
+    expect(wrapper.find('button').attributes('title')).toBe('share.withoutZones')
+
+    await wrapper.find('button').trigger('click')
+    await nextTick()
+    expect(wrapper.text()).toContain('share.copiedWithoutZones')
   })
 })

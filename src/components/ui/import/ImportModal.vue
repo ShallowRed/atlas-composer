@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 
 import Alert from '@/components/ui/primitives/Alert.vue'
 import Modal from '@/components/ui/primitives/Modal.vue'
+import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useLocalizedName } from '@/composables/useLocalizedName'
 import { useCompositionStore } from '@/stores/composition'
@@ -21,6 +22,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+const { confirmLoss } = useCompositionLossGuard()
 const compositionStore = useCompositionStore()
 const geoDataStore = useGeoDataStore()
 const { localize } = useLocalizedName()
@@ -85,6 +87,9 @@ async function processFile(file: File) {
 
 async function applyImport() {
   if (!canApply.value || !importedConfig.value) {
+    return
+  }
+  if (!await confirmLoss(t('zones.loss.importFile'))) {
     return
   }
 

@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 
 import DropdownControl from '@/components/ui/forms/DropdownControl.vue'
 import Alert from '@/components/ui/primitives/Alert.vue'
+import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useLocalizedName } from '@/composables/useLocalizedName'
 import { getAtlasPresets } from '@/core/atlases/registry'
@@ -18,6 +19,7 @@ import { logger } from '@/utils/logger'
 
 const debug = logger.vue.component
 const { t } = useI18n()
+const { confirmLoss } = useCompositionLossGuard()
 const { localize } = useLocalizedName()
 const { errorMessage } = useErrorMessage()
 const atlasStore = useAtlasStore()
@@ -66,6 +68,8 @@ const currentPreset = computed({
   },
   set: async (presetId: PresetId) => {
     if (!presetId || isLoading.value)
+      return
+    if (!await confirmLoss(t('zones.loss.applyPreset')))
       return
 
     isLoading.value = true

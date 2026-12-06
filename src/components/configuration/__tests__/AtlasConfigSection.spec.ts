@@ -1,9 +1,11 @@
 import type { AtlasId } from '@/types/branded'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
+import { openCompositeWithContours, openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
+import DropdownControl from '@/components/ui/forms/DropdownControl.vue'
+import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import i18n from '@/i18n'
 import { useCompositionStore } from '@/stores/composition'
 import AtlasConfigSection from '../AtlasConfigSection.vue'
@@ -26,6 +28,7 @@ const atlasCards = () => [...document.body.querySelectorAll<HTMLButtonElement>('
 
 describe('starting point and atlas window', () => {
   afterEach(() => {
+    useCompositionLossGuard().answer(false)
     document.body.innerHTML = ''
     vi.restoreAllMocks()
   })
@@ -68,6 +71,7 @@ describe('starting point and atlas window', () => {
     await startButton(wrapper, 'Atlas').trigger('click')
     await nextTick()
     atlasCards().find(card => card.textContent?.includes('France'))!.click()
+    await flushPromises()
 
     expect(selectAtlas).toHaveBeenCalledWith(FRANCE)
   })
@@ -81,6 +85,7 @@ describe('starting point and atlas window', () => {
     await atlasButton(wrapper).trigger('click')
     await nextTick()
     atlasCards().find(card => card.textContent?.includes('France'))!.click()
+    await flushPromises()
 
     expect(selectAtlas).not.toHaveBeenCalled()
   })
@@ -108,5 +113,82 @@ describe('starting point and atlas window', () => {
     const wrapper = mountSection()
 
     expect(atlasButton(wrapper).classes()).toContain('lg:w-56')
+  })
+
+  it('opens an atlas after the confirmation when the free world holds a traced zone', async () => {
+    await openFreeWorldWithCartographer()
+    useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+    const selectAtlas = vi.spyOn(useCompositionStore(), 'selectAtlas').mockResolvedValue()
+    const wrapper = mountSection()
+
+    await startButton(wrapper, 'Atlas').trigger('click')
+    await nextTick()
+    atlasCards().find(card => card.textContent?.includes('France'))!.click()
+    await flushPromises()
+    expect(useCompositionLossGuard().pendingAction.value).toBe('Opening this atlas')
+    expect(selectAtlas).not.toHaveBeenCalled()
+
+    useCompositionLossGuard().answer(true)
+    await flushPromises()
+    expect(selectAtlas).toHaveBeenCalledWith(FRANCE)
+  })
+
+  it('opens the free world after the confirmation when the atlas holds a traced zone', async () => {
+    await openCompositeWithContours(FRANCE)
+    useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+    const openFreeWorld = vi.spyOn(useCompositionStore(), 'openFreeWorld').mockResolvedValue()
+    const wrapper = mountSection()
+
+    await startButton(wrapper, 'Free world').trigger('click')
+    await flushPromises()
+    expect(useCompositionLossGuard().pendingAction.value).toBe('Opening the free world')
+    expect(openFreeWorld).not.toHaveBeenCalled()
+
+    useCompositionLossGuard().answer(true)
+    await flushPromises()
+    expect(openFreeWorld).toHaveBeenCalledOnce()
+  })
+
+  it('changes the view after the confirmation when the atlas holds a traced zone, and not after Cancel', async () => {
+    await openCompositeWithContours(FRANCE)
+    useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+    const selectViewMode = vi.spyOn(useCompositionStore(), 'selectViewMode').mockResolvedValue()
+    const wrapper = mountSection()
+    const viewSelector = wrapper.findAllComponents(DropdownControl).at(-1)!
+
+    viewSelector.vm.$emit('update:modelValue', 'split')
+    await flushPromises()
+    expect(useCompositionLossGuard().pendingAction.value).toBe('Changing the view')
+    useCompositionLossGuard().answer(false)
+    await flushPromises()
+    expect(selectViewMode).not.toHaveBeenCalled()
+
+    viewSelector.vm.$emit('update:modelValue', 'split')
+    await flushPromises()
+    useCompositionLossGuard().answer(true)
+    await flushPromises()
+    expect(selectViewMode).toHaveBeenCalledWith('split')
+  })
+
+  it('asks nothing for an action without effect, though a zone exists', async () => {
+    await openFreeWorldWithCartographer()
+    useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+    const wrapper = mountSection()
+
+    await startButton(wrapper, 'Free world').trigger('click')
+    await flushPromises()
+    expect(useCompositionLossGuard().pendingAction.value).toBeNull()
+  })
+
+  it('asks nothing when the open atlas is chosen again, though a zone exists', async () => {
+    await openCompositeWithContours(FRANCE)
+    useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+    const wrapper = mountSection()
+
+    await atlasButton(wrapper).trigger('click')
+    await nextTick()
+    atlasCards().find(card => card.textContent?.includes('France'))!.click()
+    await flushPromises()
+    expect(useCompositionLossGuard().pendingAction.value).toBeNull()
   })
 })

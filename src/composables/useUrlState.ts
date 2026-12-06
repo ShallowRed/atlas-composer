@@ -6,6 +6,7 @@ import { useRoute } from 'vue-router'
 import { parameterRegistry } from '@/core/parameters'
 import { FALLBACK_PROJECTION_ID } from '@/core/projections/defaults'
 import { parseSharedLink, serializeSharedLink } from '@/core/view'
+import { isZoneCode } from '@/core/zones'
 import { useAtlasStore } from '@/stores/atlas'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
@@ -47,6 +48,9 @@ export function useUrlState() {
     const { customParallel1, customParallel2 } = projectionStore
     // The link of a proposal holds its territories, active or not, its options and the canvas on which it was composed
     const { proposal } = presetDefaults
+    // A traced zone has no geometry that a link could reopen: the link of the free world holds no proposal
+    const codes = proposal?.codes.filter(code => !isZoneCode(code)) ?? []
+    const added = proposal?.additions.filter(code => !isZoneCode(code)) ?? []
     return serializeSharedLink({
       atlas: atlasStore.selectedAtlasId,
       view: viewStore.viewMode,
@@ -55,8 +59,8 @@ export function useUrlState() {
       rotate: projectionStore.customRotate ?? undefined,
       parallels: customParallel1 !== null && customParallel2 !== null ? [customParallel1, customParallel2] : undefined,
       territories,
-      proposal: proposal && writesEveryTerritory
-        ? { codes: proposal.codes, added: proposal.additions, arrangement: proposal.arrangement, scaleMode: proposal.scaleMode, canvas: presetDefaults.referenceCanvas().dimensions }
+      proposal: proposal && writesEveryTerritory && codes.length + added.length > 0
+        ? { codes, added, arrangement: proposal.arrangement, scaleMode: proposal.scaleMode, canvas: presetDefaults.referenceCanvas().dimensions }
         : undefined,
     })
   }
