@@ -1,10 +1,10 @@
 import type { ProjectionFrame } from '@/core/frames'
 import { readFileSync } from 'node:fs'
 import { VectorTile } from '@mapbox/vector-tile'
-import { geoArea, geoMercator } from 'd3-geo'
+import { geoArea, geoMercator, geoStereographic } from 'd3-geo'
 import { PbfReader } from 'pbf'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { VECTOR_PALETTES } from '@/core/basemap'
+import { MAX_FRAME_TILES, VECTOR_PALETTES } from '@/core/basemap'
 
 // happy-dom draws no canvas: a context that answers each call, and opaque pixels for every tile
 class FakeContext {
@@ -95,6 +95,14 @@ describe('renderBasemap', () => {
     expect(requests).toBeGreaterThan(0)
     await renderer.renderBasemap(frames, 'imagery', options())
     expect(fetchMock.mock.calls.length).toBe(requests)
+  })
+
+  it('limits the tiles of a projection that enlarges its edges without limit', async () => {
+    const projection = geoStereographic().fitSize([800, 600], { type: 'Sphere' }) as never
+    await renderer.renderBasemap([{ code: '*', projection, extent: [[0, 0], [800, 600]] }], 'imagery', { ...options(), width: 800, height: 600 })
+
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(0)
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(MAX_FRAME_TILES)
   })
 
   it('returns no image once interrupted', async () => {

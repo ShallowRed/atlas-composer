@@ -23,19 +23,13 @@ function mercator(point: Point): Point {
   return tileOf(point, 0)
 }
 
-// Points along each side of the grid that measures a conic map of the world, and the part of them, from the most enlarged, that gets a lower definition than the screen
-const CONIC_WORLD_GRID = 9
-const CONIC_WORLD_SOFT_PART = 0.75
-
 // The smallest zoom whose tile pixel covers at most one canvas pixel at the corners and the center of the frame, among those on the globe and within the Web Mercator latitudes.
-// A conic map of the world has a pole near its center and can enlarge its corners without limit: the points of a grid give its zoom
-export function zoomForFrame({ projection, extent: [[x0, y0], [x1, y1]], isConicWorld }: Pick<ProjectionFrame, 'projection' | 'extent' | 'isConicWorld'>, pixelRatio: number, tileSize: number, maxZoom: number): number {
+// A map of the world can have a pole at its center, where Web Mercator enlarges the globe: it gets a world of tiles about as wide as the frame at least
+export function zoomForFrame({ projection, extent: [[x0, y0], [x1, y1]], isWorld }: Pick<ProjectionFrame, 'projection' | 'extent' | 'isWorld'>, pixelRatio: number, tileSize: number, maxZoom: number): number {
   const step = 1 / pixelRatio
-  const along = (start: number, end: number) => Array.from({ length: CONIC_WORLD_GRID }, (_, index) => start + (end - start) * (index + 0.5) / CONIC_WORLD_GRID)
-  const samples: Point[] = isConicWorld
-    ? along(x0, x1).flatMap(x => along(y0, y1).map((y): Point => [x, y]))
-    : [[x0, y0], [x1 - step, y0], [x0, y1 - step], [x1 - step, y1 - step], [(x0 + x1) / 2, (y0 + y1) / 2]]
-  const sizes: number[] = []
+  const samples: Point[] = [[x0, y0], [x1 - step, y0], [x0, y1 - step], [x1 - step, y1 - step], [(x0 + x1) / 2, (y0 + y1) / 2]]
+  const lowest = isWorld ? Math.max(0, Math.round(Math.log2((x1 - x0) * pixelRatio / tileSize))) : 0
+  let finest = Infinity
   for (const [x, y] of samples) {
     const here = invertOnGlobe(projection, [x, y])
     const right = invertOnGlobe(projection, [x + step, y])
@@ -48,14 +42,12 @@ export function zoomForFrame({ projection, extent: [[x0, y0], [x1, y1]], isConic
     const [bx, by] = mercator(below)
     // Across the antimeridian, a step of one pixel wraps around the square
     const dx = (a: number, b: number) => Math.min(Math.abs(a - b), 1 - Math.abs(a - b))
-    sizes.push(Math.min(Math.hypot(dx(rx, mx), ry - my), Math.hypot(dx(bx, mx), by - my)))
+    finest = Math.min(finest, Math.hypot(dx(rx, mx), ry - my), Math.hypot(dx(bx, mx), by - my))
   }
-  sizes.sort((a, b) => a - b)
-  const finest = sizes[isConicWorld ? Math.floor(sizes.length * CONIC_WORLD_SOFT_PART) : 0]
-  if (!finest) {
-    return 0
+  if (!Number.isFinite(finest) || finest <= 0) {
+    return Math.min(maxZoom, lowest)
   }
-  return Math.max(0, Math.min(maxZoom, Math.ceil(Math.log2(1 / (tileSize * finest)))))
+  return Math.min(maxZoom, Math.max(lowest, Math.ceil(Math.log2(1 / (tileSize * finest)))))
 }
 
 // Spacing of the points of a frame whose tiles cover it: thinner than two pixels, the strip of a tile along the clip of an inset leaves no visible gap
@@ -78,4 +70,16 @@ export function* coverFrame(projection: InvertibleProjection, [[x0, y0], [x1, y1
     yield
   }
   return [...tiles.values()]
+}
+
+// Tiles of a frame at most: a projection that enlarges its edges without limit, such as the stereographic, would ask for thousands of them
+export const MAX_FRAME_TILES = 512
+
+// The tiles that cover a frame at a zoom, replaced by the tiles of the zooms below that contain them until they are few enough
+export function limitTiles(tiles: Point[], zoom: number): { tiles: Point[], zoom: number } {
+  if (tiles.length <= MAX_FRAME_TILES || zoom === 0) {
+    return { tiles, zoom }
+  }
+  const parents = new Map(tiles.map(([x, y]) => [Math.floor(x / 2), Math.floor(y / 2)] as Point).map(tile => [tile.join(','), tile]))
+  return limitTiles([...parents.values()], zoom - 1)
 }

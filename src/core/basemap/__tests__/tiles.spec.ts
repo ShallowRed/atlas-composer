@@ -3,11 +3,11 @@ import type { Extent, InvertibleProjection } from '@/core/frames'
 import { readFileSync } from 'node:fs'
 import { ProjectionLoader } from '@atlas-composer/projection-loader'
 import { d3ProjectionFactories } from '@atlas-composer/projection-loader/helpers'
-import { geoConicConformal, geoConicEqualArea, geoEquirectangular, geoMercator, geoNaturalEarth1 } from 'd3-geo'
+import { geoAzimuthalEqualArea, geoConicEqualArea, geoEquirectangular, geoMercator, geoNaturalEarth1, geoStereographic } from 'd3-geo'
 import { geoRobinson } from 'd3-geo-projection'
 import { describe, expect, it } from 'vitest'
 import { readCompositeSources } from '@/__tests__/test-utils'
-import { coverFrame, tileOf, zoomForFrame } from '@/core/basemap'
+import { coverFrame, limitTiles, MAX_FRAME_TILES, tileOf, zoomForFrame } from '@/core/basemap'
 import { invertOnGlobe } from '@/core/frames'
 import { projectionRegistry } from '@/core/projections/registry'
 import { ProjectionCategory } from '@/core/projections/types'
@@ -71,23 +71,40 @@ describe('zoomForFrame', () => {
     expect(zoomForFrame({ projection: world, extent: [[0, 0], [960, 500]] }, 1, 256, 20)).toBe(zoom)
   })
 
-  // The corners of this map fall on the Antarctic, enlarged by the conformal conic
-  it('leaves out the enlarged corners of a conic map of the world', () => {
-    const conic = geoConicConformal().parallels([45, 50]).scale(150).translate([480, 250])
+  // The center of these maps falls near a pole
+  it.each([
+    ['equal-area conic', geoConicEqualArea().parallels([45, 50])],
+    ['polar azimuthal', geoAzimuthalEqualArea().rotate([0, -90])],
+  ] as const)('gives a %s map of the world a world of tiles about as wide as the frame', (_name, world) => {
+    world.fitSize([800, 600], { type: 'Sphere' })
+    const frame = { projection: world, extent: [[0, 0], [800, 600]] as Extent }
 
-    expect(zoomForFrame({ projection: conic, extent: [[0, 0], [960, 500]], isConicWorld: true }, 1, 256, 20))
-      .toBeLessThan(zoomForFrame({ projection: conic, extent: [[0, 0], [960, 500]] }, 1, 256, 20))
-  })
-
-  // The center of this map falls near the pole, where Web Mercator enlarges the globe
-  it('keeps the definition of a conic map of the world whose center is near a pole', () => {
-    const conic = geoConicEqualArea().parallels([45, 50]).fitSize([800, 600], { type: 'Sphere' })
-
-    expect(zoomForFrame({ projection: conic, extent: [[0, 0], [800, 600]], isConicWorld: true }, 2, 256, 20)).toBe(3)
+    expect(zoomForFrame(frame, 2, 256, 20)).toBeLessThan(3)
+    expect(zoomForFrame({ ...frame, isWorld: true }, 2, 256, 20)).toBe(3)
   })
 
   it('stays within the maximal zoom of the source', () => {
     expect(zoomForFrame({ projection, extent }, 2, 256, 3)).toBe(3)
+  })
+})
+
+describe('limitTiles', () => {
+  it('keeps the tiles of a frame under the limit', () => {
+    const tiles = tilesForFrame(geoMercator().scale(1000).translate([480, 250]), [[0, 0], [960, 500]], 5)
+
+    expect(limitTiles(tiles, 5)).toEqual({ tiles, zoom: 5 })
+  })
+
+  // Its edges, enlarged without limit, ask for thousands of tiles
+  it('covers a stereographic map with the tiles of a lower zoom, the same as those of this zoom', () => {
+    const stereographic = geoStereographic().fitSize([800, 600], { type: 'Sphere' })
+    const extent: Extent = [[0, 0], [800, 600]]
+    const asked = tilesForFrame(stereographic, extent, 6)
+    const { tiles, zoom } = limitTiles(asked, 6)
+
+    expect(asked.length).toBeGreaterThan(1000)
+    expect(tiles.length).toBeLessThanOrEqual(MAX_FRAME_TILES)
+    expect(new Set(tiles.map(String))).toEqual(new Set(tilesForFrame(stereographic, extent, zoom).map(String)))
   })
 })
 
