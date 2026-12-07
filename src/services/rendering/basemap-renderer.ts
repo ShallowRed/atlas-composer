@@ -6,7 +6,7 @@ import { VectorTile } from '@mapbox/vector-tile'
 import { geoPath } from 'd3-geo'
 import { decode as decodePng } from 'fast-png'
 import { PbfReader } from 'pbf'
-import { BASEMAP_CACHE_DIRECTORY, BASEMAP_SOURCE_DEFINITIONS, coverFrame, labelsToDraw, sampleTiles, shadeTile, terrariumElevations, tilePositions, zoomForFrame } from '@/core/basemap'
+import { BASEMAP_CACHE_DIRECTORY, BASEMAP_SOURCE_DEFINITIONS, coverFrame, labelsToDraw, limitTiles, sampleTiles, shadeTile, terrariumElevations, tilePositions, zoomForFrame } from '@/core/basemap'
 import { err, ok } from '@/core/types/result'
 import { JsonFileLoader } from '@/services/data/json-file-loader'
 
@@ -251,14 +251,16 @@ function budget(signal: AbortSignal) {
   }
 }
 
-async function cover(frame: ProjectionFrame, zoom: number, yieldIfLate: () => Promise<void>): Promise<Array<[number, number]>> {
+// The tiles that cover a frame, with their zoom
+async function cover(frame: ProjectionFrame, pixelRatio: number, { tileSize, maxZoom }: { tileSize: number, maxZoom: number }, yieldIfLate: () => Promise<void>): Promise<{ tiles: Array<[number, number]>, zoom: number }> {
+  const zoom = zoomForFrame(frame, pixelRatio, tileSize, maxZoom)
   const coverage = coverFrame(frame.projection, frame.extent, zoom)
   let step = coverage.next()
   while (!step.done) {
     await yieldIfLate()
     step = coverage.next()
   }
-  return step.value
+  return limitTiles(step.value, zoom)
 }
 
 function clampExtent([[x0, y0], [x1, y1]]: Extent, width: number, height: number): Extent {
@@ -307,9 +309,9 @@ async function drawRaster(source: Extract<BasemapSourceDefinition, { kind: 'rast
   let missing = 0
   for (const frame of frames) {
     const { projection, extent } = frame
-    const zoom = zoomForFrame(frame, zoomPixelRatio, source.tileSize, source.maxZoom)
+    const { tiles: coverage, zoom } = await cover(frame, zoomPixelRatio, source, yieldIfLate)
     const n = 2 ** zoom
-    const covered = (await cover(frame, zoom, yieldIfLate)).map(([x, y]): [number, number] => [((x % n) + n) % n, y])
+    const covered = coverage.map(([x, y]): [number, number] => [((x % n) + n) % n, y])
     const tiles = source.encoding === 'terrarium'
       ? await shadedRelief(source.tiles, covered, { n, zoom, tileSize: source.tileSize }, yieldIfLate)
       : new Map(await Promise.all(covered.map(async ([x, y]): Promise<[string, Uint8ClampedArray | null]> => {
@@ -340,9 +342,8 @@ async function drawVector(source: Extract<BasemapSourceDefinition, { kind: 'vect
   let missing = 0
   for (const [index, frame] of frames.entries()) {
     const { projection, extent } = frame
-    const zoom = zoomForFrame(frame, zoomPixelRatio, source.tileSize, source.maxZoom)
+    const { tiles: covered, zoom } = await cover(frame, zoomPixelRatio, source, yieldIfLate)
     const n = 2 ** zoom
-    const covered = await cover(frame, zoom, yieldIfLate)
     const tiles = await Promise.all(covered.map(([x, y]) => vectorTile(tileUrl(template, zoom, ((x % n) + n) % n, y), ((x % n) + n) % n, y, zoom)))
     requested += tiles.length
     missing += tiles.filter(tile => tile === null).length

@@ -58,12 +58,12 @@ describe('simplification of the territories at each render', () => {
     vi.unstubAllGlobals()
   })
 
-  it.each([['conic-equal-area', true, true], ['conic-equal-area', false, false], ['mercator', true, false]])('marks the frame of %s, with the sphere %s, as a conic map of the world: %s', async (projection, showSphere, expected) => {
+  it.each([true, false])('marks the frame of a map with the sphere, and of it only, as a map of the world: %s', async (showSphere) => {
     const cartographer = await loadedCartographer()
     const geoData = await cartographer.geoData.getCompleteData()
-    const { frames } = await cartographer.render({ mode: 'simple', geoData, projection, width: 800, height: 600, showSphere })
+    const { frames } = await cartographer.render({ mode: 'simple', geoData, projection: 'mercator', width: 800, height: 600, showSphere })
 
-    expect(frames[0]!.isConicWorld ?? false).toBe(expected)
+    expect(frames[0]!.isWorld).toBe(showSphere)
   })
 
   it('draws each territory simplified to the scale of its projection, and its borders as a mesh', async () => {
