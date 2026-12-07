@@ -283,7 +283,7 @@ export class Cartographer {
 
     return {
       svg: this.createSvg(geoData, projectionFn, width, height, showSphere, titleOf, fillTerritories),
-      frames: [{ code: '*', projection: projectionFn, extent: [[0, 0], [width, height]] }],
+      frames: [{ code: '*', projection: projectionFn, extent: [[0, 0], [width, height]], isConicWorld: showSphere && isConicProjection(projectionFn) }],
     }
   }
 

@@ -12,6 +12,8 @@ export interface ProjectionFrame {
   code: string
   projection: FrameProjection
   extent: Extent
+  // The frame shows the map of the world in a conic projection
+  isConicWorld?: boolean
 }
 
 export interface InvertibleProjection {

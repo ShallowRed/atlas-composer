@@ -1,4 +1,4 @@
-import type { Extent, InvertibleProjection } from '@/core/frames'
+import type { Extent, InvertibleProjection, ProjectionFrame } from '@/core/frames'
 import { invertOnGlobe } from '@/core/frames'
 
 type Point = [number, number]
@@ -23,11 +23,19 @@ function mercator(point: Point): Point {
   return tileOf(point, 0)
 }
 
-// The smallest zoom whose tile pixel covers at most one canvas pixel at the corners and the center of the frame, among those on the globe and within the Web Mercator latitudes
-export function zoomForFrame(projection: InvertibleProjection, [[x0, y0], [x1, y1]]: Extent, pixelRatio: number, tileSize: number, maxZoom: number): number {
+// Points along each side of the grid that measures a conic map of the world, and the part of them, from the most enlarged, that gets a lower definition than the screen
+const CONIC_WORLD_GRID = 9
+const CONIC_WORLD_SOFT_PART = 0.75
+
+// The smallest zoom whose tile pixel covers at most one canvas pixel at the corners and the center of the frame, among those on the globe and within the Web Mercator latitudes.
+// A conic map of the world has a pole near its center and can enlarge its corners without limit: the points of a grid give its zoom
+export function zoomForFrame({ projection, extent: [[x0, y0], [x1, y1]], isConicWorld }: Pick<ProjectionFrame, 'projection' | 'extent' | 'isConicWorld'>, pixelRatio: number, tileSize: number, maxZoom: number): number {
   const step = 1 / pixelRatio
-  const samples: Point[] = [[x0, y0], [x1 - step, y0], [x0, y1 - step], [x1 - step, y1 - step], [(x0 + x1) / 2, (y0 + y1) / 2]]
-  let finest = Infinity
+  const along = (start: number, end: number) => Array.from({ length: CONIC_WORLD_GRID }, (_, index) => start + (end - start) * (index + 0.5) / CONIC_WORLD_GRID)
+  const samples: Point[] = isConicWorld
+    ? along(x0, x1).flatMap(x => along(y0, y1).map((y): Point => [x, y]))
+    : [[x0, y0], [x1 - step, y0], [x0, y1 - step], [x1 - step, y1 - step], [(x0 + x1) / 2, (y0 + y1) / 2]]
+  const sizes: number[] = []
   for (const [x, y] of samples) {
     const here = invertOnGlobe(projection, [x, y])
     const right = invertOnGlobe(projection, [x + step, y])
@@ -40,9 +48,11 @@ export function zoomForFrame(projection: InvertibleProjection, [[x0, y0], [x1, y
     const [bx, by] = mercator(below)
     // Across the antimeridian, a step of one pixel wraps around the square
     const dx = (a: number, b: number) => Math.min(Math.abs(a - b), 1 - Math.abs(a - b))
-    finest = Math.min(finest, Math.hypot(dx(rx, mx), ry - my), Math.hypot(dx(bx, mx), by - my))
+    sizes.push(Math.min(Math.hypot(dx(rx, mx), ry - my), Math.hypot(dx(bx, mx), by - my)))
   }
-  if (!Number.isFinite(finest) || finest <= 0) {
+  sizes.sort((a, b) => a - b)
+  const finest = sizes[isConicWorld ? Math.floor(sizes.length * CONIC_WORLD_SOFT_PART) : 0]
+  if (!finest) {
     return 0
   }
   return Math.max(0, Math.min(maxZoom, Math.ceil(Math.log2(1 / (tileSize * finest)))))
