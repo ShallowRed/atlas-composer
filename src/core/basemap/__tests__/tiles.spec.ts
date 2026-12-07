@@ -3,7 +3,7 @@ import type { Extent, InvertibleProjection } from '@/core/frames'
 import { readFileSync } from 'node:fs'
 import { ProjectionLoader } from '@atlas-composer/projection-loader'
 import { d3ProjectionFactories } from '@atlas-composer/projection-loader/helpers'
-import { geoEquirectangular, geoMercator, geoNaturalEarth1 } from 'd3-geo'
+import { geoConicConformal, geoConicEqualArea, geoEquirectangular, geoMercator, geoNaturalEarth1 } from 'd3-geo'
 import { geoRobinson } from 'd3-geo-projection'
 import { describe, expect, it } from 'vitest'
 import { readCompositeSources } from '@/__tests__/test-utils'
@@ -60,19 +60,34 @@ describe('zoomForFrame', () => {
 
   // A pixel of a Mercator projection of scale s covers 1 / (2π s) of the square, a tile pixel at zoom z 1 / (256 × 2^z)
   it('chooses the smallest zoom whose tile pixel covers at most one canvas pixel', () => {
-    expect(zoomForFrame(projection, extent, 1, 256, 20)).toBe(Math.ceil(Math.log2(2 * Math.PI * 1000 / 256)))
-    expect(zoomForFrame(projection, extent, 2, 256, 20)).toBe(Math.ceil(Math.log2(2 * Math.PI * 2000 / 256)))
+    expect(zoomForFrame({ projection, extent }, 1, 256, 20)).toBe(Math.ceil(Math.log2(2 * Math.PI * 1000 / 256)))
+    expect(zoomForFrame({ projection, extent }, 2, 256, 20)).toBe(Math.ceil(Math.log2(2 * Math.PI * 2000 / 256)))
   })
 
   // The corners of a world map fall outside the globe or beyond the Web Mercator latitudes: only the center is measured.
   // There, a pixel of the equirectangular map covers 1 / 960 of the square (zoom 2), and a pixel of the Robinson map about 1 / (2π × 173) (zoom 3)
   it.each([['equirectangular', geoEquirectangular(), 2], ['Robinson', geoRobinson(), 3]] as const)('reads the zoom of a %s world map at its center', (_name, world, zoom) => {
     world.fitSize([960, 500], { type: 'Sphere' })
-    expect(zoomForFrame(world, [[0, 0], [960, 500]], 1, 256, 20)).toBe(zoom)
+    expect(zoomForFrame({ projection: world, extent: [[0, 0], [960, 500]] }, 1, 256, 20)).toBe(zoom)
+  })
+
+  // The corners of this map fall on the Antarctic, enlarged by the conformal conic
+  it('leaves out the enlarged corners of a conic map of the world', () => {
+    const conic = geoConicConformal().parallels([45, 50]).scale(150).translate([480, 250])
+
+    expect(zoomForFrame({ projection: conic, extent: [[0, 0], [960, 500]], isConicWorld: true }, 1, 256, 20))
+      .toBeLessThan(zoomForFrame({ projection: conic, extent: [[0, 0], [960, 500]] }, 1, 256, 20))
+  })
+
+  // The center of this map falls near the pole, where Web Mercator enlarges the globe
+  it('keeps the definition of a conic map of the world whose center is near a pole', () => {
+    const conic = geoConicEqualArea().parallels([45, 50]).fitSize([800, 600], { type: 'Sphere' })
+
+    expect(zoomForFrame({ projection: conic, extent: [[0, 0], [800, 600]], isConicWorld: true }, 2, 256, 20)).toBe(3)
   })
 
   it('stays within the maximal zoom of the source', () => {
-    expect(zoomForFrame(projection, extent, 2, 256, 3)).toBe(3)
+    expect(zoomForFrame({ projection, extent }, 2, 256, 3)).toBe(3)
   })
 })
 

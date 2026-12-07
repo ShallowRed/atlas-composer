@@ -307,7 +307,7 @@ async function drawRaster(source: Extract<BasemapSourceDefinition, { kind: 'rast
   let missing = 0
   for (const frame of frames) {
     const { projection, extent } = frame
-    const zoom = zoomForFrame(projection, extent, zoomPixelRatio, source.tileSize, source.maxZoom)
+    const zoom = zoomForFrame(frame, zoomPixelRatio, source.tileSize, source.maxZoom)
     const n = 2 ** zoom
     const covered = (await cover(frame, zoom, yieldIfLate)).map(([x, y]): [number, number] => [((x % n) + n) % n, y])
     const tiles = source.encoding === 'terrarium'
@@ -340,7 +340,7 @@ async function drawVector(source: Extract<BasemapSourceDefinition, { kind: 'vect
   let missing = 0
   for (const [index, frame] of frames.entries()) {
     const { projection, extent } = frame
-    const zoom = zoomForFrame(projection, extent, zoomPixelRatio, source.tileSize, source.maxZoom)
+    const zoom = zoomForFrame(frame, zoomPixelRatio, source.tileSize, source.maxZoom)
     const n = 2 ** zoom
     const covered = await cover(frame, zoom, yieldIfLate)
     const tiles = await Promise.all(covered.map(([x, y]) => vectorTile(tileUrl(template, zoom, ((x % n) + n) % n, y), ((x % n) + n) % n, y, zoom)))
