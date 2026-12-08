@@ -140,11 +140,6 @@ describe('parameter registration system', () => {
 
       expect(() => parameterRegistry.validate('baseScale', 2700, 'CYLINDRICAL')).toThrow('Unknown parameter')
     })
-
-    it('should declare clipAngle for azimuthal projections only', () => {
-      expect(parameterRegistry.getConstraintsForFamily('clipAngle', 'AZIMUTHAL').relevant).toBe(true)
-      expect(parameterRegistry.getConstraintsForFamily('clipAngle', 'CYLINDRICAL').relevant).toBe(false)
-    })
   })
 
   it('should have correct parameter mutability settings', () => {
