@@ -32,7 +32,7 @@ The level follows from the score: `excellent` from 80, `good` from 60, and `usab
 
 The presets and the stores hold the d3 values: `center` is `[longitude, latitude]` and `rotate` is `[λ, φ, γ]`. `src/core/positioning/` holds the rules that use them, for two views given by `PositioningView`. The `composite` view positions the territories of a custom composite, and the `global` view positions a projection that draws a whole map.
 
-`getPositionParameter` gives the parameter that a control edits: `center` for the `CYLINDRICAL` family in the `composite` view, and `rotate` in the other cases.
+`getPositionParameter` gives the parameter that a control edits: `center` for the `CYLINDRICAL` family in the `composite` view, and `rotate` in the other cases. A conic that turns the globe by its longitude alone also shows its `center`, which holds the latitude of its target point, and a change of its roll moves this center so that the map turns around the same point.
 
 `applyPositioning` differs between the two views.
 
@@ -41,7 +41,7 @@ The presets and the stores hold the d3 values: `center` is `[longitude, latitude
 
 On a conic projection, `applyPositioning` sets `parallels`. Without a value, `getDerivedParallels` gives `[44, 49]` in the `global` view and the latitude of the target point plus and minus 2 degrees in the `composite` view. At a target latitude of 0, the projection keeps its parallels.
 
-When a territory changes family in the `composite` view, `changeTerritoryProjection` of `src/stores/parameters.ts` calls `convertPositioning`, which writes the same target point in the parameter of the new family. [architecture.md](architecture.md) gives the order in which the levels of parameters combine.
+When a territory changes family in the `composite` view, `changeTerritoryProjection` of `src/stores/parameters.ts` calls `placeTerritory`, which writes the same target point in the parameter of the new family. A conic without a roll gets the longitude of this point in `rotate` and its latitude in `center`, so that its parallels are those of the globe; the proposal of a composition places its conics in the same way. [architecture.md](architecture.md) gives the order in which the levels of parameters combine.
 
 ## Clip extent and fit
 
@@ -55,7 +55,7 @@ The territories of a custom composite are positioned by their scale and their tr
 
 `parameterRegistry`, in `src/core/parameters/parameter-registry.ts`, holds the description of each parameter, and `src/core/parameters/parameter-definitions.ts` registers these descriptions. `familyConstraints` gives, for one family, the relevance of the parameter, its bounds, its step and an optional validation function. `getDefaultValue` reads the value that a control shows when the parameter is missing. `getConstraintsForFamily` treats a parameter without an entry for the family as irrelevant.
 
-The relevance of `center` and `rotate` comes from `usesPositionParameter`, so `center` is relevant for the `CYLINDRICAL` family, and `rotate` for the `CYLINDRICAL`, `PSEUDOCYLINDRICAL`, `CONIC` and `AZIMUTHAL` families.
+The relevance of `center` and `rotate` comes from `usesPositionParameter`, so `center` is relevant for the `CYLINDRICAL` family, and `rotate` for the `CYLINDRICAL`, `PSEUDOCYLINDRICAL`, `CONIC` and `AZIMUTHAL` families. The fields of the panel bound the `center` of a conic, which `validateParameters` leaves out.
 
 `validateParameters` checks the relevant parameters of a family and returns a list of `ParameterIssue`. `requiresPreset` applies to the presets, as [presets.md](presets.md) describes, and `extractTerritoryParameters` keeps the exportable parameters of a territory.
 

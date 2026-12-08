@@ -14,7 +14,7 @@ import { defineStore } from 'pinia'
 import { computed, markRaw, ref } from 'vue'
 
 import { parameterRegistry } from '@/core/parameters'
-import { convertPositioning } from '@/core/positioning'
+import { placeTerritory } from '@/core/positioning'
 import { projectionRegistry } from '@/core/projections/registry'
 import { ProjectionParameterManager } from '@/services/parameters/projection-parameter-manager'
 import { logger } from '@/utils/logger'
@@ -87,7 +87,7 @@ export const useParameterStore = defineStore('parameters', () => {
 
     setTerritoryParameters(territoryCode, {
       projectionId,
-      ...(view === 'composite' && hasPositioning && family !== previousFamily ? convertPositioning(effective, family) : {}),
+      ...(view === 'composite' && hasPositioning && family !== previousFamily ? placeTerritory(effective, family) : {}),
       ...clipAngle,
     })
   }

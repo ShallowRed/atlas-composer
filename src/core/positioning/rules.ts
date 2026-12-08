@@ -30,6 +30,11 @@ export function usesPositionParameter(
   return VIEWS.some(view => getPositionParameter(family, view) === parameter)
 }
 
+// The center of a conic that turns the globe by its longitude alone holds the latitude of its target point
+export function holdsLatitudeInCenter({ rotate }: Positioning, family: ProjectionFamilyType): boolean {
+  return family === 'CONIC' && (rotate?.[1] ?? 0) === 0 && (rotate?.[2] ?? 0) === 0
+}
+
 export function supportsPanning(family: ProjectionFamilyType): boolean {
   return PANNING_FAMILIES.has(family)
 }

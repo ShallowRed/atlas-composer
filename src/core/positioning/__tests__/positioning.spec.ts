@@ -1,3 +1,4 @@
+import type { Positioning } from '@/core/positioning'
 import { geoConicConformal, geoConicEqualArea, geoMercator, geoOrthographic } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 
@@ -8,6 +9,8 @@ import {
   getDisplayedRotate,
   getPositionParameter,
   getTargetCoordinates,
+  holdsLatitudeInCenter,
+  placeTerritory,
   replaceDeprecatedPositioning,
   supportsPanning,
   updatePositioningAxis,
@@ -135,6 +138,45 @@ describe('replaceDeprecatedPositioning', () => {
   it('keeps the parameters without a deprecated key', () => {
     expect(replaceDeprecatedPositioning({ center: [1, 2] as [number, number] }, 'CYLINDRICAL'))
       .toEqual({ center: [1, 2] })
+  })
+})
+
+describe('placeTerritory', () => {
+  it('holds the latitude of a conic in its center, at the target of the positioning', () => {
+    const result = placeTerritory({ center: [-156, 58.5] }, 'CONIC')
+    expectTuple(result.rotate, [156, 0, 0])
+    expectTuple(result.center, [0, 58.5])
+    expectTuple(getTargetCoordinates(result), [-156, 58.5])
+  })
+
+  it('keeps the target of a conic with a roll in rotate, and places the other families as convertPositioning does', () => {
+    const rolled = { rotate: [156, -58.5, 20] as [number, number, number] }
+    expect(placeTerritory(rolled, 'CONIC')).toEqual(convertPositioning(rolled, 'CONIC'))
+    expect(placeTerritory(US_AK, 'AZIMUTHAL')).toEqual(convertPositioning(US_AK, 'AZIMUTHAL'))
+  })
+})
+
+describe('roll of a conic whose center holds its latitude', () => {
+  it('keeps the target point at the translate point', () => {
+    const placed = placeTerritory({ center: [2.5, 46.5] }, 'CONIC')
+    const rolled = updatePositioningAxis(placed, 'composite', 'rotate', 2, 20)
+
+    expect(rolled.rotate![2]).toBe(20)
+    expectTuple(getTargetCoordinates(rolled), [2.5, 46.5])
+  })
+
+  it.each([[2.5, 46.5], [-156, 58.5], [0, 12.3], [138.2, -36.7]] as [number, number][])('gives back the positioning of the target %s, %s when the roll comes back to 0', (longitude, latitude) => {
+    const placed = placeTerritory({ center: [longitude, latitude] }, 'CONIC')
+    const start = { rotate: placed.rotate, center: [0, latitude] }
+    const back = [5, 20, -70, 0].reduce<Positioning>((positioning, roll) => updatePositioningAxis(positioning, 'composite', 'rotate', 2, roll), start as Positioning)
+
+    expect(back).toStrictEqual(start)
+  })
+
+  it('shows the center of a conic with the globe upright, at the equator too, and not of a tilted one', () => {
+    expect(holdsLatitudeInCenter({ rotate: [-2.5, 0, 0], center: [0, 0] }, 'CONIC')).toBe(true)
+    expect(holdsLatitudeInCenter({ rotate: [-3, -46.2, 0] }, 'CONIC')).toBe(false)
+    expect(holdsLatitudeInCenter({ rotate: [-2.5, 0, 0] }, 'AZIMUTHAL')).toBe(false)
   })
 })
 

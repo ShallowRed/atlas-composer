@@ -3,6 +3,7 @@ export { applyPositioning } from './applicator'
 export {
   completeRotate,
   convertPositioning,
+  placeTerritory,
   replaceDeprecatedPositioning,
 } from './converters'
 
@@ -17,6 +18,7 @@ export {
   getDerivedParallels,
   getPositionParameter,
   getTargetCoordinates,
+  holdsLatitudeInCenter,
   supportsPanning,
   usesPositionParameter,
 } from './rules'

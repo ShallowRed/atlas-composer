@@ -16,6 +16,10 @@ export interface SharedLinkTerritory {
 // The largest side of a canvas that a link gives, in pixels: the control of the canvas has no upper bound
 const SHARED_CANVAS_MAX_LENGTH = 4000
 
+// The version of the placement of a proposal. The scales of the territories of a link depend on it: a link without version comes from
+// the proposals that tilted the globe under their conics
+const PROPOSAL_VERSION = '2'
+
 // A proposal in a link: its composed territories, those added after it in their order, its options and its canvas
 export interface SharedLinkProposal {
   codes: string[]
@@ -145,6 +149,9 @@ export function parseSharedLink(query: Record<string, unknown>): SharedLink {
   const proposal = readProposal(query)
   if (proposal) {
     link.proposal = proposal
+    if (query.proposalVersion !== PROPOSAL_VERSION) {
+      link.territories = new Map()
+    }
   }
 
   return link
@@ -189,6 +196,7 @@ export function serializeSharedLink(link: SharedLink): Record<string, string> {
   if (link.proposal) {
     const { codes, added, arrangement, scaleMode, canvas } = link.proposal
     query.proposal = codes.join(',')
+    query.proposalVersion = PROPOSAL_VERSION
     if (added.length > 0) {
       query.added = added.join(',')
     }

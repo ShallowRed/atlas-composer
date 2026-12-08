@@ -16,7 +16,7 @@ import ParameterValidationFeedback from '@/components/ui/parameters/ParameterVal
 import Alert from '@/components/ui/primitives/Alert.vue'
 import { useTabList } from '@/composables/useTabList'
 import { formatValue, latitudeBandOf, parameterRegistry } from '@/core/parameters'
-import { getDisplayedCenter, getDisplayedRotate, getPositionParameter, updatePositioningAxis } from '@/core/positioning'
+import { getDisplayedCenter, getDisplayedRotate, getPositionParameter, holdsLatitudeInCenter, updatePositioningAxis } from '@/core/positioning'
 import { isZoneCode, zoneBox } from '@/core/zones'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
@@ -157,7 +157,7 @@ const showRotate = computed(() => {
 
 const showCenter = computed(() => {
   return props.view === 'composite'
-    && (positionParameter.value === 'center' || isNonNull(effectiveParameters.value.center))
+    && (positionParameter.value === 'center' || holdsLatitudeInCenter(effectiveParameters.value, props.projectionFamily) || isNonNull(effectiveParameters.value.center))
 })
 
 const hasClipAngleParameter = computed(() => {
