@@ -8,6 +8,7 @@ import { FALLBACK_PROJECTION_ID } from '@/core/projections/defaults'
 import { parseSharedLink, serializeSharedLink } from '@/core/view'
 import { isZoneCode } from '@/core/zones'
 import { useAtlasStore } from '@/stores/atlas'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
@@ -25,6 +26,7 @@ export function useUrlState() {
   const viewStore = useViewStore()
   const geoDataStore = useGeoDataStore()
   const presetDefaults = usePresetDefaultsStore()
+  const entriesStore = useCompositionEntriesStore()
 
   function serializeState() {
     debug('Serializing state...')
@@ -35,8 +37,9 @@ export function useUrlState() {
     const writesEveryTerritory = viewStore.viewMode === 'composite-custom'
 
     const territories = new Map<string, SharedLinkTerritory>()
-    for (const territory of geoDataStore.filteredTerritories) {
-      const code = territory.code as TerritoryCode
+    // The link opens the default layout of the atlas: a zone that this layout gives takes its scale and its position from the link
+    const linkedCodes = [...geoDataStore.filteredTerritories.map(territory => territory.code as TerritoryCode), ...entriesStore.layoutZoneCodes]
+    for (const code of linkedCodes) {
       const scale = parameterStore.getTerritoryParameters(code).scaleMultiplier ?? defaultScale
       const { x, y } = parameterStore.getTerritoryTranslation(code)
       territories.set(code, {

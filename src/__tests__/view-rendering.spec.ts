@@ -5,8 +5,9 @@
 // produced on the commit "fix(atlases): widen the bounds of Réunion to cover the whole island", the points of FR-MET
 // in this key and the composite-custom keys of Japan, Portugal and Spain, produced on the commit
 // "fix(presets): place the conics of the composite presets on an upright globe", and the composite-custom keys
-// of each atlas added since, produced on the commit "feat(atlases): add the <atlas> atlas"; regenerate a key only on the
-// commit that produced it.
+// of each atlas added since, produced on the commit "feat(atlases): add the <atlas> atlas", and the europe/composite-custom
+// key, produced on the commit "feat(atlases): open the europe and usa atlases on a composite layout"; regenerate a key only
+// on the commit that produced it.
 import type { Point } from '@/__tests__/composite-utils'
 import type { AtlasId } from '@/types/branded'
 import type { ProjectionParameters } from '@/types/projection-parameters'
@@ -16,8 +17,10 @@ import { afterAll, expect, it } from 'vitest'
 import atlasRegistry from '#configs/atlas-registry.json'
 import { boundsPolygon, buildApplicationComposite, distance, openView, pointsInBounds, startApplication } from '@/__tests__/composite-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
+import { isZoneCode } from '@/core/zones'
 import { ProjectionService } from '@/services/projection/projection-service'
 import { useCompositionStore } from '@/stores/composition'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useParameterStore } from '@/stores/parameters'
 import { useProjectionStore } from '@/stores/projection'
 
@@ -95,10 +98,13 @@ function renderView(atlasId: AtlasId, view: View): Rendering {
   }
 
   const composite = buildApplicationComposite(atlasId)
-  return Object.fromEntries(atlasConfig.compositeTerritories!.territories.map(t => [
-    t.code,
-    pointsInBounds(t.bounds).map(point => composite.project(t.code, point)),
-  ]))
+  // A zone of the layout draws the countries of its box: its key holds the points of the box
+  const zones = useCompositionEntriesStore().entries.filter(({ code }) => isZoneCode(code))
+  const boxes: Array<{ code: string, bounds: Bounds }> = [
+    ...atlasConfig.compositeTerritories!.territories,
+    ...zones.map(({ code, bounds }) => ({ code, bounds: bounds! as Bounds })),
+  ]
+  return Object.fromEntries(boxes.map(({ code, bounds }) => [code, pointsInBounds(bounds).map(point => composite.project(code, point))]))
 }
 
 afterAll(() => {

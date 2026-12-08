@@ -198,7 +198,7 @@ export const useCompositionStore = defineStore('composition', () => {
       viewStore.territoryMode = territoryMode
       projectionStore.selectedProjection = DEFAULT_SELECTED_PROJECTION[viewMode]
       projectionStore.compositeProjection = atlasConfig.projectionPreferences?.defaultCompositeProjection ?? null
-      applyCompositionState(state.value)
+      applyCompositionState(state.value, { fromLayout: true })
 
       viewStore.clearViewPreset()
       await viewStore.loadAvailableViewPresets()
@@ -293,7 +293,7 @@ export const useCompositionStore = defineStore('composition', () => {
       }
 
       parameterStore.clearAll()
-      applyCompositionState(compositionStateFromConfig(preset.config))
+      applyCompositionState(compositionStateFromConfig(preset.config), { fromLayout: true })
       const geoDataResult = await ensureAtlasDataLoaded(viewStore.territoryMode)
       if (isAtlasChanged()) {
         return ok(undefined)
@@ -476,7 +476,7 @@ export const useCompositionStore = defineStore('composition', () => {
     for (const code of new Set([...atlasStore.territoryCodes, ...territoryCodes])) {
       parameterStore.clearAllTerritoryOverrides(code as TerritoryCode)
     }
-    applyCompositionState(state, { codes: state.activeTerritories, additions: [], ...options, reasons })
+    applyCompositionState(state, { proposal: { codes: state.activeTerritories, additions: [], ...options, reasons } })
     updateCartographer(state.canvas!.referenceScale)
     debug('Proposal of %d territories', territoryCodes.length)
   }
@@ -582,8 +582,9 @@ export const useCompositionStore = defineStore('composition', () => {
     projectionStore.canvasDimensions = { ...canvas.dimensions }
   }
 
-  // The applied state is the reference of the reset, with the proposal it comes from, null for a preset or a file
-  function applyCompositionState(state: CompositionState, proposal: CompositionProposal | null = null): void {
+  // The applied state is the reference of the reset, with the proposal it comes from, null for a preset or a file.
+  // The zones of a layout of the registry come back with a link, unlike the zones of a file or of a proposal
+  function applyCompositionState(state: CompositionState, { proposal = null, fromLayout = false }: { proposal?: CompositionProposal | null, fromLayout?: boolean } = {}): void {
     if (state.canvas) {
       projectionStore.referenceScale = state.canvas.referenceScale
       projectionStore.canvasDimensions = state.canvas.dimensions
@@ -591,7 +592,7 @@ export const useCompositionStore = defineStore('composition', () => {
     presetDefaults.storePresetCanvas(state.canvas)
 
     viewStore.setActiveTerritories(state.activeTerritories)
-    entriesStore.setEntries(state.entries)
+    entriesStore.setEntries(state.entries, { fromLayout })
 
     for (const [code, parameters] of Object.entries(state.territoryParameters)) {
       parameterStore.setTerritoryParameters(code as TerritoryCode, parameters)
@@ -628,9 +629,9 @@ export const useCompositionStore = defineStore('composition', () => {
   // The scale and the position of each territory of a link
   function applySharedLinkTerritories(link: SharedLink): void {
     const selectedProjection = projectionStore.selectedProjection
-    const atlasTerritories = new Set<string>(atlasStore.territoryCodes)
+    const linkedCodes = new Set<string>([...atlasStore.territoryCodes, ...entriesStore.layoutZoneCodes])
     for (const [territory, { scale, translation }] of link.territories) {
-      if (!atlasTerritories.has(territory)) {
+      if (!linkedCodes.has(territory)) {
         continue
       }
 

@@ -21,8 +21,12 @@ import { CompositeProjection } from '@/services/projection/composite-projection'
 const canvas = { width: 960, height: 500 }
 const HALF_PIXEL = 0.5
 
-// Each atlas of the registry that has the custom composite view
+// A proposal lays its insets on two lines at most: the 54 territories of the europe atlas give cells too small for a scale
+const TOO_MANY_TERRITORIES = new Set(['europe'])
+
+// Each atlas of the registry that has the custom composite view and whose territories a proposal holds
 const atlasIds = [...new Set(readPresetFiles().filter(preset => preset.type === 'composite-custom').map(preset => preset.atlasId))]
+  .filter(atlasId => !TOO_MANY_TERRITORIES.has(atlasId))
 
 // The territories at 10m, as the application loads them: the islands of the brazil atlas have no polygon at 50m
 function proposedTerritories(atlasId: AtlasId): ProposedTerritory[] {

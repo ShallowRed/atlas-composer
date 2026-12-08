@@ -1,3 +1,4 @@
+import type { TerritoryCode } from '@/types/branded'
 import type { CompositionEntry, EntryProvider } from '@/types/territory'
 
 import { defineStore } from 'pinia'
@@ -11,9 +12,12 @@ import { useAtlasStore } from '@/stores/atlas'
 export const useCompositionEntriesStore = defineStore('compositionEntries', () => {
   const atlasStore = useAtlasStore()
   const entries = ref<CompositionEntry[]>([])
+  // The zones that a layout of the registry gives: loading the layout again gives them back, so they are not lost with the tab
+  const layoutZoneCodes = ref<TerritoryCode[]>([])
 
-  function setEntries(next: readonly CompositionEntry[]) {
+  function setEntries(next: readonly CompositionEntry[], { fromLayout = false } = {}) {
     entries.value = next.map(entry => ({ ...entry }))
+    layoutZoneCodes.value = fromLayout ? next.map(({ code }) => code).filter(isZoneCode) : []
   }
 
   function hasEntry(code: string): boolean {
@@ -29,22 +33,28 @@ export const useCompositionEntriesStore = defineStore('compositionEntries', () =
 
   function removeEntry(code: string) {
     entries.value = entries.value.filter(entry => entry.code !== code)
+    layoutZoneCodes.value = layoutZoneCodes.value.filter(zone => zone !== code)
   }
 
   function renameEntry(code: string, name: CompositionEntry['name']) {
     entries.value = entries.value.map(entry => entry.code === code ? { ...entry, name } : entry)
+    // A renamed zone has a name that no link holds
+    layoutZoneCodes.value = layoutZoneCodes.value.filter(zone => zone !== code)
   }
 
   function clear() {
     entries.value = []
+    layoutZoneCodes.value = []
   }
 
   const zoneCodes = computed(() => entries.value.map(({ code }) => code).filter(isZoneCode))
+  // The zones traced in the tab, which no link holds
+  const tracedZoneCodes = computed(() => zoneCodes.value.filter(code => !layoutZoneCodes.value.includes(code)))
 
   // The entries with the translated name of the catalogue for a code that it declares, which the composite reads at each build
   const entryProvider: EntryProvider = markRaw({
     getEntries: () => entries.value.map(entry => ({ ...entry, name: entryName(entry.code, entry.name, atlasStore.territories) })),
   })
 
-  return { entries, zoneCodes, hasEntry, setEntries, addEntry, removeEntry, renameEntry, clear, entryProvider }
+  return { entries, zoneCodes, layoutZoneCodes, tracedZoneCodes, hasEntry, setEntries, addEntry, removeEntry, renameEntry, clear, entryProvider }
 })

@@ -716,6 +716,7 @@
             "fr": "Composite pseudo d3"
           },
           "type": "composite-custom",
+          "isDefault": true,
           "configPath": "./presets/usa/usa-pseudo-d3cp.json",
           "description": {
             "en": "Custom configuration almost aligned with geoAlbersUsa from d3-composite-projections",
@@ -729,7 +730,6 @@
             "fr": "Projection composite d3"
           },
           "type": "built-in-composite",
-          "isDefault": true,
           "configPath": "./presets/usa/usa-builtin-d3cp.json",
           "description": {
             "en": "Composite projection aligned with albersUsa from d3-composite-projections",
@@ -911,13 +911,39 @@
       "configPath": "./atlases/europe.json",
       "presets": [
         {
+          "id": "europe-standard",
+          "name": {
+            "en": "Default custom composite",
+            "fr": "Composite personnalisée par défaut"
+          },
+          "type": "composite-custom",
+          "isDefault": true,
+          "configPath": "./presets/europe/europe-standard.json",
+          "description": {
+            "en": "Continental Europe as one zone, with insets for the Azores, Madeira, the Canary Islands, Malta and five French overseas departments",
+            "fr": "L'Europe continentale en une zone, avec des encarts pour les Açores, Madère, les Canaries, Malte et cinq départements français d'outre-mer"
+          }
+        },
+        {
+          "id": "europe-pseudo-d3cp",
+          "name": {
+            "en": "Pseudo d3 composite",
+            "fr": "Composite pseudo d3"
+          },
+          "type": "composite-custom",
+          "configPath": "./presets/europe/europe-pseudo-d3cp.json",
+          "description": {
+            "en": "Continental Europe as one zone, with the insets at their places in conicConformalEurope from d3-composite-projections",
+            "fr": "L'Europe continentale en une zone, avec les encarts à leur place dans conicConformalEurope de d3-composite-projections"
+          }
+        },
+        {
           "id": "europe-builtin",
           "name": {
             "en": "d3 composite projection",
             "fr": "Projection composite d3"
           },
           "type": "built-in-composite",
-          "isDefault": true,
           "configPath": "./presets/europe/europe-builtin.json",
           "description": {
             "en": "Predefined composite projection from d3-composite-projections",
