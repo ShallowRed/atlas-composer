@@ -96,7 +96,7 @@ export interface AtlasGroup {
   }>
 }
 
-// The start selector of the editor and the gallery open the atlas of the free world by their free world entry
+// The start selector of the editor, the gallery and the about page open the atlas of the free world by their free world entry
 export function getAvailableAtlasesGrouped(): AtlasGroup[] {
   const atlasesByGroup: Record<string, AtlasRegistryEntry[]> = {}
 

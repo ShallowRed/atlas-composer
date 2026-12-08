@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
+import FreeWorldEntry from '@/components/configuration/FreeWorldEntry.vue'
 import { useAtlasGroups } from '@/composables/useAtlasGroups'
 
 const { t } = useI18n()
@@ -90,6 +91,7 @@ const { atlasGroups } = useAtlasGroups()
       <h2 class="text-xl font-semibold">
         {{ t('about.atlases.title') }}
       </h2>
+      <FreeWorldEntry heading-tag="h3" />
       <div
         v-for="group in atlasGroups"
         :key="group.id"
