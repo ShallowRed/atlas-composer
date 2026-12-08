@@ -137,7 +137,3 @@ export function listRegions(): PresetRegion[] {
 export function listTypes(): PresetType[] {
   return [...PRESET_TYPES]
 }
-
-export function listCompositePresets(): PresetMetadata[] {
-  return listPresets({ type: 'composite-custom' })
-}
