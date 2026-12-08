@@ -5,11 +5,9 @@ import { nextTick } from 'vue'
 import { openCompositeWithContours, openFreeWorldWithCartographer } from '@/__tests__/composite-utils'
 import { withSetup } from '@/__tests__/test-utils'
 import CompositeExportDialog from '@/components/ui/export/CompositeExportDialog.vue'
-import ImportControls from '@/components/ui/import/ImportControls.vue'
 import GlobalProjectionControls from '@/components/ui/parameters/GlobalProjectionControls.vue'
 import TerritoriesControl from '@/components/ui/parameters/TerritoriesControl.vue'
 import TerritorySetManager from '@/components/ui/parameters/TerritorySetManager.vue'
-import PresetSelector from '@/components/ui/presets/PresetSelector.vue'
 import ShareButton from '@/components/ui/settings/ShareButton.vue'
 import ZoneBoundsForm from '@/components/zones/ZoneBoundsForm.vue'
 import ZoneList from '@/components/zones/ZoneList.vue'
@@ -85,12 +83,12 @@ describe('editor panel', () => {
     selection.selectTerritory(RYUKYU)
     await nextTick()
 
-    expect(wrapper.findComponent(ProposalControls).isVisible()).toBe(false)
+    expect(wrapper.findComponent(ProposalControls).exists()).toBe(false)
     expect(wrapper.findComponent(GlobalProjectionControls).isVisible()).toBe(false)
     expect(wrapper.findComponent(TerritoriesControl).exists()).toBe(true)
   })
 
-  it('shows the empty state of the free world without list, hides the preset layouts and keeps the import', async () => {
+  it('shows the empty state of the free world without list', async () => {
     await openFreeWorldWithCartographer()
     // The application shows its loading for a minimum time before it is ready
     await vi.waitFor(() => expect(useAppStore().showSkeleton).toBe(false))
@@ -98,8 +96,6 @@ describe('editor panel', () => {
 
     expect(wrapper.text()).toContain('Trace a zone on the world to start the composition.')
     expect(wrapper.findComponent(TerritoriesControl).exists()).toBe(false)
-    expect(wrapper.findComponent(PresetSelector).exists()).toBe(false)
-    expect(wrapper.findComponent(ImportControls).exists()).toBe(true)
   })
 
   it('empties the selection when the step Composition closes', async () => {

@@ -5,10 +5,11 @@ import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { openCompositeWithContours, openFreeWorldWithCartographer } from '@/__tests__/composite-utils'
 import i18n from '@/i18n'
+import { useAppStore } from '@/stores/app'
 import { useCompositionStore } from '@/stores/composition'
 import MapView from '../MapView.vue'
 
-const STUBS = ['AtlasConfigSection', 'DisplayOptionsSection', 'MapRenderer', 'ZoneDrawingMap', 'CompositionLossDialog', 'TerritorySetManager', 'ProposalControls', 'PresetSelector', 'ImportControls', 'GlobalProjectionControls', 'TerritoryParameterControls', 'ProjectionDropdown']
+const STUBS = ['DisplayOptionsSection', 'MapRenderer', 'ZoneDrawingMap', 'CompositionLossDialog', 'TerritorySetManager', 'ProposalControls', 'PresetSelector', 'GlobalProjectionControls', 'TerritoryParameterControls', 'ProjectionDropdown']
 
 async function mountView() {
   i18n.global.locale.value = 'en'
@@ -44,14 +45,14 @@ describe('steps of the editor', () => {
     expect(shows(wrapper, 'DisplayOptionsSection')).toBe(false)
     expect(shows(wrapper, 'CompositionLossDialog')).toBe(true)
 
-    await wrapper.findAll('nav button')[1]!.trigger('click')
+    await wrapper.findAll('nav button')[2]!.trigger('click')
     expect(currentStep(wrapper)).toContain('Composition')
     expect(shows(wrapper, 'ZoneDrawingMap')).toBe(false)
     expect(shows(wrapper, 'DisplayOptionsSection')).toBe(true)
     expect(shows(wrapper, 'CompositionLossDialog')).toBe(true)
     const map = wrapper.findComponent({ name: 'MapRenderer' }).element
 
-    await wrapper.findAll('nav button')[2]!.trigger('click')
+    await wrapper.findAll('nav button')[3]!.trigger('click')
     expect(currentStep(wrapper)).toContain('Export')
     expect(wrapper.findComponent({ name: 'MapRenderer' }).element).toBe(map)
     expect(shows(wrapper, 'DisplayOptionsSection')).toBe(true)
@@ -80,6 +81,38 @@ describe('steps of the editor', () => {
     await flushPromises()
 
     expect(currentStep(wrapper)).toContain('Zones')
+    expect(document.activeElement).toBe(wrapper.get('h2').element)
+    expect(wrapper.get('h2').text()).toBe('Zones')
+  })
+
+  it('shows the step Atlas alone, without map nor panel, and keeps the dialog of the loss', async () => {
+    await openCompositeWithContours('france' as AtlasId)
+    const wrapper = await mountView()
+
+    await wrapper.findAll('nav button')[0]!.trigger('click')
+
+    expect(currentStep(wrapper)).toContain('Atlas')
+    expect(shows(wrapper, 'AtlasStep')).toBe(true)
+    expect(shows(wrapper, 'MapRenderer')).toBe(false)
+    expect(shows(wrapper, 'ZoneDrawingMap')).toBe(false)
+    expect(shows(wrapper, 'EditorPanel')).toBe(false)
+    expect(shows(wrapper, 'CompositionLossDialog')).toBe(true)
+  })
+
+  it('leaves the step Atlas for the step of the work, and gives the focus to the title of its panel', async () => {
+    await openFreeWorldWithCartographer()
+    // The application shows its loading for a minimum time before it is ready
+    await vi.waitFor(() => expect(useAppStore().showSkeleton).toBe(false))
+    const wrapper = await mountView()
+    await wrapper.findAll('nav button')[0]!.trigger('click')
+
+    const leave = wrapper.findAll('button').find(button => button.text().includes('Continue'))!
+    ;(leave.element as HTMLButtonElement).focus()
+    await leave.trigger('click')
+    await flushPromises()
+
+    expect(currentStep(wrapper)).toContain('Zones')
+    expect(shows(wrapper, 'AtlasStep')).toBe(false)
     expect(document.activeElement).toBe(wrapper.get('h2').element)
     expect(wrapper.get('h2').text()).toBe('Zones')
   })

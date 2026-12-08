@@ -18,10 +18,10 @@ const ZONE: [[number, number], [number, number]] = [[5, 43.5], [16, 48.5]]
 let clearSelection = () => {}
 
 function setUpStep() {
-  const { step, go } = withSetup(useEditorStep)
+  const { step, go, leaveAtlas } = withSetup(useEditorStep)
   const selection = withSetup(useSelectedTerritory)
   clearSelection = selection.clearSelection
-  return { step, go, selectTerritory: selection.selectTerritory }
+  return { step, go, leaveAtlas, selectTerritory: selection.selectTerritory }
 }
 
 describe('useEditorStep', () => {
@@ -109,6 +109,43 @@ describe('useEditorStep', () => {
     selectTerritory(GUADELOUPE)
     await nextTick()
 
+    expect(step.value).toBe('composition')
+  })
+
+  it('keeps the step Atlas when the free world opens and the previous atlas comes back', async () => {
+    await openCompositeWithContours(FRANCE)
+    const { step, go } = setUpStep()
+    const compositionStore = useCompositionStore()
+
+    go('atlas')
+    await compositionStore.openFreeWorld()
+    await flushPromises()
+    expect(step.value).toBe('atlas')
+
+    await compositionStore.selectAtlas(FRANCE)
+    await flushPromises()
+    expect(step.value).toBe('atlas')
+  })
+
+  it('leaves the step Atlas for Zones in an empty free world, and for Composition otherwise', async () => {
+    await openFreeWorldWithCartographer()
+    const { step, go, leaveAtlas } = setUpStep()
+    const compositionStore = useCompositionStore()
+
+    go('atlas')
+    leaveAtlas()
+    expect(step.value).toBe('zones')
+
+    go('atlas')
+    compositionStore.addZone(ZONE)
+    await nextTick()
+    leaveAtlas()
+    expect(step.value).toBe('composition')
+
+    go('atlas')
+    await compositionStore.selectAtlas(JAPAN)
+    await flushPromises()
+    leaveAtlas()
     expect(step.value).toBe('composition')
   })
 })

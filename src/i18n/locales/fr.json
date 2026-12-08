@@ -150,7 +150,6 @@
     "cancel": "Annuler",
     "apply": "Appliquer",
     "export": "Exporter",
-    "import": "Importer",
     "search": "Rechercher",
     "closeSearch": "Fermer la recherche",
     "searchProjections": "Rechercher des projections...",
@@ -507,9 +506,7 @@
     }
   },
   "start": {
-    "label": "Point de départ",
     "world": "Monde libre",
-    "atlas": "Atlas",
     "pickAtlas": "Choisir un atlas",
     "gallery": "Voir la galerie des atlas"
   },
@@ -519,6 +516,17 @@
   },
   "steps": {
     "label": "Étapes de l'éditeur",
+    "atlas": {
+      "title": "Atlas",
+      "source": "Partir de",
+      "atlas": "Un atlas",
+      "change": "changer",
+      "worldHint": "Tracer ses propres zones sur le monde",
+      "file": "Un fichier",
+      "fileHint": "Importer une composition exportée",
+      "layout": "Mise en page",
+      "continue": "Continuer"
+    },
     "zones": {
       "title": "Zones",
       "hint": "Choisir les parties du monde"

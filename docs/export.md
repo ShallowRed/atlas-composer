@@ -4,7 +4,7 @@ The application writes a custom composite to a JSON file and reads this file bac
 
 ## Export
 
-`EditorPanel`, at the step Export, and `ImportControls` open `CompositeExportDialog`. The dialog calls `exportConfiguration` of `src/stores/geoData.ts`, which returns a `Result` and writes the territories of the custom composite: the checked territories of `activeTerritoryCodes` that have a projection. Its error is an `ExportError` with the code `EXPORT_NOT_AVAILABLE` when no atlas or no cartographer is loaded, and with the code `EXPORT_NO_TERRITORY` when the composite exports no territory. The dialog shows the message that `useErrorMessage` gives for this code.
+`EditorPanel`, at the step Export, opens `CompositeExportDialog`. The dialog calls `exportConfiguration` of `src/stores/geoData.ts`, which returns a `Result` and writes the territories of the custom composite: the checked territories of `activeTerritoryCodes` that have a projection. Its error is an `ExportError` with the code `EXPORT_NOT_AVAILABLE` when no atlas or no cartographer is loaded, and with the code `EXPORT_NO_TERRITORY` when the composite exports no territory. The dialog shows the message that `useErrorMessage` gives for this code.
 
 `exportToJSON`, in `src/services/export/composite-export-service.ts`, receives the `CompositeProjection`, the parameter provider of the parameters store, the atlas and the canvas, and builds the file. For each territory:
 

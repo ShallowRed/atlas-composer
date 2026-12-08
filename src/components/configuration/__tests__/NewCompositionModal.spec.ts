@@ -45,6 +45,7 @@ describe('new composition window', () => {
 
     expect(usePresetDefaultsStore().proposal).toMatchObject({ codes: expect.arrayContaining([MAIN, RYUKYU]), arrangement: 'insets-right', scaleMode: 'readable' })
     expect(wrapper.props('modelValue')).toBe(false)
+    expect(wrapper.emitted('composed')).toEqual([[]])
   })
 
   it('checks and unchecks the territories of one group and leaves the other groups as they are', async () => {
@@ -89,6 +90,7 @@ describe('new composition window', () => {
     await flushPromises()
     expect(useCompositionLossGuard().pendingAction.value).toBe('Composing')
     expect(wrapper.props('modelValue')).toBe(true)
+    expect(wrapper.emitted('composed')).toBeUndefined()
 
     useCompositionLossGuard().answer(true)
     await flushPromises()

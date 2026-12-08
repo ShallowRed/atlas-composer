@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { EditorStep } from '@/composables/useEditorStep'
 import { useI18n } from 'vue-i18n'
+import { useCurrentAtlas } from '@/composables/useCurrentAtlas'
 import { EDITOR_STEPS } from '@/composables/useEditorStep'
+import { useViewState } from '@/composables/useViewState'
 
 defineProps<{ step: EditorStep }>()
 
@@ -10,12 +12,20 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { currentAtlasName } = useCurrentAtlas()
+const { isFreeWorldMode } = useViewState()
 
 const NUMBERED_STEPS: readonly EditorStep[] = ['zones', 'composition']
 
-function label(id: EditorStep): string {
-  const number = NUMBERED_STEPS.indexOf(id) + 1
-  return number > 0 ? `${number} · ${t(`steps.${id}.title`)}` : t(`steps.${id}.title`)
+function number(id: EditorStep): number {
+  return NUMBERED_STEPS.indexOf(id) + 1
+}
+
+function hint(id: EditorStep): string {
+  if (id !== 'atlas') {
+    return t(`steps.${id}.hint`)
+  }
+  return isFreeWorldMode.value ? t('start.world') : currentAtlasName.value
 }
 </script>
 
@@ -34,8 +44,11 @@ function label(id: EditorStep): string {
           :aria-current="id === step ? 'step' : undefined"
           @click="emit('select', id)"
         >
-          <span class="max-w-full truncate text-sm font-semibold lg:text-base">{{ label(id) }}</span>
-          <span class="max-w-full truncate text-xs opacity-70 max-sm:hidden">{{ t(`steps.${id}.hint`) }}</span>
+          <span class="max-w-full truncate text-sm font-semibold lg:text-base"><span
+            v-if="number(id) > 0"
+            class="max-sm:hidden"
+          >{{ number(id) }} · </span>{{ t(`steps.${id}.title`) }}</span>
+          <span class="max-w-full truncate text-xs opacity-70 max-sm:hidden">{{ hint(id) }}</span>
         </button>
       </li>
     </ol>
