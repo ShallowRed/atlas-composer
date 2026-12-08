@@ -113,6 +113,11 @@ afterAll(() => {
   }
 })
 
+// The fixture holds the rendering of the layouts alone
+;(UPDATE ? it.skip : it.fails)('holds one key by atlas that has a layout', () => {
+  expect(Object.keys(reference).sort()).toEqual(cases.filter(({ view }) => view === 'composite-custom').map(({ atlasId }) => `${atlasId}/composite-custom`).sort())
+})
+
 it.each(cases)('$atlasId $view view keeps its rendering', async ({ atlasId, view }) => {
   await openAtlas(atlasId)
   await openView(view)

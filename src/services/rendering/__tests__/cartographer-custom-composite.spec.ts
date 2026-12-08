@@ -9,6 +9,7 @@ import { boundsPolygon, openAtlasWithCartographer, openFreeWorldWithCartographer
 import { readAtlasContours, readPresetFiles } from '@/__tests__/test-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
 import { minWeightAt, neighborCountries } from '@/core/geometry'
+import { WORLD_BOX } from '@/core/zones'
 import { Cartographer, samePathsKey } from '@/services/rendering/cartographer-service'
 import { D3MapRenderer } from '@/services/rendering/d3-map-renderer'
 import { useCompositionStore } from '@/stores/composition'
@@ -395,6 +396,16 @@ describe('drawing of the countries of the world in the free world', () => {
     cartographer.setNeighbors(neighborCountries(readAtlasContours('world'), []))
     return cartographer
   }
+
+  // zoomForFrame gives a frame marked isWorld a lowest level of tiles
+  it.fails('marks the frame of a zone that covers the world', async () => {
+    const cartographer = await openWithCountries()
+    const world = useCompositionStore().addZone(WORLD_BOX)
+
+    const { frames } = await cartographer.render(neighborsRenderOptions)
+
+    expect(frames.find(({ code }) => code === world)?.isWorld).toBe(true)
+  })
 
   it('draws the main map, then each zone after the zones that contain it', async () => {
     const cartographer = await openWithCountries()

@@ -1151,6 +1151,24 @@ describe('the free world', () => {
     expect(geoDataStore.exportConfiguration()).toMatchObject({ ok: false, error: { code: 'EXPORT_NO_TERRITORY' } })
   })
 
+  it.fails.each([
+    ['without view', { atlas: 'world' }],
+    ['with a removed view', { atlas: 'world', view: 'unified' }],
+  ])('opens the free world from a link of the atlas world %s', async (_title, query) => {
+    await startApplication(FRANCE)
+    await useCompositionStore().startMapView(parseSharedLink(query))
+
+    expect([useAtlasStore().selectedAtlasId, useViewStore().viewMode]).toEqual([WORLD, 'composite-custom'])
+    expect(useCompositionEntriesStore().entries).toEqual([])
+  })
+
+  it.fails('opens the default layout of the atlas from a link of a removed view', async () => {
+    await startApplication(FRANCE)
+    await useCompositionStore().startMapView(parseSharedLink({ atlas: 'france', view: 'split' }))
+
+    expect(useCompositionEntriesStore().entries.map(({ code }) => code)).toContain('FR-MET')
+  })
+
   it('opens from a link of the free world, and again from a link without atlas nor view while the stores hold it', async () => {
     await startApplication(FRANCE)
     await useCompositionStore().startMapView(parseSharedLink({ atlas: 'world', view: 'composite-custom' }))

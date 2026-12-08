@@ -49,6 +49,15 @@ describe.each(formatFixtures)('format fixture $file', ({ raw, valid }) => {
   })
 })
 
+// A projection of the format that the menu of a territory does not offer
+it('reads a file whose territory names orthographic', () => {
+  const raw = structuredClone(formatFixtures.find(({ valid }) => valid)!.raw)
+  raw.territories[0].projection = { id: 'orthographic', family: 'AZIMUTHAL', parameters: { rotate: [0, 0, 0], scaleMultiplier: 1 } }
+
+  expect(validateConfig(raw).valid).toBe(true)
+  expect(readCompositeConfig(raw, context('france' as AtlasId))).toMatchObject({ ok: true })
+})
+
 describe.each(deprecatedFixtures)('deprecated fixture $file', ({ raw }) => {
   it('is refused by validateConfig and by the loader, and accepted by the reader', () => {
     expect(validateConfig(raw).valid).toBe(false)

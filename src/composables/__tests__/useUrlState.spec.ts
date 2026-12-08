@@ -236,6 +236,14 @@ describe('useUrlState', () => {
     })
   })
 
+  it.fails('writes the atlas, the settings of the territories and the proposal alone', async () => {
+    route.query = {}
+    await openCompositeWithContours('france' as AtlasId)
+    const allowed = ['atlas', 't', 'proposal', 'proposalVersion', 'added', 'arrangement', 'scaleMode', 'canvas']
+
+    expect(Object.keys(useUrlState().serializeState()).filter(key => !allowed.includes(key))).toEqual([])
+  })
+
   describe('traced zones', () => {
     it('writes no zone and no proposal in the link of the free world', async () => {
       route.query = {}
