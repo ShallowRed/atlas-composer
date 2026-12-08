@@ -100,7 +100,6 @@ function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
               <ShareButton />
             </template>
           </AtlasConfigSection>
-          <DisplayOptionsSection class="mt-3" />
         </template>
         <div class="main-content-wrapper relative flex h-full w-full flex-col gap-1 max-lg:h-auto">
           <div
@@ -154,23 +153,26 @@ function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
             </div>
           </Transition>
 
-          <!-- The line of the attribution stays without a basemap, so that choosing one leaves the map in place -->
-          <div class="mt-auto min-h-lh text-xs text-base-content/70 lg:text-right">
-            <details
-              v-if="basemapSource"
-              class="relative"
-            >
-              <summary class="flex cursor-pointer list-none items-center justify-end gap-1 hover:text-base-content max-lg:justify-start [&::-webkit-details-marker]:hidden">
-                {{ basemapSource.attributionSummary }}
-                <i
-                  class="ri-information-line"
-                  aria-hidden="true"
-                />
-              </summary>
-              <p class="map-note inset-x-0 bottom-full z-10 mb-1 bg-base-100 py-0.5 text-left">
-                {{ basemapSource.attribution }}
-              </p>
-            </details>
+          <!-- The line of the display options and of the attribution keeps its height on the map of the zones, so that changing tab leaves the map in place -->
+          <div class="relative mt-auto flex min-h-10 flex-wrap items-center gap-x-4 text-xs text-base-content/70">
+            <template v-if="mapTab === 'composition'">
+              <DisplayOptionsSection />
+              <details
+                v-if="basemapSource"
+                class="ml-auto max-lg:ml-0"
+              >
+                <summary class="flex cursor-pointer list-none items-center gap-1 hover:text-base-content [&::-webkit-details-marker]:hidden">
+                  {{ basemapSource.attributionSummary }}
+                  <i
+                    class="ri-information-line"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <p class="map-note inset-x-0 bottom-full z-10 mb-1 bg-base-100 py-0.5 text-left">
+                  {{ basemapSource.attribution }}
+                </p>
+              </details>
+            </template>
           </div>
 
           <Transition name="fade">
