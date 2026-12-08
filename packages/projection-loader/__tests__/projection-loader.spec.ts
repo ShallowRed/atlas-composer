@@ -605,8 +605,8 @@ describe('projection-loader', () => {
       const config = presetOf('japan-standard')
       const mainland = { ...config, territories: config.territories.filter(({ code }) => code === 'JP-MAIN') }
 
-      expect(loader.load(mainland, { width: 960, height: 500 }).invert!([240, 188])).not.toBeNull()
-      expect(loader.load(config, { width: 960, height: 500 }).invert!([240, 188])).toBeNull()
+      expect(loader.load(mainland, { width: 960, height: 500 }).invert!([385, 50])).not.toBeNull()
+      expect(loader.load(config, { width: 960, height: 500 }).invert!([385, 50])).toBeNull()
     })
 
     it('inverts a point of Saint-Martin and a point of Saint-Barthélemy, which share a frame', () => {

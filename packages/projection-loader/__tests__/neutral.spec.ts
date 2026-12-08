@@ -56,7 +56,10 @@ describe('neutral description', () => {
     ].sort()).toEqual(config.territories.map(territory => territory.code).sort())
   })
 
-  it.skipIf(!hasCct && !requiresCct).each(compositePresets)('gives through cct the pixels of the sub-projections of %s', (_presetId, config) => {
+  const tiltedConics = ['conic-conformal', 'conic-equidistant'].map(id =>
+    [`a tilted ${id}`, withProjection({ id, family: 'CONIC', parameters: { rotate: [10, -26, 0], parallels: [34, 40], scaleMultiplier: 1 } })] as const)
+
+  it.skipIf(!hasCct && !requiresCct).each([...compositePresets, ...tiltedConics])('gives through cct the pixels of the sub-projections of %s', (_presetId, config) => {
     const { referenceScale, canvasDimensions: { width, height } } = config
     const loader = new ProjectionLoader()
     loader.registerAll(d3ProjectionFactories)
@@ -80,8 +83,9 @@ describe('neutral description', () => {
     }
   })
 
-  it('writes the pipeline and the clip ring of the mainland of portugal-standard', () => {
-    const territory = describeComposite(presetOf('portugal-standard')).territories.find(({ code }) => code === 'PT-CONT')
+  it('writes the pipeline and the clip ring of a conic on a tilted globe', () => {
+    const config = withProjection({ id: 'conic-conformal', family: 'CONIC', parameters: { rotate: [10, -39.3, 0], parallels: [0, 60], scaleMultiplier: 1 } })
+    const [territory] = describeComposite(config).territories
 
     expect(territory).toEqual({
       code: 'PT-CONT',

@@ -2,9 +2,11 @@
 // of the atlases that draw a territory in a conic, produced on the commit "fix(projection): place the conics of the split view on an upright globe".
 // The composite-custom keys are produced on commit afe1525, except the usa/composite-custom key, produced on the commit
 // "fix(registry): declare every preset of configs/presets once", the points of FR-RE in the france/composite-custom key,
-// produced on the commit "fix(atlases): widen the bounds of Réunion to cover the whole island", and the composite-custom
-// keys of each atlas added since, produced on the commit "feat(atlases): add the <atlas> atlas"; regenerate a key only on
-// the commit that produced it.
+// produced on the commit "fix(atlases): widen the bounds of Réunion to cover the whole island", the points of FR-MET
+// in this key and the composite-custom keys of Japan, Portugal and Spain, produced on the commit
+// "fix(presets): place the conics of the composite presets on an upright globe", and the composite-custom keys
+// of each atlas added since, produced on the commit "feat(atlases): add the <atlas> atlas"; regenerate a key only on the
+// commit that produced it.
 import type { Point } from '@/__tests__/composite-utils'
 import type { AtlasId } from '@/types/branded'
 import type { ProjectionParameters } from '@/types/projection-parameters'

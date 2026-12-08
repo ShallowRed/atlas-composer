@@ -20,15 +20,9 @@
         "id": "conic-conformal",
         "family": "CONIC",
         "parameters": {
-          "rotate": [
-            -3,
-            -46.2,
-            0
-          ],
-          "parallels": [
-            0,
-            60
-          ],
+          "rotate": [-3, 0, 0],
+          "center": [0, 46.25],
+          "parallels": [42.7, 49.3],
           "scaleMultiplier": 1
         }
       },

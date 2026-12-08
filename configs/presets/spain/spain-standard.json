@@ -7,7 +7,7 @@
     "exportDate": "2026-11-11T00:00:00.000Z",
     "createdWith": "d3-composite-projections Conversion",
     "source": "d3-composite-projections/conicConformalSpain.js",
-    "notes": "Parameters reproduced from d3-composite-projections built-in composite projection"
+    "notes": "Layout reproduced from the source; each conic is on an upright globe, with the standard parallels of its territory"
   },
   "referenceScale": 2700,
   "canvasDimensions": {
@@ -22,15 +22,9 @@
         "id": "conic-conformal",
         "family": "CONIC",
         "parameters": {
-          "rotate": [
-            5,
-            -38.6,
-            0
-          ],
-          "parallels": [
-            0,
-            60
-          ],
+          "rotate": [5, 0, 0],
+          "center": [0, 38.66],
+          "parallels": [37.2, 42.5],
           "scaleMultiplier": 1
         }
       },
@@ -64,15 +58,9 @@
         "id": "conic-conformal",
         "family": "CONIC",
         "parameters": {
-          "rotate": [
-            5,
-            -38.6,
-            0
-          ],
-          "parallels": [
-            0,
-            60
-          ],
+          "rotate": [15.6, 0, 0],
+          "center": [12.86, 37.44],
+          "parallels": [27.9, 29],
           "scaleMultiplier": 1
         }
       },
