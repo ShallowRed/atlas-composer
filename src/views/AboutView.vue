@@ -9,7 +9,6 @@ const { t } = useI18n()
 
 const viewModeDescriptions: Record<ViewMode, string> = {
   'composite-custom': 'about.features.compositeCustom',
-  'split': 'about.features.split',
   'built-in-composite': 'about.features.compositeExisting',
   'unified': 'about.features.unified',
 }

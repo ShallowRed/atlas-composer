@@ -34,11 +34,10 @@ A configuration names the territories, their bounds and centers, the files of `s
 
 `behavior.collectionSets` in the registry entry tells each part of the interface which set to use, by the name of the set:
 
-- `territoryScope` gives the options of the territory selector of the unified and split views. It names an `incremental` set. `loadAtlasConfig` turns each collection of the set into a territory mode. The first mode is the initial one. When the set is missing, the atlas has no territory selector.
+- `territoryScope` gives the options of the territory selector of the unified view. It names an `incremental` set. `loadAtlasConfig` turns each collection of the set into a territory mode. The first mode is the initial one. When the set is missing, the atlas has no territory selector.
 - `territoryManager` gives the default grouping of `TerritorySetManager`, in the custom composite view. It names a `mutually-exclusive` set.
-- `territoryGroups` gives the default grouping of the territories of `SplitView`. It names a `mutually-exclusive` set.
 
-The two grouping controls offer every `mutually-exclusive` set of the atlas when there are several. The application reads a set of another `selectionType` too, and logs a message (`loadAtlasConfig`, `useCollectionSet`). When the atlas has collections and the entry names no set for a grouping, the view shows its territories in one group. An atlas without `territoryCollections` has no list in `TerritorySetManager`.
+The grouping control offers every `mutually-exclusive` set of the atlas when there are several. The application reads a set of another `selectionType` too, and logs a message (`loadAtlasConfig`, `useCollectionSet`). When the atlas has collections and the entry names no set for the grouping, the view shows its territories in one group. An atlas without `territoryCollections` has no list in `TerritorySetManager`.
 
 ## Territories of a custom composite
 
@@ -46,7 +45,7 @@ The two grouping controls offer every `mutually-exclusive` set of the atlas when
 
 `TerritorySetManager` lists the territories of the geographic data, adds one with the `addTerritoryToComposite` action of the composition store and removes one with its `removeTerritoryFromComposite` action. A territory added without a `projectionId` receives `defaultTerritoryParameters` of `src/core/territories/territory-reset-service.ts`: the fallback projection, centered on the `center` of the territory in the atlas configuration, with the default layout. Its reset gives these parameters again. `filteredTerritories` of `src/stores/geoData.ts` keeps the active codes in this view. `resetTransforms` of the composition store restores the territories of the preset.
 
-The built-in composite draws every territory, and the unified and split views follow the territory mode when the atlas has a territory selector.
+The built-in composite draws every territory, and the unified view follows the territory mode when the atlas has a territory selector.
 
 ## Translated names
 
@@ -60,10 +59,9 @@ The view modes of an atlas are the distinct types of its presets in the registry
 
 - `composite-custom` shows `TerritorySetManager`, `PresetSelector`, `ImportControls`, `GlobalProjectionControls`, `TerritoriesControl` and the composition borders toggle.
 - `built-in-composite` shows `ViewPresetSelector` and the composition borders toggle.
-- `split` shows the territory selector, `ViewPresetSelector`, `TerritoriesControl` and the scale preservation toggle.
 - `unified` shows the territory selector, `ViewPresetSelector` and `ProjectionParamsControls`, and the map draws the outline of the sphere.
 
-The territory selector appears when the `territoryScope` entry names a set of the atlas. The graticule and map limits toggles appear in every mode. `src/stores/view.ts` computes `showProjectionSelector`, true in the unified view while no view preset is active, and `showIndividualProjectionSelectors`, true in the split and custom composite views. `shouldShowRightSidebar` reads both to display the control panel.
+The territory selector appears when the `territoryScope` entry names a set of the atlas. The graticule and map limits toggles appear in every mode. `src/stores/view.ts` computes `showProjectionSelector`, true in the unified view while no view preset is active, and `showIndividualProjectionSelectors`, true in the custom composite view. `shouldShowRightSidebar` reads both to display the control panel.
 
 ## Adding an atlas
 
@@ -73,8 +71,7 @@ The territory selector appears when the `territoryScope` entry names a set of th
 4. Create the presets in `configs/presets/<atlas>/<id>.json`, each with an id that starts with the atlas id, and declare them in the registry entry. The atlas needs exactly one preset with `isDefault`. [presets.md](presets.md) describes how to create a preset.
 5. Run `pnpm geodata:prepare <atlas>`. The script reads the Natural Earth resolution at the end of the file names of `dataSources`, such as 50m in `world-territories-50m.json`, and the `Prepare geodata` step of `.github/workflows/deploy.yml` runs it on each atlas of the registry.
 6. Add the flag of the atlas to `ATLAS_FLAGS` in `src/utils/atlas-icons.ts`.
-7. When the territories of the atlas have a name of their own, such as the member states of Europe, add the key `atlas.territories.<atlas>.territories` to `src/i18n/locales/en.json` and `src/i18n/locales/fr.json`. `SplitView` uses it as the title of its territories, and `territory.territories` for an atlas without this key.
-8. Run `pnpm geodata:validate <atlas>`.
-9. Regenerate the rendering reference of the new atlas, as [development.md](development.md) describes. `src/__tests__/view-rendering.spec.ts` fails on an atlas without reference.
-10. Add a changeset for `@atlas-composer/preset-library`, whose catalog reads the registry, as [development.md](development.md) describes.
-11. Open each view of the new atlas with `pnpm dev`, then run `pnpm check`.
+7. Run `pnpm geodata:validate <atlas>`.
+8. Regenerate the rendering reference of the new atlas, as [development.md](development.md) describes. `src/__tests__/view-rendering.spec.ts` fails on an atlas without reference.
+9. Add a changeset for `@atlas-composer/preset-library`, whose catalog reads the registry, as [development.md](development.md) describes.
+10. Open each view of the new atlas with `pnpm dev`, then run `pnpm check`.

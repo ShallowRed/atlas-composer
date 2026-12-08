@@ -230,7 +230,7 @@ describe('the end of a proposal', () => {
 
   it('comes with a change of view mode', async () => {
     await propose()
-    await openView('split')
+    await openView('unified')
 
     expect(usePresetDefaultsStore().proposal).toBeNull()
   })

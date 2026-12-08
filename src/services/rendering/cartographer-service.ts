@@ -79,8 +79,6 @@ export interface SimpleRenderOptions extends RenderOptions {
   projection: string
   width: number
   height: number
-  area?: number
-  preserveScale?: boolean
   showGraticule?: boolean
   showSphere?: boolean
   showCompositionBorders?: boolean

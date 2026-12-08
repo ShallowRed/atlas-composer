@@ -21,15 +21,7 @@
     "portugal": "Portugal",
     "spain": "Espagne",
     "europe": "Union Européenne",
-    "usa": "États-Unis",
-    "territories": {
-      "europe": {
-        "territories": "États membres"
-      },
-      "world": {
-        "territories": "Pays"
-      }
-    }
+    "usa": "États-Unis"
   },
   "projection": {
     "select": "Sélectionner une projection",
@@ -53,7 +45,6 @@
     "all": "Tous les territoires",
     "mainland": "Métropole uniquement",
     "overseas": "Outre-mer uniquement",
-    "split": "Territoires séparés",
     "compositeCustom": "Projection composite personnalisée",
     "compositeExisting": "Projection composite existante",
     "unified": "Projection unifiée"
@@ -72,7 +63,6 @@
     "noTerritories": "Aucun territoire disponible.",
     "checkData": "Vérifiez les données ou changez de région.",
     "adjustPosition": "Ajustez la position et l'échelle des territoires à l'aide des curseurs ci-dessous",
-    "scalePreservation": "Préserver les rapports de taille",
     "dragToMove": "Glisser pour déplacer",
     "dragHint": "Faites glisser les territoires sur la carte pour les repositionner, ou utilisez les contrôles ci-dessous pour des ajustements précis",
     "grabToMove": "Cliquer et glisser pour déplacer le territoire",
@@ -101,8 +91,7 @@
   "view": {
     "unified": "Vue unifiée",
     "composite": "Vue composite",
-    "individual": "Territoires individuels",
-    "split": "Territoires séparés"
+    "individual": "Territoires individuels"
   },
   "common": {
     "select": "Sélectionner…",
@@ -246,9 +235,6 @@
     "unified": {
       "select": "Configuration vue unifiée"
     },
-    "split": {
-      "select": "Configuration vue séparée"
-    },
     "compositeExisting": {
       "select": "Configuration projection composite"
     }
@@ -296,7 +282,6 @@
       "title": "Fonctionnalités",
       "compositeExisting": "Appliquer des projections composites préconfigurées",
       "compositeCustom": "Créer des compositions personnalisées en positionnant les territoires de manière interactive",
-      "split": "Voir les territoires séparément avec des projections optimisées",
       "unified": "Afficher tous les territoires dans une projection globale unique",
       "export": "Exporter une configuration en JSON, que le projection loader transforme en projection D3",
       "exportTitle": "Export en JSON"

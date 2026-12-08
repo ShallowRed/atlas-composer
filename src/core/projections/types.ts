@@ -7,7 +7,6 @@ interface ProjectionCapabilities {
   preserves: Array<'area' | 'angle' | 'distance' | 'direction'>
   distorts?: Array<'area' | 'angle' | 'distance' | 'direction'>
   supportsComposite: boolean
-  supportsSplit: boolean
   supportsUnified: boolean
   recommendedMaxScale?: number
   isInterrupted?: boolean

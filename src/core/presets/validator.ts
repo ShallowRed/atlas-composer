@@ -92,11 +92,6 @@ export function validateViewPreset(preset: ViewPreset): Result<void, PresetIssue
     case 'unified':
       checkProjection(preset.config.projection, null, issues, warnings)
       break
-    case 'split':
-      for (const [code, { projection }] of Object.entries(preset.config.territories)) {
-        checkProjection(projection, code, issues, warnings)
-      }
-      break
     case 'built-in-composite':
       if (projectionRegistry.get(preset.config.projectionId)?.strategy !== ProjectionStrategy.D3_COMPOSITE) {
         warnings.push(`Unknown d3-composite-projection: ${preset.config.projectionId}`)

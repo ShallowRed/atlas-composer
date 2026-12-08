@@ -15,7 +15,6 @@ const ARMADILLO: ProjectionDefinition = {
     preserves: [],
     distorts: ['area', 'angle', 'distance', 'direction'],
     supportsComposite: false,
-    supportsSplit: false,
     supportsUnified: true,
   },
 
@@ -37,7 +36,6 @@ const POLYHEDRAL_BUTTERFLY: ProjectionDefinition = {
     preserves: [],
     distorts: ['area', 'angle', 'distance', 'direction'],
     supportsComposite: false,
-    supportsSplit: false,
     supportsUnified: true,
     isInterrupted: true,
   },
@@ -62,7 +60,6 @@ const LOXIMUTHAL: ProjectionDefinition = {
     preserves: [],
     distorts: ['area', 'angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -88,7 +85,6 @@ const POLYHEDRAL_WATERMAN: ProjectionDefinition = {
     preserves: [],
     distorts: ['angle', 'distance', 'direction'],
     supportsComposite: false,
-    supportsSplit: false,
     supportsUnified: true,
     isInterrupted: true,
   },

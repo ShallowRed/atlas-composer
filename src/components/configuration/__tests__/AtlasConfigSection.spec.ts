@@ -156,18 +156,18 @@ describe('starting point and atlas window', () => {
     const wrapper = mountSection()
     const viewSelector = wrapper.findAllComponents(DropdownControl).at(-1)!
 
-    viewSelector.vm.$emit('update:modelValue', 'split')
+    viewSelector.vm.$emit('update:modelValue', 'unified')
     await flushPromises()
     expect(useCompositionLossGuard().pendingAction.value).toBe('Changing the view')
     useCompositionLossGuard().answer(false)
     await flushPromises()
     expect(selectViewMode).not.toHaveBeenCalled()
 
-    viewSelector.vm.$emit('update:modelValue', 'split')
+    viewSelector.vm.$emit('update:modelValue', 'unified')
     await flushPromises()
     useCompositionLossGuard().answer(true)
     await flushPromises()
-    expect(selectViewMode).toHaveBeenCalledWith('split')
+    expect(selectViewMode).toHaveBeenCalledWith('unified')
   })
 
   it('asks nothing for an action without effect, though a zone exists', async () => {

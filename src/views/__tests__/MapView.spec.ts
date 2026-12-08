@@ -9,7 +9,7 @@ import { useCompositionStore } from '@/stores/composition'
 import { useViewStore } from '@/stores/view'
 import MapView from '../MapView.vue'
 
-const STUBS = ['AtlasConfigSection', 'DisplayOptionsSection', 'ShareButton', 'MapRenderer', 'SplitView', 'UnifiedView', 'ZoneDrawingMap', 'ZoneBoundsForm', 'CompositeCustomControls', 'ProposalControls', 'TerritorySelectionSection', 'UnifiedControls', 'SplitControls', 'BuiltInCompositeControls', 'CompositionLossDialog']
+const STUBS = ['AtlasConfigSection', 'DisplayOptionsSection', 'ShareButton', 'MapRenderer', 'UnifiedView', 'ZoneDrawingMap', 'ZoneBoundsForm', 'CompositeCustomControls', 'ProposalControls', 'TerritorySelectionSection', 'UnifiedControls', 'BuiltInCompositeControls', 'CompositionLossDialog']
 
 async function mountView() {
   i18n.global.locale.value = 'en'
@@ -82,7 +82,7 @@ describe('tabs of the map', () => {
     await wrapper.find('[role="tab"][aria-selected="true"]').trigger('keydown', { key: 'ArrowLeft' })
     expect(selectedTab(wrapper)).toBe('Zones')
 
-    useViewStore().viewMode = 'split'
+    useViewStore().viewMode = 'unified'
     await flushPromises()
     expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
   })

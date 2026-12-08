@@ -105,7 +105,7 @@
             "selectionType": {
               "type": "string",
               "enum": ["incremental", "mutually-exclusive"],
-              "description": "Selection behavior: 'incremental' allows progressive territory additions (for territoryScope), 'mutually-exclusive' allows only one collection at a time (for territoryManager/territoryGroups)"
+              "description": "Selection behavior: 'incremental' allows progressive territory additions (for territoryScope), 'mutually-exclusive' allows only one collection at a time (for territoryManager)"
             },
             "description": { "$ref": "#/definitions/i18nValue" },
             "collections": {

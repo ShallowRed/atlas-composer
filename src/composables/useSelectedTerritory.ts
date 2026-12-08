@@ -5,19 +5,17 @@ import { useViewState } from '@/composables/useViewState'
 const selectedTerritoryCode = ref<string | null>(null)
 
 export function useSelectedTerritory() {
-  const { isCompositeCustomMode, isSplitMode } = useViewState()
+  const { isCompositeCustomMode } = useViewState()
   const { territories } = useTerritoryData()
 
-  const hasTerritoryList = computed(() => isCompositeCustomMode.value || isSplitMode.value)
-
-  const selectedTerritory = computed(() => hasTerritoryList.value
+  const selectedTerritory = computed(() => isCompositeCustomMode.value
     ? territories.value.find(({ code }) => code === selectedTerritoryCode.value) ?? null
     : null)
 
   const hasSelectedTerritory = computed(() => selectedTerritory.value !== null)
 
   function selectTerritory(territoryCode: string) {
-    if (hasTerritoryList.value && territories.value.some(({ code }) => code === territoryCode)) {
+    if (isCompositeCustomMode.value && territories.value.some(({ code }) => code === territoryCode)) {
       selectedTerritoryCode.value = territoryCode
     }
   }

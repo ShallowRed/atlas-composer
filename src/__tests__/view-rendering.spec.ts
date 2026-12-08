@@ -1,5 +1,4 @@
-// The unified and split keys are produced on the commit "fix(projection): leave a margin around the fitted domain", except the split keys
-// of the atlases that draw a territory in a conic, produced on the commit "fix(projection): place the conics of the split view on an upright globe".
+// The unified keys are produced on the commit "fix(projection): leave a margin around the fitted domain".
 // The composite-custom keys are produced on commit afe1525, except the usa/composite-custom key, produced on the commit
 // "fix(registry): declare every preset of configs/presets once", the points of FR-RE in the france/composite-custom key,
 // produced on the commit "fix(atlases): widen the bounds of Réunion to cover the whole island", the points of FR-MET
@@ -24,7 +23,7 @@ import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useParameterStore } from '@/stores/parameters'
 import { useProjectionStore } from '@/stores/projection'
 
-type View = 'unified' | 'split' | 'composite-custom'
+type View = 'unified' | 'composite-custom'
 type Bounds = [Point, Point]
 type Rendering = Record<string, Array<Point | null>>
 
@@ -34,7 +33,7 @@ const HEIGHT = 600
 const FIXTURE = 'src/__tests__/fixtures/view-rendering.json'
 const UPDATE = process.env.UPDATE_VIEW_RENDERING === '1'
 
-const VIEWS: View[] = ['unified', 'split', 'composite-custom']
+const VIEWS: View[] = ['unified', 'composite-custom']
 
 const cases = atlasRegistry.atlases.flatMap(atlas => VIEWS
   .filter(view => atlas.presets.some(preset => preset.type === view))
@@ -83,18 +82,6 @@ function renderView(atlasId: AtlasId, view: View): Rendering {
     // UnifiedView fits the sphere (ViewOrchestrationService.shouldShowSphere)
     const bounds = unionOfBounds(territories.map(t => t.bounds))
     return { [atlasId]: project(projectionStore.selectedProjection!, parameterStore.globalEffectiveParameters, bounds, true) }
-  }
-
-  if (view === 'split') {
-    return Object.fromEntries(territories.map(t => [
-      t.code,
-      project(
-        parameterStore.getTerritoryProjection(t.code) ?? projectionStore.selectedProjection!,
-        parameterStore.getEffectiveParameters(t.code),
-        t.bounds,
-        false,
-      ),
-    ]))
   }
 
   const composite = buildApplicationComposite(atlasId)

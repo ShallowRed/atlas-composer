@@ -28,8 +28,6 @@ function getPresetIcon(viewMode: string): string {
   switch (viewMode) {
     case 'unified':
       return 'ri-global-line'
-    case 'split':
-      return 'ri-layout-grid-line'
     case 'built-in-composite':
       return 'ri-map-2-line'
     default:
@@ -62,8 +60,6 @@ const label = computed(() => {
   switch (viewStore.viewMode) {
     case 'unified':
       return t('preset.unified.select')
-    case 'split':
-      return t('preset.split.select')
     case 'built-in-composite':
       return t('preset.compositeExisting.select')
     default:

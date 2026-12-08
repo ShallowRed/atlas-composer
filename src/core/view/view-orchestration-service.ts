@@ -15,7 +15,6 @@ export class ViewOrchestrationService {
     return (
       state.viewMode === 'unified'
       || state.viewMode === 'built-in-composite'
-      || (state.viewMode === 'split' && !state.showIndividualProjectionSelectors)
       || state.showProjectionSelector
       || state.showIndividualProjectionSelectors
     )
@@ -46,10 +45,6 @@ export class ViewOrchestrationService {
     )
   }
 
-  static shouldShowSplitView(state: ViewState): boolean {
-    return state.viewMode === 'split'
-  }
-
   static shouldShowUnifiedView(state: ViewState): boolean {
     return state.viewMode === 'unified'
   }
@@ -59,10 +54,6 @@ export class ViewOrchestrationService {
       state.viewMode === 'composite-custom'
       || state.viewMode === 'built-in-composite'
     )
-  }
-
-  static shouldShowScalePreservationToggle(state: ViewState): boolean {
-    return state.viewMode === 'split'
   }
 
   static shouldShowSphere(state: ViewState): boolean {

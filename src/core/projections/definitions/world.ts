@@ -20,7 +20,6 @@ const NATURAL_EARTH: ProjectionDefinition = {
     preserves: [],
     distorts: ['area', 'angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -48,7 +47,6 @@ const ROBINSON: ProjectionDefinition = {
     preserves: [],
     distorts: ['area', 'angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -74,7 +72,6 @@ const ECKERT4: ProjectionDefinition = {
     preserves: ['area'],
     distorts: ['angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -100,7 +97,6 @@ const WINKEL_TRIPEL: ProjectionDefinition = {
     preserves: [],
     distorts: ['area', 'angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -128,7 +124,6 @@ const MOLLWEIDE: ProjectionDefinition = {
     preserves: ['area'],
     distorts: ['angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -156,7 +151,6 @@ const MILLER: ProjectionDefinition = {
     preserves: [],
     distorts: ['area', 'angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -182,7 +176,6 @@ const SINUSOIDAL: ProjectionDefinition = {
     preserves: ['area'],
     distorts: ['angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -210,7 +203,6 @@ const WAGNER6: ProjectionDefinition = {
     preserves: [],
     distorts: ['area', 'angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -238,7 +230,6 @@ const HAMMER: ProjectionDefinition = {
     preserves: ['area'],
     distorts: ['angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -266,7 +257,6 @@ const ECKERT1: ProjectionDefinition = {
     preserves: [],
     distorts: ['area', 'angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -292,7 +282,6 @@ const ECKERT2: ProjectionDefinition = {
     preserves: ['area'],
     distorts: ['angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -318,7 +307,6 @@ const ECKERT3: ProjectionDefinition = {
     preserves: [],
     distorts: ['area', 'angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -344,7 +332,6 @@ const ECKERT5: ProjectionDefinition = {
     preserves: ['area'],
     distorts: ['angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -370,7 +357,6 @@ const ECKERT6: ProjectionDefinition = {
     preserves: ['area'],
     distorts: ['angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 

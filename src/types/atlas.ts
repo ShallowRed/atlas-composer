@@ -3,10 +3,6 @@ import type { ProjectionId } from '@/types/branded'
 import type { CompositeTerritories } from '@/types/composite'
 import type { GeoDataConfig } from '@/types/geo-data'
 
-interface SplitModeConfig {
-  territoriesTitle: string
-}
-
 interface TerritoryModeOption {
   value: string
   label: I18nValue
@@ -25,7 +21,6 @@ export interface AtlasConfig {
   category?: AtlasCategory
   geoDataConfig: GeoDataConfig
   projectionPreferences?: ProjectionPreferences
-  splitModeConfig?: SplitModeConfig
   territoryModeOptions?: TerritoryModeOption[]
   defaultPreset?: string
   compositeTerritories?: CompositeTerritories

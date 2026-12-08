@@ -14,7 +14,6 @@ export type AppState
 
 export const useAppStore = defineStore('app', () => {
   const state = ref<AppState>('idle')
-  const isTransitioningWithSplit = ref(false)
   const loadingStartTime = ref<number>(0)
   let readyTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -30,12 +29,7 @@ export const useAppStore = defineStore('app', () => {
       || state.value === 'loading-preset'
   })
 
-  const showSkeletonForViewSwitch = computed(() => {
-    if (state.value !== 'switching-view') {
-      return false
-    }
-    return !isTransitioningWithSplit.value
-  })
+  const showSkeletonForViewSwitch = computed(() => state.value === 'switching-view')
 
   function startLoadingAtlas() {
     cancelScheduledReady()
@@ -71,24 +65,18 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
-  function startSwitchingView(involvesSplitMode = false) {
+  function startSwitchingView() {
     if (state.value !== 'ready') {
       return
     }
 
     state.value = 'switching-view'
-    isTransitioningWithSplit.value = involvesSplitMode
-
-    const durationMs = involvesSplitMode
-      ? STATE_DURATION.switchingViewSplit
-      : STATE_DURATION.switchingViewOther
 
     setTimeout(() => {
       if (state.value === 'switching-view') {
         state.value = 'ready'
-        isTransitioningWithSplit.value = false
       }
-    }, durationMs)
+    }, STATE_DURATION.switchingView)
   }
 
   function setFailed() {
@@ -98,7 +86,6 @@ export const useAppStore = defineStore('app', () => {
 
   return {
     state,
-    isTransitioningWithSplit,
 
     showSkeleton,
     showSkeletonForViewSwitch,

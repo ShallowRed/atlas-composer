@@ -125,13 +125,6 @@ const categoryIcon = computed(() => getCategoryIcon(props.projection.category))
             {{ t(getViewModeLabelKey('composite-custom')) }}
           </span>
           <span
-            v-if="projection.capabilities.supportsSplit"
-            class="badge badge-soft"
-          >
-            <i :class="getViewModeIcon('split')" />
-            {{ t(getViewModeLabelKey('split')) }}
-          </span>
-          <span
             v-if="projection.capabilities.supportsUnified"
             class="badge badge-soft"
           >

@@ -8,14 +8,12 @@ import CompositeCustomControls from '@/components/configuration/CompositeCustomC
 import CompositionLossDialog from '@/components/configuration/CompositionLossDialog.vue'
 import DisplayOptionsSection from '@/components/configuration/DisplayOptionsSection.vue'
 import ProposalControls from '@/components/configuration/ProposalControls.vue'
-import SplitControls from '@/components/configuration/SplitControls.vue'
 import TerritorySelectionSection from '@/components/configuration/TerritorySelectionSection.vue'
 import UnifiedControls from '@/components/configuration/UnifiedControls.vue'
 import MapRenderer from '@/components/MapRenderer.vue'
 import MainLayout from '@/components/ui/layout/MainLayout.vue'
 import CardContainer from '@/components/ui/primitives/CardContainer.vue'
 import ShareButton from '@/components/ui/settings/ShareButton.vue'
-import SplitView from '@/components/views/SplitView.vue'
 import UnifiedView from '@/components/views/UnifiedView.vue'
 import ZoneBoundsForm from '@/components/zones/ZoneBoundsForm.vue'
 import ZoneDrawingMap from '@/components/zones/ZoneDrawingMap.vue'
@@ -46,7 +44,6 @@ const { readSharedLink } = useUrlState()
 const {
   isCompositeCustomMode,
   isCompositeExistingMode,
-  isSplitMode,
   isUnifiedMode,
   isFreeWorldMode,
   viewOrchestration,
@@ -58,16 +55,15 @@ const contentKey = computed(() => `${atlasStore.selectedAtlasId}-${viewStore.vie
 const { hasSelectedTerritory } = useSelectedTerritory()
 
 const isBelowLg = useBreakpoints(breakpointsTailwind).smaller('lg')
-const pinsMap = computed(() => !isSplitMode.value)
 const mapCard = useTemplateRef<InstanceType<typeof CardContainer>>('mapCard')
 const settingsCard = useTemplateRef<InstanceType<typeof CardContainer>>('settingsCard')
 const { height: mapCardHeight } = useElementSize(mapCard, undefined, { box: 'border-box' })
-const settingsCardStyle = computed(() => isBelowLg.value && pinsMap.value
+const settingsCardStyle = computed(() => isBelowLg.value
   ? { scrollMarginTop: `${mapCardHeight.value}px` }
   : undefined)
 
 watch(hasSelectedTerritory, async (selected) => {
-  if (!selected || !isBelowLg.value || !pinsMap.value) {
+  if (!selected || !isBelowLg.value) {
     return
   }
   await nextTick()
@@ -104,7 +100,7 @@ function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
 </script>
 
 <template>
-  <MainLayout :pin-main-content="pinsMap">
+  <MainLayout pin-main-content>
     <template #main-content>
       <CardContainer
         ref="mapCard"
@@ -167,10 +163,8 @@ function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
               :aria-labelledby="isCompositeCustomMode ? tabId('composition') : undefined"
               class="relative min-h-0 flex-1"
             >
-              <SplitView v-if="viewOrchestration.shouldShowSplitView.value" />
-
               <MapRenderer
-                v-else-if="viewOrchestration.shouldShowCompositeRenderer.value"
+                v-if="viewOrchestration.shouldShowCompositeRenderer.value"
                 mode="composite"
               />
 
@@ -199,7 +193,7 @@ function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
 
           <Transition name="fade">
             <div
-              v-if="!isSplitMode && (appStore.showSkeleton || appStore.showSkeletonForViewSwitch)"
+              v-if="appStore.showSkeleton || appStore.showSkeletonForViewSwitch"
               class="absolute inset-0 z-20 rounded-sm border border-base-300 bg-base-100"
             >
               <div class="skeleton rounded-none h-full w-full opacity-50" />
@@ -236,9 +230,6 @@ function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
               />
               <UnifiedControls
                 v-else-if="isUnifiedMode"
-              />
-              <SplitControls
-                v-else-if="isSplitMode"
               />
               <BuiltInCompositeControls
                 v-else-if="isCompositeExistingMode"

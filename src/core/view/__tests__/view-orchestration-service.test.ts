@@ -6,7 +6,7 @@ import { ViewOrchestrationService } from '../view-orchestration-service'
 
 vi.mock('@/core/atlases/registry', () => ({
   getAvailableViewModes: vi.fn((_atlasId: string) => {
-    return ['composite-custom', 'built-in-composite', 'split', 'unified']
+    return ['composite-custom', 'built-in-composite', 'unified']
   }),
 }))
 
@@ -48,26 +48,9 @@ describe('viewOrchestrationService', () => {
       expect(ViewOrchestrationService.shouldShowRightSidebar(state)).toBe(true)
     })
 
-    it('should show right sidebar in split mode when NOT showing individual projection selectors', () => {
-      const state = createViewState({
-        viewMode: 'split',
-        showIndividualProjectionSelectors: false,
-      })
-      expect(ViewOrchestrationService.shouldShowRightSidebar(state)).toBe(true)
-    })
-
-    it('should hide right sidebar in split mode when showing individual projection selectors', () => {
-      const state = createViewState({
-        viewMode: 'split',
-        showIndividualProjectionSelectors: true,
-        showProjectionSelector: false,
-      })
-      expect(ViewOrchestrationService.shouldShowRightSidebar(state)).toBe(true)
-    })
-
     it('should show right sidebar when projection selector is enabled', () => {
       const state = createViewState({
-        viewMode: 'split',
+        viewMode: 'composite-custom',
         showProjectionSelector: true,
         showIndividualProjectionSelectors: false,
       })
@@ -83,7 +66,7 @@ describe('viewOrchestrationService', () => {
   describe('shouldShowTerritorySelection', () => {
     it('shows the territories to include in the custom composite of an atlas and with its territory selector', () => {
       expect(ViewOrchestrationService.shouldShowTerritorySelection(createViewState({ viewMode: 'composite-custom' }))).toBe(true)
-      expect(ViewOrchestrationService.shouldShowTerritorySelection(createViewState({ viewMode: 'split' }))).toBe(true)
+      expect(ViewOrchestrationService.shouldShowTerritorySelection(createViewState({ viewMode: 'unified' }))).toBe(true)
       expect(ViewOrchestrationService.shouldShowTerritorySelection(createViewState({ viewMode: 'built-in-composite' }))).toBe(false)
     })
 
@@ -110,7 +93,7 @@ describe('viewOrchestrationService', () => {
 
     it('should NOT disable view mode when multiple view modes are supported', async () => {
       const { getAvailableViewModes } = await import('@/core/atlases/registry')
-      vi.mocked(getAvailableViewModes).mockReturnValueOnce(['unified', 'split', 'composite-custom'])
+      vi.mocked(getAvailableViewModes).mockReturnValueOnce(['unified', 'composite-custom'])
 
       const state = createViewState({
         atlasConfig: {
@@ -133,11 +116,6 @@ describe('viewOrchestrationService', () => {
       expect(ViewOrchestrationService.shouldShowCompositeRenderer(state)).toBe(true)
     })
 
-    it('should NOT show composite renderer in split mode', () => {
-      const state = createViewState({ viewMode: 'split' })
-      expect(ViewOrchestrationService.shouldShowCompositeRenderer(state)).toBe(false)
-    })
-
     it('should NOT show composite renderer in unified mode', () => {
       const state = createViewState({ viewMode: 'unified' })
       expect(ViewOrchestrationService.shouldShowCompositeRenderer(state)).toBe(false)
@@ -155,31 +133,9 @@ describe('viewOrchestrationService', () => {
       expect(ViewOrchestrationService.shouldShowCompositionBordersToggle(state)).toBe(true)
     })
 
-    it('should NOT show composition borders toggle in split mode', () => {
-      const state = createViewState({ viewMode: 'split' })
-      expect(ViewOrchestrationService.shouldShowCompositionBordersToggle(state)).toBe(false)
-    })
-
     it('should NOT show composition borders toggle in unified mode', () => {
       const state = createViewState({ viewMode: 'unified' })
       expect(ViewOrchestrationService.shouldShowCompositionBordersToggle(state)).toBe(false)
-    })
-  })
-
-  describe('shouldShowScalePreservationToggle', () => {
-    it('should show scale preservation toggle in split mode', () => {
-      const state = createViewState({ viewMode: 'split' })
-      expect(ViewOrchestrationService.shouldShowScalePreservationToggle(state)).toBe(true)
-    })
-
-    it('should NOT show scale preservation toggle in composite-custom mode', () => {
-      const state = createViewState({ viewMode: 'composite-custom' })
-      expect(ViewOrchestrationService.shouldShowScalePreservationToggle(state)).toBe(false)
-    })
-
-    it('should NOT show scale preservation toggle in unified mode', () => {
-      const state = createViewState({ viewMode: 'unified' })
-      expect(ViewOrchestrationService.shouldShowScalePreservationToggle(state)).toBe(false)
     })
   })
 })

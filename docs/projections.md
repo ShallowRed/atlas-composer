@@ -10,7 +10,7 @@ Each projection of Atlas Composer is a definition in `src/core/projections/defin
 
 `strategy` tells which library provides `create`. `D3_BUILTIN` is a projection of `d3-geo`, and `D3_EXTENDED` a projection of `d3-geo-projection`. `D3_COMPOSITE` is a projection that already combines several territories, from `d3-composite-projections` or `geoAlbersUsa` of `d3-geo`. Such a projection sets its own `center`, `rotate` and `parallels`, so `ProjectionFactory` skips these three parameters for it.
 
-`supportsComposite`, `supportsSplit` and `supportsUnified`, in `capabilities`, give the view modes that offer the projection. `projectionRegistry.filter` applies them from `viewMode`, and keeps the definitions with the `D3_COMPOSITE` strategy for the `built-in-composite` view.
+`supportsComposite` and `supportsUnified`, in `capabilities`, give the view modes that offer the projection. `projectionRegistry.filter` applies them from `viewMode`, and keeps the definitions with the `D3_COMPOSITE` strategy for the `built-in-composite` view.
 
 ## Families and categories
 

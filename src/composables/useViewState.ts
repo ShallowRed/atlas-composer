@@ -17,10 +17,6 @@ export function useViewState() {
     viewStore.viewMode === 'built-in-composite',
   )
 
-  const isSplitMode = computed(() =>
-    viewStore.viewMode === 'split',
-  )
-
   const isUnifiedMode = computed(() =>
     viewStore.viewMode === 'unified',
   )
@@ -58,9 +54,6 @@ export function useViewState() {
     shouldShowCompositeRenderer: computed(() =>
       viewState.value ? ViewOrchestrationService.shouldShowCompositeRenderer(viewState.value) : false,
     ),
-    shouldShowSplitView: computed(() =>
-      viewState.value ? ViewOrchestrationService.shouldShowSplitView(viewState.value) : false,
-    ),
     shouldShowUnifiedView: computed(() =>
       viewState.value ? ViewOrchestrationService.shouldShowUnifiedView(viewState.value) : false,
     ),
@@ -68,15 +61,11 @@ export function useViewState() {
     shouldShowCompositionBordersToggle: computed(() =>
       viewState.value ? ViewOrchestrationService.shouldShowCompositionBordersToggle(viewState.value) : false,
     ),
-    shouldShowScalePreservationToggle: computed(() =>
-      viewState.value ? ViewOrchestrationService.shouldShowScalePreservationToggle(viewState.value) : false,
-    ),
   }
 
   return {
     isCompositeCustomMode,
     isCompositeExistingMode,
-    isSplitMode,
     isUnifiedMode,
     isFreeWorldMode,
 

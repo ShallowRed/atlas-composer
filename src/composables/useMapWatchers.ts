@@ -14,7 +14,6 @@ interface MapWatcherProps {
   mode: 'simple' | 'composite'
   geoData?: GeoJSON.FeatureCollection | null
   projection?: string | null
-  preserveScale?: boolean
 }
 
 interface MapWatcherCallbacks {
@@ -97,7 +96,6 @@ export function useMapWatchers(
           compositeProjection: projectionStore.compositeProjection,
           selectedProjection: projectionStore.selectedProjection,
           territoryMode: viewStore.territoryMode,
-          scalePreservation: projectionStore.scalePreservation,
           showGraticule: uiStore.showGraticule,
           showCompositionBorders: uiStore.showCompositionBorders,
           showMapLimits: uiStore.showMapLimits,
@@ -111,7 +109,6 @@ export function useMapWatchers(
       return {
         projection: props.projection,
         selectedProjection: projectionStore.selectedProjection,
-        preserveScale: props.preserveScale,
         showGraticule: uiStore.showGraticule,
         showCompositionBorders: uiStore.showCompositionBorders,
         showMapLimits: uiStore.showMapLimits,

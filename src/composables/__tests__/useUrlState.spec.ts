@@ -83,7 +83,7 @@ describe('useUrlState', () => {
 
   describe('shared link of the France atlas', () => {
     const FRANCE = 'france' as AtlasId
-    const VIEWS = ['composite-custom', 'split', 'unified', 'built-in-composite'] as const
+    const VIEWS = ['composite-custom', 'unified', 'built-in-composite'] as const
     const GUADELOUPE = 'FR-GP' as TerritoryCode
 
     function delayFiles(milliseconds: number) {
@@ -121,7 +121,7 @@ describe('useUrlState', () => {
       const viewStore = useViewStore()
       viewStore.territoryMode = useAtlasStore().currentAtlasConfig!.territoryModeOptions!.at(-1)!.value
       const projectionStore = useProjectionStore()
-      if (view === 'unified' || view === 'split') {
+      if (view === 'unified') {
         projectionStore.setSelectedProjection('robinson' as ProjectionId)
       }
       projectionStore.setCustomRotate({ longitude: 30, latitude: 10, gamma: 5 })
@@ -163,7 +163,7 @@ describe('useUrlState', () => {
     })
 
     it('opens another atlas in one initialization', async () => {
-      route.query = { atlas: 'usa', view: 'split' }
+      route.query = { atlas: 'usa', view: 'unified' }
       await startApplication(FRANCE)
       const loadAtlas = vi.spyOn(useAtlasStore(), 'loadAtlas')
 
@@ -171,8 +171,8 @@ describe('useUrlState', () => {
 
       expect(loadAtlas.mock.calls.map(([atlasId]) => atlasId)).toEqual(['usa'])
       expect(useAtlasStore().currentAtlasConfig?.id).toBe('usa')
-      expect(useViewStore().viewMode).toBe('split')
-      expect(useViewStore().currentViewPreset).toBe('usa-split')
+      expect(useViewStore().viewMode).toBe('unified')
+      expect(useViewStore().currentViewPreset).toBe('usa-unified')
     })
 
     it('opens the default view of the default atlas without a query', async () => {
