@@ -1,6 +1,6 @@
 import type { ProjectionDefinition } from '../types'
 import { geoEquirectangular, geoMercator, geoTransverseMercator } from 'd3-geo'
-import { ProjectionCategory, ProjectionFamily, ProjectionStrategy } from '../types'
+import { ProjectionCategory, ProjectionFamily } from '../types'
 
 const MERCATOR: ProjectionDefinition = {
   id: 'mercator',
@@ -8,14 +8,12 @@ const MERCATOR: ProjectionDefinition = {
   description: 'projections.mercator.description',
   category: ProjectionCategory.CYLINDRICAL,
   family: ProjectionFamily.CYLINDRICAL,
-  strategy: ProjectionStrategy.D3_BUILTIN,
   create: geoMercator,
 
   capabilities: {
     preserves: ['angle', 'direction'],
     distorts: ['area'],
     supportsComposite: true,
-    supportsUnified: true,
   },
 
   defaultParameters: {},
@@ -37,14 +35,12 @@ const TRANSVERSE_MERCATOR: ProjectionDefinition = {
   description: 'projections.transverseMercator.description',
   category: ProjectionCategory.CYLINDRICAL,
   family: ProjectionFamily.CYLINDRICAL,
-  strategy: ProjectionStrategy.D3_BUILTIN,
   create: geoTransverseMercator,
 
   capabilities: {
     preserves: ['angle'],
     distorts: ['area'],
     supportsComposite: true,
-    supportsUnified: true,
   },
 
   defaultParameters: {},
@@ -70,14 +66,12 @@ const EQUIRECTANGULAR: ProjectionDefinition = {
   description: 'projections.equirectangular.description',
   category: ProjectionCategory.CYLINDRICAL,
   family: ProjectionFamily.CYLINDRICAL,
-  strategy: ProjectionStrategy.D3_BUILTIN,
   create: geoEquirectangular,
 
   capabilities: {
     preserves: [],
     distorts: ['area', 'angle', 'distance', 'direction'],
     supportsComposite: true,
-    supportsUnified: true,
   },
 
   aliases: ['plateCarree', 'geographic'],

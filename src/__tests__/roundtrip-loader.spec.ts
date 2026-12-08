@@ -8,7 +8,6 @@ import { readAtlasConfig, readCompositeSources } from '@/__tests__/test-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
 import { CompositeImportService } from '@/services/export/composite-import-service'
 import { useCompositionStore } from '@/stores/composition'
-import { useViewStore } from '@/stores/view'
 
 const TOLERANCE = 1e-6
 
@@ -198,7 +197,6 @@ describe('the free world with ten zones, composite', () => {
       throw new Error(read.error.code)
     }
     expect(await useCompositionStore().importConfiguration(read.value)).toMatchObject({ ok: true })
-    expect(useViewStore().viewMode).toBe('composite-custom')
     const again = JSON.parse(JSON.stringify(buildApplicationComposite('world' as AtlasId).exportToJSON())) as CompositeProjectionConfig
 
     expect(again.territories.map(({ code, name, bounds }) => ({ code, name, bounds })))

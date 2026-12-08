@@ -22,8 +22,4 @@ describe('atlas-composer describe', () => {
     expect(failureOf(['describe', 'portugal-standard', '--data', 'features.json'])).toContain('describe reads no geometry')
     expect(failureOf(['describe', 'portugal-standard', '--out', 'out.json'])).toContain('describe writes to the standard output')
   })
-
-  it('names the describe command when the preset has another type', () => {
-    expect(failureOf(['describe', 'france-unified'])).toContain('describe reads a composite-custom preset')
-  })
 })

@@ -1,8 +1,6 @@
 export type D3Center = [number, number]
 export type D3Rotate = [number, number, number]
 
-export type PositioningView = 'composite' | 'global'
-
 export type PositionParameter = 'center' | 'rotate'
 
 export interface Positioning {

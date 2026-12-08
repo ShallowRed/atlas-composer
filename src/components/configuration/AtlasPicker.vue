@@ -29,10 +29,10 @@ const atlasStore = useAtlasStore()
 
 const current = computed(() => atlasList.value.flatMap(group => group.options).find(atlas => atlas.value === atlasStore.selectedAtlasId))
 
-// The open atlas, chosen again outside the free world, changes nothing
+// The open atlas, chosen again, changes nothing
 function choose(atlasId: AtlasId) {
   open.value = false
-  if (atlasId !== atlasStore.selectedAtlasId || isFreeWorldMode.value) {
+  if (atlasId !== atlasStore.selectedAtlasId) {
     emit('choose', atlasId)
   }
 }
@@ -85,19 +85,7 @@ function choose(atlasId: AtlasId) {
                 class="text-2xl leading-none"
                 aria-hidden="true"
               >{{ atlas.icon }}</span>
-              <span class="flex min-w-0 flex-col">
-                <span class="truncate font-medium">{{ atlas.label }}</span>
-                <span class="flex gap-1 text-xs text-base-content/60">
-                  <i
-                    v-for="view in atlas.views"
-                    :key="view.mode"
-                    :class="view.icon"
-                    :title="view.label"
-                    aria-hidden="true"
-                  />
-                  <span class="sr-only">{{ atlas.views.map(view => view.label).join(', ') }}</span>
-                </span>
-              </span>
+              <span class="truncate font-medium">{{ atlas.label }}</span>
             </button>
           </li>
         </ul>

@@ -35,17 +35,11 @@
     "equalEarth": "Equal Earth",
     "composite": "Composite projection",
     "compositeCustom": "Custom composite projection",
-    "unified": "Unified projection",
     "custom": "Custom"
   },
   "mode": {
     "select": "Territories to include",
-    "view": "View mode",
-    "all": "All territories",
-    "mainland": "Mainland only",
-    "overseas": "Overseas only",
-    "compositeCustom": "Custom composite projection",
-    "unified": "Unified projection"
+    "compositeCustom": "Custom composite projection"
   },
   "territory": {
     "controls": "Territory controls",
@@ -86,16 +80,10 @@
     },
     "resetOne": "Reset this territory"
   },
-  "view": {
-    "unified": "Unified view",
-    "composite": "Composite view",
-    "individual": "Individual territories"
-  },
   "settings": {
     "title": "Configuration",
     "viewConfigTitle": "View configuration",
     "projectionConfigTitle": "Projection configuration",
-    "projectionParamsTitle": "Projection parameters",
     "territoryConfigTitle": "Projection configuration",
     "projectionTitle": "Projection selector",
     "theme": "Theme",
@@ -120,14 +108,9 @@
     "searchProjections": "Search projections..."
   },
   "projectionParams": {
-    "title": "Projection Parameters",
     "rotateLongitude": "Longitude",
     "rotateLatitude": "Latitude",
     "rotation": "Rotation",
-    "unlockLatitude": "Unlock latitude rotation",
-    "lockLatitude": "Lock latitude rotation",
-    "enableCustomScale": "Enable custom scale",
-    "disableCustomScale": "Disable custom scale",
     "centerLongitude": "Center longitude",
     "centerLatitude": "Center latitude",
     "parallels": "Standard Parallels",
@@ -138,9 +121,6 @@
     "translateY": "Translate Y",
     "clipAngle": "Clip Angle",
     "precision": "Precision",
-    "reset": "Reset",
-    "info": "Adjust projection parameters to customize the view. These controls override the default atlas settings.",
-    "noParams": "This projection type doesn't have adjustable parameters in unified mode.",
     "center": "Center",
     "frame": "Clip frame",
     "parallelsRule": "At one sixth of the band",
@@ -228,12 +208,6 @@
       "midLatitude": "Proposed for a territory at mid-latitudes."
     }
   },
-  "preset": {
-    "select": "Select preset",
-    "unified": {
-      "select": "Unified view preset"
-    }
-  },
   "export": {
     "title": "Export composite projection",
     "jsonDescription": "JSON configuration containing all projection parameters for your custom composite.",
@@ -276,7 +250,6 @@
     "features": {
       "title": "Features",
       "compositeCustom": "Build custom layouts by positioning territories interactively",
-      "unified": "Display all territories in a single global projection",
       "export": "Export a configuration as JSON, which the projection loader turns into a D3 projection",
       "exportTitle": "JSON export"
     },
@@ -289,9 +262,7 @@
       "CONIC": "Conic Projections",
       "AZIMUTHAL": "Azimuthal Projections",
       "CYLINDRICAL": "Cylindrical Projections",
-      "WORLD": "World Projections",
-      "COMPROMISE": "Compromise Projections",
-      "ARTISTIC": "Artistic Projections"
+      "WORLD": "World Projections"
     },
     "conicConformal": {
       "name": "Conic Conformal (Lambert)",
@@ -341,74 +312,6 @@
       "name": "Natural Earth",
       "description": "Visually appealing world projection with balanced distortions"
     },
-    "robinson": {
-      "name": "Robinson",
-      "description": "Classic world map projection. Used by National Geographic"
-    },
-    "eckert4": {
-      "name": "Eckert IV",
-      "description": "Equal-area pseudocylindrical projection for world maps"
-    },
-    "winkelTripel": {
-      "name": "Winkel Tripel",
-      "description": "Compromise projection for general reference world maps"
-    },
-    "mollweide": {
-      "name": "Mollweide",
-      "description": "Equal-area pseudocylindrical. Widely used for world maps"
-    },
-    "miller": {
-      "name": "Miller Cylindrical",
-      "description": "Modified Mercator with reduced polar distortion"
-    },
-    "sinusoidal": {
-      "name": "Sinusoidal",
-      "description": "Equal-area pseudocylindrical. Simple and widely recognized"
-    },
-    "wagner6": {
-      "name": "Wagner VI",
-      "description": "Popular pseudocylindrical compromise projection"
-    },
-    "hammer": {
-      "name": "Hammer",
-      "description": "Equal-area azimuthal variant. Excellent for world maps"
-    },
-    "eckert1": {
-      "name": "Eckert I",
-      "description": "Pseudocylindrical with straight parallels"
-    },
-    "eckert2": {
-      "name": "Eckert II",
-      "description": "Equal-area pseudocylindrical with straight parallels"
-    },
-    "eckert3": {
-      "name": "Eckert III",
-      "description": "Pseudocylindrical with elliptical parallels"
-    },
-    "eckert5": {
-      "name": "Eckert V",
-      "description": "Equal-area pseudocylindrical with elliptical parallels"
-    },
-    "eckert6": {
-      "name": "Eckert VI",
-      "description": "Equal-area pseudocylindrical with sinusoidal parallels"
-    },
-    "armadillo": {
-      "name": "Armadillo",
-      "description": "Artistic polyhedral projection with unique visual appearance"
-    },
-    "polyhedralButterfly": {
-      "name": "Polyhedral Butterfly",
-      "description": "Unfolded globe in butterfly shape. Educational and artistic"
-    },
-    "loximuthal": {
-      "name": "Loximuthal",
-      "description": "Rhumb lines from center are straight. Maritime navigation"
-    },
-    "polyhedralWaterman": {
-      "name": "Waterman Butterfly",
-      "description": "Polyhedral projection with minimal area distortion"
-    },
     "properties": {
       "area": "Area",
       "angle": "Angles",
@@ -419,7 +322,6 @@
     "info": {
       "preserves": "Preserves",
       "distorts": "Distorts",
-      "compatibility": "Compatible with",
       "creator": "Creator",
       "year": "Year"
     }
@@ -439,13 +341,12 @@
     "atlas": {
       "unknown": "Atlas {atlasId} is not in the registry",
       "configInvalid": "The configuration of atlas {atlasId} is invalid",
-      "noDefaultPreset": "Atlas {atlasId} has no default preset for the view {viewMode}",
+      "noDefaultPreset": "Atlas {atlasId} has no default preset",
       "switchFailed": "Cannot switch to {atlasId}: {cause}"
     },
     "preset": {
       "unknown": "Unknown preset: {presetId}",
       "invalid": "Preset {presetId} is invalid: {issues}",
-      "notApplicable": "Preset {presetId} has type {presetType} and does not apply to the view {viewMode}",
       "applicationFailed": "Preset {presetId} could not be applied: {reason}"
     },
     "import": {
@@ -464,12 +365,10 @@
       "schemaMissingField": "{path} is missing",
       "schemaInvalidValue": "{path} has an invalid value",
       "schemaVersionUnsupported": "The version at {path} is not supported",
-      "typeNotSupported": "Atlas {atlasId} has no preset of type {presetType}",
       "parameterRequired": "The parameter {parameter} is required",
       "positioningRequired": "The parameter rotate or center is required",
       "projectionIdInvalid": "The projection identifier is invalid",
       "projectionUnknown": "Unknown projection: {projectionId}",
-      "parameterWrongLength": "The parameter {parameter} must have {expected} values",
       "parameterNotAbove": "The parameter {parameter} must be greater than {min}",
       "parameterTooLarge": "The parameter {parameter} must be at most {max}"
     },
@@ -507,8 +406,7 @@
     "licenseName": "MIT License"
   },
   "atlases": {
-    "open": "Open the atlas",
-    "openView": "Open this view"
+    "open": "Open the atlas"
   },
   "examples": {
     "title": "Examples",
@@ -572,7 +470,6 @@
       "confirm": "Continue",
       "openAtlas": "Opening this atlas",
       "openFreeWorld": "Opening the free world",
-      "changeView": "Changing the view",
       "applyPreset": "Applying this layout",
       "importFile": "Importing this file",
       "compose": "Composing",

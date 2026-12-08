@@ -1,6 +1,4 @@
-import { ARTISTIC_PROJECTIONS } from '@/core/projections/definitions/artistic'
 import { AZIMUTHAL_PROJECTIONS } from '@/core/projections/definitions/azimuthal'
-import { COMPROMISE_PROJECTIONS } from '@/core/projections/definitions/compromise'
 import { CONIC_PROJECTIONS } from '@/core/projections/definitions/conic'
 import { CYLINDRICAL_PROJECTIONS } from '@/core/projections/definitions/cylindrical'
 import { WORLD_PROJECTIONS } from '@/core/projections/definitions/world'
@@ -10,6 +8,4 @@ export const ALL_PROJECTIONS = [
   ...CYLINDRICAL_PROJECTIONS,
   ...AZIMUTHAL_PROJECTIONS,
   ...WORLD_PROJECTIONS,
-  ...COMPROMISE_PROJECTIONS,
-  ...ARTISTIC_PROJECTIONS,
 ]

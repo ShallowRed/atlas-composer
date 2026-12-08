@@ -77,25 +77,11 @@
             "en": "NSP configuration for France",
             "fr": "Configuration NSP pour la France"
           }
-        },
-        {
-          "id": "france-unified",
-          "name": {
-            "en": "Unified view",
-            "fr": "Vue unifiée"
-          },
-          "type": "unified",
-          "configPath": "./presets/france/france-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on France",
-            "fr": "Projection Natural Earth centrée sur la France"
-          }
         }
       ],
       "behavior": {
         "collectionSets": {
-          "territoryManager": "legal-status",
-          "territoryScope": "incremental"
+          "territoryManager": "legal-status"
         }
       }
     },
@@ -121,19 +107,6 @@
           "description": {
             "en": "Custom configuration for continental Portugal and islands",
             "fr": "Configuration personnalisée pour le Portugal continental et les îles"
-          }
-        },
-        {
-          "id": "portugal-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "configPath": "./presets/portugal/portugal-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on Portugal",
-            "fr": "Projection Natural Earth centrée sur le Portugal"
           }
         }
       ],
@@ -164,19 +137,6 @@
             "en": "Custom configuration for peninsular Spain, the Balearic Islands and the Canary Islands",
             "fr": "Configuration personnalisée pour l'Espagne péninsulaire, les îles Baléares et les îles Canaries"
           }
-        },
-        {
-          "id": "spain-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "configPath": "./presets/spain/spain-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on Spain",
-            "fr": "Projection Natural Earth centrée sur l'Espagne"
-          }
         }
       ],
       "behavior": {
@@ -205,19 +165,6 @@
           "description": {
             "en": "Custom configuration for Honshu, Shikoku, Kyushu, Hokkaido and the Ryukyu Islands",
             "fr": "Configuration personnalisée pour Honshū, Shikoku, Kyūshū, Hokkaidō et les îles Ryūkyū"
-          }
-        },
-        {
-          "id": "japan-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "configPath": "./presets/japan/japan-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on Japan",
-            "fr": "Projection Natural Earth centrée sur le Japon"
           }
         }
       ],
@@ -248,19 +195,6 @@
             "en": "Custom configuration for mainland Chile, the Juan Fernandez Islands and Easter Island",
             "fr": "Configuration personnalisée pour le Chili continental, les îles Juan Fernández et l'île de Pâques"
           }
-        },
-        {
-          "id": "chile-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "configPath": "./presets/chile/chile-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on Chile",
-            "fr": "Projection Natural Earth centrée sur le Chili"
-          }
         }
       ],
       "behavior": {
@@ -289,19 +223,6 @@
           "description": {
             "en": "Custom configuration for mainland Ecuador and the Galápagos Islands",
             "fr": "Configuration personnalisée pour l'Équateur continental et les îles Galápagos"
-          }
-        },
-        {
-          "id": "ecuador-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "configPath": "./presets/ecuador/ecuador-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on Ecuador",
-            "fr": "Projection Natural Earth centrée sur l'Équateur"
           }
         }
       ],
@@ -332,19 +253,6 @@
             "en": "Custom configuration for Peninsular Malaysia and East Malaysia",
             "fr": "Configuration personnalisée pour la Malaisie péninsulaire et la Malaisie orientale"
           }
-        },
-        {
-          "id": "malaysia-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "configPath": "./presets/malaysia/malaysia-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on Malaysia",
-            "fr": "Projection Natural Earth centrée sur la Malaisie"
-          }
         }
       ],
       "behavior": {
@@ -373,19 +281,6 @@
           "description": {
             "en": "Custom configuration for New Zealand and the Chatham Islands",
             "fr": "Configuration personnalisée pour la Nouvelle-Zélande et les îles Chatham"
-          }
-        },
-        {
-          "id": "new-zealand-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "configPath": "./presets/new-zealand/new-zealand-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on New Zealand",
-            "fr": "Projection Natural Earth centrée sur la Nouvelle-Zélande"
           }
         }
       ],
@@ -416,19 +311,6 @@
             "en": "Custom configuration for mainland Norway and Svalbard",
             "fr": "Configuration personnalisée pour la Norvège continentale et le Svalbard"
           }
-        },
-        {
-          "id": "norway-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "configPath": "./presets/norway/norway-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on Norway",
-            "fr": "Projection Natural Earth centrée sur la Norvège"
-          }
         }
       ],
       "behavior": {
@@ -457,19 +339,6 @@
           "description": {
             "en": "Custom configuration for South Africa and the Prince Edward Islands",
             "fr": "Configuration personnalisée pour l'Afrique du Sud et les îles du Prince-Édouard"
-          }
-        },
-        {
-          "id": "south-africa-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "configPath": "./presets/south-africa/south-africa-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on South Africa",
-            "fr": "Projection Natural Earth centrée sur l'Afrique du Sud"
           }
         }
       ],
@@ -500,19 +369,6 @@
             "en": "Custom configuration almost aligned with geoAlbersUsa from d3-composite-projections",
             "fr": "Configuration presque alignée avec geoAlbersUsa de d3-composite-projections"
           }
-        },
-        {
-          "id": "usa-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "configPath": "./presets/usa/usa-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on the United States",
-            "fr": "Projection Natural Earth centrée sur les États-Unis"
-          }
         }
       ]
     },
@@ -538,19 +394,6 @@
           "description": {
             "en": "Custom configuration for Brazil and its Atlantic islands",
             "fr": "Configuration personnalisée pour le Brésil et ses îles de l'Atlantique"
-          }
-        },
-        {
-          "id": "brazil-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "configPath": "./presets/brazil/brazil-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on Brazil",
-            "fr": "Projection Natural Earth centrée sur le Brésil"
           }
         }
       ],
@@ -580,19 +423,6 @@
           "description": {
             "en": "Custom configuration for the main islands of Fiji, Rotuma and Ceva-i-Ra",
             "fr": "Configuration personnalisée pour les îles principales des Fidji, Rotuma et Ceva-i-Ra"
-          }
-        },
-        {
-          "id": "fiji-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "configPath": "./presets/fiji/fiji-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on Fiji",
-            "fr": "Projection Natural Earth centrée sur les Fidji"
           }
         }
       ],
@@ -636,19 +466,6 @@
             "en": "Continental Europe as one zone, with the insets at their places in conicConformalEurope from d3-composite-projections",
             "fr": "L'Europe continentale en une zone, avec les encarts à leur place dans conicConformalEurope de d3-composite-projections"
           }
-        },
-        {
-          "id": "europe-unified",
-          "name": {
-            "en": "Unified view",
-            "fr": "Vue unifiée"
-          },
-          "type": "unified",
-          "configPath": "./presets/europe/europe-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on Europe",
-            "fr": "Projection Natural Earth centrée sur l'Europe"
-          }
         }
       ]
     },
@@ -675,25 +492,10 @@
             "en": "Custom configuration for the Azores, Madeira, the Canary Islands and Cabo Verde",
             "fr": "Configuration personnalisée pour les Açores, Madère, les îles Canaries et le Cap-Vert"
           }
-        },
-        {
-          "id": "macaronesia-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "configPath": "./presets/macaronesia/macaronesia-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on Macaronesia",
-            "fr": "Projection Natural Earth centrée sur la Macaronésie"
-          }
         }
       ],
       "behavior": {
-        "collectionSets": {
-          "territoryScope": "scope"
-        }
+        "collectionSets": {}
       }
     },
     {
@@ -719,25 +521,10 @@
             "en": "Custom configuration for Madagascar, the Comoros, Mauritius, Seychelles, Réunion and Mayotte",
             "fr": "Configuration personnalisée pour Madagascar, les Comores, Maurice, les Seychelles, La Réunion et Mayotte"
           }
-        },
-        {
-          "id": "south-west-indian-ocean-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "configPath": "./presets/south-west-indian-ocean/south-west-indian-ocean-unified.json",
-          "description": {
-            "en": "Natural Earth projection centered on the South-West Indian Ocean",
-            "fr": "Projection Natural Earth centrée sur le sud-ouest de l'océan Indien"
-          }
         }
       ],
       "behavior": {
-        "collectionSets": {
-          "territoryScope": "scope"
-        }
+        "collectionSets": {}
       }
     },
     {
@@ -749,22 +536,7 @@
       "group": "world",
       "sortOrder": 200,
       "configPath": "./atlases/world.json",
-      "presets": [
-        {
-          "id": "world-unified",
-          "name": {
-            "en": "Standard unified view",
-            "fr": "Vue unifiée standard"
-          },
-          "type": "unified",
-          "isDefault": true,
-          "configPath": "./presets/world/world-unified.json",
-          "description": {
-            "en": "Natural Earth projection for world map",
-            "fr": "Projection Natural Earth pour carte mondiale"
-          }
-        }
-      ]
+      "presets": []
     }
   ]
 }

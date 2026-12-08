@@ -24,7 +24,7 @@ const HALF_PIXEL = 0.5
 // A proposal lays its insets on two lines at most: the 54 territories of the europe atlas give cells too small for a scale
 const TOO_MANY_TERRITORIES = new Set(['europe'])
 
-// Each atlas of the registry that has the custom composite view and whose territories a proposal holds
+// Each atlas of the registry that has a preset and whose territories a proposal holds
 const atlasIds = [...new Set(readPresetFiles().filter(preset => preset.type === 'composite-custom').map(preset => preset.atlasId))]
   .filter(atlasId => !TOO_MANY_TERRITORIES.has(atlasId))
 

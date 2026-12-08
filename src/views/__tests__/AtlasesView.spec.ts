@@ -39,6 +39,6 @@ describe('atlasesView', () => {
     await router.push('/atlas')
     const wrapper = mount(AtlasesView, { global: { plugins: [i18n, router] } })
 
-    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toContain('/?atlas=world&view=composite-custom')
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toContain('/?atlas=world')
   })
 })

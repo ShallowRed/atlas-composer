@@ -75,7 +75,7 @@ export class CompositeProjection {
 
       const { projection, projectionId } = this.createProjectionByType(parameters.projectionId)
       projection.translate([0, 0])
-      applyPositioning(projection, parameters, 'composite', projectionId)
+      applyPositioning(projection, parameters, projectionId)
       projection.scale(subProjectionScale(referenceScale, parameters.scaleMultiplier ?? parameterRegistry.getDefaultValue('scaleMultiplier')))
 
       return [{

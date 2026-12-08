@@ -19,7 +19,6 @@ async function mountList() {
   i18n.global.locale.value = 'en'
   await startApplication(FRANCE)
   await useCompositionStore().initializeAtlas()
-  useViewStore().viewMode = 'composite-custom'
   return mount(TerritoriesControl, { global: { plugins: [i18n] }, attachTo: document.body })
 }
 

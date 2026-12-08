@@ -2,7 +2,7 @@ import type { Ref } from 'vue'
 import type { AxisControl } from '@/core/parameters'
 import type { FrameExtent, HandleIndex } from '@/core/positioning'
 import type { TerritoryCode } from '@/types'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useProjectionConfig } from '@/composables/useProjectionConfig'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
@@ -11,7 +11,6 @@ import { cornerHitSize, edgesBeyond, frameFromRect, frameHandles, resizeFrame, v
 import { SelectionOverlayService } from '@/services/rendering/selection-overlay-service'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
-import { useViewStore } from '@/stores/view'
 
 interface ClipExtentEditorOptions {
   // The container of the map keeps the pointer while the render replaces the svg
@@ -29,14 +28,11 @@ const FINGER_HIT_SIZE = 32
 export function useClipExtentEditor({ container, size, moveLabel }: ClipExtentEditorOptions) {
   const geoDataStore = useGeoDataStore()
   const parameterStore = useParameterStore()
-  const viewStore = useViewStore()
   const { selectedTerritory } = useSelectedTerritory()
   const { getTerritoryFamily } = useProjectionConfig()
   const { locale } = useI18n()
 
   const isDraggingCorner = ref(false)
-
-  const isEditingEnabled = computed(() => viewStore.viewMode === 'composite-custom')
 
   let drag: { code: TerritoryCode, handle: HandleIndex, pointerId: number, startX: number, startY: number, unit: number, start: FrameExtent, controls: AxisControl[] } | null = null
 
@@ -51,7 +47,7 @@ export function useClipExtentEditor({ container, size, moveLabel }: ClipExtentEd
 
   function renderSelection(svg: SVGSVGElement) {
     const code = selectedTerritory.value?.code as TerritoryCode | undefined
-    const controls = isEditingEnabled.value && code ? frameControlsOf(code) : undefined
+    const controls = code ? frameControlsOf(code) : undefined
     const rect = controls && code ? frameOf(code)?.rect : null
     const visible = rect && visiblePart(rect, size.value)
     if (!code || !controls || !rect || !visible) {

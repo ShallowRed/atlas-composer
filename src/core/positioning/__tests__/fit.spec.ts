@@ -60,7 +60,7 @@ describe('territoryRect', () => {
 
   it('is the box of the projected geometry of a territory without a frame, around its anchor', () => {
     const projection = ProjectionFactory.createById('mercator')!.translate([0, 0])
-    applyPositioning(projection, parameters, 'composite', 'mercator')
+    applyPositioning(projection, parameters, 'mercator')
     const [[x0, y0], [x1, y1]] = geoPath(projection.scale(2 * REFERENCE_SCALE)).bounds(territory)
 
     expect(territoryRect(territory, parameters, { canvas, referenceScale: REFERENCE_SCALE })).toEqual({ left: 580 + x0, top: 200 + y0, right: 580 + x1, bottom: 200 + y1 })

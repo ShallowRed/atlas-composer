@@ -1,34 +1,9 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
-import type { PresetType } from '#types'
 import type { AtlasId } from '@/types/branded'
-import type { ProjectionParameters } from '@/types/projection-parameters'
 
-interface BasePresetMetadata {
+export interface Preset {
   id: string
   atlasId: AtlasId
-}
-
-export type ViewPresetMode = Exclude<PresetType, 'composite-custom'>
-
-export interface UnifiedViewConfig {
-  projection: {
-    id: string
-    parameters: ProjectionParameters
-  }
-}
-
-interface CompositePreset extends BasePresetMetadata {
   type: 'composite-custom'
   config: CompositeProjectionConfig
 }
-
-interface UnifiedPreset extends BasePresetMetadata {
-  type: 'unified'
-  config: UnifiedViewConfig
-}
-
-export type Preset
-  = | CompositePreset
-    | UnifiedPreset
-
-export type ViewPreset = Exclude<Preset, { type: 'composite-custom' }>

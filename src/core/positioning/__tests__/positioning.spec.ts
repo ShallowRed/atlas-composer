@@ -1,5 +1,5 @@
 import type { Positioning } from '@/core/positioning'
-import { geoConicConformal, geoConicEqualArea, geoMercator, geoOrthographic, geoRotation } from 'd3-geo'
+import { geoConicConformal, geoConicEqualArea, geoMercator } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -12,14 +12,13 @@ import {
   holdsLatitudeInCenter,
   placeTerritory,
   replaceDeprecatedPositioning,
-  rotatesLatitude,
-  supportsPanning,
   updatePositioningAxis,
   usesPositionParameter,
 } from '@/core/positioning'
 import { ProjectionFamily } from '@/core/projections/types'
 
 const FAMILIES = Object.values(ProjectionFamily)
+const POSITIONED_FAMILIES: string[] = ['CYLINDRICAL', 'PSEUDOCYLINDRICAL', 'CONIC', 'AZIMUTHAL']
 
 const US_AK = { center: [-2, 58.5] as [number, number], rotate: [154, 0, 0] as [number, number, number] }
 
@@ -29,23 +28,15 @@ function expectTuple(actual: number[] | undefined, expected: number[]) {
 }
 
 describe('getPositionParameter', () => {
-  it.each(FAMILIES)('gives %s its position parameter in each view', (family) => {
-    expect(getPositionParameter(family, 'composite')).toBe(family === 'CYLINDRICAL' ? 'center' : 'rotate')
-    expect(getPositionParameter(family, 'global')).toBe('rotate')
+  it.each(FAMILIES)('gives %s its position parameter', (family) => {
+    expect(getPositionParameter(family)).toBe(family === 'CYLINDRICAL' ? 'center' : 'rotate')
   })
 })
 
 describe('usesPositionParameter', () => {
-  it.each(FAMILIES)('tells which parameters position %s in some view', (family) => {
-    expect(usesPositionParameter(family, 'rotate')).toBe(true)
+  it.each(FAMILIES)('tells which parameters position %s', (family) => {
+    expect(usesPositionParameter(family, 'rotate')).toBe(POSITIONED_FAMILIES.includes(family))
     expect(usesPositionParameter(family, 'center')).toBe(family === 'CYLINDRICAL')
-  })
-})
-
-describe('supportsPanning', () => {
-  it.each(FAMILIES)('enables panning for %s', (family) => {
-    const expected = ['CYLINDRICAL', 'PSEUDOCYLINDRICAL', 'AZIMUTHAL', 'POLYHEDRAL'].includes(family)
-    expect(supportsPanning(family)).toBe(expected)
   })
 })
 
@@ -68,13 +59,6 @@ describe('getTargetCoordinates', () => {
 
   it('gives the origin without positioning', () => {
     expectTuple(getTargetCoordinates({}), [0, 0])
-  })
-})
-
-describe('rotatesLatitude', () => {
-  it('leaves out the conics of the global view alone', () => {
-    expect(FAMILIES.filter(family => !rotatesLatitude(family, 'global'))).toEqual(['CONIC'])
-    expect(FAMILIES.filter(family => !rotatesLatitude(family, 'composite'))).toEqual([])
   })
 })
 
@@ -163,7 +147,7 @@ describe('placeTerritory', () => {
 describe('roll of a conic whose center holds its latitude', () => {
   it('keeps the target point at the translate point', () => {
     const placed = placeTerritory({ center: [2.5, 46.5] }, 'CONIC')
-    const rolled = updatePositioningAxis(placed, 'composite', 'rotate', 2, 20)
+    const rolled = updatePositioningAxis(placed, 'rotate', 2, 20)
 
     expect(rolled.rotate![2]).toBe(20)
     expectTuple(getTargetCoordinates(rolled), [2.5, 46.5])
@@ -172,7 +156,7 @@ describe('roll of a conic whose center holds its latitude', () => {
   it.each([[2.5, 46.5], [-156, 58.5], [0, 12.3], [138.2, -36.7]] as [number, number][])('gives back the positioning of the target %s, %s when the roll comes back to 0', (longitude, latitude) => {
     const placed = placeTerritory({ center: [longitude, latitude] }, 'CONIC')
     const start = { rotate: placed.rotate, center: [0, latitude] }
-    const back = [5, 20, -70, 0].reduce<Positioning>((positioning, roll) => updatePositioningAxis(positioning, 'composite', 'rotate', 2, roll), start as Positioning)
+    const back = [5, 20, -70, 0].reduce<Positioning>((positioning, roll) => updatePositioningAxis(positioning, 'rotate', 2, roll), start as Positioning)
 
     expect(back).toStrictEqual(start)
   })
@@ -201,8 +185,8 @@ describe('convertPositioning', () => {
     const converted = convertPositioning(US_AK, 'CONIC')
     const before = geoConicEqualArea().translate([0, 0])
     const after = geoConicEqualArea().translate([0, 0])
-    applyPositioning(before, { ...US_AK, parallels: [55, 65] }, 'composite', 'conic-equal-area')
-    applyPositioning(after, { ...converted, parallels: [55, 65] }, 'composite', 'conic-equal-area')
+    applyPositioning(before, { ...US_AK, parallels: [55, 65] }, 'conic-equal-area')
+    applyPositioning(after, { ...converted, parallels: [55, 65] }, 'conic-equal-area')
     expectTuple(before([-156, 58.5])!, [0, 0])
     expectTuple(after([-156, 58.5])!, [0, 0])
   })
@@ -215,110 +199,58 @@ describe('convertPositioning', () => {
 })
 
 describe('getDisplayedRotate', () => {
-  it('gives the rotation to the target point in the global view', () => {
-    expectTuple(getDisplayedRotate({ center: [-62.83, 17.9] }, 'global'), [62.83, -17.9, 0])
-    expectTuple(getDisplayedRotate(US_AK, 'global'), [156, -58.5, 0])
-  })
-
-  it('gives rotate completed to three values in the composite view', () => {
-    expect(getDisplayedRotate({ center: [-62.83, 17.9], rotate: [154, 0] }, 'composite')).toEqual([154, 0, 0])
-    expect(getDisplayedRotate({}, 'composite')).toEqual([0, 0, 0])
+  it('gives rotate completed to three values', () => {
+    expect(getDisplayedRotate({ center: [-62.83, 17.9], rotate: [154, 0] })).toEqual([154, 0, 0])
+    expect(getDisplayedRotate({})).toEqual([0, 0, 0])
   })
 })
 
 describe('updatePositioningAxis', () => {
-  it('writes the rotation to the target point and drops center in the global view', () => {
-    const result = updatePositioningAxis(US_AK, 'global', 'rotate', 1, -60)
-    expect(result.center).toBeUndefined()
-    expectTuple(result.rotate, [156, -60, 0])
-  })
-
-  it('keeps the other parameter in the composite view', () => {
-    expect(updatePositioningAxis(US_AK, 'composite', 'rotate', 0, 150))
+  it('keeps the other parameter', () => {
+    expect(updatePositioningAxis(US_AK, 'rotate', 0, 150))
       .toEqual({ center: [-2, 58.5], rotate: [150, 0, 0] })
-    expect(updatePositioningAxis(US_AK, 'composite', 'center', 1, 60))
+    expect(updatePositioningAxis(US_AK, 'center', 1, 60))
       .toEqual({ center: [-2, 60], rotate: [154, 0, 0] })
   })
 
-  it('takes 0 for the missing axes in the composite view', () => {
-    expect(updatePositioningAxis({}, 'composite', 'center', 0, 3))
+  it('takes 0 for the missing axes', () => {
+    expect(updatePositioningAxis({}, 'center', 0, 3))
       .toEqual({ center: [3, 0], rotate: undefined })
   })
 })
 
 describe('applyPositioning', () => {
-  describe('composite view', () => {
-    it('applies center and rotate of the state', () => {
-      const projection = geoConicConformal()
-      applyPositioning(projection, { ...US_AK, parallels: [55, 65] }, 'composite', 'conic-conformal')
-      expectTuple(projection.center(), [-2, 58.5])
-      expectTuple(projection.rotate(), [154, 0, 0])
-      expectTuple(projection.parallels(), [55, 65])
-    })
-
-    it('gives an undefined center or rotate its null value, and places a mercator by its center with its cut opposite the center', () => {
-      const projection = geoMercator().center([10, 10]).rotate([20, 20, 20])
-      applyPositioning(projection, { center: [2, 46] }, 'composite', 'mercator')
-      expectTuple(projection.center(), [0, 46])
-      expectTuple(projection.rotate(), [-2, 0, 0])
-
-      applyPositioning(projection, { center: [2, 46] }, 'composite', 'conic-conformal')
-      expectTuple(projection.rotate(), [0, 0, 0])
-
-      applyPositioning(projection, { rotate: [-3, -46, 0] }, 'composite', 'mercator')
-      expectTuple(projection.center(), [0, 0])
-      expectTuple(projection.rotate(), [-3, -46, 0])
-    })
-
-    it('derives the parallels of a conic projection without parallels', () => {
-      const projection = geoConicConformal()
-      applyPositioning(projection, { rotate: [-3, -46.2, 0] }, 'composite', 'conic-conformal')
-      expectTuple(projection.parallels(), [44.2, 48.2])
-    })
-
-    it('keeps the parallels of the definition for a null target latitude', () => {
-      const projection = geoConicConformal().parallels([30, 60])
-      applyPositioning(projection, { rotate: [-55, 0, 0] }, 'composite', 'conic-conformal')
-      expectTuple(projection.parallels(), [30, 60])
-    })
+  it('applies center and rotate of the state', () => {
+    const projection = geoConicConformal()
+    applyPositioning(projection, { ...US_AK, parallels: [55, 65] }, 'conic-conformal')
+    expectTuple(projection.center(), [-2, 58.5])
+    expectTuple(projection.rotate(), [154, 0, 0])
+    expectTuple(projection.parallels(), [55, 65])
   })
 
-  describe('global view', () => {
-    it('applies rotate of the state and keeps the factory center', () => {
-      const projection = geoOrthographic().center([5, 6])
-      applyPositioning(projection, { rotate: [-2, -46, 10] }, 'global')
-      expectTuple(projection.rotate(), [-2, -46, 10])
-      expectTuple(projection.center(), [5, 6])
-    })
+  it('gives an undefined center or rotate its null value, and places a mercator by its center with its cut opposite the center', () => {
+    const projection = geoMercator().center([10, 10]).rotate([20, 20, 20])
+    applyPositioning(projection, { center: [2, 46] }, 'mercator')
+    expectTuple(projection.center(), [0, 46])
+    expectTuple(projection.rotate(), [-2, 0, 0])
 
-    it('turns the globe to the center of the state', () => {
-      const projection = geoMercator()
-      applyPositioning(projection, { center: [-62.83, 17.9] }, 'global')
-      expectTuple(projection.rotate(), [62.83, -17.9, 0])
-      expectTuple(projection.center(), [0, 0])
-    })
+    applyPositioning(projection, { center: [2, 46] }, 'conic-conformal')
+    expectTuple(projection.rotate(), [0, 0, 0])
 
-    it('keeps the factory values of an undefined center or rotate', () => {
-      const projection = geoOrthographic().center([5, 6]).rotate([7, 8, 9])
-      applyPositioning(projection, {}, 'global')
-      expectTuple(projection.center(), [5, 6])
-      expectTuple(projection.rotate(), [7, 8, 9])
-    })
+    applyPositioning(projection, { rotate: [-3, -46, 0] }, 'mercator')
+    expectTuple(projection.center(), [0, 0])
+    expectTuple(projection.rotate(), [-3, -46, 0])
+  })
 
-    it.each<Positioning>([
-      { rotate: [-173, 41, 10] },
-      { rotate: [-173, 0, 10], center: geoRotation([-173, 0, 10])([173, -41]) },
-    ])('keeps the longitude and the roll of a conic and derives its parallels from the target latitude', (positioning) => {
-      const projection = geoConicConformal().parallels([30, 60])
-      applyPositioning(projection, positioning, 'global')
-      expectTuple(projection.rotate(), [-173, 0, 10])
-      expectTuple(projection.parallels(), [-43, -39])
-    })
+  it('derives the parallels of a conic projection without parallels', () => {
+    const projection = geoConicConformal()
+    applyPositioning(projection, { rotate: [-3, -46.2, 0] }, 'conic-conformal')
+    expectTuple(projection.parallels(), [44.2, 48.2])
+  })
 
-    it('applies the parallels of the state', () => {
-      const projection = geoConicConformal()
-      applyPositioning(projection, { parallels: [40, 50] }, 'global')
-      expectTuple(projection.parallels(), [40, 50])
-    })
+  it('keeps the parallels of the definition for a null target latitude', () => {
+    const projection = geoConicConformal().parallels([30, 60])
+    applyPositioning(projection, { rotate: [-55, 0, 0] }, 'conic-conformal')
+    expectTuple(projection.parallels(), [30, 60])
   })
 })

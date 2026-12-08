@@ -1,7 +1,4 @@
-import type { ViewMode } from '@/types'
-
 import { projectionRegistry } from '@/core/projections/registry'
-import { ViewModeSelection } from '@/core/view'
 
 interface ProjectionGroupOptions {
   value: string
@@ -14,9 +11,12 @@ export interface ProjectionGroup {
   options?: ProjectionGroupOptions[]
 }
 
+// The menu of a territory offers the projections marked supportsComposite
+const OFFERED = { requiredCapabilities: { supportsComposite: true } }
+
 export class ProjectionUIService {
-  static getProjectionGroups(viewMode: ViewMode): ProjectionGroup[] {
-    const filteredProjections = projectionRegistry.filter({ viewMode })
+  static getProjectionGroups(): ProjectionGroup[] {
+    const filteredProjections = projectionRegistry.filter(OFFERED)
 
     const groups: { [key: string]: ProjectionGroupOptions[] } = {}
 
@@ -38,30 +38,7 @@ export class ProjectionUIService {
     }))
   }
 
-  static getProjectionRecommendations(
-    recommended: readonly string[] | undefined,
-    viewMode: ViewMode,
-  ) {
-    return projectionRegistry.recommend({ recommended, viewMode })
-  }
-
-  static shouldShowProjectionSelector(
-    viewMode: ViewMode,
-    hasViewPreset = false,
-  ): boolean {
-    const selection = new ViewModeSelection(viewMode)
-
-    if (hasViewPreset && !selection.isCustomComposite()) {
-      return false
-    }
-
-    return selection.isUnified()
-  }
-
-  static shouldShowIndividualProjectionSelectors(
-    viewMode: ViewMode,
-  ): boolean {
-    const selection = new ViewModeSelection(viewMode)
-    return selection.isCustomComposite()
+  static getProjectionRecommendations(recommended: readonly string[] | undefined) {
+    return projectionRegistry.recommend({ recommended, ...OFFERED })
   }
 }

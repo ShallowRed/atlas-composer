@@ -8,7 +8,7 @@ An atlas is a set of territories with its presets. `configs/atlas-registry.json`
 
 An entry points to its configuration by `configPath`, relative to `configs/`. `loadAtlasConfiguration` in `src/services/atlas/atlas-config-loader.ts` reads this file the first time the atlas is used and keeps the result in memory by atlas id.
 
-The default atlas is the entry with `isDefault`, or else the first entry. The default view mode of an atlas is the type of its preset with `isDefault`, or else the type of its first preset. [presets.md](presets.md) describes the preset types.
+The default atlas is the entry with `isDefault`, or else the first entry. An atlas opens on its preset with `isDefault`, or else on its first preset (`getDefaultPreset`). The atlas `world` has no preset: it opens the free world, an empty composition where zones traced on the world become the entries (`isFreeWorld` of `src/core/atlases/utils.ts`). [presets.md](presets.md) describes the presets.
 
 ## Configuration of an atlas
 
@@ -30,33 +30,25 @@ A configuration names the territories, their bounds and centers, the files of `s
 
 `behavior.collectionSets` in the registry entry tells each part of the interface which set to use, by the name of the set:
 
-- `territoryScope` gives the options of the territory selector of the unified view. It names an `incremental` set. `loadAtlasConfig` turns each collection of the set into a territory mode. The first mode is the initial one. When the set is missing, the atlas has no territory selector.
-- `territoryManager` gives the default grouping of `TerritorySetManager`, in the custom composite view. It names a `mutually-exclusive` set.
+- `territoryManager` gives the default grouping of `TerritorySetManager`. It names a `mutually-exclusive` set.
 
-The grouping control offers every `mutually-exclusive` set of the atlas when there are several. The application reads a set of another `selectionType` too, and logs a message (`loadAtlasConfig`, `useCollectionSet`). When the atlas has collections and the entry names no set for the grouping, the view shows its territories in one group. An atlas without `territoryCollections` has no list in `TerritorySetManager`.
+The grouping control offers every `mutually-exclusive` set of the atlas when there are several. The application reads a set of another `selectionType` too, and logs a message (`useCollectionSet`). When the atlas has collections and the entry names no set for the grouping, the view shows its territories in one group. An atlas without `territoryCollections` has no list in `TerritorySetManager`.
 
 ## Territories of a custom composite
 
 `activeTerritoryCodes` of `src/stores/view.ts` holds the territories that the custom composite draws. `applyCompositionState` in `src/stores/composition.ts` fills it with the territories of the preset each time an atlas or a composite preset loads. `CompositeProjection` reads these codes at each build, and builds a sub-projection for each active territory whose parameters have a `projectionId`: the frames of the basemap, the borders, the graticule, the drag zones and the export read these sub-projections. Without an active territory, the map draws no territory, no frame, no border and no graticule, and the limits keep the rectangle of the canvas.
 
-`TerritorySetManager` lists the territories of the geographic data, adds one with the `addTerritoryToComposite` action of the composition store and removes one with its `removeTerritoryFromComposite` action. A territory added without a `projectionId` receives `defaultTerritoryParameters` of `src/core/territories/territory-reset-service.ts`: the fallback projection, centered on the `center` of the territory in the atlas configuration, with the default layout. Its reset gives these parameters again. `filteredTerritories` of `src/stores/geoData.ts` keeps the active codes in this view. `resetTransforms` of the composition store restores the territories of the preset.
-
-The unified view follows the territory mode when the atlas has a territory selector.
+`TerritorySetManager` lists the territories of the geographic data, adds one with the `addTerritoryToComposite` action of the composition store and removes one with its `removeTerritoryFromComposite` action. A territory added without a `projectionId` receives `defaultTerritoryParameters` of `src/core/territories/territory-reset-service.ts`: the fallback projection, centered on the `center` of the territory in the atlas configuration, with the default layout. Its reset gives these parameters again. `filteredTerritories` of `src/stores/geoData.ts` keeps the territories of the active codes. `resetTransforms` of the composition store restores the territories of the preset.
 
 ## Translated names
 
 `name`, `description`, `shortName`, `region` and each `label` accept a string or an object keyed by language, with `en` required. `resolveI18nValue` in `src/core/atlases/i18n-utils.ts` returns the value of the requested locale, then `en`, then the first key.
 
-`loadAtlasConfiguration` keeps the territory names as written in the file, and the interface resolves them in the current locale; an exported preset holds the `en` value. `useTerritoryModeOptions` resolves the labels of the territory modes in the current locale. `getAvailableAtlasesGrouped` passes no locale, and `useAtlasGroups` resolves the names of the atlases and of their groups in the current locale for the window of the atlases and the gallery.
+`loadAtlasConfiguration` keeps the territory names as written in the file, and the interface resolves them in the current locale; an exported preset holds the `en` value. `getAvailableAtlasesGrouped` passes no locale, and `useAtlasGroups` resolves the names of the atlases and of their groups in the current locale for the window of the atlases and the gallery.
 
-## View modes and controls
+## Controls
 
-The view modes of an atlas are the distinct types of its presets in the registry (`getAvailableViewModes`). The view mode menu is disabled when the atlas has one mode. `src/views/MapView.vue` chooses the map and the control panel from the mode, and `ViewOrchestrationService` in `src/core/view/view-orchestration-service.ts` holds the conditions of the controls that depend on it.
-
-- `composite-custom` shows `TerritorySetManager`, `PresetSelector`, `ImportControls`, `GlobalProjectionControls`, `TerritoriesControl` and the composition borders toggle.
-- `unified` shows the territory selector, `ViewPresetSelector` and `ProjectionParamsControls`, and the map draws the outline of the sphere.
-
-The territory selector appears when the `territoryScope` entry names a set of the atlas. The graticule and map limits toggles appear in every mode. `src/stores/view.ts` computes `showProjectionSelector`, true in the unified view while no view preset is active, and `showIndividualProjectionSelectors`, true in the custom composite view. `shouldShowRightSidebar` reads both to display the control panel.
+`src/views/MapView.vue` shows the map of the custom composite and its control panel: `TerritorySetManager`, `PresetSelector`, `ImportControls`, `GlobalProjectionControls` and `TerritoriesControl`, with the toggles of the composition borders, the map limits and the graticule. In the free world, `isFreeWorldMode` of `useViewState` hides `TerritorySetManager` and `PresetSelector`, which read the territories and the presets of an atlas.
 
 ## Adding an atlas
 
@@ -69,4 +61,4 @@ The territory selector appears when the `territoryScope` entry names a set of th
 7. Run `pnpm geodata:validate <atlas>`.
 8. Regenerate the rendering reference of the new atlas, as [development.md](development.md) describes. `src/__tests__/view-rendering.spec.ts` fails on an atlas without reference.
 9. Add a changeset for `@atlas-composer/preset-library`, whose catalog reads the registry, as [development.md](development.md) describes.
-10. Open each view of the new atlas with `pnpm dev`, then run `pnpm check`.
+10. Open the new atlas with `pnpm dev`, then run `pnpm check`.

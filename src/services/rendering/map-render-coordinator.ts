@@ -1,88 +1,12 @@
-import type { GeoProjection } from 'd3-geo'
 import type { FramePlacement } from '@/core/frames'
 import type { CompositeProjection } from '@/services/projection/composite-projection'
-import type { CompositeRenderOptions, RenderedMap, SimpleRenderOptions } from '@/services/rendering/cartographer-service'
-import type { TerritoryTitle } from '@/services/rendering/d3-map-renderer'
-import type { ViewMode } from '@/types'
 import { FINGERPRINT_ATTRIBUTE } from '@/core/basemap'
 import { GraticuleOverlayService } from '@/services/rendering/graticule-overlay-service'
 import { MapOverlayService } from '@/services/rendering/map-overlay-service'
 
-export interface CartographerLike {
-  render: (options: SimpleRenderOptions | CompositeRenderOptions) => Promise<RenderedMap>
-  customComposite?: any
-  lastProjection?: GeoProjection | null
-}
-
-export interface SimpleMapConfig {
-  geoData: GeoJSON.FeatureCollection
-  projection: string
-  width: number
-  height: number
-  showGraticule: boolean
-  showSphere: boolean
-  showCompositionBorders: boolean
-  showMapLimits: boolean
-  titleOf?: TerritoryTitle
-  fillTerritories?: boolean
-}
-
-export interface CompositeMapConfig {
-  territoryMode: string
-  width: number
-  height: number
-  showGraticule: boolean
-  showSphere: boolean
-  showCompositionBorders: boolean
-  showMapLimits: boolean
-  titleOf?: TerritoryTitle
-  fillTerritories?: boolean
-}
-
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
 export class MapRenderCoordinator {
-  static async renderSimpleMap(
-    cartographer: CartographerLike,
-    config: SimpleMapConfig,
-  ): Promise<RenderedMap> {
-    const options: SimpleRenderOptions = {
-      mode: 'simple',
-      geoData: config.geoData,
-      projection: config.projection,
-      width: config.width,
-      height: config.height,
-      showGraticule: config.showGraticule,
-      showSphere: config.showSphere,
-      showCompositionBorders: config.showCompositionBorders,
-      showMapLimits: config.showMapLimits,
-      titleOf: config.titleOf,
-      fillTerritories: config.fillTerritories,
-    }
-
-    return await cartographer.render(options)
-  }
-
-  static async renderCompositeMap(
-    cartographer: CartographerLike,
-    config: CompositeMapConfig,
-  ): Promise<RenderedMap> {
-    const options: CompositeRenderOptions = {
-      mode: 'composite-custom',
-      territoryMode: config.territoryMode,
-      width: config.width,
-      height: config.height,
-      showGraticule: config.showGraticule,
-      showSphere: config.showSphere,
-      showCompositionBorders: config.showCompositionBorders,
-      showMapLimits: config.showMapLimits,
-      titleOf: config.titleOf,
-      fillTerritories: config.fillTerritories,
-    }
-
-    return await cartographer.render(options)
-  }
-
   // The basemap goes under every other layer, in a group that the pointer goes through
   private static basemapGroup(svg: SVGSVGElement): SVGGElement {
     const existing = svg.querySelector<SVGGElement>(':scope > g.basemap')
@@ -141,7 +65,6 @@ export class MapRenderCoordinator {
 
   static applyOverlays(
     svg: SVGSVGElement,
-    viewMode: ViewMode | undefined,
     config: {
       showBorders: boolean
       showLimits: boolean
@@ -153,7 +76,6 @@ export class MapRenderCoordinator {
     MapOverlayService.applyOverlays(svg, {
       showBorders: config.showBorders,
       showLimits: config.showLimits,
-      viewMode,
       width: config.width,
       height: config.height,
       customComposite: config.customComposite,
@@ -166,10 +88,7 @@ export class MapRenderCoordinator {
       showGraticule: boolean
       width: number
       height: number
-      projection?: GeoProjection
-      viewMode?: ViewMode
       customComposite?: CompositeProjection | null
-      effectiveScale?: number
     },
   ): void {
     if (!config.showGraticule) {
@@ -180,10 +99,7 @@ export class MapRenderCoordinator {
       showGraticule: config.showGraticule,
       width: config.width,
       height: config.height,
-      projection: config.projection,
-      viewMode: config.viewMode,
       customComposite: config.customComposite,
-      effectiveScale: config.effectiveScale,
     })
   }
 }

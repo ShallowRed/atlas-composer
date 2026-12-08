@@ -7,7 +7,6 @@ import { nextTick } from 'vue'
 import { loadAtlasFromConfigs, withSetup } from '@/__tests__/test-utils'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import i18n from '@/i18n'
-import { useViewStore } from '@/stores/view'
 import MapRenderer from '../MapRenderer.vue'
 
 const editor = vi.hoisted(() => ({
@@ -42,8 +41,7 @@ describe('mapRenderer', () => {
   })
 
   it('redraws the selection when a move of the territory ends', async () => {
-    useViewStore().viewMode = 'composite-custom'
-    const wrapper = mount(MapRenderer, { props: { mode: 'composite' }, global: { plugins: [i18n] } })
+    const wrapper = mount(MapRenderer, { global: { plugins: [i18n] } })
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     wrapper.find('.map-plot').element.append(svg)
     editor.moveLabel!.value = 'X 10  Y 20'

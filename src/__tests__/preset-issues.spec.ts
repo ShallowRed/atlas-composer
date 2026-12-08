@@ -1,13 +1,11 @@
-import type { Preset, ViewPreset } from '@/core/presets'
 import type { PresetIssue } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
-import type { AtlasConfig, AtlasId } from '@/types'
-import type { ProjectionParameters } from '@/types/projection-parameters'
+import type { AtlasConfig } from '@/types'
 import { describe, expect, it } from 'vitest'
 import { readPresetFiles } from '@/__tests__/test-utils'
-import { validateCompositePreset, validateViewPreset } from '@/core/presets/validator'
-import { PresetValidationService } from '@/services/validation/preset-validation-service'
-import { createPresetId } from '@/types/branded'
+import { readCompositeConfig } from '@/core/presets'
+import { validateCompositePreset } from '@/core/presets/validator'
+import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 
 interface IssueCase<C extends PresetIssue['code']> {
   run: () => PresetIssue[]
@@ -18,21 +16,20 @@ function issuesOf(result: Result<unknown, PresetIssue[]>): PresetIssue[] {
   return result.ok ? [] : result.error
 }
 
-function compositeIssues(alter: (preset: any) => void): PresetIssue[] {
+function frenchPreset(alter: (preset: any) => void) {
   const preset = JSON.parse(readPresetFiles().find(({ id }) => id === 'france-standard')!.json)
   alter(preset)
-  return issuesOf(validateCompositePreset(preset))
+  return preset
 }
 
-function viewIssues(preset: Pick<ViewPreset, 'type' | 'config'>): PresetIssue[] {
-  return issuesOf(validateViewPreset({ id: createPresetId('preset'), atlasId: 'france' as AtlasId, ...preset } as ViewPreset))
+function compositeIssues(alter: (preset: any) => void): PresetIssue[] {
+  return issuesOf(validateCompositePreset(frenchPreset(alter)))
 }
 
-function unifiedIssues(parameters: ProjectionParameters): PresetIssue[] {
-  return viewIssues({ type: 'unified', config: { projection: { id: 'mercator', parameters } } })
+// The issues of a file that the import reads
+function importIssues(alter: (preset: any) => void): PresetIssue[] {
+  return issuesOf(readCompositeConfig(frenchPreset(alter), { atlasConfig: { id: 'france' } as AtlasConfig, canvasDimensions: DEFAULT_CANVAS_DIMENSIONS }))
 }
-
-const NO_TERRITORY = { territory: null }
 
 const CASES = {
   PRESET_SCHEMA_INVALID_TYPE: {
@@ -51,14 +48,6 @@ const CASES = {
     run: () => compositeIssues((preset) => { preset.version = 'x' }),
     expected: { code: 'PRESET_SCHEMA_VERSION_UNSUPPORTED', path: 'version' },
   },
-  PRESET_TYPE_NOT_SUPPORTED: {
-    run: () => {
-      const preset = { id: 'preset', type: 'unified', config: { projection: { id: 'natural-earth', parameters: {} } } } as Preset
-      const result = PresetValidationService.validatePreset(preset, { id: 'nowhere' } as AtlasConfig)
-      return !result.ok && result.error.code === 'PRESET_INVALID' ? result.error.issues : []
-    },
-    expected: { code: 'PRESET_TYPE_NOT_SUPPORTED', presetType: 'unified', atlasId: 'nowhere' },
-  },
   PRESET_PARAMETER_REQUIRED: {
     run: () => compositeIssues((preset) => { delete preset.territories[0].projection.parameters.parallels }),
     expected: { code: 'PRESET_PARAMETER_REQUIRED', territory: 'FR-MET', parameter: 'parallels' },
@@ -75,33 +64,10 @@ const CASES = {
     expected: { code: 'PRESET_PROJECTION_ID_INVALID', territory: 'FR-MET' },
   },
   PRESET_PROJECTION_UNKNOWN: {
-    run: () => viewIssues({ type: 'unified', config: { projection: { id: 'flat-earth', parameters: {} } } }),
-    expected: { code: 'PRESET_PROJECTION_UNKNOWN', ...NO_TERRITORY, projectionId: 'flat-earth' },
-  },
-  PRESET_PARAMETER_WRONG_LENGTH: {
-    run: () => unifiedIssues({ rotate: [1, 2] }),
-    expected: { code: 'PRESET_PARAMETER_WRONG_LENGTH', ...NO_TERRITORY, parameter: 'rotate', expected: 3 },
-  },
-  PRESET_PARAMETER_NOT_ABOVE: {
-    run: () => unifiedIssues({ scaleMultiplier: 0 }),
-    expected: { code: 'PRESET_PARAMETER_NOT_ABOVE', ...NO_TERRITORY, parameter: 'scaleMultiplier', min: 0 },
-  },
-  PRESET_PARAMETER_TOO_LARGE: {
-    run: () => viewIssues({ type: 'unified', config: { projection: { id: 'azimuthal-equal-area', parameters: { clipAngle: 200 } } } }),
-    expected: { code: 'PRESET_PARAMETER_TOO_LARGE', ...NO_TERRITORY, parameter: 'clipAngle', max: 180 },
+    run: () => importIssues((preset) => { preset.territories[0].projection.id = 'flat-earth' }),
+    expected: { code: 'PRESET_PROJECTION_UNKNOWN', territory: 'FR-MET', projectionId: 'flat-earth' },
   },
 } satisfies { [C in PresetIssue['code']]: IssueCase<C> }
-
-describe('domains of the parameters of a view preset', () => {
-  it('accepts a scale factor beyond 10, which the specification allows', () => {
-    expect(unifiedIssues({ scaleMultiplier: 12 })).toEqual([])
-  })
-
-  it('refuses a clip angle of zero, which turns the circular clip off in d3', () => {
-    expect(viewIssues({ type: 'unified', config: { projection: { id: 'azimuthal-equal-area', parameters: { clipAngle: 0 } } } }))
-      .toContainEqual({ code: 'PRESET_PARAMETER_NOT_ABOVE', ...NO_TERRITORY, parameter: 'clipAngle', min: 0 })
-  })
-})
 
 describe('preset issues', () => {
   it.each(Object.values(CASES))('$expected.code is produced by its rule', ({ run, expected }) => {

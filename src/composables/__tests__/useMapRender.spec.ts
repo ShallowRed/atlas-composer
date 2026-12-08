@@ -1,4 +1,5 @@
 import type { MockInstance } from 'vitest'
+import type { Cartographer } from '@/services/rendering/cartographer-service'
 import type { AtlasId } from '@/types/branded'
 import { geoConicConformal, geoMercator } from 'd3-geo'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,13 +10,9 @@ import { err, ok } from '@/core/types/result'
 import { cachedBasemap, renderBasemap } from '@/services/rendering/basemap-renderer'
 import { MapRenderCoordinator } from '@/services/rendering/map-render-coordinator'
 import { useGeoDataStore } from '@/stores/geoData'
-import { useProjectionStore } from '@/stores/projection'
 import { useUIStore } from '@/stores/ui'
-import { createProjectionId } from '@/types/branded'
 
 vi.mock('@/services/rendering/basemap-renderer', () => ({ renderBasemap: vi.fn(), cachedBasemap: vi.fn() }))
-
-const props = { mode: 'composite' as const, geoData: null, width: 960, height: 500 }
 
 let urls = 0
 let createObjectURL: MockInstance<typeof URL.createObjectURL>
@@ -58,6 +55,13 @@ function svg() {
   return element
 }
 
+// A cartographer whose render the test gives
+function stubRender() {
+  const render = vi.fn<Cartographer['render']>()
+  useGeoDataStore().cartographer = { render } as never
+  return render
+}
+
 describe('basemap of a map', () => {
   it('keeps the result of each map apart', async () => {
     vi.mocked(renderBasemap)
@@ -65,8 +69,8 @@ describe('basemap of a map', () => {
       .mockResolvedValueOnce(ok({ image: new Blob(), missingTiles: 1 }))
       .mockResolvedValueOnce(ok({ image: new Blob(), missingTiles: 2 }))
       .mockResolvedValueOnce(ok({ image: new Blob(), missingTiles: 2 }))
-    const first = withSetup(() => useMapRender(props))
-    const second = withSetup(() => useMapRender(props))
+    const first = withSetup(() => useMapRender())
+    const second = withSetup(() => useMapRender())
 
     first.applyBasemap(svg())
     await vi.runAllTimersAsync()
@@ -79,7 +83,7 @@ describe('basemap of a map', () => {
 
   it('releases the image of the previous pass at each insertion, and the last one when disposed', async () => {
     vi.mocked(renderBasemap).mockResolvedValue(ok({ image: new Blob(), missingTiles: 0 }))
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
 
     map.applyBasemap(svg())
     await vi.runAllTimersAsync()
@@ -96,7 +100,7 @@ describe('basemap of a map', () => {
       signal = options.signal
       return new Promise(() => {})
     })
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
 
     map.applyBasemap(svg())
     await vi.advanceTimersByTimeAsync(200)
@@ -111,7 +115,7 @@ describe('basemap of a map', () => {
       .mockResolvedValueOnce(ok({ image: new Blob(), missingTiles: 0 }))
       .mockReturnValueOnce(new Promise(resolve => finishSecondPass = () => resolve(ok({ image: new Blob(), missingTiles: 0 }))))
       .mockReturnValueOnce(new Promise(() => {}))
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
 
     map.applyBasemap(svg())
     expect(map.basemapLoading.value).toBe(true)
@@ -130,14 +134,11 @@ describe('basemap of a map', () => {
   it('draws the basemap of each map from the frames of its own render', async () => {
     vi.mocked(renderBasemap).mockResolvedValue(ok({ image: new Blob(), missingTiles: 0 }))
     const frame = (code: string) => ({ code, projection: geoMercator(), extent: [[0, 0], [10, 10]] as [[number, number], [number, number]] })
-    vi.spyOn(MapRenderCoordinator, 'renderCompositeMap')
+    stubRender()
       .mockResolvedValueOnce({ svg: svg(), frames: [frame('A')] })
       .mockResolvedValueOnce({ svg: svg(), frames: [frame('B')] })
-    // renderCompositeMap is mocked: renderComposite needs a cartographer and a selected projection
-    useGeoDataStore().cartographer = {} as never
-    useProjectionStore().selectedProjection = createProjectionId('conic-conformal')
-    const first = withSetup(() => useMapRender(props))
-    const second = withSetup(() => useMapRender(props))
+    const first = withSetup(() => useMapRender())
+    const second = withSetup(() => useMapRender())
 
     await first.renderSvg()
     await second.renderSvg()
@@ -152,7 +153,7 @@ describe('basemap of a map', () => {
   it('draws once for two renders within 200 ms, and in one pass for a vector basemap', async () => {
     vi.mocked(renderBasemap).mockResolvedValue(ok({ image: new Blob(), missingTiles: 0 }))
     useUIStore().basemap = 'streets'
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
 
     map.applyBasemap(svg())
     await vi.advanceTimersByTimeAsync(100)
@@ -165,7 +166,7 @@ describe('basemap of a map', () => {
   it('removes the basemap and forgets the result once the basemap is none', async () => {
     vi.mocked(renderBasemap).mockResolvedValue(ok({ image: new Blob(), missingTiles: 3 }))
     const remove = vi.spyOn(MapRenderCoordinator, 'removeBasemap')
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
     const rendered = svg()
 
     map.applyBasemap(rendered)
@@ -187,20 +188,17 @@ describe('provisional basemap image', () => {
   })
 
   async function renderAt(map: ReturnType<typeof useMapRender>, dx: number) {
-    vi.spyOn(MapRenderCoordinator, 'renderCompositeMap').mockResolvedValueOnce({ svg: svg(), frames: [franceFrame(dx)] })
+    stubRender().mockResolvedValueOnce({ svg: svg(), frames: [franceFrame(dx)] })
     const rendered = await map.renderSvg()
     map.applyBasemap(rendered!)
   }
 
   beforeEach(() => {
-    // renderCompositeMap is mocked: renderComposite needs a cartographer and a selected projection
-    useGeoDataStore().cartographer = {} as never
-    useProjectionStore().selectedProjection = createProjectionId('conic-conformal')
     vi.mocked(renderBasemap).mockResolvedValue(ok({ image: new Blob(), missingTiles: 0 }))
   })
 
   it('places the previous image on a frame that moved before the next render, then draws in one pass', async () => {
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
     await renderAt(map, 0)
     await vi.runAllTimersAsync()
     vi.mocked(renderBasemap).mockClear()
@@ -215,14 +213,14 @@ describe('provisional basemap image', () => {
   })
 
   it('places the previous image on the frame that moved only, then draws in one pass', async () => {
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
     const reunion = (rotation: number) => ({
       code: 'RE',
       projection: geoMercator().rotate([rotation, 0]).scale(4000).translate([850, 400]),
       extent: [[800, 350], [900, 450]] as [[number, number], [number, number]],
     })
     const renderWithReunion = async (dx: number, rotation: number) => {
-      vi.spyOn(MapRenderCoordinator, 'renderCompositeMap').mockResolvedValueOnce({ svg: svg(), frames: [franceFrame(dx), reunion(rotation)] })
+      stubRender().mockResolvedValueOnce({ svg: svg(), frames: [franceFrame(dx), reunion(rotation)] })
       map.applyBasemap((await map.renderSvg())!)
     }
     await renderWithReunion(0, -55.5)
@@ -237,7 +235,7 @@ describe('provisional basemap image', () => {
   })
 
   it('places no previous image after a change of source', async () => {
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
     await renderAt(map, 0)
     await vi.runAllTimersAsync()
     vi.mocked(MapRenderCoordinator.insertBasemap).mockClear()
@@ -250,7 +248,7 @@ describe('provisional basemap image', () => {
 
   it('removes the basemap after an error of its render, and places no previous image on the next render', async () => {
     const remove = vi.spyOn(MapRenderCoordinator, 'removeBasemap')
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
     await renderAt(map, 0)
     await vi.runAllTimersAsync()
     vi.mocked(renderBasemap).mockResolvedValue(err({ code: 'BASEMAP_TILES_FAILED', missingTiles: 4 }))
@@ -273,22 +271,19 @@ describe('cached image of a raster basemap', () => {
   })
 
   async function renderAt(map: ReturnType<typeof useMapRender>, dx: number) {
-    vi.spyOn(MapRenderCoordinator, 'renderCompositeMap').mockResolvedValueOnce({ svg: svg(), frames: [franceFrame(dx)] })
+    stubRender().mockResolvedValueOnce({ svg: svg(), frames: [franceFrame(dx)] })
     const rendered = await map.renderSvg()
     map.applyBasemap(rendered!)
   }
 
   beforeEach(() => {
-    // renderCompositeMap is mocked: renderComposite needs a cartographer and a selected projection
-    useGeoDataStore().cartographer = {} as never
-    useProjectionStore().selectedProjection = createProjectionId('conic-conformal')
     useUIStore().basemap = 'relief'
     vi.mocked(renderBasemap).mockResolvedValue(ok({ image: new Blob(), missingTiles: 0 }))
   })
 
   it('shows the cached image with its fingerprint and renders nothing', async () => {
     vi.mocked(cachedBasemap).mockResolvedValue(new Blob())
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
 
     await renderAt(map, 0)
     await vi.runAllTimersAsync()
@@ -301,7 +296,7 @@ describe('cached image of a raster basemap', () => {
   })
 
   it('renders both passes without a cached image, not before 200 ms on the first render, and gives the fingerprint to the complete pass only', async () => {
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
 
     await renderAt(map, 0)
     await vi.advanceTimersByTimeAsync(199)
@@ -315,7 +310,7 @@ describe('cached image of a raster basemap', () => {
 
   it('gives no fingerprint to a final pass with missing tiles', async () => {
     vi.mocked(renderBasemap).mockResolvedValue(ok({ image: new Blob(), missingTiles: 1 }))
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
 
     await renderAt(map, 0)
     await vi.runAllTimersAsync()
@@ -325,7 +320,7 @@ describe('cached image of a raster basemap', () => {
 
   it('keeps the cached image when the map draws again with the same frames, and places it as the provisional image of other frames', async () => {
     vi.mocked(cachedBasemap).mockResolvedValueOnce(new Blob())
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
     await renderAt(map, 0)
     await vi.runAllTimersAsync()
     vi.mocked(MapRenderCoordinator.insertBasemap).mockClear()
@@ -341,7 +336,7 @@ describe('cached image of a raster basemap', () => {
   })
 
   it('renders nothing when interrupted between the answer of the cache and the end of the delay', async () => {
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
 
     await renderAt(map, 0)
     await vi.advanceTimersByTimeAsync(100)
@@ -356,7 +351,7 @@ describe('cached image of a raster basemap', () => {
   it('shows nothing when interrupted while the cached image loads', async () => {
     let finish = (_image: Blob | null) => {}
     vi.mocked(cachedBasemap).mockReturnValueOnce(new Promise(resolve => finish = resolve))
-    const map = withSetup(() => useMapRender(props))
+    const map = withSetup(() => useMapRender())
 
     await renderAt(map, 0)
     map.dispose()

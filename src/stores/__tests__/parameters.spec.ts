@@ -13,7 +13,7 @@ function projectTarget(): [number, number] {
   const parameterStore = useParameterStore()
   const params = parameterStore.getEffectiveParameters(CODE)
   const projection = ProjectionFactory.createById(params.projectionId!)!.translate([0, 0])
-  applyPositioning(projection, params, 'composite', params.projectionId!)
+  applyPositioning(projection, params, params.projectionId!)
   return projection(TARGET)!
 }
 
@@ -51,12 +51,12 @@ describe('parameter store projection actions', () => {
   })
 
   describe('changeTerritoryProjection', () => {
-    it('keeps the target of a mercator territory passed to a conic projection in the composite view', () => {
+    it('keeps the target of a mercator territory passed to a conic projection', () => {
       const parameterStore = useParameterStore()
       parameterStore.setTerritoryParameters(CODE, { projectionId: 'mercator', center: TARGET })
       const before = projectTarget()
 
-      parameterStore.changeTerritoryProjection(CODE, createProjectionId('conic-conformal'), 'composite')
+      parameterStore.changeTerritoryProjection(CODE, createProjectionId('conic-conformal'))
 
       expect(parameterStore.getTerritoryParameters(CODE).rotate![1]).toBe(0)
       before.forEach((value, axis) => expect(projectTarget()[axis]).toBeCloseTo(value, 9))
@@ -66,7 +66,7 @@ describe('parameter store projection actions', () => {
       const parameterStore = useParameterStore()
       parameterStore.setTerritoryParameters(CODE, { projectionId: 'azimuthal-equal-area', rotate: [-55, 21, 0], clipAngle: 60 })
 
-      parameterStore.changeTerritoryProjection(CODE, createProjectionId('mercator'), 'composite')
+      parameterStore.changeTerritoryProjection(CODE, createProjectionId('mercator'))
 
       expect(parameterStore.getEffectiveParameters(CODE).clipAngle).toBeUndefined()
       expect(JSON.parse(JSON.stringify(parameterStore.getExportableParameters(CODE)))).not.toHaveProperty('clipAngle')
@@ -76,18 +76,9 @@ describe('parameter store projection actions', () => {
       const parameterStore = useParameterStore()
       parameterStore.setTerritoryParameters(CODE, { projectionId: 'azimuthal-equal-area', rotate: [-55, 21, 0], clipAngle: 60 })
 
-      parameterStore.changeTerritoryProjection(CODE, createProjectionId('stereographic'), 'composite')
+      parameterStore.changeTerritoryProjection(CODE, createProjectionId('stereographic'))
 
       expect(parameterStore.getEffectiveParameters(CODE).clipAngle).toBe(60)
-    })
-
-    it('keeps the positioning of a mercator territory passed to a conic projection in the shared view', () => {
-      const parameterStore = useParameterStore()
-      parameterStore.setTerritoryParameters(CODE, { projectionId: 'mercator', rotate: [-55.52, 21.13, 0] })
-
-      parameterStore.changeTerritoryProjection(CODE, createProjectionId('conic-conformal'), 'global')
-
-      expect(parameterStore.getTerritoryParameters(CODE).rotate).toEqual([-55.52, 21.13, 0])
     })
   })
 

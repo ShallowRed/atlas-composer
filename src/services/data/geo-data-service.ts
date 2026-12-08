@@ -221,12 +221,9 @@ export class GeoDataService {
     }
   }
 
-  async getRawUnifiedData(_mode: string, territoryCodes?: readonly string[]): Promise<GeoJSON.FeatureCollection | null> {
+  // The features of the territories of the codes, in their order; a code without territory gives no feature
+  getTerritoriesData(territoryCodes: readonly string[]): GeoJSON.FeatureCollection {
     this.ensureLoaded()
-
-    if (!territoryCodes) {
-      return await this.getCompleteData()
-    }
 
     const allFeatures: GeoJSON.Feature[] = []
     for (const code of territoryCodes) {

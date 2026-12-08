@@ -10,42 +10,20 @@ import { logger } from '@/utils/logger'
 
 const debug = logger.vue.composable
 
-interface MapWatcherProps {
-  mode: 'simple' | 'composite'
-  geoData?: GeoJSON.FeatureCollection | null
-  projection?: string | null
-}
-
 interface MapWatcherCallbacks {
-  onProjectionParamsChange: () => Promise<void>
   onCanvasDimensionsChange: () => Promise<void>
   onReferenceScaleChange: () => Promise<void>
   onDependenciesChange: () => Promise<void>
   onBasemapChange: () => void
 }
 
-export function useMapWatchers(
-  props: MapWatcherProps,
-  callbacks: MapWatcherCallbacks,
-) {
+export function useMapWatchers(callbacks: MapWatcherCallbacks) {
   const geoDataStore = useGeoDataStore()
   const parameterStore = useParameterStore()
   const projectionStore = useProjectionStore()
   const uiStore = useUIStore()
   const viewStore = useViewStore()
   const { locale } = useI18n()
-
-  const stopWatchingProjectionParams = watch(
-    () => parameterStore.globalEffectiveParameters,
-    async (newParams) => {
-      debug('Projection params changed, calling onProjectionParamsChange')
-      if (geoDataStore.cartographer && newParams) {
-        geoDataStore.cartographer.updateProjectionParams(newParams)
-        await callbacks.onProjectionParamsChange()
-      }
-    },
-    { deep: true, immediate: true },
-  )
 
   const stopWatchingCanvasDimensions = watch(
     () => projectionStore.canvasDimensions,
@@ -69,17 +47,6 @@ export function useMapWatchers(
     },
   )
 
-  const stopWatchingAutoFitDomain = watch(
-    () => projectionStore.autoFitDomain,
-    async (enabled) => {
-      debug('Auto fit domain changed: %s', enabled)
-      if (geoDataStore.cartographer) {
-        geoDataStore.cartographer.updateAutoFitDomain(enabled)
-        await callbacks.onDependenciesChange()
-      }
-    },
-  )
-
   const stopWatchingRenderKey = watch(
     () => geoDataStore.renderKey,
     async (newKey, oldKey) => {
@@ -89,33 +56,16 @@ export function useMapWatchers(
   )
 
   const stopWatchingDependencies = watch(
-    () => {
-      if (props.mode === 'composite') {
-        return {
-          viewMode: viewStore.viewMode,
-          selectedProjection: projectionStore.selectedProjection,
-          territoryMode: viewStore.territoryMode,
-          showGraticule: uiStore.showGraticule,
-          showCompositionBorders: uiStore.showCompositionBorders,
-          showMapLimits: uiStore.showMapLimits,
-          fillTerritories: uiStore.fillTerritories,
-          territoryParametersVersion: parameterStore.territoryParametersVersion,
-          filteredTerritoriesCount: geoDataStore.filteredTerritories.length,
-          activeTerritoryCodes: viewStore.activeTerritoryCodes,
-          locale: locale.value,
-        }
-      }
-      return {
-        projection: props.projection,
-        selectedProjection: projectionStore.selectedProjection,
-        showGraticule: uiStore.showGraticule,
-        showCompositionBorders: uiStore.showCompositionBorders,
-        showMapLimits: uiStore.showMapLimits,
-        fillTerritories: uiStore.fillTerritories,
-        territoryParametersVersion: parameterStore.territoryParametersVersion,
-        locale: locale.value,
-      }
-    },
+    () => ({
+      showGraticule: uiStore.showGraticule,
+      showCompositionBorders: uiStore.showCompositionBorders,
+      showMapLimits: uiStore.showMapLimits,
+      fillTerritories: uiStore.fillTerritories,
+      territoryParametersVersion: parameterStore.territoryParametersVersion,
+      filteredTerritoriesCount: geoDataStore.filteredTerritories.length,
+      activeTerritoryCodes: viewStore.activeTerritoryCodes,
+      locale: locale.value,
+    }),
     async () => {
       await callbacks.onDependenciesChange()
     },
@@ -134,10 +84,8 @@ export function useMapWatchers(
   )
 
   const cleanup = () => {
-    stopWatchingProjectionParams()
     stopWatchingCanvasDimensions()
     stopWatchingReferenceScale()
-    stopWatchingAutoFitDomain()
     stopWatchingRenderKey()
     stopWatchingDependencies()
     stopWatchingBasemap()

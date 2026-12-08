@@ -9,7 +9,7 @@ function positionTarget(
   gamma: number,
   family: ProjectionFamilyType,
 ): Positioning {
-  if (getPositionParameter(family, 'composite') === 'center')
+  if (getPositionParameter(family) === 'center')
     return { center: [longitude, latitude], rotate: undefined }
   return { center: undefined, rotate: [-longitude, -latitude, gamma] }
 }

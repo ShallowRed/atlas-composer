@@ -11,10 +11,6 @@ function isPositioningKey(key: keyof ProjectionParameters): boolean {
   return key === 'center' || key === 'rotate'
 }
 
-function definesPositioning(params: ProjectionParameters): boolean {
-  return params.center !== undefined || params.rotate !== undefined
-}
-
 function copyPositioning(params: ProjectionParameters): Positioning {
   return {
     center: params.center ? [...params.center] as [number, number] : undefined,
@@ -34,37 +30,7 @@ function updateParameters(current: ProjectionParameters, update: ParameterUpdate
 }
 
 export class ProjectionParameterManager {
-  private globalParameters: ProjectionParameters = {}
   private territoryParameters: Map<string, ProjectionParameters> = new Map()
-  private atlasParameters: ProjectionParameters | null = null
-
-  setAtlasParameters(atlasParams: ProjectionParameters): void {
-    this.atlasParameters = { ...atlasParams }
-  }
-
-  getGlobalParameters(): ProjectionParameters {
-    return { ...this.globalParameters }
-  }
-
-  setGlobalParameter(key: keyof ProjectionParameters, value: any): void {
-    this.refusePositioningKey(key)
-
-    if (value === undefined) {
-      const { [key]: removed, ...rest } = this.globalParameters
-      this.globalParameters = rest
-    }
-    else {
-      this.globalParameters = { ...this.globalParameters, [key]: value }
-    }
-  }
-
-  setGlobalParameters(parameters: ParameterUpdate): void {
-    this.globalParameters = updateParameters(this.globalParameters, parameters)
-  }
-
-  clearGlobalParameters(): void {
-    this.globalParameters = {}
-  }
 
   getTerritoryParameters(territoryCode: TerritoryCode): ProjectionParameters {
     return { ...(this.territoryParameters.get(territoryCode) || {}) }
@@ -83,19 +49,9 @@ export class ProjectionParameterManager {
     this.territoryParameters.set(territoryCode, updatedParams)
   }
 
-  getEffectiveParameters(territoryCode?: string): ProjectionParameters {
-    const atlasParams = this.atlasParameters || {}
-    const territoryParams = territoryCode ? this.territoryParameters.get(territoryCode) || {} : {}
-
-    const merged = mergeParameters(
-      {}, // Default empty parameters
-      atlasParams, // Atlas defaults
-      this.globalParameters, // Global overrides
-      territoryParams, // Territory-specific overrides
-    )
-    const positioningLevel = [territoryParams, this.globalParameters, atlasParams].find(definesPositioning)
-
-    return { ...merged, ...copyPositioning(positioningLevel ?? {}) }
+  getEffectiveParameters(territoryCode: string): ProjectionParameters {
+    const territoryParams = this.territoryParameters.get(territoryCode) || {}
+    return { ...mergeParameters({}, territoryParams), ...copyPositioning(territoryParams) }
   }
 
   clearAllTerritoryOverrides(territoryCode: TerritoryCode): void {
@@ -103,8 +59,6 @@ export class ProjectionParameterManager {
   }
 
   clearAll(): void {
-    this.globalParameters = {}
-    this.atlasParameters = null
     this.territoryParameters.clear()
 
     debug('All parameters cleared')
@@ -112,6 +66,6 @@ export class ProjectionParameterManager {
 
   private refusePositioningKey(key: keyof ProjectionParameters): void {
     if (isPositioningKey(key))
-      throw new Error(`[ProjectionParameterManager] ${String(key)} is part of the positioning: write rotate and center together with setGlobalParameters or setTerritoryParameters.`)
+      throw new Error(`[ProjectionParameterManager] ${String(key)} is part of the positioning: write rotate and center together with setTerritoryParameters.`)
   }
 }

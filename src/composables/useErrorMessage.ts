@@ -19,7 +19,6 @@ export const ERROR_MESSAGE_KEYS = {
   INITIALIZATION_FAILED: 'errors.initializationFailed',
   PRESET_UNKNOWN: 'errors.preset.unknown',
   PRESET_INVALID: 'errors.preset.invalid',
-  PRESET_NOT_APPLICABLE: 'errors.preset.notApplicable',
   PRESET_APPLICATION_FAILED: 'errors.preset.applicationFailed',
   EXPORT_NOT_AVAILABLE: 'errors.export.notAvailable',
   EXPORT_NO_TERRITORY: 'errors.export.noTerritory',
@@ -40,14 +39,10 @@ export const ISSUE_MESSAGE_KEYS = {
   PRESET_SCHEMA_MISSING_FIELD: 'errors.presetIssue.schemaMissingField',
   PRESET_SCHEMA_INVALID_VALUE: 'errors.presetIssue.schemaInvalidValue',
   PRESET_SCHEMA_VERSION_UNSUPPORTED: 'errors.presetIssue.schemaVersionUnsupported',
-  PRESET_TYPE_NOT_SUPPORTED: 'errors.presetIssue.typeNotSupported',
   PRESET_PARAMETER_REQUIRED: 'errors.presetIssue.parameterRequired',
   PRESET_POSITIONING_REQUIRED: 'errors.presetIssue.positioningRequired',
   PRESET_PROJECTION_ID_INVALID: 'errors.presetIssue.projectionIdInvalid',
   PRESET_PROJECTION_UNKNOWN: 'errors.presetIssue.projectionUnknown',
-  PRESET_PARAMETER_WRONG_LENGTH: 'errors.presetIssue.parameterWrongLength',
-  PRESET_PARAMETER_NOT_ABOVE: 'errors.presetIssue.parameterNotAbove',
-  PRESET_PARAMETER_TOO_LARGE: 'errors.presetIssue.parameterTooLarge',
 } as const satisfies Record<PresetIssue['code'], MessageKey>
 
 export const PARAMETER_ISSUE_MESSAGE_KEYS = {

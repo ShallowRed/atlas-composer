@@ -2,7 +2,7 @@ import type { LoadedAtlasConfig } from '@/core/atlases/loader'
 import type { LatitudeBand } from '@/core/parameters'
 import type { AtlasConfigError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
-import type { AtlasConfig, AtlasId, TerritoryCode, TerritoryCollection, TerritoryConfig } from '@/types'
+import type { AtlasConfig, AtlasId, TerritoryCode, TerritoryConfig } from '@/types'
 
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
@@ -11,10 +11,8 @@ import {
   getAllTerritories,
   getAtlasConfig,
   getAtlasSpecificConfig,
-  getLoadedConfig,
   isAtlasLoaded,
 } from '@/core/atlases/registry'
-import { getInitialTerritoryMode as initialTerritoryModeOf } from '@/core/atlases/utils'
 import { latitudeBandOf } from '@/core/parameters'
 import { loadAtlasConfiguration } from '@/services/atlas/atlas-config-loader'
 
@@ -34,16 +32,10 @@ export const useAtlasStore = defineStore('atlas', () => {
 
   const territories = computed<TerritoryConfig[]>(() => getAllTerritories(loadedAtlasId.value))
 
-  const territoryModes = computed<Record<string, TerritoryCollection>>(() => getAtlasSpecificConfig(loadedAtlasId.value).territoryModes)
-
   // The collections of the selected atlas once its configuration is loaded: the registry cache that holds them is not reactive
   const territoryCollections = computed(() => currentAtlasConfig.value?.id === selectedAtlasId.value
     ? getAtlasSpecificConfig(selectedAtlasId.value).territoryCollections
     : undefined)
-
-  const territoryModeOptions = computed(() => {
-    return currentAtlasConfig.value?.territoryModeOptions ?? []
-  })
 
   async function loadAtlas(atlasId: AtlasId): Promise<Result<LoadedAtlasConfig, AtlasConfigError>> {
     const result = await loadAtlasConfiguration(atlasId)
@@ -67,10 +59,6 @@ export const useAtlasStore = defineStore('atlas', () => {
 
   const territoryCodes = computed(() => territories.value.map(({ code }) => code))
 
-  function getInitialTerritoryMode(): string {
-    return initialTerritoryModeOf(getLoadedConfig(selectedAtlasId.value).atlasConfig)
-  }
-
   // Latitudes south and north of the bounds that the configuration declares for a territory
   function latitudeBand(territoryCode: string): LatitudeBand | null {
     const bounds = territories.value.find(territory => territory.code === territoryCode)?.bounds
@@ -88,15 +76,12 @@ export const useAtlasStore = defineStore('atlas', () => {
     selectedAtlasId,
     currentAtlasConfig,
     territories,
-    territoryModes,
     territoryCodes,
     territory,
     territoryCenter,
     territoryCollections,
-    territoryModeOptions,
 
     loadAtlas,
-    getInitialTerritoryMode,
     latitudeBand,
     displayedLatitudeBand,
   }

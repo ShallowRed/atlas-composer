@@ -6,7 +6,6 @@ import { useClipExtentEditor } from '@/composables/useClipExtentEditor'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useMapRender } from '@/composables/useMapRender'
 import { useMapWatchers } from '@/composables/useMapWatchers'
-import { useProjectionPanning } from '@/composables/useProjectionPanning'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import { useSliderState } from '@/composables/useSliderState'
 import { useTerritoryCursor } from '@/composables/useTerritoryCursor'
@@ -14,29 +13,12 @@ import { TRANSITION_DURATION } from '@/config/transitions'
 import { useGeoDataStore } from '@/stores/geoData'
 import { logger } from '@/utils/logger'
 
-const props = withDefaults(defineProps<Props>(), {
-  geoData: null,
-  width: 200,
-  height: 160,
-  mode: 'simple',
-  fullHeight: true,
-})
-
 const debug = logger.vue.component
-
-interface Props {
-  geoData?: GeoJSON.FeatureCollection | null
-  width?: number
-  height?: number
-  projection?: string | null
-  fullHeight?: boolean
-  mode?: 'simple' | 'composite'
-}
 
 const geoDataStore = useGeoDataStore()
 const mapContainer = ref<HTMLElement>()
 
-const { size, renderSvg, applyOverlays, applyBasemap, dispose: disposeBasemap, basemapResult, basemapLoading } = useMapRender(props)
+const { size, renderSvg, applyOverlays, applyBasemap, dispose: disposeBasemap, basemapResult, basemapLoading } = useMapRender()
 const { errorMessage } = useErrorMessage()
 const { t } = useI18n()
 
@@ -50,14 +32,6 @@ let renderDebounceTimer: ReturnType<typeof setTimeout> | null = null
 const cartographer = computed(() => geoDataStore.cartographer)
 
 const {
-  handleMouseDown: handlePanMouseDown,
-  isPanning,
-  cursorStyle: panningCursorStyle,
-  cleanup: cleanupProjectionPanning,
-} = useProjectionPanning(props.projection)
-
-const {
-  isDragEnabled,
   isDragging: _isDragging,
   moveLabel,
   createBorderZoneOverlays,
@@ -76,33 +50,16 @@ const { isSliderActive } = useSliderState()
 
 const { selectedTerritory, selectTerritory, clearSelection } = useSelectedTerritory()
 
-const isInDragOperation = computed(() => _isDragging.value || isPanning.value || isDraggingCorner.value || isSliderActive.value)
+const isInDragOperation = computed(() => _isDragging.value || isDraggingCorner.value || isSliderActive.value)
 
-// The map of the custom composite takes the pointer and the keyboard for its territories
-const isEditable = computed(() => isDragEnabled.value && props.mode === 'composite')
+const cursorStyle = computed(() => _isDragging.value ? 'grabbing' : 'default')
 
-const cursorStyle = computed(() => _isDragging.value ? 'grabbing' : panningCursorStyle.value)
-
-const { cleanup: cleanupMapWatchers } = useMapWatchers(
-  {
-    mode: props.mode,
-    geoData: props.geoData,
-    projection: props.projection,
-  },
-  {
-    onProjectionParamsChange: debouncedRenderMap,
-    onCanvasDimensionsChange: debouncedRenderMap,
-    onReferenceScaleChange: debouncedRenderMap,
-    onDependenciesChange: debouncedRenderMap,
-    onBasemapChange: redrawBasemap,
-  },
-)
-
-watch(() => props.geoData, (newData, oldData) => {
-  if (props.mode === 'simple' && newData !== oldData) {
-    debouncedRenderMap()
-  }
-}, { deep: false })
+const { cleanup: cleanupMapWatchers } = useMapWatchers({
+  onCanvasDimensionsChange: debouncedRenderMap,
+  onReferenceScaleChange: debouncedRenderMap,
+  onDependenciesChange: debouncedRenderMap,
+  onBasemapChange: redrawBasemap,
+})
 
 onMounted(async () => {
   await nextTick()
@@ -122,7 +79,6 @@ onUnmounted(() => {
     mapContainer.value.innerHTML = ''
   }
 
-  cleanupProjectionPanning()
   cleanupTerritoryCursor()
   cleanupClipExtentEditor()
   cleanupMapWatchers()
@@ -200,14 +156,12 @@ async function renderMap() {
     applyBasemap(svg)
 
     const customComposite = cartographer.value?.customComposite
-    if (isEditable.value && customComposite) {
+    if (customComposite) {
       createBorderZoneOverlays(svg, customComposite)
     }
 
     applyOverlays(svg)
-    if (isEditable.value) {
-      renderSelection(svg)
-    }
+    renderSelection(svg)
   }
   catch (err) {
     error.value = err instanceof Error ? err.message : 'Error rendering map'
@@ -229,7 +183,7 @@ async function renderMap() {
 
 function redrawSelection() {
   const svg = mapContainer.value?.querySelector('svg')
-  if (svg && isEditable.value) {
+  if (svg) {
     renderSelection(svg)
   }
 }
@@ -247,12 +201,6 @@ watch(moveLabel, (label) => {
 function selectTerritoryUnderPointer(event: PointerEvent) {
   const target = event.target as Element
   const territoryCode = territoryUnderPointer(event) ?? target.getAttribute?.('data-territory')
-  if (!isEditable.value) {
-    if (territoryCode) {
-      selectTerritory(territoryCode)
-    }
-    return
-  }
   // The ring of the focus stays for the keyboard
   mapContainer.value?.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
   if (territoryCode) {
@@ -271,7 +219,7 @@ const ARROW_MOVES: Record<string, [number, number]> = {
 }
 
 function handleKeydown(event: KeyboardEvent) {
-  if (!isEditable.value || !selectedTerritory.value) {
+  if (!selectedTerritory.value) {
     return
   }
   if (event.key === 'Escape') {
@@ -286,44 +234,29 @@ function handleKeydown(event: KeyboardEvent) {
   const distance = event.shiftKey ? 10 : 1
   moveBy(selectedTerritory.value.code as TerritoryCode, move[0] * distance, move[1] * distance)
 }
-
-function handleMouseDown(event: MouseEvent) {
-  // The frames of the custom composite take their own pointer events
-  if (isEditable.value && (event.target as Element).closest?.('.border-zone-overlay, .selection-handle')) {
-    return
-  }
-  handlePanMouseDown(event)
-}
 </script>
 
 <template>
   <div
-    class="map-renderer relative"
+    class="map-renderer map-renderer--fill relative h-full"
     :style="{ '--map-ratio': size.width / size.height }"
-    :class="{
-      'h-full': props.fullHeight,
-      'map-renderer--fill': props.fullHeight,
-      'h-fit': !props.fullHeight,
-    }"
   >
     <div
       ref="mapContainer"
-      class="map-plot w-full bg-base-200 border-base-300"
+      class="map-plot map-plot--editable w-full bg-base-200 border-base-300"
       :class="{
         'map-ready': !isLoading && !error,
         'map-loading': isLoading || error,
-        'map-plot--editable': isEditable,
       }"
       :style="{
         display: 'flex',
         cursor: cursorStyle,
-        touchAction: isEditable && selectedTerritory ? 'none' : undefined,
+        touchAction: selectedTerritory ? 'none' : undefined,
       }"
-      :tabindex="isEditable ? 0 : undefined"
-      :role="isEditable ? 'application' : undefined"
-      :aria-label="isEditable ? t('mapEditor.label') : undefined"
+      tabindex="0"
+      role="application"
+      :aria-label="t('mapEditor.label')"
       @pointerdown.capture="selectTerritoryUnderPointer"
-      @mousedown="handleMouseDown"
       @keydown="handleKeydown"
     />
     <div class="map-frame">

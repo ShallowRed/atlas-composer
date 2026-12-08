@@ -7,13 +7,12 @@ import ProjectionDropdown from '@/components/ui/projections/ProjectionDropdown.v
 import { useProjectionConfig } from '@/composables/useProjectionConfig'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import { useTerritoryTransforms } from '@/composables/useTerritoryTransforms'
-import { FALLBACK_PROJECTION_ID, PROPOSED_PROJECTION_IDS } from '@/core/projections/defaults'
+import { DEFAULT_TERRITORY_PROJECTION_ID, PROPOSED_PROJECTION_IDS } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
 import { isZoneCode } from '@/core/zones'
 import { useCompositionStore } from '@/stores/composition'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
-import { useViewStore } from '@/stores/view'
 
 const { t } = useI18n()
 
@@ -21,7 +20,6 @@ const {
   territories,
   projectionRecommendations,
   projectionGroups,
-  selectedProjection,
   differsFromReference,
   resetTransforms,
   resetTerritoryToDefaults,
@@ -33,8 +31,6 @@ const { selectedTerritory, selectTerritory, clearSelection } = useSelectedTerrit
 const { getTerritoryFamily } = useProjectionConfig()
 
 const parameterStore = useParameterStore()
-
-const viewStore = useViewStore()
 
 const presetDefaults = usePresetDefaultsStore()
 
@@ -86,7 +82,7 @@ const selectedTerritoryDiffers = computed(() => {
 })
 
 function getTerritoryProjection(territoryCode: TerritoryCode): ProjectionId {
-  return parameterStore.getTerritoryProjection(territoryCode) || selectedProjection.value || FALLBACK_PROJECTION_ID
+  return parameterStore.getTerritoryProjection(territoryCode) || DEFAULT_TERRITORY_PROJECTION_ID
 }
 
 function getProjectionLabel(territoryCode: TerritoryCode) {
@@ -238,7 +234,6 @@ onUnmounted(clearSelection)
     <TerritoryParameterControls
       :territory-code="selectedTerritory.code"
       :projection-family="getTerritoryFamily(selectedTerritory.code)"
-      :view="viewStore.positioningView"
     />
   </template>
 </template>

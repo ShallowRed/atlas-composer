@@ -3,7 +3,6 @@ import type {
   ProjectionDefinition,
   ProjectionFilterContext,
   ProjectionRecommendation,
-  ProjectionStrategyType,
 } from './types'
 
 import { ALL_PROJECTIONS } from '@/core/projections/definitions'
@@ -94,25 +93,8 @@ class ProjectionRegistry {
     return this.getAll().filter(def => def.category === category)
   }
 
-  public getByStrategy(strategy: ProjectionStrategyType): ProjectionDefinition[] {
-    return this.getAll().filter(def => def.strategy === strategy)
-  }
-
   public filter(context: ProjectionFilterContext = {}): ProjectionDefinition[] {
     let projections = this.getAll()
-
-    if (context.viewMode) {
-      projections = projections.filter((def) => {
-        switch (context.viewMode) {
-          case 'composite-custom':
-            return def.capabilities.supportsComposite
-          case 'unified':
-            return def.capabilities.supportsUnified
-          default:
-            return true
-        }
-      })
-    }
 
     if (context.requiredCapabilities) {
       projections = projections.filter((def) => {

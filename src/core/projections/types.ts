@@ -1,13 +1,11 @@
 import type { ProjectionFamily as SpecificationProjectionFamily } from '@atlas-composer/specification'
 import type { GeoProjection } from 'd3-geo'
-import type { ViewMode } from '@/types/composite'
 import type { ProjectionParameters } from '@/types/projection-parameters'
 
 interface ProjectionCapabilities {
   preserves: Array<'area' | 'angle' | 'distance' | 'direction'>
   distorts?: Array<'area' | 'angle' | 'distance' | 'direction'>
   supportsComposite: boolean
-  supportsUnified: boolean
   recommendedMaxScale?: number
   isInterrupted?: boolean
 }
@@ -16,20 +14,11 @@ export type {
   ProjectionParameters,
 } from '@/types/projection-parameters'
 
-export const ProjectionStrategy = {
-  D3_BUILTIN: 'D3_BUILTIN',
-  D3_EXTENDED: 'D3_EXTENDED',
-} as const
-
-export type ProjectionStrategyType = typeof ProjectionStrategy[keyof typeof ProjectionStrategy]
-
 export const ProjectionCategory = {
   CONIC: 'CONIC',
   AZIMUTHAL: 'AZIMUTHAL',
   CYLINDRICAL: 'CYLINDRICAL',
   WORLD: 'WORLD',
-  COMPROMISE: 'COMPROMISE',
-  ARTISTIC: 'ARTISTIC',
 } as const
 
 export type ProjectionCategoryType = typeof ProjectionCategory[keyof typeof ProjectionCategory]
@@ -52,7 +41,6 @@ export interface ProjectionDefinition {
   description?: string
   category: ProjectionCategoryType
   family: ProjectionFamilyType
-  strategy: ProjectionStrategyType
   create: () => GeoProjection
   capabilities: ProjectionCapabilities
   defaultParameters?: ProjectionParameters
@@ -73,7 +61,6 @@ export interface ProjectionDefinition {
 
 export interface ProjectionFilterContext {
   recommended?: readonly string[]
-  viewMode?: ViewMode
   requiredCapabilities?: Partial<ProjectionCapabilities>
 }
 

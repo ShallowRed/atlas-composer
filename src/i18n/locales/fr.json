@@ -35,17 +35,11 @@
     "equalEarth": "Equal Earth",
     "composite": "Projection composite",
     "compositeCustom": "Projection composite personnalisée",
-    "unified": "Projection unifiée",
     "custom": "Personnalisée"
   },
   "mode": {
     "select": "Territoires à inclure",
-    "view": "Mode de visualisation",
-    "all": "Tous les territoires",
-    "mainland": "Métropole uniquement",
-    "overseas": "Outre-mer uniquement",
-    "compositeCustom": "Projection composite personnalisée",
-    "unified": "Projection unifiée"
+    "compositeCustom": "Projection composite personnalisée"
   },
   "territory": {
     "controls": "Contrôles des territoires",
@@ -86,11 +80,6 @@
     },
     "resetOne": "Réinitialiser ce territoire"
   },
-  "view": {
-    "unified": "Vue unifiée",
-    "composite": "Vue composite",
-    "individual": "Territoires individuels"
-  },
   "common": {
     "select": "Sélectionner…",
     "close": "Fermer",
@@ -105,7 +94,6 @@
     "viewConfigTitle": "Configuration de la vue",
     "territoryConfigTitle": "Configuration de la projection",
     "projectionConfigTitle": "Configuration de la projection",
-    "projectionParamsTitle": "Paramètres de la projection",
     "projectionTitle": "Sélecteur de projection",
     "theme": "Thème",
     "language": "Langue",
@@ -120,14 +108,9 @@
     "darkThemes": "Thèmes sombres"
   },
   "projectionParams": {
-    "title": "Paramètres de projection",
     "rotateLongitude": "Longitude",
     "rotateLatitude": "Latitude",
     "rotation": "Rotation",
-    "unlockLatitude": "Déverrouiller la rotation latitude",
-    "lockLatitude": "Verrouiller la rotation latitude",
-    "enableCustomScale": "Activer l'échelle personnalisée",
-    "disableCustomScale": "Désactiver l'échelle personnalisée",
     "centerLongitude": "Centre longitude",
     "centerLatitude": "Centre latitude",
     "parallels": "Parallèles standards",
@@ -138,9 +121,6 @@
     "translateY": "Décalage Y",
     "clipAngle": "Angle de découpe",
     "precision": "Précision",
-    "reset": "Réinitialiser",
-    "info": "Ajustez les paramètres de projection pour personnaliser la vue. Ces contrôles remplacent les paramètres par défaut de l'atlas.",
-    "noParams": "Ce type de projection n'a pas de paramètres ajustables en mode unifié.",
     "center": "Centre",
     "frame": "Cadre de découpe",
     "parallelsRule": "Au sixième de la bande",
@@ -228,12 +208,6 @@
       "midLatitude": "Proposée pour un territoire aux latitudes moyennes."
     }
   },
-  "preset": {
-    "select": "Sélectionner une configuration",
-    "unified": {
-      "select": "Configuration vue unifiée"
-    }
-  },
   "export": {
     "title": "Exporter la projection composite",
     "jsonDescription": "Configuration JSON contenant tous les paramètres de la projection composite actuelle.",
@@ -276,7 +250,6 @@
     "features": {
       "title": "Fonctionnalités",
       "compositeCustom": "Créer des compositions personnalisées en positionnant les territoires de manière interactive",
-      "unified": "Afficher tous les territoires dans une projection globale unique",
       "export": "Exporter une configuration en JSON, que le projection loader transforme en projection D3",
       "exportTitle": "Export en JSON"
     },
@@ -289,9 +262,7 @@
       "CONIC": "Projections Coniques",
       "AZIMUTHAL": "Projections Azimutales",
       "CYLINDRICAL": "Projections Cylindriques",
-      "WORLD": "Projections Mondiales",
-      "COMPROMISE": "Projections de Compromis",
-      "ARTISTIC": "Projections Artistiques"
+      "WORLD": "Projections Mondiales"
     },
     "conicConformal": {
       "name": "Conique Conforme (Lambert)",
@@ -341,74 +312,6 @@
       "name": "Natural Earth",
       "description": "Projection mondiale visuellement attrayante avec distorsions équilibrées"
     },
-    "robinson": {
-      "name": "Robinson",
-      "description": "Projection mondiale classique. Utilisée par National Geographic"
-    },
-    "eckert4": {
-      "name": "Eckert IV",
-      "description": "Projection pseudocylindrique équivalente pour cartes mondiales"
-    },
-    "winkelTripel": {
-      "name": "Winkel Tripel",
-      "description": "Projection de compromis pour cartes mondiales de référence générale"
-    },
-    "mollweide": {
-      "name": "Mollweide",
-      "description": "Pseudocylindrique équivalente. Largement utilisée pour les cartes mondiales"
-    },
-    "miller": {
-      "name": "Cylindrique de Miller",
-      "description": "Mercator modifiée avec distorsion polaire réduite"
-    },
-    "sinusoidal": {
-      "name": "Sinusoïdale",
-      "description": "Pseudocylindrique équivalente. Simple et largement reconnue"
-    },
-    "wagner6": {
-      "name": "Wagner VI",
-      "description": "Projection pseudocylindrique de compromis populaire"
-    },
-    "hammer": {
-      "name": "Hammer",
-      "description": "Variante azimutale équivalente. Excellente pour les cartes mondiales"
-    },
-    "eckert1": {
-      "name": "Eckert I",
-      "description": "Pseudocylindrique avec parallèles rectilignes"
-    },
-    "eckert2": {
-      "name": "Eckert II",
-      "description": "Pseudocylindrique équivalente avec parallèles rectilignes"
-    },
-    "eckert3": {
-      "name": "Eckert III",
-      "description": "Pseudocylindrique avec parallèles elliptiques"
-    },
-    "eckert5": {
-      "name": "Eckert V",
-      "description": "Pseudocylindrique équivalente avec parallèles elliptiques"
-    },
-    "eckert6": {
-      "name": "Eckert VI",
-      "description": "Pseudocylindrique équivalente avec parallèles sinusoïdaux"
-    },
-    "armadillo": {
-      "name": "Armadillo",
-      "description": "Projection polyédrique artistique avec apparence visuelle unique"
-    },
-    "polyhedralButterfly": {
-      "name": "Papillon Polyédrique",
-      "description": "Globe déplié en forme de papillon. Éducatif et artistique"
-    },
-    "loximuthal": {
-      "name": "Loximuthal",
-      "description": "Les loxodromies depuis le centre sont droites. Navigation maritime"
-    },
-    "polyhedralWaterman": {
-      "name": "Papillon de Waterman",
-      "description": "Projection polyédrique avec distorsion minimale des surfaces"
-    },
     "properties": {
       "area": "Superficie",
       "angle": "Angles",
@@ -419,7 +322,6 @@
     "info": {
       "preserves": "Préserve",
       "distorts": "Déforme",
-      "compatibility": "Compatible avec",
       "creator": "Créateur",
       "year": "Année"
     }
@@ -444,13 +346,12 @@
     "atlas": {
       "unknown": "L'atlas {atlasId} est absent du registre",
       "configInvalid": "La configuration de l'atlas {atlasId} est invalide",
-      "noDefaultPreset": "L'atlas {atlasId} n'a pas de mise en page par défaut pour la vue {viewMode}",
+      "noDefaultPreset": "L'atlas {atlasId} n'a pas de mise en page par défaut",
       "switchFailed": "Impossible de passer à l'atlas {atlasId} : {cause}"
     },
     "preset": {
       "unknown": "Mise en page inconnue : {presetId}",
       "invalid": "La mise en page {presetId} est invalide : {issues}",
-      "notApplicable": "La mise en page {presetId} est de type {presetType} et ne s'applique pas à la vue {viewMode}",
       "applicationFailed": "Impossible d'appliquer la mise en page {presetId} : {reason}"
     },
     "import": {
@@ -469,12 +370,10 @@
       "schemaMissingField": "{path} est absent",
       "schemaInvalidValue": "{path} a une valeur invalide",
       "schemaVersionUnsupported": "La version indiquée dans {path} n'est pas prise en charge",
-      "typeNotSupported": "L'atlas {atlasId} n'a pas de mise en page de type {presetType}",
       "parameterRequired": "Le paramètre {parameter} est requis",
       "positioningRequired": "Le paramètre rotate ou center est requis",
       "projectionIdInvalid": "L'identifiant de la projection est invalide",
       "projectionUnknown": "Projection inconnue : {projectionId}",
-      "parameterWrongLength": "Le paramètre {parameter} doit avoir {expected} valeurs",
       "parameterNotAbove": "Le paramètre {parameter} doit valoir plus de {min}",
       "parameterTooLarge": "Le paramètre {parameter} doit valoir au plus {max}"
     },
@@ -507,8 +406,7 @@
     "licenseName": "licence MIT"
   },
   "atlases": {
-    "open": "Ouvrir l'atlas",
-    "openView": "Ouvrir cette vue"
+    "open": "Ouvrir l'atlas"
   },
   "examples": {
     "title": "Exemples",
@@ -572,7 +470,6 @@
       "confirm": "Continuer",
       "openAtlas": "Ouvrir cet atlas",
       "openFreeWorld": "Ouvrir le Monde libre",
-      "changeView": "Changer de vue",
       "applyPreset": "Appliquer cette mise en page",
       "importFile": "Importer ce fichier",
       "compose": "Composer",

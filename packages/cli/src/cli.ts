@@ -53,7 +53,7 @@ function readSource(data: string | undefined, resolution: string): TerritorySour
   return data ? { kind: 'by-code', features: readJson(data) } : naturalEarthSource(resolution)
 }
 
-async function readComposite(command: string, target: string): Promise<CompositeProjectionConfig> {
+async function readComposite(target: string): Promise<CompositeProjectionConfig> {
   if (target.endsWith('.json')) {
     const config = readJson(target)
     const { valid, errors } = validateConfig(config)
@@ -65,9 +65,6 @@ async function readComposite(command: string, target: string): Promise<Composite
   const metadata = getPresetMetadata(target)
   if (!metadata) {
     throw new Error(`Unknown preset "${target}"`)
-  }
-  if (metadata.type !== 'composite-custom') {
-    throw new Error(`The preset "${target}" has the type "${metadata.type}": ${command} reads a composite-custom preset`)
   }
   const config = await getPreset(target)
   if (!config) {
@@ -98,7 +95,7 @@ async function compose(target: string, options: { data?: string, out?: string, r
   if (!options.out) {
     throw new Error('compose writes a file: give its path with --out')
   }
-  const config = await readComposite('compose', target)
+  const config = await readComposite(target)
   const { collection: built, emptyTerritories } = buildTerritories(readAtlas(config.metadata.atlasId), readSource(options.data, options.resolution))
   reportEmptyTerritories(emptyTerritories, options.resolution)
 
@@ -117,7 +114,7 @@ async function describe(target: string, options: { data?: string, out?: string }
   if (options.out) {
     throw new Error('describe writes to the standard output: redirect it to a file in place of --out')
   }
-  const description = describeComposite(await readComposite('describe', target))
+  const description = describeComposite(await readComposite(target))
   process.stdout.write(`${JSON.stringify(description, null, 2)}\n`)
 }
 

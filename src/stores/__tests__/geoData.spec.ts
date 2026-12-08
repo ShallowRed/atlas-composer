@@ -21,21 +21,19 @@ import { createTerritoryCode } from '@/types/branded'
 const FRANCE = 'france' as AtlasId
 
 // The cartographer is built without init(), which loads the geographic data; withoutNeighbors leaves out the read of the neighbors by initializeAtlas
-async function openFranceWithCartographer({ withComposite, withoutNeighbors = false }: { withComposite: boolean, withoutNeighbors?: boolean }) {
+async function openFranceWithCartographer({ withoutNeighbors = false }: { withoutNeighbors?: boolean } = {}) {
   await startApplication(FRANCE)
   const geoDataStore = useGeoDataStore()
   const loadNeighbors = withoutNeighbors ? vi.spyOn(geoDataStore, 'loadNeighbors').mockResolvedValue() : null
   await useCompositionStore().initializeAtlas()
   loadNeighbors?.mockRestore()
   const atlasConfig = useAtlasStore().currentAtlasConfig!
-  geoDataStore.cartographer = new Cartographer(atlasConfig.geoDataConfig, undefined, withComposite
-    ? {
-        entryProvider: useCompositionEntriesStore().entryProvider,
-        parameterProvider: useParameterStore().parameterProvider,
-        activeTerritoryProvider: useViewStore().activeTerritoryProvider,
-        referenceScale: useProjectionStore().referenceScale,
-      }
-    : undefined)
+  geoDataStore.cartographer = new Cartographer(atlasConfig.geoDataConfig, {
+    entryProvider: useCompositionEntriesStore().entryProvider,
+    parameterProvider: useParameterStore().parameterProvider,
+    activeTerritoryProvider: useViewStore().activeTerritoryProvider,
+    referenceScale: useProjectionStore().referenceScale,
+  })
   return { atlasConfig, geoDataStore, cartographer: geoDataStore.cartographer! }
 }
 
@@ -67,7 +65,7 @@ describe('geoData store', () => {
     })
 
     it('reads the world once for simultaneous calls', async () => {
-      const { geoDataStore, cartographer } = await openFranceWithCartographer({ withComposite: true, withoutNeighbors: true })
+      const { geoDataStore, cartographer } = await openFranceWithCartographer({ withoutNeighbors: true })
       const { topologyFetches, releaseAll } = holdWorldTopology([200])
       const renderKey = geoDataStore.renderKey
 
@@ -83,7 +81,7 @@ describe('geoData store', () => {
     })
 
     it('gives nothing without a cartographer, and the next call gives the neighbors without reading again', async () => {
-      const { geoDataStore, cartographer } = await openFranceWithCartographer({ withComposite: true, withoutNeighbors: true })
+      const { geoDataStore, cartographer } = await openFranceWithCartographer({ withoutNeighbors: true })
       const { topologyFetches, releaseAll } = holdWorldTopology([200])
 
       geoDataStore.cartographer = null
@@ -117,7 +115,7 @@ describe('geoData store', () => {
     })
 
     it('reads the countries of the world once for the drawing of a zone and for the neighbors, during an initialization as after it', async () => {
-      const { geoDataStore } = await openFranceWithCartographer({ withComposite: true, withoutNeighbors: true })
+      const { geoDataStore } = await openFranceWithCartographer({ withoutNeighbors: true })
       const { topologyFetches, releaseAll } = holdWorldTopology([200])
       const initialization = useCompositionStore().initializeAtlas()
       expect(useCompositionStore().isInitializing).toBe(true)
@@ -133,7 +131,7 @@ describe('geoData store', () => {
     })
 
     it('reads the world again after a failed read', async () => {
-      const { geoDataStore, cartographer } = await openFranceWithCartographer({ withComposite: true, withoutNeighbors: true })
+      const { geoDataStore, cartographer } = await openFranceWithCartographer({ withoutNeighbors: true })
       const { topologyFetches, releaseAll } = holdWorldTopology([404, 200])
 
       const failed = geoDataStore.loadNeighbors()
@@ -172,27 +170,20 @@ describe('geoData store', () => {
       })
       vi.spyOn(TerritoryDataLoader, 'create').mockReturnValue({
         loadTerritories: () => held({ territories: [{ code: 'FR-MET' }] }),
-        loadUnifiedData: () => held({ data: { type: 'FeatureCollection', features: [] } }),
       } as unknown as TerritoryDataLoader)
       return releases
     }
 
-    it('gives a custom composite to the cartographer of the free world, and none to the atlas world in the unified view', async () => {
+    it('gives a custom composite to the cartographer of the free world', async () => {
       const { geoDataStore, init } = await holdCartographerInit()
       init.mockResolvedValue(ok(undefined))
       await loadAtlasFromConfigs(FREE_WORLD_ATLAS_ID)
       useAtlasStore().selectedAtlasId = FREE_WORLD_ATLAS_ID
-      const world = getAtlasConfig(FREE_WORLD_ATLAS_ID)
 
-      useViewStore().viewMode = 'composite-custom'
-      await geoDataStore.reinitialize(world)
+      await geoDataStore.reinitialize(getAtlasConfig(FREE_WORLD_ATLAS_ID))
+
       expect(geoDataStore.cartographer!.customComposite).not.toBeNull()
       expect(geoDataStore.canImport).toBe(true)
-
-      useViewStore().viewMode = 'unified'
-      await geoDataStore.reinitialize(world)
-      expect(geoDataStore.cartographer!.customComposite).toBeNull()
-      expect(geoDataStore.canImport).toBe(false)
     })
 
     it('keeps the cartographer of the latest initialization when an earlier one answers last', async () => {
@@ -228,10 +219,10 @@ describe('geoData store', () => {
       const dataReleases = stubDataLoader()
 
       const initialization = geoDataStore.reinitialize(atlasConfig)
-      const load = geoDataStore.loadAllAtlasData('all-territories')
+      const load = geoDataStore.loadAllAtlasData()
       releases[0]!()
       await initialization
-      await vi.waitFor(() => expect(dataReleases).toHaveLength(2))
+      await vi.waitFor(() => expect(dataReleases).toHaveLength(1))
       dataReleases.forEach(release => release())
       await load
 
@@ -244,40 +235,18 @@ describe('geoData store', () => {
       const dataReleases = stubDataLoader()
 
       void geoDataStore.reinitialize(atlasConfig)
-      const load = geoDataStore.loadAllAtlasData('all-territories')
+      const load = geoDataStore.loadAllAtlasData()
       const latest = geoDataStore.reinitialize(atlasConfig)
       releases[0]!()
       await new Promise(resolve => setTimeout(resolve))
       releases[1]!()
       await latest
-      await vi.waitFor(() => expect(dataReleases).toHaveLength(2))
+      await vi.waitFor(() => expect(dataReleases).toHaveLength(1))
       dataReleases.forEach(release => release())
       await load
 
       expect(init).toHaveBeenCalledTimes(2)
       expect(geoDataStore.territoriesData).toEqual([{ code: 'FR-MET' }])
-    })
-
-    it('reloads nothing without a cartographer', async () => {
-      await startApplication(FRANCE)
-
-      await expect(useGeoDataStore().reloadUnifiedData('all-territories')).resolves.toBeUndefined()
-      expect(useGeoDataStore().rawUnifiedData).toBeNull()
-    })
-
-    it('drops the reloaded data of a cartographer that another one replaced', async () => {
-      const { geoDataStore, atlasConfig } = await holdCartographerInit()
-      vi.mocked(Cartographer.prototype.init).mockResolvedValue(ok(undefined))
-      await geoDataStore.reinitialize(atlasConfig)
-      const dataReleases = stubDataLoader()
-
-      const reload = geoDataStore.reloadUnifiedData('all-territories')
-      await geoDataStore.reinitialize(atlasConfig)
-      await vi.waitFor(() => expect(dataReleases).toHaveLength(1))
-      dataReleases[0]!()
-      await reload
-
-      expect(geoDataStore.rawUnifiedData).toBeNull()
     })
 
     it('drops the data of a cartographer that another one replaced', async () => {
@@ -286,20 +255,19 @@ describe('geoData store', () => {
       await geoDataStore.reinitialize(atlasConfig)
       const dataReleases = stubDataLoader()
 
-      const load = geoDataStore.loadAllAtlasData('all-territories')
+      const load = geoDataStore.loadAllAtlasData()
       await geoDataStore.reinitialize(atlasConfig)
-      await vi.waitFor(() => expect(dataReleases).toHaveLength(2))
+      await vi.waitFor(() => expect(dataReleases).toHaveLength(1))
       dataReleases.forEach(release => release())
       await load
 
       expect(geoDataStore.territoriesData).toEqual([])
-      expect(geoDataStore.rawUnifiedData).toBeNull()
     })
   })
 
   describe('exportConfiguration', () => {
     it('exports a valid configuration of the open atlas', async () => {
-      const { atlasConfig, geoDataStore } = await openFranceWithCartographer({ withComposite: true })
+      const { atlasConfig, geoDataStore } = await openFranceWithCartographer()
 
       const result = geoDataStore.exportConfiguration()
       if (!result.ok) {
@@ -313,14 +281,15 @@ describe('geoData store', () => {
         .toEqual(geoDataStore.cartographer!.customComposite!.exportConfig().subProjections.map(sub => sub.territoryCode))
     })
 
-    it('fails without a composite projection', async () => {
-      const { geoDataStore } = await openFranceWithCartographer({ withComposite: false })
+    it('fails without a cartographer', async () => {
+      const { geoDataStore } = await openFranceWithCartographer()
+      geoDataStore.cartographer = null
 
       expect(geoDataStore.exportConfiguration()).toEqual({ ok: false, error: { code: 'EXPORT_NOT_AVAILABLE' } })
     })
 
     it('exports the checked territories only', async () => {
-      const { geoDataStore } = await openFranceWithCartographer({ withComposite: true })
+      const { geoDataStore } = await openFranceWithCartographer()
       useViewStore().setActiveTerritories(['FR-RE', 'FR-MET'].map(createTerritoryCode))
 
       const result = geoDataStore.exportConfiguration()
@@ -328,7 +297,7 @@ describe('geoData store', () => {
     })
 
     it('fails without a checked territory', async () => {
-      const { geoDataStore } = await openFranceWithCartographer({ withComposite: true })
+      const { geoDataStore } = await openFranceWithCartographer()
       useViewStore().setActiveTerritories([])
 
       expect(geoDataStore.exportConfiguration()).toEqual({ ok: false, error: { code: 'EXPORT_NO_TERRITORY' } })

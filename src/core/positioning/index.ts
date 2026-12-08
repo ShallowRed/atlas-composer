@@ -19,15 +19,11 @@ export {
   getPositionParameter,
   getTargetCoordinates,
   holdsLatitudeInCenter,
-  rotatesLatitude,
-  supportsPanning,
   usesPositionParameter,
 } from './rules'
 
 export type {
-  D3Rotate,
   DeprecatedPositioning,
   Positioning,
-  PositioningView,
   PositionParameter,
 } from './types'

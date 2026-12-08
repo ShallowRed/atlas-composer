@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { projectionRegistry } from '../registry'
-import { ProjectionCategory, ProjectionStrategy } from '../types'
+import { ProjectionCategory } from '../types'
 
 describe('projectionRegistry', () => {
   describe('singleton pattern', () => {
@@ -14,9 +14,9 @@ describe('projectionRegistry', () => {
 
   describe('get()', () => {
     it('should retrieve a projection by ID', () => {
-      const projection = projectionRegistry.get('robinson')
+      const projection = projectionRegistry.get('natural-earth')
       expect(projection).toBeDefined()
-      expect(projection?.id).toBe('robinson')
+      expect(projection?.id).toBe('natural-earth')
     })
 
     it('should retrieve a projection by alias', () => {
@@ -64,7 +64,6 @@ describe('projectionRegistry', () => {
         expect(projection.name).toBeDefined()
         expect(projection.category).toBeDefined()
         expect(projection.family).toBeDefined()
-        expect(projection.strategy).toBeDefined()
         expect(projection.capabilities).toBeDefined()
       })
     })
@@ -78,31 +77,16 @@ describe('projectionRegistry', () => {
         expect(proj.category).toBe(ProjectionCategory.CONIC)
       })
     })
-
-    it('should return empty array for categories with no projections', () => {
-      const artisticProjections = projectionRegistry.getByCategory(ProjectionCategory.ARTISTIC)
-      expect(Array.isArray(artisticProjections)).toBe(true)
-    })
-  })
-
-  describe('getByStrategy()', () => {
-    it('should return D3 builtin projections', () => {
-      const builtinProjs = projectionRegistry.getByStrategy(ProjectionStrategy.D3_BUILTIN)
-      expect(builtinProjs.length).toBeGreaterThan(0)
-      builtinProjs.forEach((proj) => {
-        expect(proj.strategy).toBe(ProjectionStrategy.D3_BUILTIN)
-      })
-    })
   })
 
   describe('filter()', () => {
-    it('should filter projections by view mode', () => {
-      const unifiedProjections = projectionRegistry.filter({
-        viewMode: 'unified',
+    it('should filter projections by capability', () => {
+      const compositeProjections = projectionRegistry.filter({
+        requiredCapabilities: { supportsComposite: true },
       })
-      expect(unifiedProjections.length).toBeGreaterThan(0)
-      unifiedProjections.forEach((proj) => {
-        expect(proj.capabilities.supportsUnified).toBe(true)
+      expect(compositeProjections.length).toBeGreaterThan(0)
+      compositeProjections.forEach((proj) => {
+        expect(proj.capabilities.supportsComposite).toBe(true)
       })
     })
   })
@@ -129,10 +113,10 @@ describe('projectionRegistry', () => {
 
     it('should rank the recommended projections first', () => {
       const [topRecommendation] = projectionRegistry.recommend({
-        recommended: ['robinson'],
+        recommended: ['natural-earth'],
       })
 
-      expect(topRecommendation!.projection.id).toBe('robinson')
+      expect(topRecommendation!.projection.id).toBe('natural-earth')
       expect(topRecommendation!.level).toBe('excellent')
     })
 
@@ -147,19 +131,16 @@ describe('projectionRegistry', () => {
     it('should have conic-conformal projection', () => {
       const projection = projectionRegistry.get('conic-conformal')
       expect(projection).toBeDefined()
-      expect(projection?.strategy).toBe(ProjectionStrategy.D3_BUILTIN)
     })
 
     it('should have albers projection', () => {
       const projection = projectionRegistry.get('albers')
       expect(projection).toBeDefined()
-      expect(projection?.strategy).toBe(ProjectionStrategy.D3_BUILTIN)
     })
 
     it('should have mercator projection', () => {
       const projection = projectionRegistry.get('mercator')
       expect(projection).toBeDefined()
-      expect(projection?.strategy).toBe(ProjectionStrategy.D3_BUILTIN)
     })
   })
 })

@@ -2,7 +2,7 @@ import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { AtlasId, ProjectionId, TerritoryCode } from '@/types/branded'
 import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { openView, startApplication } from '@/__tests__/composite-utils'
+import { startApplication } from '@/__tests__/composite-utils'
 import { withSetup } from '@/__tests__/test-utils'
 import { useTerritoryData } from '@/composables/useTerritoryData'
 import { parameterRegistry } from '@/core/parameters'
@@ -11,7 +11,6 @@ import { useCompositionStore } from '@/stores/composition'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useProjectionStore } from '@/stores/projection'
-import { useViewStore } from '@/stores/view'
 import { createPresetId } from '@/types/branded'
 
 const FRANCE = 'france' as AtlasId
@@ -31,10 +30,6 @@ function territoriesDiffer(): boolean {
   return useCompositionStore().differsFromReference
 }
 
-function globalDiffers(): boolean {
-  return usePresetDefaultsStore().globalDiffersFromPreset(useParameterStore().globalEffectiveParameters)
-}
-
 function codeOutsidePreset(): TerritoryCode {
   const presetCodes = Object.keys(usePresetDefaultsStore().presetParameters)
   const code = useAtlasStore().territories.map(t => t.code).find(c => !presetCodes.includes(c))
@@ -44,11 +39,6 @@ function codeOutsidePreset(): TerritoryCode {
 async function openComposite() {
   await startApplication(FRANCE)
   await useCompositionStore().initializeAtlas()
-}
-
-async function openUnified() {
-  await openComposite()
-  await openView('unified')
 }
 
 async function openPortugal() {
@@ -97,7 +87,7 @@ describe('difference with the preset values', () => {
   })
 
   describe('after the application of a preset', () => {
-    it('shows no difference with the default composite-custom preset', async () => {
+    it('shows no difference with the default preset', async () => {
       await openComposite()
 
       expect(displayedCodes().length).toBeGreaterThan(0)
@@ -105,39 +95,13 @@ describe('difference with the preset values', () => {
       expect(displayedCodes().filter(territoryDiffers)).toEqual([])
     })
 
-    it('shows no difference with a composite-custom preset applied after another', async () => {
+    it('shows no difference with a preset applied after another', async () => {
       await openComposite()
 
       expect(await useCompositionStore().loadPreset({ presetId: createPresetId('france-proportional') })).toMatchObject({ ok: true })
 
       expect(territoriesDiffer()).toBe(false)
       expect(displayedCodes().filter(territoryDiffers)).toEqual([])
-    })
-
-    it('shows no difference with the unified preset', async () => {
-      await openUnified()
-
-      expect(usePresetDefaultsStore().presetGlobalParameters).not.toBeNull()
-      expect(globalDiffers()).toBe(false)
-    })
-
-    it('shows no difference after a rotation of the map followed by the choice of a preset', async () => {
-      await openUnified()
-      useParameterStore().setGlobalParameters({ rotate: [40, 10, 0] })
-
-      expect(await useViewStore().loadViewPreset(createPresetId('france-unified'))).toMatchObject({ ok: true })
-
-      expect(globalDiffers()).toBe(false)
-    })
-
-    it('shows no difference after a change of the scale multiplier followed by the custom composite view and the unified view', async () => {
-      await openUnified()
-      useParameterStore().setGlobalParameter('scaleMultiplier', 2)
-
-      await openView('composite-custom')
-      await openView('unified')
-
-      expect(globalDiffers()).toBe(false)
     })
   })
 
@@ -162,7 +126,7 @@ describe('difference with the preset values', () => {
       expect(territoryDiffers(code)).toBe(false)
     })
 
-    it('shows no difference after the reset of all territories in the composite-custom view', async () => {
+    it('shows no difference after the reset of all territories', async () => {
       await openComposite()
       displayedCodes().forEach(changeRotation)
 
@@ -191,20 +155,10 @@ describe('difference with the preset values', () => {
 
       expect(useParameterStore().getTerritoryParameters(code)).toEqual(ownReset)
     })
-
-    it('shows no difference after the reset of the global parameters', async () => {
-      await openUnified()
-      useParameterStore().setGlobalParameters({ rotate: [40, 10, 0] })
-      useParameterStore().setGlobalParameter('scaleMultiplier', 2)
-
-      useParameterStore().clearGlobalParameters()
-
-      expect(globalDiffers()).toBe(false)
-    })
   })
 
   describe('after a change', () => {
-    it('shows a difference after a change of a parameter in the composite-custom view', async () => {
+    it('shows a difference after a change of a parameter', async () => {
       await openComposite()
       const [code] = displayedCodes()
 
@@ -214,7 +168,7 @@ describe('difference with the preset values', () => {
       expect(territoriesDiffer()).toBe(true)
     })
 
-    it('shows a difference after a change of projection in the composite-custom view', async () => {
+    it('shows a difference after a change of projection', async () => {
       await openComposite()
       const [code] = displayedCodes()
       const projectionId = useParameterStore().getTerritoryProjection(code!) === 'mercator' ? 'albers' : 'mercator'
@@ -259,14 +213,6 @@ describe('difference with the preset values', () => {
 
       expect(territoryDiffers(code)).toBe(true)
     })
-
-    it('shows a difference after a change of a global parameter', async () => {
-      await openUnified()
-
-      useParameterStore().setGlobalParameter('scaleMultiplier', 2)
-
-      expect(globalDiffers()).toBe(true)
-    })
   })
 
   describe('of the canvas', () => {
@@ -305,14 +251,6 @@ describe('difference with the preset values', () => {
 
       expect(currentCanvas()).toEqual(canvas)
       expect(canvasDiffers()).toBe(false)
-    })
-
-    it('holds no canvas of the preset after a change of view', async () => {
-      await openFranceStandard()
-
-      await openView('unified')
-
-      expect(usePresetDefaultsStore().presetCanvas).toBeNull()
     })
   })
 

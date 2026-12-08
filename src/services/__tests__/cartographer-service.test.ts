@@ -1,41 +1,10 @@
 import type { GeoDataConfig } from '@/types'
+import type { TerritoryCode } from '@/types/branded'
+import type { ProjectionParameters } from '@/types/projection-parameters'
 import { geoPath } from 'd3-geo'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { allTerritoriesProvider, entryProviderOf } from '@/__tests__/test-utils'
 import { Cartographer } from '@/services/rendering/cartographer-service'
-
-describe('cartographer service integration', () => {
-  let cartographer: Cartographer
-
-  const mockGeoDataConfig: GeoDataConfig = {
-    dataPath: '/data/france-territories-10m.json',
-    metadataPath: '/data/france-metadata-10m.json',
-    territories: [
-      {
-        code: 'FR-MET' as any,
-        name: 'France Metropolitaine',
-        center: [2.5, 46.5],
-        bounds: [[-5, 41], [10, 51]],
-      },
-    ],
-  }
-
-  beforeEach(() => {
-    cartographer = new Cartographer(mockGeoDataConfig)
-  })
-
-  describe('error handling', () => {
-    it('should handle invalid render mode gracefully', async () => {
-      await expect(async () => {
-        await cartographer.render({
-          mode: 'invalid-mode' as any,
-          projection: 'mercator',
-          width: 800,
-          height: 600,
-        } as any)
-      }).rejects.toThrow('Unknown render mode')
-    })
-  })
-})
 
 describe('simplification of the territories at each render', () => {
   const config: GeoDataConfig = { dataPath: '/data/test-territories.json', metadataPath: '/data/test-metadata.json', territories: [] }
@@ -46,10 +15,16 @@ describe('simplification of the territories at each render', () => {
     arcs: [ring],
     objects: { territories: { type: 'GeometryCollection', geometries: [{ type: 'Polygon', arcs: [[0]], properties: { code: 'XX', name: 'Test' } }] } },
   }
+  const entries = [{ code: 'XX' as TerritoryCode, name: 'Test' }]
+  const parameters: ProjectionParameters = { projectionId: 'mercator', center: [2, 2] }
 
   async function loadedCartographer() {
     vi.stubGlobal('fetch', async (url: string) => new Response(JSON.stringify(url === config.dataPath ? topology : {})))
-    const cartographer = new Cartographer(config)
+    const cartographer = new Cartographer(config, {
+      entryProvider: entryProviderOf(entries),
+      parameterProvider: { getEffectiveParameters: () => parameters, getExportableParameters: () => parameters },
+      activeTerritoryProvider: allTerritoriesProvider(entries),
+    })
     await cartographer.init()
     return cartographer
   }
@@ -58,18 +33,10 @@ describe('simplification of the territories at each render', () => {
     vi.unstubAllGlobals()
   })
 
-  it.each([true, false])('marks the frame of a map with the sphere, and of it only, as a map of the world: %s', async (showSphere) => {
-    const cartographer = await loadedCartographer()
-    const geoData = await cartographer.geoData.getCompleteData()
-    const { frames } = await cartographer.render({ mode: 'simple', geoData, projection: 'mercator', width: 800, height: 600, showSphere })
-
-    expect(frames[0]!.isWorld).toBe(showSphere)
-  })
-
   it('draws each territory simplified to the scale of its projection, and its borders as a mesh', async () => {
     const cartographer = await loadedCartographer()
     const geoData = await cartographer.geoData.getCompleteData()
-    const { svg } = await cartographer.render({ mode: 'simple', geoData, projection: 'mercator', width: 800, height: 600 })
+    const { svg } = await cartographer.render({ width: 800, height: 600 })
     const full = geoPath(cartographer.lastProjection!)(geoData.features[0]!)!
     const drawn = svg.querySelector('g.territories path[data-territory="XX"]')!.getAttribute('d')!
     const borders = [...svg.querySelectorAll('g.borders path')].map(path => path.getAttribute('d')!)

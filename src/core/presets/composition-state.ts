@@ -5,8 +5,7 @@ import type { ProjectionParameters } from '@/types/projection-parameters'
 import type { CompositionEntry, TerritoryConfig } from '@/types/territory'
 
 import { DEFAULT_REFERENCE_SCALE } from '@atlas-composer/specification'
-import { DEFAULT_CANVAS_DIMENSIONS, FALLBACK_PROJECTION_ID } from '@/core/projections/defaults'
-import { referenceParameters } from '@/core/territories/territory-reset-service'
+import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { isZoneCode, zonePrecedes } from '@/core/zones'
 import { extractTerritoryParameters } from './converter'
 
@@ -28,16 +27,6 @@ export function compositionStateFromConfig(config: CompositeProjectionConfig): C
     activeTerritories: config.territories.map(territory => territory.code as TerritoryCode),
     entries: entriesOf(config),
     canvas: { referenceScale: config.referenceScale, dimensions: config.canvasDimensions },
-  }
-}
-
-// The state of a view whose preset is of another type than a composite file
-export function compositionStateWithoutConfig(territoryCodes: TerritoryCode[]): CompositionState {
-  return {
-    territoryParameters: Object.fromEntries(territoryCodes.map(code => [code, referenceParameters({ projectionId: FALLBACK_PROJECTION_ID })])),
-    activeTerritories: [],
-    entries: [],
-    canvas: null,
   }
 }
 

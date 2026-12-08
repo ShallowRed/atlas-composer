@@ -137,7 +137,6 @@ describe('atlas-composer compose', () => {
     const out = join(directory, 'refused.geojson')
 
     expect(failureOf(['compose', 'atlantis', '--out', out])).toContain('Unknown preset "atlantis"')
-    expect(failureOf(['compose', 'france-unified', '--out', out])).toContain('composite-custom')
     expect(failureOf(['compose', 'france-standard'])).toContain('--out')
 
     const config = await readPreset('portugal-standard')

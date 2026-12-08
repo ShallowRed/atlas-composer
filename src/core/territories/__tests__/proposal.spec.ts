@@ -105,7 +105,7 @@ describe('scale of a territory proposed in a conformal conic', () => {
     const { projectionId, rotate, center, parallels } = proposeComposition([MAIN], { arrangement: 'insets-right', scaleMode: 'readable', canvas }, CATALOGUE).state.territoryParameters[MAIN.code]!
     expect(projectionId).toBe('conic-conformal')
     const projection = geoConicConformal().scale(1).translate([0, 0])
-    applyPositioning(projection, { rotate, center, parallels }, 'composite', projectionId!)
+    applyPositioning(projection, { rotate, center, parallels }, projectionId!)
 
     for (const latitude of [42, 46.5, 51]) {
       const [[x0, y0], [x1, y1]] = [projection([3.5, latitude])!, projection([3.6, latitude])!]

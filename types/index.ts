@@ -20,7 +20,6 @@ export type {
   AtlasRegistry,
   AtlasRegistryBehavior,
   AtlasRegistryEntry,
-  PresetDefinition,
   PresetType,
 } from './atlas-registry.js'
 

@@ -2,4 +2,4 @@
 '@atlas-composer/preset-library': major
 ---
 
-Remove the presets of type `split` and `built-in-composite` and their import paths, such as `@atlas-composer/preset-library/france/france-split` and `@atlas-composer/preset-library/france/france-builtin-d3cp`. `PresetType` and `listTypes()` lose the `split` and `built-in-composite` types. The atlas files and `atlas.schema.json` lose the `projectionPreferences.defaultCompositeProjection` field.
+Remove the presets of type `split`, `built-in-composite` and `unified` and their import paths, such as `@atlas-composer/preset-library/france/france-split`, `@atlas-composer/preset-library/france/france-builtin-d3cp` and `@atlas-composer/preset-library/france/france-unified`. `PresetType` and `listTypes()` keep the `composite-custom` type only, and the atlas `world` has no preset. The atlas files and `atlas.schema.json` lose the `projectionPreferences.defaultCompositeProjection` field; `usa.json` and `world.json` lose their `modes` field, `france.json` loses its `incremental` territory collection, and `world.json` recommends `natural-earth` only.

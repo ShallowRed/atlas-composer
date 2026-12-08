@@ -2,13 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import { ProjectionFactory } from '../factory'
 import { projectionRegistry } from '../registry'
-import { ProjectionStrategy } from '../types'
 
 describe('registry + factory integration', () => {
   describe('full workflow: filter → recommend → create', () => {
     it('should create projections from filtered results', () => {
       const filtered = projectionRegistry.filter({
-        viewMode: 'composite-custom',
+        requiredCapabilities: { supportsComposite: true },
       })
 
       expect(filtered.length).toBeGreaterThan(0)
@@ -21,7 +20,7 @@ describe('registry + factory integration', () => {
 
     it('should create projections from recommendations', () => {
       const recommendations = projectionRegistry.recommend({
-        viewMode: 'composite-custom',
+        requiredCapabilities: { supportsComposite: true },
       })
 
       expect(recommendations.length).toBeGreaterThan(0)
@@ -36,15 +35,13 @@ describe('registry + factory integration', () => {
     })
   })
 
-  describe('strategy-specific workflows', () => {
-    it('should create all D3 builtin projections from registry', () => {
-      const builtinProjections = projectionRegistry.getByStrategy(
-        ProjectionStrategy.D3_BUILTIN,
-      )
+  describe('registry workflows', () => {
+    it('should create all projections from registry', () => {
+      const projections = projectionRegistry.getAll()
 
-      expect(builtinProjections.length).toBeGreaterThan(0)
+      expect(projections.length).toBeGreaterThan(0)
 
-      builtinProjections.forEach((definition) => {
+      projections.forEach((definition) => {
         const projection = ProjectionFactory.create({ projection: definition })
         expect(projection).toBeDefined()
         expect(typeof projection).toBe('function')
@@ -139,31 +136,6 @@ describe('registry + factory integration', () => {
 
       const projection = ProjectionFactory.createById('unknown-projection')
       expect(projection).toBeNull()
-    })
-  })
-
-  describe('real-world scenarios', () => {
-    it('should handle view mode transitions', () => {
-      const compositeRecommendations = projectionRegistry.recommend({
-        viewMode: 'composite-custom',
-      })
-      expect(compositeRecommendations.length).toBeGreaterThan(0)
-
-      const compositeProjection = ProjectionFactory.create({
-        projection: compositeRecommendations[0]!.projection,
-      })
-      expect(compositeProjection).toBeDefined()
-
-      // Unified mode recommendation
-      const unifiedRecommendations = projectionRegistry.recommend({
-        viewMode: 'unified',
-      })
-      expect(unifiedRecommendations.length).toBeGreaterThan(0)
-
-      const unifiedProjection = ProjectionFactory.create({
-        projection: unifiedRecommendations[0]!.projection,
-      })
-      expect(unifiedProjection).toBeDefined()
     })
   })
 })

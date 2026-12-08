@@ -3,7 +3,6 @@ import type { ProjectionDefinition } from '@/core/projections/types'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getCategoryIcon } from '@/utils/projection-icons'
-import { getViewModeIcon, getViewModeLabelKey } from '@/utils/view-modes'
 
 interface Props {
   projection: ProjectionDefinition
@@ -105,32 +104,6 @@ const categoryIcon = computed(() => getCategoryIcon(props.projection.category))
               {{ distorts }}
             </div>
           </div>
-        </div>
-      </div>
-
-      <!-- View Mode Compatibility Section -->
-      <div
-        v-if="!compact"
-        class="mb-8 mt-8"
-      >
-        <div class="font-medium text-sm mb-3">
-          {{ t('projections.info.compatibility') }}
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <span
-            v-if="projection.capabilities.supportsComposite"
-            class="badge badge-soft"
-          >
-            <i :class="getViewModeIcon('composite-custom')" />
-            {{ t(getViewModeLabelKey('composite-custom')) }}
-          </span>
-          <span
-            v-if="projection.capabilities.supportsUnified"
-            class="badge badge-soft"
-          >
-            <i :class="getViewModeIcon('unified')" />
-            {{ t(getViewModeLabelKey('unified')) }}
-          </span>
         </div>
       </div>
 

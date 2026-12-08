@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { STATE_DURATION, TRANSITION_DURATION } from '@/config/transitions'
+import { TRANSITION_DURATION } from '@/config/transitions'
 
 export type AppState
   = | 'idle'
@@ -8,7 +8,6 @@ export type AppState
     | 'loading-geodata'
     | 'loading-preset'
     | 'ready'
-    | 'switching-view'
     | 'transitioning'
     | 'error'
 
@@ -28,8 +27,6 @@ export const useAppStore = defineStore('app', () => {
       || state.value === 'loading-geodata'
       || state.value === 'loading-preset'
   })
-
-  const showSkeletonForViewSwitch = computed(() => state.value === 'switching-view')
 
   function startLoadingAtlas() {
     cancelScheduledReady()
@@ -65,20 +62,6 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
-  function startSwitchingView() {
-    if (state.value !== 'ready') {
-      return
-    }
-
-    state.value = 'switching-view'
-
-    setTimeout(() => {
-      if (state.value === 'switching-view') {
-        state.value = 'ready'
-      }
-    }, STATE_DURATION.switchingView)
-  }
-
   function setFailed() {
     cancelScheduledReady()
     state.value = 'error'
@@ -88,13 +71,11 @@ export const useAppStore = defineStore('app', () => {
     state,
 
     showSkeleton,
-    showSkeletonForViewSwitch,
 
     startLoadingAtlas,
     startLoadingGeoData,
     startLoadingPreset,
     setReady,
-    startSwitchingView,
     setFailed,
   }
 })

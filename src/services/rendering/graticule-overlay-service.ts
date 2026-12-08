@@ -1,7 +1,5 @@
 import type { Selection } from 'd3'
-import type { GeoProjection } from 'd3-geo'
 import type { CompositeProjection } from '@/services/projection/composite-projection'
-import type { ViewMode } from '@/types'
 import type {
   GraticuleLevel,
   GraticuleOverlayConfig,
@@ -14,7 +12,6 @@ const debug = logger.render.overlay
 
 interface InternalGraticuleConfig extends GraticuleOverlayConfig {
   customComposite?: CompositeProjection | null
-  viewMode?: ViewMode
 }
 
 export class GraticuleOverlayService {
@@ -26,15 +23,15 @@ export class GraticuleOverlayService {
       return
     }
 
-    debug('applyGraticuleOverlays: showGraticule=%s, viewMode=%s', config.showGraticule, config.viewMode)
+    debug('applyGraticuleOverlays: showGraticule=%s', config.showGraticule)
 
     const existingOverlay = select(svg).select('.graticule-overlays')
     if (!existingOverlay.empty()) {
       existingOverlay.remove()
     }
 
-    if (!config.projection) {
-      debug('No projection available for graticule overlay')
+    if (!config.customComposite) {
+      debug('No composite projection for graticule overlay')
       return
     }
 
@@ -43,52 +40,19 @@ export class GraticuleOverlayService {
       .classed('graticule-overlays', true)
       .attr('pointer-events', 'none')
 
-    if (config.viewMode === 'composite-custom' && config.customComposite) {
-      debug('>>> Using COMPOSITE graticule rendering')
-      this.renderCompositeGraticule(overlayGroup, config)
-    }
-    else {
-      debug('>>> Using SIMPLE graticule rendering')
-      this.renderSimpleGraticule(overlayGroup, config)
-    }
+    this.renderCompositeGraticule(overlayGroup, config.customComposite, config)
 
     if (overlayGroup.node()?.childNodes.length === 0) {
       overlayGroup.remove()
     }
   }
 
-  private static renderSimpleGraticule(
-    group: Selection<SVGGElement, unknown, null, undefined>,
-    config: InternalGraticuleConfig,
-  ): void {
-    const { projection, width, height } = config
-
-    if (!projection) {
-      return
-    }
-
-    let effectiveScale = config.effectiveScale
-    if (!effectiveScale && typeof projection.scale === 'function') {
-      effectiveScale = projection.scale()
-    }
-    effectiveScale = effectiveScale ?? 1000
-
-    const level = GraticuleService.calculateLevel(effectiveScale)
-    const geometry = GraticuleService.generateGeometry(level)
-
-    this.renderGraticuleGeometry(group, geometry, level, projection, width, height, config.opacity)
-  }
-
   private static renderCompositeGraticule(
     group: Selection<SVGGElement, unknown, null, undefined>,
+    customComposite: CompositeProjection,
     config: InternalGraticuleConfig,
   ): void {
-    const { width, height, customComposite } = config
-
-    if (!customComposite) {
-      this.renderSimpleGraticule(group, config)
-      return
-    }
+    const { width, height } = config
 
     const subProjections = customComposite.getAllSubProjectionData()
 
@@ -155,53 +119,6 @@ export class GraticuleOverlayService {
       if (cached.level.dashArray) {
         path.attr('stroke-dasharray', cached.level.dashArray.join(' '))
       }
-    }
-  }
-
-  private static renderGraticuleGeometry(
-    group: Selection<SVGGElement, unknown, null, undefined>,
-    geometry: GeoJSON.MultiLineString,
-    level: GraticuleLevel,
-    projection: GeoProjection,
-    width: number,
-    height: number,
-    opacityOverride?: number,
-  ): void {
-    const pathGenerator = geoPath(projection)
-    const pathData = pathGenerator(geometry)
-
-    if (!pathData) {
-      return
-    }
-
-    const graticuleGroup = group
-      .append('g')
-      .classed('graticule', true)
-      .classed(level.className, true)
-
-    const clipId = `graticule-clip-${Math.random().toString(36).substr(2, 9)}`
-    graticuleGroup
-      .append('defs')
-      .append('clipPath')
-      .attr('id', clipId)
-      .append('rect')
-      .attr('x', 0)
-      .attr('y', 0)
-      .attr('width', width)
-      .attr('height', height)
-
-    const path = graticuleGroup
-      .append('path')
-      .attr('d', pathData)
-      .attr('clip-path', `url(#${clipId})`)
-      .attr('fill', 'none')
-      .attr('stroke', 'currentColor')
-      .attr('stroke-width', level.strokeWidth)
-      .attr('stroke-opacity', opacityOverride ?? level.opacity)
-      .attr('stroke-linecap', 'round')
-
-    if (level.dashArray) {
-      path.attr('stroke-dasharray', level.dashArray.join(' '))
     }
   }
 }
