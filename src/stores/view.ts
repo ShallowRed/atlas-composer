@@ -10,7 +10,6 @@ import type { ActiveTerritoryProvider } from '@/types/territory'
 import { defineStore } from 'pinia'
 import { computed, markRaw, ref, watch } from 'vue'
 import { getAtlasPresets, getDefaultViewMode } from '@/core/atlases/registry'
-import { defaultTerritoryParameters, referenceParameters } from '@/core/territories/territory-reset-service'
 import { err, ok } from '@/core/types/result'
 import { isViewPresetMode } from '@/core/view'
 import { PresetLoader } from '@/services/presets/preset-loader'
@@ -155,22 +154,6 @@ export const useViewStore = defineStore('view', () => {
         presetDefaults.storeGlobalParameters(parameters)
         break
       }
-      case 'split': {
-        const presetTerritories = preset.config.territories ?? {}
-        const parameters: Record<string, ProjectionParameters> = {}
-        for (const { code, center } of getAtlasStore().territories) {
-          const projection = presetTerritories[code]?.projection
-          parameters[code] = projection
-            ? referenceParameters({ projectionId: projection.id, ...projection.parameters })
-            : defaultTerritoryParameters(center)
-        }
-        presetDefaults.storePresetDefaults(parameters)
-        for (const [code, territoryParameters] of Object.entries(parameters)) {
-          parameterStore.clearAllTerritoryOverrides(code as TerritoryCode)
-          parameterStore.setTerritoryParameters(code as TerritoryCode, territoryParameters)
-        }
-        break
-      }
       case 'built-in-composite':
         projectionStore.compositeProjection = preset.config.projectionId as ProjectionId
         if (preset.config.globalScale !== undefined) {
@@ -186,10 +169,8 @@ export const useViewStore = defineStore('view', () => {
     currentViewPreset.value = null
   }
 
-  watch(viewMode, (newMode, oldMode) => {
-    const appStore = useAppStore()
-    const involvesSplitMode = newMode === 'split' || oldMode === 'split'
-    appStore.startSwitchingView(involvesSplitMode)
+  watch(viewMode, () => {
+    useAppStore().startSwitchingView()
   }, { flush: 'sync' })
 
   return {

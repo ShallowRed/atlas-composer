@@ -17,15 +17,6 @@ export interface UnifiedViewConfig {
   }
 }
 
-interface SplitViewConfig {
-  territories: Record<string, {
-    projection: {
-      id: string
-      parameters: ProjectionParameters
-    }
-  }>
-}
-
 interface CompositeExistingViewConfig {
   projectionId: string
   globalScale?: number
@@ -41,11 +32,6 @@ interface UnifiedPreset extends BasePresetMetadata {
   config: UnifiedViewConfig
 }
 
-interface SplitPreset extends BasePresetMetadata {
-  type: 'split'
-  config: SplitViewConfig
-}
-
 interface CompositeExistingPreset extends BasePresetMetadata {
   type: 'built-in-composite'
   config: CompositeExistingViewConfig
@@ -54,7 +40,6 @@ interface CompositeExistingPreset extends BasePresetMetadata {
 export type Preset
   = | CompositePreset
     | UnifiedPreset
-    | SplitPreset
     | CompositeExistingPreset
 
 export type ViewPreset = Exclude<Preset, { type: 'composite-custom' }>

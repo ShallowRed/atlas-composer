@@ -13,7 +13,7 @@ describe('viewModeSelection', () => {
     })
 
     it('should create a valid ViewModeSelection for all valid modes', () => {
-      const modes = ['composite-custom', 'built-in-composite', 'split', 'unified'] as const
+      const modes = ['composite-custom', 'built-in-composite', 'unified'] as const
 
       modes.forEach((mode) => {
         const selection = new ViewModeSelection(mode)
@@ -29,17 +29,17 @@ describe('viewModeSelection', () => {
 
   describe('isViewMode', () => {
     it('accepts each view mode', () => {
-      expect(['composite-custom', 'built-in-composite', 'split', 'unified'].every(isViewMode)).toBe(true)
+      expect(['composite-custom', 'built-in-composite', 'unified'].every(isViewMode)).toBe(true)
     })
 
-    it.each(['nowhere', 'toString', 1, undefined])('refuses %s', (value) => {
+    it.each(['split', 'nowhere', 'toString', 1, undefined])('refuses %s', (value) => {
       expect(isViewMode(value)).toBe(false)
     })
   })
 
   describe('isViewPresetMode', () => {
     it('accepts each view mode with presets', () => {
-      expect(['built-in-composite', 'split', 'unified'].every(isViewPresetMode)).toBe(true)
+      expect(['built-in-composite', 'unified'].every(isViewPresetMode)).toBe(true)
     })
 
     it.each(['composite-custom', 'nowhere', 'toString', undefined])('refuses %s', (value) => {
@@ -51,22 +51,14 @@ describe('viewModeSelection', () => {
     it('should return true only for composite-custom', () => {
       expect(new ViewModeSelection('composite-custom').isCustomComposite()).toBe(true)
       expect(new ViewModeSelection('built-in-composite').isCustomComposite()).toBe(false)
-      expect(new ViewModeSelection('split').isCustomComposite()).toBe(false)
       expect(new ViewModeSelection('unified').isCustomComposite()).toBe(false)
-    })
-  })
-
-  describe('isSplit', () => {
-    it('should return true only for split', () => {
-      expect(new ViewModeSelection('split').isSplit()).toBe(true)
-      expect(new ViewModeSelection('unified').isSplit()).toBe(false)
     })
   })
 
   describe('isUnified', () => {
     it('should return true only for unified', () => {
       expect(new ViewModeSelection('unified').isUnified()).toBe(true)
-      expect(new ViewModeSelection('split').isUnified()).toBe(false)
+      expect(new ViewModeSelection('composite-custom').isUnified()).toBe(false)
     })
   })
 })

@@ -6,7 +6,6 @@ import { openView, startApplication } from '@/__tests__/composite-utils'
 import { withSetup } from '@/__tests__/test-utils'
 import { useTerritoryData } from '@/composables/useTerritoryData'
 import { parameterRegistry } from '@/core/parameters'
-import { defaultTerritoryParameters } from '@/core/territories/territory-reset-service'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
 import { useParameterStore } from '@/stores/parameters'
@@ -19,8 +18,6 @@ const FRANCE = 'france' as AtlasId
 const PORTUGAL = 'portugal' as AtlasId
 const PORTUGAL_STANDARD_CANVAS = { referenceScale: 4200, dimensions: { width: 960, height: 500 } }
 const FRANCE_STANDARD_CANVAS = { referenceScale: 2700, dimensions: { width: 760, height: 500 } }
-const METROPOLE = 'FR-MET' as TerritoryCode
-const OMITTED_BY_SPLIT_PRESET = 'FR-BL' as TerritoryCode
 
 function displayedCodes(): TerritoryCode[] {
   return withSetup(useTerritoryData).territories.value.map(({ code }) => code as TerritoryCode)
@@ -47,11 +44,6 @@ function codeOutsidePreset(): TerritoryCode {
 async function openComposite() {
   await startApplication(FRANCE)
   await useCompositionStore().initializeAtlas()
-}
-
-async function openSplit() {
-  await openComposite()
-  await openView('split')
 }
 
 async function openUnified() {
@@ -85,10 +77,6 @@ function currentCanvas() {
 
 function canvasDiffers(): boolean {
   return usePresetDefaultsStore().canvasDiffersFromPreset(currentCanvas())
-}
-
-function atlasCodes(): TerritoryCode[] {
-  return useAtlasStore().territories.map(({ code }) => code as TerritoryCode)
 }
 
 async function addOutsidePreset(): Promise<TerritoryCode> {
@@ -126,14 +114,6 @@ describe('difference with the preset values', () => {
       expect(displayedCodes().filter(territoryDiffers)).toEqual([])
     })
 
-    it('shows no difference with the split preset', async () => {
-      await openSplit()
-
-      expect(displayedCodes().length).toBeGreaterThan(0)
-      expect(territoriesDiffer()).toBe(false)
-      expect(displayedCodes().filter(territoryDiffers)).toEqual([])
-    })
-
     it('shows no difference with the unified preset', async () => {
       await openUnified()
 
@@ -150,43 +130,14 @@ describe('difference with the preset values', () => {
       expect(globalDiffers()).toBe(false)
     })
 
-    it('shows no difference after a change of the scale multiplier followed by the split view and the unified view', async () => {
+    it('shows no difference after a change of the scale multiplier followed by the custom composite view and the unified view', async () => {
       await openUnified()
       useParameterStore().setGlobalParameter('scaleMultiplier', 2)
 
-      await openView('split')
+      await openView('composite-custom')
       await openView('unified')
 
       expect(globalDiffers()).toBe(false)
-    })
-  })
-
-  describe('after a change of view', () => {
-    it('leaves no parameter of the unified preset in the split view', async () => {
-      await openUnified()
-      const parameterStore = useParameterStore()
-      expect(parameterStore.getEffectiveParameters().scale).toBeDefined()
-
-      await openView('split')
-
-      expect(atlasCodes().map(code => parameterStore.getEffectiveParameters(code)))
-        .toEqual(atlasCodes().map(code => parameterStore.getTerritoryParameters(code)))
-    })
-
-    it('writes in the split view the preset values of each territory, and the fallback projection centered on its territory for a territory that the preset omits', async () => {
-      await openComposite()
-      const parameterStore = useParameterStore()
-      atlasCodes().forEach(code => parameterStore.setTerritoryParameters(code, { scaleMultiplier: 3, center: [1, 2] }))
-
-      await openView('split')
-
-      const presetValues = usePresetDefaultsStore().presetParameters
-      expect(Object.fromEntries(atlasCodes().map(code => [code, parameterStore.getTerritoryParameters(code)])))
-        .toEqual(presetValues)
-      expect(presetValues[METROPOLE]).toMatchObject({ projectionId: 'conic-conformal' })
-      expect(parameterStore.getTerritoryParameters(OMITTED_BY_SPLIT_PRESET))
-        .toEqual(defaultTerritoryParameters(useAtlasStore().territoryCenter(OMITTED_BY_SPLIT_PRESET)))
-      expect(atlasCodes().filter(territoryDiffers)).toEqual([])
     })
   })
 
@@ -241,15 +192,6 @@ describe('difference with the preset values', () => {
       expect(useParameterStore().getTerritoryParameters(code)).toEqual(ownReset)
     })
 
-    it('shows no difference after the reset of all territories in the split view', async () => {
-      await openSplit()
-      displayedCodes().forEach(changeRotation)
-
-      useCompositionStore().resetTransforms()
-
-      expect(territoriesDiffer()).toBe(false)
-    })
-
     it('shows no difference after the reset of the global parameters', async () => {
       await openUnified()
       useParameterStore().setGlobalParameters({ rotate: [40, 10, 0] })
@@ -262,8 +204,8 @@ describe('difference with the preset values', () => {
   })
 
   describe('after a change', () => {
-    it.each(['composite-custom', 'split'] as const)('shows a difference after a change of a parameter in the %s view', async (view) => {
-      await (view === 'split' ? openSplit() : openComposite())
+    it('shows a difference after a change of a parameter in the composite-custom view', async () => {
+      await openComposite()
       const [code] = displayedCodes()
 
       changeRotation(code!)
@@ -272,8 +214,8 @@ describe('difference with the preset values', () => {
       expect(territoriesDiffer()).toBe(true)
     })
 
-    it.each(['composite-custom', 'split'] as const)('shows a difference after a change of projection in the %s view', async (view) => {
-      await (view === 'split' ? openSplit() : openComposite())
+    it('shows a difference after a change of projection in the composite-custom view', async () => {
+      await openComposite()
       const [code] = displayedCodes()
       const projectionId = useParameterStore().getTerritoryProjection(code!) === 'mercator' ? 'albers' : 'mercator'
 
@@ -368,7 +310,7 @@ describe('difference with the preset values', () => {
     it('holds no canvas of the preset after a change of view', async () => {
       await openFranceStandard()
 
-      await openView('split')
+      await openView('unified')
 
       expect(usePresetDefaultsStore().presetCanvas).toBeNull()
     })

@@ -1,6 +1,6 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 
-export const PRESET_TYPES = ['composite-custom', 'built-in-composite', 'split', 'unified'] as const
+export const PRESET_TYPES = ['composite-custom', 'built-in-composite', 'unified'] as const
 
 export type PresetType = typeof PRESET_TYPES[number]
 
@@ -41,7 +41,7 @@ export interface PresetFilterOptions {
   region?: PresetRegion
   tags?: string[]
   /**
-   * Include view mode presets (unified, split, built-in-composite).
+   * Include view mode presets (unified, built-in-composite).
    * By default, only composite-custom presets are returned.
    * View mode presets are designed for the Atlas Composer web app.
    * @default false

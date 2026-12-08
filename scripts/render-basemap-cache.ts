@@ -1,8 +1,8 @@
 /// <reference lib="dom" />
 /**
- * Renders the relief of each map of the initial view and of the split view of each atlas of the registry, at the
- * pixel ratios of CACHED_PIXEL_RATIOS, into dist/<BASEMAP_CACHE_DIRECTORY>/<build>/<fingerprint>.webp, and lists the
- * fingerprints in index.json of the same folder.
+ * Renders the relief of each map of the initial view of each atlas of the registry, at the pixel ratios of
+ * CACHED_PIXEL_RATIOS, into dist/<BASEMAP_CACHE_DIRECTORY>/<build>/<fingerprint>.webp, and lists the fingerprints in
+ * index.json of the same folder.
  *
  * The built site renders each image itself: the script opens it in Chromium, waits for the image of the basemap
  * of each map, which carries its fingerprint, and reads the build from the address of the index that the site requests.
@@ -54,13 +54,9 @@ function warn(message: string) {
   }
 }
 
-// The views whose relief the site shows at once: the initial view of each atlas, and its split view when it has one
+// The views whose relief the site shows at once: the initial view of each atlas
 function viewsOf(atlas: (typeof registry.atlases)[number]): Array<{ name: string, query: string }> {
-  const views = [{ name: atlas.id, query: `atlas=${atlas.id}` }]
-  if (atlas.presets?.some(preset => preset.type === 'split')) {
-    views.push({ name: `${atlas.id} split`, query: `atlas=${atlas.id}&view=split` })
-  }
-  return views
+  return [{ name: atlas.id, query: `atlas=${atlas.id}` }]
 }
 
 async function renderView(browser: Browser, url: string, pixelRatio: number): Promise<RenderedView> {

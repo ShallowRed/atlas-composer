@@ -104,8 +104,6 @@ class ProjectionRegistry {
     if (context.viewMode) {
       projections = projections.filter((def) => {
         switch (context.viewMode) {
-          case 'split':
-            return def.capabilities.supportsSplit
           case 'composite-custom':
             return def.capabilities.supportsComposite
           case 'built-in-composite':

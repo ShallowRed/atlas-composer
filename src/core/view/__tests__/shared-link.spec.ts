@@ -6,7 +6,7 @@ describe('parseSharedLink', () => {
   it('reads the values of a link', () => {
     expect(parseSharedLink({
       atlas: 'usa',
-      view: 'split',
+      view: 'unified',
       projection: 'mercator',
       territory: 'all-territories',
       rlon: '-40',
@@ -17,7 +17,7 @@ describe('parseSharedLink', () => {
       t: JSON.stringify({ 's_FR-GP': 1.5, 'tx_FR-GP': -320, 'ty_FR-GP': -40 }),
     })).toEqual({
       atlas: 'usa',
-      view: 'split',
+      view: 'unified',
       projection: 'mercator',
       territoryMode: 'all-territories',
       rotate: [-40, 10.5, 0],
@@ -36,7 +36,7 @@ describe('parseSharedLink', () => {
     ['a null atlas', { atlas: null }],
     ['the name of an object member as atlas', { atlas: 'constructor' }],
     ['an unknown view', { view: 'nowhere' }],
-    ['a repeated view', { view: ['split', 'unified'] }],
+    ['a repeated view', { view: ['built-in-composite', 'unified'] }],
     ['an unknown projection', { projection: 'nowhere' }],
     ['constructor as projection', { projection: 'constructor' }],
     ['__proto__ as projection', { projection: '__proto__' }],

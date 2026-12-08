@@ -19,8 +19,6 @@ export interface SimpleMapConfig {
   projection: string
   width: number
   height: number
-  area?: number
-  preserveScale?: boolean
   showGraticule: boolean
   showSphere: boolean
   showCompositionBorders: boolean
@@ -58,8 +56,6 @@ export class MapRenderCoordinator {
       projection: config.projection,
       width: config.width,
       height: config.height,
-      area: config.area,
-      preserveScale: config.preserveScale,
       showGraticule: config.showGraticule,
       showSphere: config.showSphere,
       showCompositionBorders: config.showCompositionBorders,

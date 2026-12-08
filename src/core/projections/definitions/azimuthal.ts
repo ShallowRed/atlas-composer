@@ -16,7 +16,6 @@ const AZIMUTHAL_EQUAL_AREA: ProjectionDefinition = {
     preserves: ['area', 'direction'],
     distorts: ['angle', 'distance'],
     supportsComposite: true,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -38,7 +37,6 @@ const AZIMUTHAL_EQUIDISTANT: ProjectionDefinition = {
     preserves: ['distance', 'direction'],
     distorts: ['area', 'angle'],
     supportsComposite: true,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -57,7 +55,6 @@ const STEREOGRAPHIC: ProjectionDefinition = {
     preserves: ['angle'],
     distorts: ['area', 'distance'],
     supportsComposite: true,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -76,7 +73,6 @@ const ORTHOGRAPHIC: ProjectionDefinition = {
     preserves: [],
     distorts: ['area', 'angle', 'distance', 'direction'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -95,7 +91,6 @@ const GNOMONIC: ProjectionDefinition = {
     preserves: [],
     distorts: ['area', 'angle', 'distance'],
     supportsComposite: false,
-    supportsSplit: true,
     supportsUnified: false,
   },
 

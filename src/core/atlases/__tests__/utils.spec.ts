@@ -32,7 +32,7 @@ describe('the free world', () => {
     const france = { id: 'france', compositeTerritories: { territories: [] } }
     const world = { id: FREE_WORLD_ATLAS_ID }
 
-    expect(hasCustomComposite(france, 'split')).toBe(true)
+    expect(hasCustomComposite(france, 'unified')).toBe(true)
     expect(hasCustomComposite(world, 'composite-custom')).toBe(true)
     expect(hasCustomComposite(world, 'unified')).toBe(false)
   })

@@ -137,9 +137,6 @@ function createAtlasConfig(
       : {
           territories: territories.all,
         },
-    splitModeConfig: {
-      territoriesTitle: `atlas.territories.${config.id}.territories`,
-    },
     hasTerritorySelector: (config.territoryCollections && Object.keys(config.territoryCollections).length > 0 && Object.keys(territoryModes).length > 0),
     isWildcard: territories.isWildcard === true,
     territoryModeOptions: Object.keys(territoryModes).map(modeId => ({

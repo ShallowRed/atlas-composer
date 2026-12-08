@@ -53,11 +53,11 @@ const CASES = {
   },
   PRESET_TYPE_NOT_SUPPORTED: {
     run: () => {
-      const preset = { id: 'preset', type: 'split', config: {} } as Preset
+      const preset = { id: 'preset', type: 'built-in-composite', config: { projectionId: 'conicConformalFrance' } } as Preset
       const result = PresetValidationService.validatePreset(preset, { id: 'world' } as AtlasConfig)
       return !result.ok && result.error.code === 'PRESET_INVALID' ? result.error.issues : []
     },
-    expected: { code: 'PRESET_TYPE_NOT_SUPPORTED', presetType: 'split', atlasId: 'world' },
+    expected: { code: 'PRESET_TYPE_NOT_SUPPORTED', presetType: 'built-in-composite', atlasId: 'world' },
   },
   PRESET_PARAMETER_REQUIRED: {
     run: () => compositeIssues((preset) => { delete preset.territories[0].projection.parameters.parallels }),
@@ -106,17 +106,5 @@ describe('domains of the parameters of a view preset', () => {
 describe('preset issues', () => {
   it.each(Object.values(CASES))('$expected.code is produced by its rule', ({ run, expected }) => {
     expect(run()).toContainEqual(expected)
-  })
-
-  it('names the territory of a split preset', () => {
-    const territories = {
-      'FR-MET': { projection: { id: 'flat-earth', parameters: {} } },
-      'FR-GP': { projection: { id: 'mercator', parameters: { scaleMultiplier: 0 } } },
-    }
-
-    expect(viewIssues({ type: 'split', config: { territories } })).toEqual([
-      { code: 'PRESET_PROJECTION_UNKNOWN', territory: 'FR-MET', projectionId: 'flat-earth' },
-      { code: 'PRESET_PARAMETER_NOT_ABOVE', territory: 'FR-GP', parameter: 'scaleMultiplier', min: 0 },
-    ])
   })
 })

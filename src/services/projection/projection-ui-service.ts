@@ -69,6 +69,6 @@ export class ProjectionUIService {
     viewMode: ViewMode,
   ): boolean {
     const selection = new ViewModeSelection(viewMode)
-    return selection.isSplit() || selection.isCustomComposite()
+    return selection.isCustomComposite()
   }
 }

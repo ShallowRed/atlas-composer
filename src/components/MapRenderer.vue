@@ -12,12 +12,10 @@ import { useSliderState } from '@/composables/useSliderState'
 import { useTerritoryCursor } from '@/composables/useTerritoryCursor'
 import { TRANSITION_DURATION } from '@/config/transitions'
 import { useGeoDataStore } from '@/stores/geoData'
-import { useParameterStore } from '@/stores/parameters'
 import { logger } from '@/utils/logger'
 
 const props = withDefaults(defineProps<Props>(), {
   geoData: null,
-  preserveScale: false,
   width: 200,
   height: 160,
   mode: 'simple',
@@ -28,33 +26,19 @@ const debug = logger.vue.component
 
 interface Props {
   geoData?: GeoJSON.FeatureCollection | null
-  area?: number
-  preserveScale?: boolean
   width?: number
   height?: number
   projection?: string | null
-  territoryCode?: TerritoryCode
   fullHeight?: boolean
   mode?: 'simple' | 'composite'
 }
 
 const geoDataStore = useGeoDataStore()
-const parameterStore = useParameterStore()
 const mapContainer = ref<HTMLElement>()
 
 const { size, renderSvg, applyOverlays, applyBasemap, dispose: disposeBasemap, basemapResult, basemapLoading } = useMapRender(props)
 const { errorMessage } = useErrorMessage()
 const { t } = useI18n()
-
-watch(
-  () => props.territoryCode ? parameterStore.getEffectiveParameters(props.territoryCode) : null,
-  () => {
-    if (props.territoryCode) {
-      debouncedRenderMap()
-    }
-  },
-  { deep: true },
-)
 
 const isLoading = ref(true)
 const error = ref<string | null>(null)
@@ -104,7 +88,6 @@ const { cleanup: cleanupMapWatchers } = useMapWatchers(
     mode: props.mode,
     geoData: props.geoData,
     projection: props.projection,
-    preserveScale: props.preserveScale,
   },
   {
     onProjectionParamsChange: debouncedRenderMap,
@@ -263,8 +246,7 @@ watch(moveLabel, (label) => {
 // Runs in the capture phase, before the gestures of the frames and of the handles
 function selectTerritoryUnderPointer(event: PointerEvent) {
   const target = event.target as Element
-  // The map of one territory, in the split view, selects that territory
-  const territoryCode = territoryUnderPointer(event) ?? target.getAttribute?.('data-territory') ?? props.territoryCode
+  const territoryCode = territoryUnderPointer(event) ?? target.getAttribute?.('data-territory')
   if (!isEditable.value) {
     if (territoryCode) {
       selectTerritory(territoryCode)
@@ -349,16 +331,12 @@ function handleMouseDown(event: MouseEvent) {
         v-if="basemapLoading"
         class="map-note delayed-fade-in bottom-1 left-1 flex items-center gap-1.5 text-base-content/70"
         role="status"
-        :aria-label="props.territoryCode ? t('basemap.loading') : undefined"
       >
         <span
           class="loading loading-spinner loading-xs"
           aria-hidden="true"
         />
-        <!-- The map of one territory, small and repeated in the split view, shows the spinner alone -->
-        <template v-if="!props.territoryCode">
-          {{ t('basemap.loading') }}
-        </template>
+        {{ t('basemap.loading') }}
       </p>
       <p
         v-else-if="basemapResult && (!basemapResult.ok || basemapResult.value.missingTiles > 0)"

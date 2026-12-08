@@ -92,19 +92,6 @@
           }
         },
         {
-          "id": "france-split",
-          "name": {
-            "en": "Split view",
-            "fr": "Vue séparée"
-          },
-          "type": "split",
-          "configPath": "./presets/france/france-split.json",
-          "description": {
-            "en": "Same conic projection for all territories",
-            "fr": "Même projection conique pour tous les territoires"
-          }
-        },
-        {
           "id": "france-builtin-d3cp",
           "name": {
             "en": "Standard d3 composite",
@@ -121,8 +108,7 @@
       "behavior": {
         "collectionSets": {
           "territoryManager": "legal-status",
-          "territoryScope": "incremental",
-          "territoryGroups": "geographic"
+          "territoryScope": "incremental"
         }
       }
     },
@@ -161,19 +147,6 @@
           "description": {
             "en": "Natural Earth projection centered on Portugal",
             "fr": "Projection Natural Earth centrée sur le Portugal"
-          }
-        },
-        {
-          "id": "portugal-split",
-          "name": {
-            "en": "Uniform split view",
-            "fr": "Vue séparée uniforme"
-          },
-          "type": "split",
-          "configPath": "./presets/portugal/portugal-split.json",
-          "description": {
-            "en": "Same conic projection for all territories",
-            "fr": "Même projection conique pour tous les territoires"
           }
         },
         {
@@ -232,19 +205,6 @@
           }
         },
         {
-          "id": "spain-split",
-          "name": {
-            "en": "Uniform split view",
-            "fr": "Vue séparée uniforme"
-          },
-          "type": "split",
-          "configPath": "./presets/spain/spain-split.json",
-          "description": {
-            "en": "Same conic projection for all territories",
-            "fr": "Même projection conique pour tous les territoires"
-          }
-        },
-        {
           "id": "spain-builtin",
           "name": {
             "en": "d3 composite projection",
@@ -297,19 +257,6 @@
           "description": {
             "en": "Natural Earth projection centered on Japan",
             "fr": "Projection Natural Earth centrée sur le Japon"
-          }
-        },
-        {
-          "id": "japan-split",
-          "name": {
-            "en": "Uniform split view",
-            "fr": "Vue séparée uniforme"
-          },
-          "type": "split",
-          "configPath": "./presets/japan/japan-split.json",
-          "description": {
-            "en": "Same conic projection for all territories",
-            "fr": "Même projection conique pour tous les territoires"
           }
         },
         {
@@ -368,19 +315,6 @@
           }
         },
         {
-          "id": "chile-split",
-          "name": {
-            "en": "Uniform split view",
-            "fr": "Vue séparée uniforme"
-          },
-          "type": "split",
-          "configPath": "./presets/chile/chile-split.json",
-          "description": {
-            "en": "Same transverse Mercator projection for all territories",
-            "fr": "Même projection de Mercator transverse pour tous les territoires"
-          }
-        },
-        {
           "id": "chile-builtin",
           "name": {
             "en": "d3 composite projection",
@@ -433,19 +367,6 @@
           "description": {
             "en": "Natural Earth projection centered on Ecuador",
             "fr": "Projection Natural Earth centrée sur l'Équateur"
-          }
-        },
-        {
-          "id": "ecuador-split",
-          "name": {
-            "en": "Uniform split view",
-            "fr": "Vue séparée uniforme"
-          },
-          "type": "split",
-          "configPath": "./presets/ecuador/ecuador-split.json",
-          "description": {
-            "en": "Same Mercator projection for all territories",
-            "fr": "Même projection de Mercator pour tous les territoires"
           }
         },
         {
@@ -504,19 +425,6 @@
           }
         },
         {
-          "id": "malaysia-split",
-          "name": {
-            "en": "Uniform split view",
-            "fr": "Vue séparée uniforme"
-          },
-          "type": "split",
-          "configPath": "./presets/malaysia/malaysia-split.json",
-          "description": {
-            "en": "Same Mercator projection for all territories",
-            "fr": "Même projection de Mercator pour tous les territoires"
-          }
-        },
-        {
           "id": "malaysia-builtin",
           "name": {
             "en": "d3 composite projection",
@@ -570,19 +478,6 @@
             "en": "Natural Earth projection centered on New Zealand",
             "fr": "Projection Natural Earth centrée sur la Nouvelle-Zélande"
           }
-        },
-        {
-          "id": "new-zealand-split",
-          "name": {
-            "en": "Uniform split view",
-            "fr": "Vue séparée uniforme"
-          },
-          "type": "split",
-          "configPath": "./presets/new-zealand/new-zealand-split.json",
-          "description": {
-            "en": "Same transverse Mercator projection for all territories",
-            "fr": "Même projection de Mercator transverse pour tous les territoires"
-          }
         }
       ],
       "behavior": {
@@ -625,19 +520,6 @@
             "en": "Natural Earth projection centered on Norway",
             "fr": "Projection Natural Earth centrée sur la Norvège"
           }
-        },
-        {
-          "id": "norway-split",
-          "name": {
-            "en": "Uniform split view",
-            "fr": "Vue séparée uniforme"
-          },
-          "type": "split",
-          "configPath": "./presets/norway/norway-split.json",
-          "description": {
-            "en": "Same transverse Mercator projection for all territories",
-            "fr": "Même projection de Mercator transverse pour tous les territoires"
-          }
         }
       ],
       "behavior": {
@@ -679,19 +561,6 @@
           "description": {
             "en": "Natural Earth projection centered on South Africa",
             "fr": "Projection Natural Earth centrée sur l'Afrique du Sud"
-          }
-        },
-        {
-          "id": "south-africa-split",
-          "name": {
-            "en": "Uniform split view",
-            "fr": "Vue séparée uniforme"
-          },
-          "type": "split",
-          "configPath": "./presets/south-africa/south-africa-split.json",
-          "description": {
-            "en": "Same Albers equal-area conic projection for all territories",
-            "fr": "Même projection conique équivalente d'Albers pour tous les territoires"
           }
         }
       ],
@@ -774,19 +643,6 @@
             "en": "Natural Earth projection centered on the United States",
             "fr": "Projection Natural Earth centrée sur les États-Unis"
           }
-        },
-        {
-          "id": "usa-split",
-          "name": {
-            "en": "Uniform split view",
-            "fr": "Vue séparée uniforme"
-          },
-          "type": "split",
-          "configPath": "./presets/usa/usa-split.json",
-          "description": {
-            "en": "Conic conformal projection for all American territories",
-            "fr": "Projection conique conforme pour tous les territoires américains"
-          }
         }
       ]
     },
@@ -825,19 +681,6 @@
           "description": {
             "en": "Natural Earth projection centered on Brazil",
             "fr": "Projection Natural Earth centrée sur le Brésil"
-          }
-        },
-        {
-          "id": "brazil-split",
-          "name": {
-            "en": "Uniform split view",
-            "fr": "Vue séparée uniforme"
-          },
-          "type": "split",
-          "configPath": "./presets/brazil/brazil-split.json",
-          "description": {
-            "en": "Same Albers equal-area conic projection for all territories",
-            "fr": "Même projection conique équivalente d'Albers pour tous les territoires"
           }
         }
       ],
@@ -880,19 +723,6 @@
           "description": {
             "en": "Natural Earth projection centered on Fiji",
             "fr": "Projection Natural Earth centrée sur les Fidji"
-          }
-        },
-        {
-          "id": "fiji-split",
-          "name": {
-            "en": "Uniform split view",
-            "fr": "Vue séparée uniforme"
-          },
-          "type": "split",
-          "configPath": "./presets/fiji/fiji-split.json",
-          "description": {
-            "en": "Same Mercator projection for all territories",
-            "fr": "Même projection de Mercator pour tous les territoires"
           }
         }
       ],
@@ -962,19 +792,6 @@
             "en": "Natural Earth projection centered on Europe",
             "fr": "Projection Natural Earth centrée sur l'Europe"
           }
-        },
-        {
-          "id": "europe-split",
-          "name": {
-            "en": "Split view",
-            "fr": "Vue séparée"
-          },
-          "type": "split",
-          "configPath": "./presets/europe/europe-split.json",
-          "description": {
-            "en": "Conformal conic projection for all European territories",
-            "fr": "Projection conique conforme pour tous les territoires européens"
-          }
         }
       ]
     },
@@ -1013,19 +830,6 @@
           "description": {
             "en": "Natural Earth projection centered on Macaronesia",
             "fr": "Projection Natural Earth centrée sur la Macaronésie"
-          }
-        },
-        {
-          "id": "macaronesia-split",
-          "name": {
-            "en": "Uniform split view",
-            "fr": "Vue séparée uniforme"
-          },
-          "type": "split",
-          "configPath": "./presets/macaronesia/macaronesia-split.json",
-          "description": {
-            "en": "Same conformal conic projection for all territories",
-            "fr": "Même projection conique conforme pour tous les territoires"
           }
         }
       ],
@@ -1070,19 +874,6 @@
           "description": {
             "en": "Natural Earth projection centered on the South-West Indian Ocean",
             "fr": "Projection Natural Earth centrée sur le sud-ouest de l'océan Indien"
-          }
-        },
-        {
-          "id": "south-west-indian-ocean-split",
-          "name": {
-            "en": "Uniform split view",
-            "fr": "Vue séparée uniforme"
-          },
-          "type": "split",
-          "configPath": "./presets/south-west-indian-ocean/south-west-indian-ocean-split.json",
-          "description": {
-            "en": "Same Mercator projection for all territories",
-            "fr": "Même projection de Mercator pour tous les territoires"
           }
         }
       ],

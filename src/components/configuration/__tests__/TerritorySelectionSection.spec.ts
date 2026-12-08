@@ -17,9 +17,9 @@ async function openFranceInEnglish() {
 }
 
 describe('territory selection section', () => {
-  it('shows the territories that the split view keeps under its title', async () => {
+  it('shows the territories that the unified view keeps under its title', async () => {
     await openFranceInEnglish()
-    await openView('split')
+    await openView('unified')
     const wrapper = mount(TerritorySelectionSection, { global: { plugins: [i18n] } })
     const title = () => wrapper.get('.collapse-title').text()
 

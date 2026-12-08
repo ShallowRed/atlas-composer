@@ -3,11 +3,9 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useViewState } from '@/composables/useViewState'
 import { BASEMAP_SOURCES } from '@/core/basemap'
-import { useProjectionStore } from '@/stores/projection'
 import { useUIStore } from '@/stores/ui'
 
 const { t } = useI18n()
-const projectionStore = useProjectionStore()
 const uiStore = useUIStore()
 const { viewOrchestration } = useViewState()
 
@@ -19,7 +17,6 @@ const overlays = computed(() => [
   { key: 'borders', label: t('settings.compositionBorders'), icon: 'ri-shape-2-line', shown: viewOrchestration.shouldShowCompositionBordersToggle.value, pressed: uiStore.showCompositionBorders, toggle: () => { uiStore.showCompositionBorders = !uiStore.showCompositionBorders } },
   { key: 'limits', label: t('settings.mapLimits'), icon: 'ri-crop-line', shown: true, pressed: uiStore.showMapLimits, toggle: () => { uiStore.showMapLimits = !uiStore.showMapLimits } },
   { key: 'graticule', label: t('settings.graticule'), icon: 'ri-grid-line', shown: true, pressed: uiStore.showGraticule, toggle: () => { uiStore.showGraticule = !uiStore.showGraticule } },
-  { key: 'scale', label: t('territory.scalePreservation'), icon: 'ri-ruler-line', shown: viewOrchestration.shouldShowScalePreservationToggle.value, pressed: projectionStore.scalePreservation, toggle: () => { projectionStore.scalePreservation = !projectionStore.scalePreservation } },
 ].filter(({ shown }) => shown))
 </script>
 

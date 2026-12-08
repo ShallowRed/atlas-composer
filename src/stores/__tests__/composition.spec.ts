@@ -1,7 +1,7 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { AtlasConfigError, PresetError } from '@/core/types/errors'
 import type { AtlasConfig } from '@/types/atlas'
-import type { AtlasId, PresetId, ProjectionId, TerritoryCode } from '@/types/branded'
+import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
 import type { ViewMode } from '@/types/composite'
 import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -110,7 +110,7 @@ describe('composition store', () => {
       expect(useAppStore().state).toBe('error')
     })
 
-    it.each(['composite-custom', 'split', 'unified', 'built-in-composite'] as const)('fails when the default preset of the %s view is invalid', async (viewMode) => {
+    it.each(['composite-custom', 'unified', 'built-in-composite'] as const)('fails when the default preset of the %s view is invalid', async (viewMode) => {
       await startApplication(FRANCE)
       vi.spyOn(PresetValidationService, 'validatePreset').mockReturnValueOnce(err(REFUSED_PRESET))
 
@@ -182,7 +182,7 @@ describe('composition store', () => {
   })
 
   describe('neighbor countries', () => {
-    it.each([['composite-custom', 1], ['split', 0]] as const)('loads the neighbors at the initialization of the %s view %d times', async (viewMode, calls) => {
+    it.each([['composite-custom', 1], ['unified', 0]] as const)('loads the neighbors at the initialization of the %s view %d times', async (viewMode, calls) => {
       await startApplication(FRANCE)
       const loadNeighbors = vi.spyOn(useGeoDataStore(), 'loadNeighbors').mockResolvedValue()
 
@@ -211,7 +211,7 @@ describe('composition store', () => {
       expect(reinitializedTerritories()).toEqual(territoryCodes())
     })
 
-    it.each(['split', 'unified', 'built-in-composite'] as const)('leaves each territory at its default position, without active territory nor canvas, in the %s view', async (viewMode) => {
+    it.each(['unified', 'built-in-composite'] as const)('leaves each territory at its default position, without active territory nor canvas, in the %s view', async (viewMode) => {
       await startApplication(FRANCE)
 
       await initializeInView(viewMode)
@@ -287,7 +287,7 @@ describe('composition store', () => {
       expect(useProjectionStore().compositeProjection).toBe('conic-conformal-france')
     })
 
-    it.each(['split', 'unified', 'built-in-composite'] as const)('selects natural-earth in the %s view', async (viewMode) => {
+    it.each(['unified', 'built-in-composite'] as const)('selects natural-earth in the %s view', async (viewMode) => {
       await startApplication(FRANCE)
       useViewStore().viewMode = viewMode
 
@@ -429,7 +429,7 @@ describe('composition store', () => {
 
     const STEPS = [
       ['preset of the composite-custom view', 'composite-custom', () => holdOnce(PresetLoader, 'loadPreset', () => FAILURE)],
-      ['preset of another view', 'split', () => holdOnce(PresetLoader, 'loadPreset', () => FAILURE)],
+      ['preset of another view', 'unified', () => holdOnce(PresetLoader, 'loadPreset', () => FAILURE)],
       ['view preset', 'composite-custom', () => holdOnce(useViewStore(), 'autoLoadFirstPreset', () => undefined)],
       ['failed creation of the cartographer', 'composite-custom', () => holdOnce(useGeoDataStore(), 'reinitialize', () => FAILURE)],
       ['failed preload', 'composite-custom', () => holdOnce(useGeoDataStore(), 'loadAllAtlasData', () => FAILURE)],
@@ -601,102 +601,6 @@ describe('composition store', () => {
       await act(useCompositionStore())
 
       expect([uiStore.showGraticule, uiStore.showCompositionBorders, uiStore.showMapLimits]).toEqual([true, false, false])
-    })
-  })
-
-  describe('defaults of the split preset', () => {
-    const METROPOLE = 'FR-MET' as TerritoryCode
-    const OUTSIDE_PRESET = 'FR-NC' as TerritoryCode
-    const WITHOUT_PROJECTION = 'FR-TF' as TerritoryCode
-
-    function changeTerritory(code: TerritoryCode) {
-      const parameterStore = useParameterStore()
-      parameterStore.setTerritoryProjection(code, 'mercator' as ProjectionId)
-      parameterStore.setTerritoryParameters(code, { rotate: [10, 10, 0] })
-    }
-
-    function changeThenReset(code: TerritoryCode) {
-      changeTerritory(code)
-      useCompositionStore().resetTerritoryToDefaults(code)
-      return useParameterStore().getEffectiveParameters(code)
-    }
-
-    const PRESET_VALUES = { projectionId: 'conic-conformal', rotate: [-2.5, 0, 0], center: [0, 46.5], parallels: [42.7, 49.3] }
-
-    it('resets a territory to the split preset after a change of view', async () => {
-      await startApplication(FRANCE)
-      await useCompositionStore().initializeAtlas()
-      await useCompositionStore().selectViewMode('split')
-
-      expect(changeThenReset(METROPOLE)).toMatchObject(PRESET_VALUES)
-    })
-
-    it('resets a territory to the split preset after an initialization in this view', async () => {
-      await startApplication(FRANCE)
-      useViewStore().viewMode = 'split'
-      await useCompositionStore().initializeAtlas({ preserveViewMode: true })
-
-      expect(changeThenReset(METROPOLE)).toMatchObject(PRESET_VALUES)
-    })
-
-    it('shows no difference with the preset after the load and after a reset', async () => {
-      await startApplication(FRANCE)
-      await useCompositionStore().initializeAtlas()
-      await useCompositionStore().selectViewMode('split')
-      const parameterStore = useParameterStore()
-      const presetDefaults = usePresetDefaultsStore()
-
-      for (const code of [METROPOLE, 'FR-GP', OUTSIDE_PRESET, WITHOUT_PROJECTION] as TerritoryCode[]) {
-        expect(parameterStore.getTerritoryParameters(code)).toEqual(presetDefaults.presetParameters[code])
-
-        changeThenReset(code)
-
-        expect(parameterStore.getTerritoryParameters(code)).toEqual(presetDefaults.presetParameters[code])
-      }
-    })
-
-    it.each([OUTSIDE_PRESET, WITHOUT_PROJECTION])('restores %s with the reset of all territories', async (code) => {
-      await startApplication(FRANCE)
-      await useCompositionStore().initializeAtlas()
-      await useCompositionStore().selectViewMode('split')
-      const parameterStore = useParameterStore()
-      const expected = { ...parameterStore.getTerritoryParameters(code) }
-      expect(expected.projectionId).toBeDefined()
-
-      changeTerritory(code)
-      useCompositionStore().resetTransforms()
-
-      expect(parameterStore.getTerritoryParameters(code)).toEqual(expected)
-    })
-
-    it('drops the parameters of the previous preset that the split preset does not set', async () => {
-      await startApplication(FRANCE)
-      await useCompositionStore().initializeAtlas()
-      expect(useParameterStore().getTerritoryParameters(METROPOLE).pixelClipExtent).toBeDefined()
-
-      await useCompositionStore().selectViewMode('split')
-
-      expect(useParameterStore().getTerritoryParameters(METROPOLE).pixelClipExtent).toBeUndefined()
-    })
-
-    it('forgets the defaults of the composite preset when the split view has no preset yet', async () => {
-      await startApplication(FRANCE)
-      await useCompositionStore().initializeAtlas()
-      vi.spyOn(useViewStore(), 'autoLoadFirstPreset').mockResolvedValue()
-
-      await useCompositionStore().selectViewMode('split')
-
-      expect(usePresetDefaultsStore().presetParameters).toEqual({})
-    })
-
-    it('stores no default before the split preset loads', async () => {
-      await startApplication(FRANCE)
-      useViewStore().viewMode = 'split'
-      vi.spyOn(useViewStore(), 'autoLoadFirstPreset').mockResolvedValue()
-
-      await useCompositionStore().initializeAtlas({ preserveViewMode: true })
-
-      expect(usePresetDefaultsStore().presetParameters).toEqual({})
     })
   })
 
@@ -986,7 +890,7 @@ describe('composition store', () => {
       expect(useCompositionEntriesStore().entries).toEqual(await defaultPresetEntries('france-pseudo-d3cp'))
     })
 
-    it.each(['split', 'unified', 'built-in-composite'] as const)('holds no entry after a change to the %s view', async (viewMode) => {
+    it.each(['unified', 'built-in-composite'] as const)('holds no entry after a change to the %s view', async (viewMode) => {
       await startApplication(FRANCE)
       await useCompositionStore().initializeAtlas()
       expect(useCompositionEntriesStore().entries).not.toEqual([])
@@ -1162,9 +1066,16 @@ describe('the free world', () => {
     expect(useCompositionEntriesStore().entries).toEqual([])
   })
 
-  it.fails('opens the default layout of the atlas from a link of a removed view', async () => {
+  it('opens the default layout of the atlas from a link of the split view', async () => {
     await startApplication(FRANCE)
     await useCompositionStore().startMapView(parseSharedLink({ atlas: 'france', view: 'split' }))
+
+    expect(useCompositionEntriesStore().entries.map(({ code }) => code)).toContain('FR-MET')
+  })
+
+  it.fails.each(['unified', 'built-in-composite'])('opens the default layout of the atlas from a link of the %s view', async (view) => {
+    await startApplication(FRANCE)
+    await useCompositionStore().startMapView(parseSharedLink({ atlas: 'france', view }))
 
     expect(useCompositionEntriesStore().entries.map(({ code }) => code)).toContain('FR-MET')
   })
@@ -1205,11 +1116,11 @@ describe('the free world', () => {
   it('restores the previous atlas in its previous view when the free world fails to open', async () => {
     await startApplication(FRANCE)
     await useCompositionStore().initializeAtlas()
-    await useCompositionStore().selectViewMode('split')
+    await useCompositionStore().selectViewMode('unified')
     vi.spyOn(useGeoDataStore(), 'reinitialize').mockResolvedValueOnce(err({ code: 'GEO_DATA_LOAD_FAILED', reason: 'offline' } as never))
     await useCompositionStore().openFreeWorld()
 
-    expect([useAtlasStore().selectedAtlasId, useViewStore().viewMode]).toEqual([FRANCE, 'split'])
+    expect([useAtlasStore().selectedAtlasId, useViewStore().viewMode]).toEqual([FRANCE, 'unified'])
     expect(useUIStore().toasts.at(-1)).toMatchObject({ error: { code: 'ATLAS_SWITCH_FAILED' } })
   })
 

@@ -15,7 +15,6 @@ const MERCATOR: ProjectionDefinition = {
     preserves: ['angle', 'direction'],
     distorts: ['area'],
     supportsComposite: true,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -45,7 +44,6 @@ const TRANSVERSE_MERCATOR: ProjectionDefinition = {
     preserves: ['angle'],
     distorts: ['area'],
     supportsComposite: true,
-    supportsSplit: true,
     supportsUnified: true,
   },
 
@@ -79,7 +77,6 @@ const EQUIRECTANGULAR: ProjectionDefinition = {
     preserves: [],
     distorts: ['area', 'angle', 'distance', 'direction'],
     supportsComposite: true,
-    supportsSplit: true,
     supportsUnified: true,
   },
 

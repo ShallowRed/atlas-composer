@@ -4,7 +4,6 @@ import type { BasemapError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
 import type { ViewState } from '@/core/view'
 import type { BasemapImage } from '@/services/rendering/basemap-renderer'
-import type { TerritoryCode } from '@/types/branded'
 import { computed, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTerritoryNames } from '@/composables/useTerritoryNames'
@@ -17,7 +16,6 @@ import { MapRenderCoordinator } from '@/services/rendering/map-render-coordinato
 import { MapSizeCalculator } from '@/services/rendering/map-size-calculator'
 import { useAtlasStore } from '@/stores/atlas'
 import { useGeoDataStore } from '@/stores/geoData'
-import { useParameterStore } from '@/stores/parameters'
 import { useProjectionStore } from '@/stores/projection'
 import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
@@ -33,11 +31,8 @@ interface MapRenderProps {
   mode: 'simple' | 'composite'
   geoData: GeoJSON.FeatureCollection | null
   projection?: string | null
-  territoryCode?: TerritoryCode
-  area?: number
   width: number
   height: number
-  preserveScale: boolean
 }
 
 // `props` is the reactive props object of the component, read without destructuring
@@ -46,7 +41,6 @@ export function useMapRender(props: MapRenderProps) {
   const projectionStore = useProjectionStore()
   const viewStore = useViewStore()
   const geoDataStore = useGeoDataStore()
-  const parameterStore = useParameterStore()
   const uiStore = useUIStore()
   const { territoryName } = useTerritoryNames()
   const { locale } = useI18n()
@@ -77,9 +71,7 @@ export function useMapRender(props: MapRenderProps) {
       : undefined
 
     return MapSizeCalculator.calculateSize({
-      mode: props.mode === 'composite' ? 'composite' : 'territory',
-      preserveScale: props.preserveScale,
-      area: props.area,
+      mode: props.mode,
       width: props.width,
       height: props.height,
       config,
@@ -108,18 +100,11 @@ export function useMapRender(props: MapRenderProps) {
       return null
     }
 
-    if (props.territoryCode) {
-      const territoryParams = parameterStore.getEffectiveParameters(props.territoryCode)
-      cartographer.updateProjectionParams(territoryParams)
-    }
-
     const rendered = await MapRenderCoordinator.renderSimpleMap(cartographer, {
       geoData: props.geoData,
       projection: projectionToUse,
       width,
       height,
-      area: props.area,
-      preserveScale: props.preserveScale,
       showGraticule: uiStore.showGraticule,
       showSphere: showSphere.value,
       showCompositionBorders: uiStore.showCompositionBorders,

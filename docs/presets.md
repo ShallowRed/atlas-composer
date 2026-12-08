@@ -8,10 +8,9 @@ The application reads a file according to the `type` of its entry in the registr
 
 - `composite-custom` gives one projection and one layout per territory. The file follows the format of `@atlas-composer/specification`: `packages/specification/schemas/` defines it, and `packages/specification/__tests__/fixtures/valid/minimal.json` is a complete example. The application exports this type, and `@atlas-composer/projection-loader` reads it.
 - `unified` gives one projection and its parameters for the whole atlas.
-- `split` gives one projection and its parameters per territory.
 - `built-in-composite` names a definition with the `D3_COMPOSITE` strategy in `projectionId`. `applyViewPresetConfig` of `src/stores/view.ts` logs `globalScale` and leaves the scale of the map as it is.
 
-The last three types have a `config` field. `configs/schemas/preset-<type>.schema.json` gives the form of the file, and `pnpm geodata:validate --all` validates each file against it.
+The last two types have a `config` field. `configs/schemas/preset-<type>.schema.json` gives the form of the file, and `pnpm geodata:validate --all` validates each file against it.
 
 ## Declaration
 
@@ -23,9 +22,9 @@ An entry of the registry gives the `id`, the `name`, the `type` and the `configP
 
 `validateCompositePreset`, in `src/core/presets/validator.ts`, calls `validateConfig`, then checks each territory. The projection is known to `projectionRegistry`, each required parameter that is relevant for the family is present, and `rotate` or `center` is present. A value outside the bounds of the [parameter registry](projections.md#parameter-registry) produces a warning in the `ac:presets:validator` log, and the preset loads.
 
-`validateViewPreset` checks the three other types against the registries of the application: each projection of a `unified` or `split` preset is known to `projectionRegistry`, a tuple parameter has the length that the parameter registry gives, and a number is within its bounds for the family of the projection. `loadPreset` reads the `config` of a file without checking its form.
+`validateViewPreset` checks the two other types against the registries of the application: the projection of a `unified` preset is known to `projectionRegistry`, a tuple parameter has the length that the parameter registry gives, and a number is within its bounds for the family of the projection. `loadPreset` reads the `config` of a file without checking its form.
 
-The stores apply a loaded preset. `initializeAtlas` of `src/stores/composition.ts` loads the default preset of the view mode, and `loadPreset` of the same store loads a composite preset that the user selects. Both pass a `composite-custom` file through `compositionStateFromConfig`, in `src/core/presets/composition-state.ts`, which gives the territory parameters that `extractTerritoryParameters` reads, the territories of the file and its canvas. `loadViewPreset` of `src/stores/view.ts` applies a preset of the three other types.
+The stores apply a loaded preset. `initializeAtlas` of `src/stores/composition.ts` loads the default preset of the view mode, and `loadPreset` of the same store loads a composite preset that the user selects. Both pass a `composite-custom` file through `compositionStateFromConfig`, in `src/core/presets/composition-state.ts`, which gives the territory parameters that `extractTerritoryParameters` reads, the territories of the file and its canvas. `loadViewPreset` of `src/stores/view.ts` applies a preset of the two other types.
 
 ## Reference scale
 

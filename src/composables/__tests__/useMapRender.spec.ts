@@ -15,7 +15,7 @@ import { createProjectionId } from '@/types/branded'
 
 vi.mock('@/services/rendering/basemap-renderer', () => ({ renderBasemap: vi.fn(), cachedBasemap: vi.fn() }))
 
-const props = { mode: 'composite' as const, geoData: null, width: 960, height: 500, preserveScale: false }
+const props = { mode: 'composite' as const, geoData: null, width: 960, height: 500 }
 
 let urls = 0
 let createObjectURL: MockInstance<typeof URL.createObjectURL>
