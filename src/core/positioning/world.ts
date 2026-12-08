@@ -2,10 +2,10 @@ import type { GeoProjection } from 'd3-geo'
 import type { PositioningParameters } from './types'
 
 import { geoRotation, geoStream } from 'd3-geo'
-import { isConicProjection } from '@/types/d3-geo-extended'
-import { getTargetRotate } from './rules'
 
 export type MapData = GeoJSON.FeatureCollection | GeoJSON.Feature | { type: 'Sphere' }
+
+export const WORLD_PARALLELS: [number, number] = [44, 49]
 
 // Latitude of the edge of a conformal conic on the side of its cone
 const CONE_SIDE_LATITUDE = 85
@@ -16,13 +16,9 @@ const FAR_SIDE_LATITUDES = [30, 60] as const
 // Degrees that the other edge loses for each degree of the mean parallel: with opposite parallels, the projection is a Mercator, whose edges are at the same latitude
 const FAR_SIDE_SLOPE = 4
 
-// On the map of the world, a conic leaves out the target latitude, which would lay its cone on other latitudes than its parallels
-export function worldPositioning(projection: GeoProjection, positioning: PositioningParameters): PositioningParameters {
-  if (!isConicProjection(projection) || !(positioning.rotate || positioning.center)) {
-    return positioning
-  }
-  const [longitude, , gamma] = getTargetRotate(positioning)
-  return { ...positioning, center: undefined, rotate: [longitude, 0, gamma] }
+// The map of the world keeps the same parallels when the target point moves
+export function worldPositioning(positioning: PositioningParameters): PositioningParameters {
+  return { ...positioning, parallels: positioning.parallels ?? WORLD_PARALLELS }
 }
 
 // The latitude of the farthest point of the data south of the equator, or north of it, on the globe turned by a rotation

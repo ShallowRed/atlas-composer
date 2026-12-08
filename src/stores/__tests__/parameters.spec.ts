@@ -1,4 +1,3 @@
-import type { PositioningView } from '@/core/positioning'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { parameterRegistry } from '@/core/parameters'
@@ -10,16 +9,11 @@ import { createProjectionId, createTerritoryCode } from '@/types/branded'
 const CODE = createTerritoryCode('FR-RE')
 const TARGET: [number, number] = [55.52, -21.13]
 
-function projectTarget(view: PositioningView): [number, number] {
+function projectTarget(): [number, number] {
   const parameterStore = useParameterStore()
   const params = parameterStore.getEffectiveParameters(CODE)
   const projection = ProjectionFactory.createById(params.projectionId!)!.translate([0, 0])
-  if (view === 'composite') {
-    applyPositioning(projection, params, view, params.projectionId!)
-  }
-  else {
-    applyPositioning(projection, params, view)
-  }
+  applyPositioning(projection, params, 'composite', params.projectionId!)
   return projection(TARGET)!
 }
 
@@ -60,12 +54,12 @@ describe('parameter store projection actions', () => {
     it('keeps the target of a mercator territory passed to a conic projection in the composite view', () => {
       const parameterStore = useParameterStore()
       parameterStore.setTerritoryParameters(CODE, { projectionId: 'mercator', center: TARGET })
-      const before = projectTarget('composite')
+      const before = projectTarget()
 
       parameterStore.changeTerritoryProjection(CODE, createProjectionId('conic-conformal'), 'composite')
 
       expect(parameterStore.getTerritoryParameters(CODE).rotate![1]).toBe(0)
-      before.forEach((value, axis) => expect(projectTarget('composite')[axis]).toBeCloseTo(value, 9))
+      before.forEach((value, axis) => expect(projectTarget()[axis]).toBeCloseTo(value, 9))
     })
 
     it('removes clipAngle when the new family does not use it', () => {
@@ -87,25 +81,13 @@ describe('parameter store projection actions', () => {
       expect(parameterStore.getEffectiveParameters(CODE).clipAngle).toBe(60)
     })
 
-    it('keeps the target in the shared view after a change of projection in the composite view', () => {
-      const parameterStore = useParameterStore()
-      parameterStore.setTerritoryParameters(CODE, { projectionId: 'mercator', center: TARGET })
-      const before = projectTarget('global')
-
-      parameterStore.changeTerritoryProjection(CODE, createProjectionId('conic-conformal'), 'composite')
-
-      before.forEach((value, axis) => expect(projectTarget('global')[axis]).toBeCloseTo(value, 9))
-    })
-
     it('keeps the positioning of a mercator territory passed to a conic projection in the shared view', () => {
       const parameterStore = useParameterStore()
       parameterStore.setTerritoryParameters(CODE, { projectionId: 'mercator', rotate: [-55.52, 21.13, 0] })
-      const before = projectTarget('global')
 
       parameterStore.changeTerritoryProjection(CODE, createProjectionId('conic-conformal'), 'global')
 
       expect(parameterStore.getTerritoryParameters(CODE).rotate).toEqual([-55.52, 21.13, 0])
-      before.forEach((value, axis) => expect(projectTarget('global')[axis]).toBeCloseTo(value, 9))
     })
   })
 

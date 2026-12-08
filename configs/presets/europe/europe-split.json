@@ -11,8 +11,9 @@
         "projection": {
           "id": "conic-conformal",
           "parameters": {
-            "rotate": [-10, -52, 0],
-            "parallels": [40, 60]
+            "rotate": [-13.33, 0, 0],
+            "center": [0, 47.33],
+            "parallels": [46.8, 48.6]
           }
         }
       },
@@ -20,8 +21,9 @@
         "projection": {
           "id": "conic-conformal",
           "parameters": {
-            "rotate": [-10, -52, 0],
-            "parallels": [40, 60]
+            "rotate": [-4.67, 0, 0],
+            "center": [0, 50.63],
+            "parallels": [49.8, 51.2]
           }
         }
       },
@@ -29,8 +31,9 @@
         "projection": {
           "id": "conic-conformal",
           "parameters": {
-            "rotate": [-10, -52, 0],
-            "parallels": [40, 60]
+            "rotate": [-2.5, 0, 0],
+            "center": [0, 46.5],
+            "parallels": [42.7, 49.3]
           }
         }
       },
@@ -38,8 +41,9 @@
         "projection": {
           "id": "conic-conformal",
           "parameters": {
-            "rotate": [-10, -52, 0],
-            "parallels": [40, 60]
+            "rotate": [-10.5, 0, 0],
+            "center": [0, 51],
+            "parallels": [48.6, 53.8]
           }
         }
       }

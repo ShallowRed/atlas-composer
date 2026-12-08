@@ -11,8 +11,9 @@
         "projection": {
           "id": "conic-conformal",
           "parameters": {
-            "rotate": [-3, -46.2, 0],
-            "parallels": [0, 60]
+            "rotate": [-2.5, 0, 0],
+            "center": [0, 46.5],
+            "parallels": [42.7, 49.3]
           }
         }
       },

@@ -10,8 +10,9 @@
         "projection": {
           "id": "conic-conformal",
           "parameters": {
-            "rotate": [8, -39.5, 0],
-            "parallels": [0, 60]
+            "rotate": [8, 0, 0],
+            "center": [0, 39.5],
+            "parallels": [37.9, 41.3]
           }
         }
       },
@@ -19,8 +20,9 @@
         "projection": {
           "id": "conic-conformal",
           "parameters": {
-            "rotate": [8, -39.5, 0],
-            "parallels": [0, 60]
+            "rotate": [16.9, 0, 0],
+            "center": [0, 32.75],
+            "parallels": [32.6, 32.9]
           }
         }
       },
@@ -28,8 +30,9 @@
         "projection": {
           "id": "conic-conformal",
           "parameters": {
-            "rotate": [8, -39.5, 0],
-            "parallels": [0, 60]
+            "rotate": [28, 0, 0],
+            "center": [0, 38.5],
+            "parallels": [37.1, 39.4]
           }
         }
       }

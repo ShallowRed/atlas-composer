@@ -1,4 +1,5 @@
-// The unified and split keys are produced on the commit "fix(projection): leave a margin around the fitted domain".
+// The unified and split keys are produced on the commit "fix(projection): leave a margin around the fitted domain", except the split keys
+// of the atlases that draw a territory in a conic, produced on the commit "fix(projection): place the conics of the split view on an upright globe".
 // The composite-custom keys are produced on commit afe1525, except the usa/composite-custom key, produced on the commit
 // "fix(registry): declare every preset of configs/presets once", the points of FR-RE in the france/composite-custom key,
 // produced on the commit "fix(atlases): widen the bounds of Réunion to cover the whole island", and the composite-custom

@@ -10,15 +10,9 @@
         "projection": {
           "id": "conic-conformal",
           "parameters": {
-            "rotate": [
-              5,
-              -38.6,
-              0
-            ],
-            "parallels": [
-              0,
-              60
-            ]
+            "rotate": [3.7, 0, 0],
+            "center": [0, 40.2],
+            "parallels": [37.2, 42.5]
           }
         }
       },
@@ -26,15 +20,9 @@
         "projection": {
           "id": "conic-conformal",
           "parameters": {
-            "rotate": [
-              5,
-              -38.6,
-              0
-            ],
-            "parallels": [
-              0,
-              60
-            ]
+            "rotate": [15.6, 0, 0],
+            "center": [0, 28.4],
+            "parallels": [27.9, 29]
           }
         }
       }

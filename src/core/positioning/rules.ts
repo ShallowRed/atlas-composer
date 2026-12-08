@@ -10,8 +10,6 @@ const PANNING_FAMILIES: ReadonlySet<ProjectionFamilyType> = new Set<ProjectionFa
   'POLYHEDRAL',
 ])
 
-const GLOBAL_VIEW_PARALLELS: [number, number] = [44, 49]
-
 const VIEWS: PositioningView[] = ['composite', 'global']
 
 export function getPositionParameter(
@@ -35,6 +33,11 @@ export function holdsLatitudeInCenter({ rotate }: Positioning, family: Projectio
   return family === 'CONIC' && (rotate?.[1] ?? 0) === 0 && (rotate?.[2] ?? 0) === 0
 }
 
+// applyPositioning leaves the target latitude out of the rotation of a conic in the global view
+export function rotatesLatitude(family: ProjectionFamilyType, view: PositioningView): boolean {
+  return view === 'composite' || family !== 'CONIC'
+}
+
 export function supportsPanning(family: ProjectionFamilyType): boolean {
   return PANNING_FAMILIES.has(family)
 }
@@ -51,13 +54,7 @@ export function getTargetRotate(positioning: Positioning): D3Rotate {
   return [-longitude, -latitude, positioning.rotate?.[2] ?? 0]
 }
 
-export function getDerivedParallels(
-  positioning: Positioning,
-  view: PositioningView,
-): [number, number] | undefined {
-  if (view === 'global')
-    return [...GLOBAL_VIEW_PARALLELS]
-
+export function getDerivedParallels(positioning: Positioning): [number, number] | undefined {
   const latitude = getTargetCoordinates(positioning)[1]
   if (latitude === 0)
     return undefined

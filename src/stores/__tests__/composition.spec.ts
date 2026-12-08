@@ -609,7 +609,7 @@ describe('composition store', () => {
       return useParameterStore().getEffectiveParameters(code)
     }
 
-    const PRESET_VALUES = { projectionId: 'conic-conformal', rotate: [-3, -46.2, 0], parallels: [0, 60] }
+    const PRESET_VALUES = { projectionId: 'conic-conformal', rotate: [-2.5, 0, 0], center: [0, 46.5], parallels: [42.7, 49.3] }
 
     it('resets a territory to the split preset after a change of view', async () => {
       await startApplication(FRANCE)
