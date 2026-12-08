@@ -43,10 +43,10 @@ async function handleCopy() {
 
 <template>
   <button
-    class="btn btn-ghost btn-sm gap-2"
+    class="btn btn-soft btn-sm gap-2"
     :class="{
-      'btn-success btn-soft': copied,
-      'btn-error btn-soft': error,
+      'btn-success': copied,
+      'btn-error': error,
     }"
     :title="hasZones ? t('share.withoutZones') : undefined"
     @click="handleCopy"
@@ -63,6 +63,6 @@ async function handleCopy() {
       v-else
       class="ri-error-warning-line"
     />
-    <span class="max-lg:sr-only">{{ label }}</span>
+    <span>{{ label }}</span>
   </button>
 </template>

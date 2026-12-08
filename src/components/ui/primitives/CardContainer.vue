@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import ScrollableContent from '@/components/ui/layout/ScrollableContent.vue'
 
 interface Props {
@@ -7,6 +8,10 @@ interface Props {
 }
 
 defineProps<Props>()
+
+const heading = useTemplateRef<HTMLHeadingElement>('heading')
+
+defineExpose({ focusTitle: () => heading.value?.focus() })
 </script>
 
 <template>
@@ -21,10 +26,15 @@ defineProps<Props>()
         <slot name="header" />
       </div>
       <h2
-        v-else
+        v-else-if="title"
+        ref="heading"
+        tabindex="-1"
         class="card-title px-2 mb-4 min-h-10 max-lg:mb-2 max-lg:px-0"
       >
-        <i :class="icon" />
+        <i
+          v-if="icon"
+          :class="icon"
+        />
         {{ title }}
         <div class="ml-auto">
           <slot name="actions" />

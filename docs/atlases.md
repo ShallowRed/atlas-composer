@@ -48,7 +48,7 @@ The grouping control offers every `mutually-exclusive` set of the atlas when the
 
 ## Controls
 
-`src/views/MapView.vue` shows the map of the custom composite and its control panel: `TerritorySetManager`, `PresetSelector`, `ImportControls`, `GlobalProjectionControls` and `TerritoriesControl`, with the toggles of the composition borders, the map limits and the graticule. In the free world, `isFreeWorldMode` of `useViewState` hides `TerritorySetManager` and `PresetSelector`, which read the territories and the presets of an atlas.
+`src/views/MapView.vue` shows the map of the custom composite, with the toggles of the composition borders, the map limits and the graticule under it, and `EditorPanel`, the panel of the current step: `TerritorySetManager` at the step Zones, `PresetSelector`, `ImportControls`, `GlobalProjectionControls` and `TerritoriesControl` at the step Composition. In the free world, `isFreeWorldMode` of `useViewState` hides `TerritorySetManager` and `PresetSelector`, which read the territories and the presets of an atlas.
 
 ## Adding an atlas
 
