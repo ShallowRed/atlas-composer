@@ -8,12 +8,11 @@ import type { AtlasId } from '@/types/branded'
 import { DEFAULT_REFERENCE_SCALE } from '@atlas-composer/specification'
 import { defineStore } from 'pinia'
 import { computed, markRaw, ref } from 'vue'
-import { hasCustomComposite, isFreeWorld } from '@/core/atlases/utils'
+import { isFreeWorld } from '@/core/atlases/utils'
 import { neighborCountries } from '@/core/geometry'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { err, ok } from '@/core/types/result'
 import { TerritoryDataLoader } from '@/services/data/territory-data-loader'
-import { TerritoryFilterService } from '@/services/data/territory-filter-service'
 import { loadWorldCountries } from '@/services/data/world-countries'
 import { CompositeExportService } from '@/services/export/composite-export-service'
 
@@ -37,33 +36,11 @@ export const useGeoDataStore = defineStore('geoData', () => {
   const renderKey = ref(0)
 
   const territoriesData = ref<Territory[]>([])
-  const rawUnifiedData = ref<GeoJSON.FeatureCollection | null>(null)
 
+  // The territories of the active entries of the custom composite
   const filteredTerritories = computed(() => {
-    const atlasStore = useAtlasStore()
-    const viewStore = useViewStore()
-    const territories = territoriesData.value
-
-    if (!territories || territories.length === 0) {
-      return []
-    }
-
-    if (viewStore.viewMode === 'composite-custom') {
-      const activeCodes = viewStore.activeTerritoryCodes
-      return territories.filter(t => activeCodes.has(t.code as TerritoryCode))
-    }
-
-    const atlasConfig = atlasStore.currentAtlasConfig
-    if (!atlasConfig || !atlasConfig.hasTerritorySelector) {
-      return territories
-    }
-
-    return TerritoryFilterService.filterTerritories(territories, {
-      hasTerritorySelector: atlasConfig.hasTerritorySelector,
-      territoryMode: viewStore.territoryMode,
-      allTerritories: atlasStore.territories,
-      territoryModes: atlasStore.territoryModes,
-    })
+    const activeCodes = useViewStore().activeTerritoryCodes
+    return territoriesData.value.filter(t => activeCodes.has(t.code as TerritoryCode))
   })
 
   // A configuration file applies to the custom composite of the cartographer
@@ -99,23 +76,12 @@ export const useGeoDataStore = defineStore('geoData', () => {
       debug('Using the atlas config %s (composite territories: %d)', atlasConfigOverride ? 'of the initialization' : 'of the atlas store', atlasConfig.compositeTerritories?.territories.length ?? 0)
 
       const geoDataConfig = atlasConfig.geoDataConfig
-      const withComposite = hasCustomComposite(atlasConfig, useViewStore().viewMode)
-
-      const parameterStore = useParameterStore()
-      const projectionParams = parameterStore.globalEffectiveParameters
-
-      const newCartographer = new Cartographer(
-        geoDataConfig,
-        projectionParams,
-        withComposite
-          ? {
-              entryProvider: useCompositionEntriesStore().entryProvider,
-              parameterProvider: parameterStore.parameterProvider,
-              activeTerritoryProvider: useViewStore().activeTerritoryProvider,
-              referenceScale: projectionStore.referenceScale,
-            }
-          : undefined,
-      )
+      const newCartographer = new Cartographer(geoDataConfig, {
+        entryProvider: useCompositionEntriesStore().entryProvider,
+        parameterProvider: useParameterStore().parameterProvider,
+        activeTerritoryProvider: useViewStore().activeTerritoryProvider,
+        referenceScale: projectionStore.referenceScale,
+      })
       const result = await newCartographer.init()
       if (generation !== initializationGeneration) {
         return ok(undefined)
@@ -128,15 +94,9 @@ export const useGeoDataStore = defineStore('geoData', () => {
       }
       cartographer.value = newCartographer
 
-      const latestParams = parameterStore.globalEffectiveParameters
-      if (latestParams && Object.keys(latestParams).length > 0) {
-        cartographer.value.updateProjectionParams(latestParams)
-        debug('Updated cartographer with latest params after init: %O', latestParams)
-      }
-
       const cartographerId = Date.now()
 
-      debug('Cartographer created (id: %d, atlas: %s, custom composite: %s)', cartographerId, atlasConfig.id, withComposite)
+      debug('Cartographer created (id: %d, atlas: %s)', cartographerId, atlasConfig.id)
       isInitialized.value = true
       return ok(undefined)
     }
@@ -145,45 +105,7 @@ export const useGeoDataStore = defineStore('geoData', () => {
     }
   }
 
-  const reloadUnifiedData = async (territoryMode: string) => {
-    const atlasStore = useAtlasStore()
-
-    // loadAllAtlasData loads the current mode once the initialization ends
-    const loadingCartographer = cartographer.value
-    if (!loadingCartographer) {
-      return
-    }
-    if (!atlasStore.currentAtlasConfig) {
-      throw new Error('Cannot reload unified data: Atlas config not loaded')
-    }
-
-    try {
-      isLoading.value = true
-      error.value = null
-
-      const service = loadingCartographer.geoData
-      const loader = TerritoryDataLoader.create()
-      const result = await loader.loadUnifiedData(service, territoryMode, {
-        atlasConfig: atlasStore.currentAtlasConfig,
-        allTerritories: atlasStore.territories,
-        territoryModes: atlasStore.territoryModes,
-        hasTerritorySelector: atlasStore.currentAtlasConfig.hasTerritorySelector ?? false,
-        isWildcard: atlasStore.currentAtlasConfig.isWildcard ?? false,
-      })
-
-      if (cartographer.value !== loadingCartographer) {
-        return
-      }
-
-      rawUnifiedData.value = result.data
-      debug('Reloaded unified data for mode: %s', territoryMode)
-    }
-    finally {
-      isLoading.value = false
-    }
-  }
-
-  const loadAllAtlasData = async (territoryMode: string): Promise<Result<void, GeoDataError>> => {
+  const loadAllAtlasData = async (): Promise<Result<void, GeoDataError>> => {
     // A later reinitialization can replace the one awaited here
     let pending = pendingInitialization
     while (!cartographer.value && pending) {
@@ -215,39 +137,13 @@ export const useGeoDataStore = defineStore('geoData', () => {
       isLoading.value = true
       error.value = null
 
-      debug('Preloading all data types for atlas: %s', atlasStore.currentAtlasConfig.id)
+      debug('Loading the territories of the atlas: %s', atlasStore.currentAtlasConfig.id)
 
-      await Promise.all([
-        (async () => {
-          const service = loadingCartographer.geoData
-          const loader = TerritoryDataLoader.create()
-          const result = await loader.loadTerritories(service)
-
-          if (cartographer.value === loadingCartographer) {
-            territoriesData.value = result.territories
-            debug('Loaded %d territories', result.territories.length)
-          }
-        })(),
-
-        (async () => {
-          const service = loadingCartographer.geoData
-          const loader = TerritoryDataLoader.create()
-          const result = await loader.loadUnifiedData(service, territoryMode, {
-            atlasConfig: atlasStore.currentAtlasConfig!,
-            allTerritories: atlasStore.territories,
-            territoryModes: atlasStore.territoryModes,
-            hasTerritorySelector: atlasStore.currentAtlasConfig!.hasTerritorySelector ?? false,
-            isWildcard: atlasStore.currentAtlasConfig!.isWildcard ?? false,
-          })
-
-          if (cartographer.value === loadingCartographer) {
-            rawUnifiedData.value = result.data
-            debug('Loaded unified data')
-          }
-        })(),
-      ])
-
-      debug('All atlas data preloaded successfully')
+      const result = await TerritoryDataLoader.create().loadTerritories(loadingCartographer.geoData)
+      if (cartographer.value === loadingCartographer) {
+        territoriesData.value = result.territories
+        debug('Loaded %d territories', result.territories.length)
+      }
       return ok(undefined)
     }
     finally {
@@ -258,7 +154,6 @@ export const useGeoDataStore = defineStore('geoData', () => {
   const clearAllData = () => {
     debug('Clearing all geodata')
     territoriesData.value = []
-    rawUnifiedData.value = null
     error.value = null
   }
 
@@ -275,7 +170,6 @@ export const useGeoDataStore = defineStore('geoData', () => {
 
     isInitialized.value = false
     territoriesData.value = []
-    rawUnifiedData.value = null
 
     const oldCartographer = cartographer.value
     cartographer.value = null
@@ -322,13 +216,12 @@ export const useGeoDataStore = defineStore('geoData', () => {
     }
 
     const target = cartographer.value
-    const viewMode = useViewStore().viewMode
     const atlasConfig = useAtlasStore().currentAtlasConfig
-    if (!target || viewMode !== 'composite-custom' || !atlasConfig || !hasCustomComposite(atlasConfig, viewMode)) {
+    if (!target || !atlasConfig) {
       return
     }
     // The free world draws every country around its zones; an atlas leaves out each country that contains one of its territories
-    const atlasFeatures = isFreeWorld(atlasConfig.id, viewMode) ? [] : (await target.geoData.getCompleteData()).features
+    const atlasFeatures = isFreeWorld(atlasConfig.id) ? [] : (await target.geoData.getCompleteData()).features
     if (cartographer.value !== target) {
       return
     }
@@ -343,7 +236,7 @@ export const useGeoDataStore = defineStore('geoData', () => {
   function exportConfiguration(): Result<CompositeProjectionConfig, ExportError> {
     const customComposite = cartographer.value?.customComposite
     const atlasConfig = useAtlasStore().currentAtlasConfig
-    if (!customComposite || !atlasConfig || !hasCustomComposite(atlasConfig, useViewStore().viewMode)) {
+    if (!customComposite || !atlasConfig) {
       return err({ code: 'EXPORT_NOT_AVAILABLE' })
     }
 
@@ -372,7 +265,6 @@ export const useGeoDataStore = defineStore('geoData', () => {
     isInitialized,
     isReinitializing,
     territoriesData,
-    rawUnifiedData,
     renderKey, // Expose render key for components to watch
 
     filteredTerritories,
@@ -380,7 +272,6 @@ export const useGeoDataStore = defineStore('geoData', () => {
 
     reinitialize,
     setReinitializing,
-    reloadUnifiedData,
     loadAllAtlasData,
     clearAllData,
     clearError,

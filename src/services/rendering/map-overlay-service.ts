@@ -1,6 +1,5 @@
 import type { Selection } from 'd3'
 import type { CompositeProjection } from '@/services/projection/composite-projection'
-import type { ViewMode } from '@/types'
 import { geoPath, select } from 'd3'
 import { boxOutline, coversWorld } from '@/core/zones'
 
@@ -14,7 +13,6 @@ export interface Rect {
 export interface OverlayConfig {
   showBorders: boolean
   showLimits: boolean
-  viewMode?: ViewMode
   width: number
   height: number
   customComposite?: CompositeProjection | null
@@ -50,7 +48,7 @@ export class MapOverlayService {
       .classed('map-overlays', true)
       .attr('pointer-events', 'none')
 
-    if (config.showBorders && config.viewMode === 'composite-custom') {
+    if (config.showBorders) {
       this.renderCustomCompositeBorders(overlayGroup, config)
     }
 

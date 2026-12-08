@@ -1,7 +1,7 @@
 import type { AtlasId, TerritoryCode } from '@/types/branded'
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it, vi } from 'vitest'
-import { buildApplicationComposite, importIntoApplication, openCompositeWithContours, openFreeWorldWithCartographer, openView, startApplication, territoriesWithContours } from '@/__tests__/composite-utils'
+import { buildApplicationComposite, importIntoApplication, openCompositeWithContours, openFreeWorldWithCartographer, startApplication, territoriesWithContours } from '@/__tests__/composite-utils'
 import { readPresetFiles, withSetup } from '@/__tests__/test-utils'
 import { useTerritoryTransforms } from '@/composables/useTerritoryTransforms'
 import { useUrlState } from '@/composables/useUrlState'
@@ -86,14 +86,6 @@ describe('a proposal as the reference of the reset', () => {
 
     expect(usePresetDefaultsStore().proposal).toMatchObject({ codes: [MAIN, RYUKYU, OGASAWARA], additions: [], arrangement: 'insets-bottom' })
     expect(differsFromReference()).toBe(false)
-  })
-
-  it('keeps the global parameters', async () => {
-    await openCompositeWithContours(JAPAN)
-    useParameterStore().setGlobalParameter('parallels', [30, 40])
-    useCompositionStore().startProposal([MAIN, RYUKYU], OPTIONS)
-
-    expect(useParameterStore().globalParameters.parallels).toEqual([30, 40])
   })
 })
 
@@ -228,13 +220,6 @@ describe('the end of a proposal', () => {
     expect(usePresetDefaultsStore().proposal).toBeNull()
   })
 
-  it('comes with a change of view mode', async () => {
-    await propose()
-    await openView('unified')
-
-    expect(usePresetDefaultsStore().proposal).toBeNull()
-  })
-
   it('comes with a change of atlas', async () => {
     await propose()
     await useCompositionStore().selectAtlas('france' as AtlasId)
@@ -292,15 +277,6 @@ describe('a proposal in a shared link', () => {
 
     expect(useProjectionStore().canvasDimensions).toEqual(canvas)
     expect([MAIN, RYUKYU].map(parametersOf)).toEqual(parameters)
-  })
-
-  it('keeps the global parallels of the link', async () => {
-    await propose()
-
-    await reopenFromLink({ p1: '30', p2: '40' })
-
-    expect(usePresetDefaultsStore().proposal).not.toBeNull()
-    expect(useParameterStore().globalParameters.parallels).toEqual([30, 40])
   })
 
   it('opens the proposal on its own canvas, and the moved territory at its position', async () => {

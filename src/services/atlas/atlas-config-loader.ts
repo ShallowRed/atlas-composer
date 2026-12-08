@@ -5,7 +5,6 @@ import type { Result } from '@/core/types/result'
 import type { AtlasId } from '@/types'
 import { loadAtlasConfig } from '@/core/atlases/loader'
 import {
-  getAtlasBehavior,
   getAtlasConfigPath,
   getLoadedConfig,
   isAtlasLoaded,
@@ -39,7 +38,7 @@ export async function loadAtlasConfiguration(atlasId: AtlasId): Promise<Result<L
     return err({ code: 'ATLAS_CONFIG_INVALID', atlasId })
   }
 
-  const loadedConfig = loadAtlasConfig(jsonConfig, getAtlasBehavior(atlasId))
+  const loadedConfig = loadAtlasConfig(jsonConfig)
   setLoadedConfig(atlasId, loadedConfig)
 
   debug('Successfully loaded atlas %s from network', atlasId)

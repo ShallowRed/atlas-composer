@@ -1,6 +1,6 @@
 import type { AtlasRegistry, AtlasRegistryBehavior, AtlasRegistryEntry, I18nValue } from '#types'
 import type { AtlasSpecificConfig, LoadedAtlasConfig } from '@/core/atlases/loader'
-import type { AtlasConfig, ViewMode } from '@/types'
+import type { AtlasConfig } from '@/types'
 import type { AtlasId, PresetId } from '@/types/branded'
 import atlasRegistryData from '#configs/atlas-registry.json'
 import { logger } from '@/utils/logger'
@@ -129,48 +129,9 @@ export function getAtlasPresets(atlasId: string) {
   return entry?.presets ?? []
 }
 
-function getDefaultPreset(atlasId: string) {
-  const entry = REGISTRY_METADATA.atlases.find(e => e.id === atlasId)
-  if (!entry) {
-    debug('No atlas entry found for %s', atlasId)
-    return undefined
-  }
-
-  debug('Looking for default preset in atlas %s, has %d presets', atlasId, entry.presets?.length ?? 0)
-
-  if (entry.presets) {
-    const defaultPreset = entry.presets.find(p => p.isDefault)
-    if (defaultPreset) {
-      debug('Found default preset %s via isDefault flag', defaultPreset.id)
-      return defaultPreset
-    }
-  }
-
-  debug('No default preset found for atlas %s', atlasId)
-  return undefined
-}
-
-export function getDefaultPresetForViewMode(
-  atlasId: string,
-  viewMode: ViewMode,
-) {
+export function getDefaultPreset(atlasId: string) {
   const presets = getAtlasPresets(atlasId)
-  const viewModePresets = presets.filter(p => p.type === viewMode)
-
-  if (viewModePresets.length === 0) {
-    debug('No presets found for view mode %s in atlas %s', viewMode, atlasId)
-    return undefined
-  }
-
-  const defaultPreset = viewModePresets.find(p => p.isDefault)
-  if (defaultPreset) {
-    debug('Found default preset %s for view mode %s', defaultPreset.id, viewMode)
-    return defaultPreset
-  }
-
-  const firstPreset = viewModePresets[0]
-  debug('No default for view mode %s, using first preset %s', viewMode, firstPreset?.id)
-  return firstPreset
+  return presets.find(preset => preset.isDefault) ?? presets[0]
 }
 
 export function findPresetById(presetId: PresetId) {
@@ -181,24 +142,4 @@ export function findPresetById(presetId: PresetId) {
     }
   }
   return undefined
-}
-
-export function getAvailableViewModes(atlasId: AtlasId): ViewMode[] {
-  const presets = getAtlasPresets(atlasId)
-  const uniqueTypes = new Set(presets.map(p => p.type))
-  return Array.from(uniqueTypes)
-}
-
-export function getDefaultViewMode(atlasId: AtlasId): ViewMode {
-  const defaultPreset = getDefaultPreset(atlasId)
-  if (defaultPreset) {
-    return defaultPreset.type
-  }
-
-  const presets = getAtlasPresets(atlasId)
-  if (presets.length > 0 && presets[0]) {
-    return presets[0].type
-  }
-
-  return 'composite-custom'
 }

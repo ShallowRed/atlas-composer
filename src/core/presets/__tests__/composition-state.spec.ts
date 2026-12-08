@@ -3,8 +3,7 @@ import type { TerritoryCode } from '@/types/branded'
 import type { CompositionEntry } from '@/types/territory'
 import { describe, expect, it } from 'vitest'
 import { readPresetFiles } from '@/__tests__/test-utils'
-import { FALLBACK_PROJECTION_ID } from '@/core/projections/defaults'
-import { compositionStateFromConfig, compositionStateWithoutConfig, emptyCompositionState, entryName, insertInCatalogueOrder } from '../composition-state'
+import { compositionStateFromConfig, emptyCompositionState, entryName, insertInCatalogueOrder } from '../composition-state'
 import { extractTerritoryParameters } from '../converter'
 
 const compositePresets = readPresetFiles()
@@ -37,20 +36,6 @@ describe('compositionStateFromConfig', () => {
     const [read] = compositionStateFromConfig({ ...config, territories: [withoutBounds, ...rest] }).entries
 
     expect(read).toEqual({ code: first!.code, name: first!.name })
-  })
-})
-
-describe('compositionStateWithoutConfig', () => {
-  it('gives each territory the fallback projection and the default layout, without active territory, entry nor canvas', () => {
-    expect(compositionStateWithoutConfig(['FR-MET', 'FR-GP'] as TerritoryCode[])).toEqual({
-      territoryParameters: {
-        'FR-MET': { projectionId: FALLBACK_PROJECTION_ID, translateOffset: [0, 0], scaleMultiplier: 1 },
-        'FR-GP': { projectionId: FALLBACK_PROJECTION_ID, translateOffset: [0, 0], scaleMultiplier: 1 },
-      },
-      activeTerritories: [],
-      entries: [],
-      canvas: null,
-    })
   })
 })
 

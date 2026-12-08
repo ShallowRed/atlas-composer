@@ -10,13 +10,12 @@ import { createTerritoryCode } from '@/types/branded'
 
 function watchMap() {
   const callbacks = {
-    onProjectionParamsChange: vi.fn(async () => {}),
     onCanvasDimensionsChange: vi.fn(async () => {}),
     onReferenceScaleChange: vi.fn(async () => {}),
     onDependenciesChange: vi.fn(async () => {}),
     onBasemapChange: vi.fn(),
   }
-  withSetup(() => useMapWatchers({ mode: 'composite' }, callbacks))
+  withSetup(() => useMapWatchers(callbacks))
   return callbacks
 }
 

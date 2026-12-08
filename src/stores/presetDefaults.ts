@@ -16,17 +16,12 @@ type Canvas = NonNullable<CompositionState['canvas']>
 
 export const usePresetDefaultsStore = defineStore('presetDefaults', () => {
   const presetParameters = ref<Record<string, ProjectionParameters>>({})
-  const presetGlobalParameters = ref<ProjectionParameters | null>(null)
   const presetCanvas = ref<Canvas | null>(null)
   // The proposal whose state is the reference, null for a preset or a file
   const proposal = ref<CompositionProposal | null>(null)
 
   function storePresetDefaults(parameters: Record<string, ProjectionParameters>) {
     presetParameters.value = { ...parameters }
-  }
-
-  function storeGlobalParameters(parameters: ProjectionParameters | null) {
-    presetGlobalParameters.value = parameters ? { ...parameters } : null
   }
 
   function storePresetCanvas(canvas: Canvas | null) {
@@ -73,7 +68,6 @@ export const usePresetDefaultsStore = defineStore('presetDefaults', () => {
 
   function clearAll() {
     presetParameters.value = {}
-    presetGlobalParameters.value = null
     presetCanvas.value = null
     proposal.value = null
   }
@@ -107,10 +101,9 @@ export const usePresetDefaultsStore = defineStore('presetDefaults', () => {
   function territoriesDifferFromPreset(
     parametersByCode: Record<string, ProjectionParameters>,
     activeCodes: ReadonlySet<TerritoryCode>,
-    compareActiveSet: boolean,
   ): boolean {
     const presetCodes = Object.keys(presetParameters.value) as TerritoryCode[]
-    if (compareActiveSet && presetCodes.length > 0
+    if (presetCodes.length > 0
       && (presetCodes.length !== activeCodes.size || presetCodes.some(code => !activeCodes.has(code)))) {
       return true
     }
@@ -118,13 +111,8 @@ export const usePresetDefaultsStore = defineStore('presetDefaults', () => {
       .some(([code, parameters]) => territoryDiffersFromPreset(code as TerritoryCode, parameters))
   }
 
-  function globalDiffersFromPreset(effectiveGlobalParameters: ProjectionParameters): boolean {
-    return !areParametersEqual(effectiveGlobalParameters, presetGlobalParameters.value ?? {})
-  }
-
   return {
     presetParameters,
-    presetGlobalParameters,
     presetCanvas,
     proposal,
     storePresetDefaults,
@@ -132,13 +120,11 @@ export const usePresetDefaultsStore = defineStore('presetDefaults', () => {
     addToReference,
     removeFromReference,
     addToProposal,
-    storeGlobalParameters,
     storePresetCanvas,
     clearAll,
     referenceCanvas,
     territoryDiffersFromPreset,
     territoriesDifferFromPreset,
-    globalDiffersFromPreset,
     canvasDiffersFromPreset,
   }
 })

@@ -1,5 +1,5 @@
 import type { Selection } from 'd3'
-import type { GeoPath, GeoPermissibleObjects, GeoProjection } from 'd3-geo'
+import type { GeoPath, GeoProjection } from 'd3-geo'
 import { select } from 'd3'
 import { geoPath } from 'd3-geo'
 import { getNeighborFill, getNeighborStroke, getTerritoryFillColor, getTerritoryStrokeColor } from '@/utils/color-utils'
@@ -17,8 +17,6 @@ export type TerritoryBorders = (codes: readonly string[]) => GeoJSON.MultiLineSt
 
 export interface TerritoryRenderOptions {
   enableTooltips?: boolean
-  // Without it, the borders of a group are the outlines of its territories
-  bordersOf?: TerritoryBorders
   // Without fill, over a basemap, a territory keeps its whole surface for the pointer and shows the hover on its outline
   fillTerritories?: boolean
   titleOf?: TerritoryTitle
@@ -44,11 +42,6 @@ export interface EntryNeighbors {
   paths: readonly string[]
 }
 
-export interface SphereRenderOptions {
-  stroke?: string
-  strokeWidth?: number
-  fill?: string
-}
 export class D3MapRenderer {
   static createSvgElement(
     width: number,
@@ -63,44 +56,6 @@ export class D3MapRenderer {
     return svg
   }
 
-  static renderSphere(
-    svg: SVGSVGElement,
-    projection: GeoProjection,
-    options: SphereRenderOptions = {},
-  ): void {
-    const {
-      stroke = 'currentColor',
-      strokeWidth = 1.5,
-      fill = 'none',
-    } = options
-
-    const path = geoPath(projection)
-    const sphereData: GeoPermissibleObjects = { type: 'Sphere' }
-
-    select(svg)
-      .append('path')
-      .datum(sphereData)
-      .attr('class', 'sphere')
-      .attr('d', path)
-      .attr('fill', fill)
-      .attr('stroke', stroke)
-      .attr('stroke-width', strokeWidth)
-
-    debug('Rendered sphere outline')
-  }
-
-  static renderTerritories(
-    svg: SVGSVGElement,
-    geoData: GeoJSON.FeatureCollection,
-    projection: GeoProjection,
-    options: TerritoryRenderOptions = {},
-  ): void {
-    const path = geoPath(projection)
-    const drawn = geoData.features.map(feature => ({ feature, d: path(feature) || '' }))
-    this.drawTerritories(select(svg), drawn, this.bordersPath(path, geoData.features, options.bordersOf), options)
-    debug('Rendered %d territories', geoData.features.length)
-  }
-
   // Each territory of the layer through the sub-projection of an entry, which clips it to its frame, and the borders of the territories drawn
   static entryPaths(geoData: GeoJSON.FeatureCollection, projection: GeoProjection, bordersOf?: TerritoryBorders): EntryPaths {
     const path = geoPath(projection)
@@ -113,7 +68,7 @@ export class D3MapRenderer {
     svg: SVGSVGElement,
     geoData: GeoJSON.FeatureCollection,
     entries: readonly EntryDrawing[],
-    options: Omit<TerritoryRenderOptions, 'bordersOf'> = {},
+    options: TerritoryRenderOptions = {},
   ): void {
     for (const { code, paths } of entries) {
       const drawn = geoData.features.flatMap((feature, index) => {

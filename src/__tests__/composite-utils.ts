@@ -1,7 +1,6 @@
 import type { CanvasDimensions, CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { GeoProjection } from 'd3-geo'
 import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
-import type { ViewMode } from '@/types/composite'
 import type { Territory } from '@/types/territory'
 import { ProjectionLoader } from '@atlas-composer/projection-loader'
 import { d3ProjectionFactories } from '@atlas-composer/projection-loader/helpers'
@@ -61,7 +60,7 @@ export async function startApplication(atlasId: AtlasId) {
 // A real cartographer of the custom composite on the configuration of the current atlas, without geographic data
 function attachCartographer() {
   const geoDataStore = useGeoDataStore()
-  geoDataStore.cartographer = new Cartographer(useAtlasStore().currentAtlasConfig!.geoDataConfig, undefined, {
+  geoDataStore.cartographer = new Cartographer(useAtlasStore().currentAtlasConfig!.geoDataConfig, {
     entryProvider: useCompositionEntriesStore().entryProvider,
     parameterProvider: useParameterStore().parameterProvider,
     activeTerritoryProvider: useViewStore().activeTerritoryProvider,
@@ -83,10 +82,6 @@ export async function openFreeWorldWithCartographer() {
   return attachCartographer()
 }
 
-export async function openView(view: ViewMode) {
-  await useCompositionStore().selectViewMode(view)
-}
-
 // The territories of an atlas with their contours, which the application reads from src/public/data
 export function territoriesWithContours(atlasId: AtlasId): Territory[] {
   return readAtlasContours(atlasId).features.map(feature => ({
@@ -98,11 +93,10 @@ export function territoriesWithContours(atlasId: AtlasId): Territory[] {
   }) satisfies Territory)
 }
 
-// An atlas in the custom composite view, with the contours of its territories
+// An atlas with the contours of its territories
 export async function openCompositeWithContours(atlasId: AtlasId) {
   await startApplication(atlasId)
   await useCompositionStore().initializeAtlas()
-  await openView('composite-custom')
   useGeoDataStore().territoriesData = territoriesWithContours(atlasId)
 }
 
@@ -149,7 +143,6 @@ export function buildApplicationComposite(atlasId: AtlasId): ApplicationComposit
 export async function importIntoApplication(json: string, canvasDimensions?: CanvasDimensions): Promise<ApplicationComposite> {
   const atlasId = JSON.parse(json).metadata.atlasId as AtlasId
   await startApplication(atlasId)
-  await openView('composite-custom')
   const projectionStore = useProjectionStore()
   if (canvasDimensions) {
     projectionStore.canvasDimensions = canvasDimensions
@@ -173,7 +166,6 @@ export async function importIntoApplication(json: string, canvasDimensions?: Can
 
 export async function loadPresetIntoApplication(atlasId: AtlasId, presetId: PresetId): Promise<ApplicationComposite> {
   await startApplication(atlasId)
-  await openView('composite-custom')
 
   const result = await useCompositionStore().loadPreset({ presetId })
   if (!result.ok) {

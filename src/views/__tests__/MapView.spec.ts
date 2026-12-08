@@ -6,10 +6,9 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { openCompositeWithContours, openFreeWorldWithCartographer } from '@/__tests__/composite-utils'
 import i18n from '@/i18n'
 import { useCompositionStore } from '@/stores/composition'
-import { useViewStore } from '@/stores/view'
 import MapView from '../MapView.vue'
 
-const STUBS = ['AtlasConfigSection', 'DisplayOptionsSection', 'ShareButton', 'MapRenderer', 'UnifiedView', 'ZoneDrawingMap', 'ZoneBoundsForm', 'CompositeCustomControls', 'ProposalControls', 'TerritorySelectionSection', 'UnifiedControls', 'CompositionLossDialog']
+const STUBS = ['AtlasConfigSection', 'DisplayOptionsSection', 'ShareButton', 'MapRenderer', 'ZoneDrawingMap', 'ZoneBoundsForm', 'CompositeCustomControls', 'ProposalControls', 'TerritorySelectionSection', 'CompositionLossDialog']
 
 async function mountView() {
   i18n.global.locale.value = 'en'
@@ -61,7 +60,6 @@ describe('tabs of the map', () => {
     expect(selectedTab(wrapper)).toBe('Zones')
 
     await useCompositionStore().selectAtlas('japan' as AtlasId)
-    useViewStore().viewMode = 'composite-custom'
     await flushPromises()
     expect(selectedTab(wrapper)).toBe('Composition')
   })
@@ -75,15 +73,11 @@ describe('tabs of the map', () => {
     expect(wrapper.findComponent({ name: 'ZoneBoundsForm' }).props('disabled')).toBe(true)
   })
 
-  it('changes the tab with the arrows, and shows no tab outside the custom composite', async () => {
+  it('changes the tab with the arrows', async () => {
     await openCompositeWithContours('france' as AtlasId)
     const wrapper = await mountView()
 
     await wrapper.find('[role="tab"][aria-selected="true"]').trigger('keydown', { key: 'ArrowLeft' })
     expect(selectedTab(wrapper)).toBe('Zones')
-
-    useViewStore().viewMode = 'unified'
-    await flushPromises()
-    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
   })
 })

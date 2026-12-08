@@ -3,11 +3,8 @@ export type { AtlasConfig } from '@/types/atlas'
 export type {
   AtlasId,
   PresetId,
-  ProjectionId,
   TerritoryCode,
 } from '@/types/branded'
-
-export type { ViewMode } from '@/types/composite'
 
 export type {
   GeoDataConfig,

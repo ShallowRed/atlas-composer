@@ -1,6 +1,6 @@
 import type { ProjectionDefinition } from '../types'
 import { geoAzimuthalEqualArea, geoAzimuthalEquidistant, geoGnomonic, geoOrthographic, geoStereographic } from 'd3-geo'
-import { ProjectionCategory, ProjectionFamily, ProjectionStrategy } from '../types'
+import { ProjectionCategory, ProjectionFamily } from '../types'
 
 const AZIMUTHAL_EQUAL_AREA: ProjectionDefinition = {
   id: 'azimuthal-equal-area',
@@ -9,14 +9,12 @@ const AZIMUTHAL_EQUAL_AREA: ProjectionDefinition = {
   aliases: ['azimuthalEqualArea', 'lambertAzimuthal'],
   category: ProjectionCategory.AZIMUTHAL,
   family: ProjectionFamily.AZIMUTHAL,
-  strategy: ProjectionStrategy.D3_BUILTIN,
   create: geoAzimuthalEqualArea,
 
   capabilities: {
     preserves: ['area', 'direction'],
     distorts: ['angle', 'distance'],
     supportsComposite: true,
-    supportsUnified: true,
   },
 
   creator: 'Johann Heinrich Lambert',
@@ -30,14 +28,12 @@ const AZIMUTHAL_EQUIDISTANT: ProjectionDefinition = {
   aliases: ['azimuthalEquidistant'],
   category: ProjectionCategory.AZIMUTHAL,
   family: ProjectionFamily.AZIMUTHAL,
-  strategy: ProjectionStrategy.D3_BUILTIN,
   create: geoAzimuthalEquidistant,
 
   capabilities: {
     preserves: ['distance', 'direction'],
     distorts: ['area', 'angle'],
     supportsComposite: true,
-    supportsUnified: true,
   },
 
 }
@@ -48,14 +44,12 @@ const STEREOGRAPHIC: ProjectionDefinition = {
   description: 'projections.stereographic.description',
   category: ProjectionCategory.AZIMUTHAL,
   family: ProjectionFamily.AZIMUTHAL,
-  strategy: ProjectionStrategy.D3_BUILTIN,
   create: geoStereographic,
 
   capabilities: {
     preserves: ['angle'],
     distorts: ['area', 'distance'],
     supportsComposite: true,
-    supportsUnified: true,
   },
 
 }
@@ -66,14 +60,12 @@ const ORTHOGRAPHIC: ProjectionDefinition = {
   description: 'projections.orthographic.description',
   category: ProjectionCategory.AZIMUTHAL,
   family: ProjectionFamily.AZIMUTHAL,
-  strategy: ProjectionStrategy.D3_BUILTIN,
   create: geoOrthographic,
 
   capabilities: {
     preserves: [],
     distorts: ['area', 'angle', 'distance', 'direction'],
     supportsComposite: false,
-    supportsUnified: true,
   },
 
 }
@@ -84,14 +76,12 @@ const GNOMONIC: ProjectionDefinition = {
   description: 'projections.gnomonic.description',
   category: ProjectionCategory.AZIMUTHAL,
   family: ProjectionFamily.AZIMUTHAL,
-  strategy: ProjectionStrategy.D3_BUILTIN,
   create: geoGnomonic,
 
   capabilities: {
     preserves: [],
     distorts: ['area', 'angle', 'distance'],
     supportsComposite: false,
-    supportsUnified: false,
   },
 
 }

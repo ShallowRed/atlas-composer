@@ -1,23 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useViewState } from '@/composables/useViewState'
 import { BASEMAP_SOURCES } from '@/core/basemap'
 import { useUIStore } from '@/stores/ui'
 
 const { t } = useI18n()
 const uiStore = useUIStore()
-const { viewOrchestration } = useViewState()
 
 const BASEMAP_ICONS = { none: 'ri-shape-line', relief: 'ri-landscape-line', imagery: 'ri-earth-line', streets: 'ri-road-map-line' } as const
 
 const basemaps = computed(() => BASEMAP_SOURCES.map(source => ({ value: source, label: t(`basemap.sources.${source}`), icon: BASEMAP_ICONS[source] })))
 
 const overlays = computed(() => [
-  { key: 'borders', label: t('settings.compositionBorders'), icon: 'ri-shape-2-line', shown: viewOrchestration.shouldShowCompositionBordersToggle.value, pressed: uiStore.showCompositionBorders, toggle: () => { uiStore.showCompositionBorders = !uiStore.showCompositionBorders } },
-  { key: 'limits', label: t('settings.mapLimits'), icon: 'ri-crop-line', shown: true, pressed: uiStore.showMapLimits, toggle: () => { uiStore.showMapLimits = !uiStore.showMapLimits } },
-  { key: 'graticule', label: t('settings.graticule'), icon: 'ri-grid-line', shown: true, pressed: uiStore.showGraticule, toggle: () => { uiStore.showGraticule = !uiStore.showGraticule } },
-].filter(({ shown }) => shown))
+  { key: 'borders', label: t('settings.compositionBorders'), icon: 'ri-shape-2-line', pressed: uiStore.showCompositionBorders, toggle: () => { uiStore.showCompositionBorders = !uiStore.showCompositionBorders } },
+  { key: 'limits', label: t('settings.mapLimits'), icon: 'ri-crop-line', pressed: uiStore.showMapLimits, toggle: () => { uiStore.showMapLimits = !uiStore.showMapLimits } },
+  { key: 'graticule', label: t('settings.graticule'), icon: 'ri-grid-line', pressed: uiStore.showGraticule, toggle: () => { uiStore.showGraticule = !uiStore.showGraticule } },
+])
 </script>
 
 <template>

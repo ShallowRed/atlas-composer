@@ -2,7 +2,6 @@ import type { BasemapSource, VectorPalette } from '@/core/basemap'
 import type { ProjectionFrame } from '@/core/frames'
 import type { BasemapError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
-import type { ViewState } from '@/core/view'
 import type { BasemapImage } from '@/services/rendering/basemap-renderer'
 import { computed, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -10,15 +9,12 @@ import { useTerritoryNames } from '@/composables/useTerritoryNames'
 import { BASEMAP_SOURCE_DEFINITIONS, basemapFingerprint, CACHED_PIXEL_RATIOS, VECTOR_PALETTES } from '@/core/basemap'
 import { provisionalPlacements } from '@/core/frames'
 import { ok } from '@/core/types/result'
-import { ViewOrchestrationService } from '@/core/view'
 import { cachedBasemap, renderBasemap } from '@/services/rendering/basemap-renderer'
 import { MapRenderCoordinator } from '@/services/rendering/map-render-coordinator'
 import { MapSizeCalculator } from '@/services/rendering/map-size-calculator'
-import { useAtlasStore } from '@/stores/atlas'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useProjectionStore } from '@/stores/projection'
 import { useUIStore } from '@/stores/ui'
-import { useViewStore } from '@/stores/view'
 import { logger } from '@/utils/logger'
 
 const debug = logger.vue.composable
@@ -27,40 +23,14 @@ const debug = logger.vue.composable
 const BASEMAP_DELAY = 200
 const MAX_CACHED_PIXEL_RATIO = Math.max(...CACHED_PIXEL_RATIOS)
 
-interface MapRenderProps {
-  mode: 'simple' | 'composite'
-  geoData: GeoJSON.FeatureCollection | null
-  projection?: string | null
-  width: number
-  height: number
-}
-
-// `props` is the reactive props object of the component, read without destructuring
-export function useMapRender(props: MapRenderProps) {
-  const atlasStore = useAtlasStore()
+export function useMapRender() {
   const projectionStore = useProjectionStore()
-  const viewStore = useViewStore()
   const geoDataStore = useGeoDataStore()
   const uiStore = useUIStore()
   const { territoryName } = useTerritoryNames()
   const { locale } = useI18n()
   // The frames of the last render of this map, for its basemap
   let frames: ProjectionFrame[] = []
-
-  const showSphere = computed<boolean>(() => {
-    const atlasConfig = atlasStore.currentAtlasConfig
-    if (!atlasConfig)
-      return false
-
-    const viewState: ViewState = {
-      viewMode: viewStore.viewMode,
-      atlasConfig,
-      showProjectionSelector: viewStore.showProjectionSelector,
-      showIndividualProjectionSelectors: viewStore.showIndividualProjectionSelectors,
-    }
-
-    return ViewOrchestrationService.shouldShowSphere(viewState)
-  })
 
   const size = computed(() => {
     const config = projectionStore.canvasDimensions
@@ -70,12 +40,7 @@ export function useMapRender(props: MapRenderProps) {
         }
       : undefined
 
-    return MapSizeCalculator.calculateSize({
-      mode: props.mode,
-      width: props.width,
-      height: props.height,
-      config,
-    })
+    return MapSizeCalculator.calculateSize({ config })
   })
 
   async function renderSvg(): Promise<SVGSVGElement | null> {
@@ -84,56 +49,12 @@ export function useMapRender(props: MapRenderProps) {
       return null
     }
 
-    if (props.mode === 'composite') {
-      return renderComposite(cartographer)
-    }
-
-    if (!props.geoData) {
-      return null
-    }
+    debug('renderSvg() starting - territories: %o', geoDataStore.filteredTerritories.map(t => t.code))
 
     const { width, height } = size.value
-    const projectionToUse = props.projection ?? projectionStore.selectedProjection
-
-    if (!projectionToUse) {
-      debug('Skipping render: projection not yet loaded')
-      return null
-    }
-
-    const rendered = await MapRenderCoordinator.renderSimpleMap(cartographer, {
-      geoData: props.geoData,
-      projection: projectionToUse,
+    const rendered = await cartographer.render({
       width,
       height,
-      showGraticule: uiStore.showGraticule,
-      showSphere: showSphere.value,
-      showCompositionBorders: uiStore.showCompositionBorders,
-      showMapLimits: uiStore.showMapLimits,
-      titleOf: territoryName,
-      fillTerritories: uiStore.fillTerritories,
-    })
-    frames = rendered.frames
-    return rendered.svg
-  }
-
-  async function renderComposite(cartographer: NonNullable<typeof geoDataStore.cartographer>): Promise<SVGSVGElement> {
-    debug('renderComposite() starting - territories: %o', geoDataStore.filteredTerritories.map(t => t.code))
-
-    const { width, height } = size.value
-
-    if (!projectionStore.selectedProjection) {
-      debug('Cannot render composite: selectedProjection not loaded')
-      throw new Error('Cannot render composite map: projection not loaded')
-    }
-
-    const rendered = await MapRenderCoordinator.renderCompositeMap(cartographer, {
-      territoryMode: viewStore.territoryMode,
-      width,
-      height,
-      showGraticule: uiStore.showGraticule,
-      showSphere: showSphere.value,
-      showCompositionBorders: uiStore.showCompositionBorders,
-      showMapLimits: uiStore.showMapLimits,
       titleOf: territoryName,
       fillTerritories: uiStore.fillTerritories,
     })
@@ -143,37 +64,21 @@ export function useMapRender(props: MapRenderProps) {
 
   function applyOverlays(svg: SVGSVGElement) {
     const { width, height } = size.value
-    const overlayProjectionId = projectionStore.selectedProjection
-
-    const isCompositeMode = props.mode === 'composite'
-    const overlayViewMode = isCompositeMode ? viewStore.viewMode : undefined
-
-    if (!overlayProjectionId) {
-      return
-    }
-
     const cartographer = geoDataStore.cartographer
-    const renderProjection = cartographer?.lastProjection ?? undefined
 
-    MapRenderCoordinator.applyOverlays(
-      svg,
-      overlayViewMode,
-      {
-        showBorders: uiStore.showCompositionBorders,
-        showLimits: uiStore.showMapLimits,
-        width,
-        height,
-        customComposite: isCompositeMode ? cartographer?.customComposite : undefined,
-      },
-    )
+    MapRenderCoordinator.applyOverlays(svg, {
+      showBorders: uiStore.showCompositionBorders,
+      showLimits: uiStore.showMapLimits,
+      width,
+      height,
+      customComposite: cartographer?.customComposite,
+    })
 
     MapRenderCoordinator.applyGraticuleOverlay(svg, {
       showGraticule: uiStore.showGraticule,
       width,
       height,
-      projection: renderProjection,
-      viewMode: overlayViewMode,
-      customComposite: isCompositeMode ? (cartographer?.customComposite as any) : undefined,
+      customComposite: cartographer?.customComposite as any,
     })
   }
 

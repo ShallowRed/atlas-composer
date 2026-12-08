@@ -13,21 +13,15 @@ describe('useAtlasList', () => {
     i18n.global.locale.value = 'en'
   })
 
-  it('lists the view modes for which an atlas has presets', () => {
-    const atlases = readAtlasList()
-
-    expect(atlases.find(atlas => atlas.value === 'world')?.views.map(view => view.mode)).toEqual(['unified'])
-    expect(atlases.find(atlas => atlas.value === 'france')?.views.map(view => view.mode))
-      .toEqual(['composite-custom', 'unified'])
-  })
-
-  it('names the presets of a view mode in the current locale', () => {
+  it('names the layouts of an atlas in the current locale', () => {
     i18n.global.locale.value = 'fr'
 
     const france = readAtlasList().find(atlas => atlas.value === 'france')
-    const customComposite = france?.views.find(view => view.mode === 'composite-custom')
 
-    expect(customComposite?.label).toBe('Projection composite personnalisée')
-    expect(customComposite?.presets.map(preset => preset.name)).toContain('Composite personnalisée par défaut')
+    expect(france?.layouts.map(layout => layout.name)).toContain('Composite personnalisée par défaut')
+  })
+
+  it('lists no layout for the atlas of the free world', () => {
+    expect(readAtlasList().find(atlas => atlas.value === 'world')?.layouts).toEqual([])
   })
 })

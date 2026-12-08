@@ -1,6 +1,6 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 
-export const PRESET_TYPES = ['composite-custom', 'unified'] as const
+export const PRESET_TYPES = ['composite-custom'] as const
 
 export type PresetType = typeof PRESET_TYPES[number]
 

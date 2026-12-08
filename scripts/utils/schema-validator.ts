@@ -1,15 +1,11 @@
 import type { ValidateFunction } from 'ajv'
-import type { PresetType } from '#types'
 
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import process from 'node:process'
-import { pathToFileURL } from 'node:url'
 import Ajv from 'ajv'
 import addFormats from 'ajv-formats'
 import { logger } from '#scripts/utils/logger'
-
-type ViewPresetType = Exclude<PresetType, 'composite-custom'>
 
 const schemaValidators = new Map<string, ValidateFunction>()
 
@@ -78,29 +74,6 @@ export async function validateConfigSchema(config: unknown, atlasName: string): 
   }
 }
 
-// The view preset schemas refer to their definition files by relative path: ajv resolves
-// such a reference against the key of the schema, here the URL of its file.
-const VIEW_PRESET_SCHEMA_FILES = [
-  'configs/schemas/preset-unified.schema.json',
-  'configs/schemas/preset-definitions.schema.json',
-  'packages/specification/schemas/definitions.schema.json',
-]
-
-function schemaUrl(file: string): string {
-  return pathToFileURL(resolve(process.cwd(), file)).href
-}
-
-let viewPresetSchemas: Promise<AjvInstance> | undefined
-
-async function loadViewPresetSchemas(): Promise<AjvInstance> {
-  const ajv = createAjv()
-  for (const file of VIEW_PRESET_SCHEMA_FILES) {
-    const schema = JSON.parse(await readFile(resolve(process.cwd(), file), 'utf-8'))
-    ajv.addSchema(schema, schemaUrl(file))
-  }
-  return ajv
-}
-
 function listSchemaErrors(validate: ValidateFunction, value: unknown): string[] {
   if (validate(value)) {
     return []
@@ -114,14 +87,4 @@ function listSchemaErrors(validate: ValidateFunction, value: unknown): string[] 
 
 export async function validateRegistrySchema(registry: unknown): Promise<string[]> {
   return listSchemaErrors(await getSchemaValidator('atlas-registry.schema.json'), registry)
-}
-
-export async function validateViewPresetSchema(preset: unknown, type: ViewPresetType): Promise<string[]> {
-  viewPresetSchemas ??= loadViewPresetSchemas()
-  const file = `configs/schemas/preset-${type}.schema.json`
-  const validate = (await viewPresetSchemas).getSchema(schemaUrl(file))
-  if (!validate) {
-    throw new Error(`Failed to load ${file}`)
-  }
-  return listSchemaErrors(validate, preset)
 }

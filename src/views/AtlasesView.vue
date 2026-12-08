@@ -38,7 +38,7 @@ const chosenAtlas = computed(() =>
         </p>
       </div>
       <RouterLink
-        :to="{ path: '/', query: { atlas: FREE_WORLD_ATLAS_ID, view: 'composite-custom' } }"
+        :to="{ path: '/', query: { atlas: FREE_WORLD_ATLAS_ID } }"
         class="btn"
       >
         {{ t('freeWorld.open') }}
@@ -100,45 +100,26 @@ const chosenAtlas = computed(() =>
             <i class="ri-arrow-right-line" />
           </RouterLink>
         </div>
-        <div
-          v-for="view in chosenAtlas.views"
-          :key="view.mode"
-          class="flex flex-col gap-2"
+        <ul
+          v-if="chosenAtlas.layouts.length > 0"
+          class="flex flex-col divide-y divide-base-300 rounded-box border border-base-300 bg-base-100"
         >
-          <div class="flex items-center gap-2">
-            <h3 class="flex flex-1 items-center gap-2 font-medium">
-              <i
-                class="text-primary"
-                :class="view.icon"
-              />
-              {{ view.label }}
-            </h3>
-            <RouterLink
-              :to="{ path: '/', query: { atlas: chosenAtlas.value, view: view.mode } }"
-              class="btn btn-ghost btn-sm"
+          <li
+            v-for="layout in chosenAtlas.layouts"
+            :key="layout.id"
+            class="px-4 py-3"
+          >
+            <p class="text-sm font-medium">
+              {{ layout.name }}
+            </p>
+            <p
+              v-if="layout.description"
+              class="text-sm text-base-content/70"
             >
-              {{ t('atlases.openView') }}
-              <i class="ri-arrow-right-line" />
-            </RouterLink>
-          </div>
-          <ul class="flex flex-col divide-y divide-base-300 rounded-box border border-base-300 bg-base-100">
-            <li
-              v-for="preset in view.presets"
-              :key="preset.id"
-              class="px-4 py-3"
-            >
-              <p class="text-sm font-medium">
-                {{ preset.name }}
-              </p>
-              <p
-                v-if="preset.description"
-                class="text-sm text-base-content/70"
-              >
-                {{ preset.description }}
-              </p>
-            </li>
-          </ul>
-        </div>
+              {{ layout.description }}
+            </p>
+          </li>
+        </ul>
       </section>
     </div>
   </div>

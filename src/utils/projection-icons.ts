@@ -7,8 +7,6 @@ const PROJECTION_CATEGORY_ICONS: Record<ProjectionCategoryType, string> = {
   [ProjectionCategory.CYLINDRICAL]: 'ri-rectangle-line',
   [ProjectionCategory.AZIMUTHAL]: 'ri-record-circle-line',
   [ProjectionCategory.WORLD]: 'ri-global-line',
-  [ProjectionCategory.COMPROMISE]: 'ri-scales-3-line',
-  [ProjectionCategory.ARTISTIC]: 'ri-palette-line',
 }
 
 export function getCategoryIcon(category: ProjectionCategoryType): string {

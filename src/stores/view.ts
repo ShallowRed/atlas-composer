@@ -1,63 +1,20 @@
-import type { PresetDefinition } from '#types'
-import type { PositioningView } from '@/core/positioning'
-import type { ViewPreset } from '@/core/presets'
-import type { PresetError } from '@/core/types/errors'
-import type { Result } from '@/core/types/result'
-import type { PresetId, ProjectionId, TerritoryCode, ViewMode } from '@/types'
-import type { ProjectionParameters } from '@/types/projection-parameters'
+import type { TerritoryCode } from '@/types'
 import type { ActiveTerritoryProvider } from '@/types/territory'
 
 import { defineStore } from 'pinia'
-import { computed, markRaw, ref, watch } from 'vue'
-import { getAtlasPresets, getDefaultViewMode } from '@/core/atlases/registry'
-import { err, ok } from '@/core/types/result'
-import { isViewPresetMode } from '@/core/view'
-import { PresetLoader } from '@/services/presets/preset-loader'
+import { computed, markRaw, ref } from 'vue'
 import { ProjectionUIService } from '@/services/projection/projection-ui-service'
-import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
-import { useParameterStore } from '@/stores/parameters'
-import { usePresetDefaultsStore } from '@/stores/presetDefaults'
-import { useProjectionStore } from '@/stores/projection'
-import { logger } from '@/utils/logger'
-
-const debug = logger.store.config
 
 export const useViewStore = defineStore('view', () => {
   const getAtlasStore = () => useAtlasStore()
-  const getParameterStore = () => useParameterStore()
-  const presetDefaults = usePresetDefaultsStore()
 
-  const territoryMode = ref<string>(getAtlasStore().getInitialTerritoryMode())
-  const viewMode = ref<ViewMode>(getDefaultViewMode(getAtlasStore().selectedAtlasId))
   const activeTerritoryCodes = ref<Set<TerritoryCode>>(new Set())
-  const currentViewPreset = ref<PresetId | null>(null)
-  const availableViewPresets = ref<PresetDefinition[]>([])
 
-  const positioningView = computed<PositioningView>(() =>
-    viewMode.value === 'composite-custom' ? 'composite' : 'global',
-  )
-
-  const showProjectionSelector = computed(() =>
-    ProjectionUIService.shouldShowProjectionSelector(
-      viewMode.value,
-      currentViewPreset.value !== null,
-    ),
-  )
-
-  const showIndividualProjectionSelectors = computed(() =>
-    ProjectionUIService.shouldShowIndividualProjectionSelectors(viewMode.value),
-  )
-
-  const projectionGroups = computed(() =>
-    ProjectionUIService.getProjectionGroups(viewMode.value),
-  )
+  const projectionGroups = computed(() => ProjectionUIService.getProjectionGroups())
 
   const projectionRecommendations = computed(() =>
-    ProjectionUIService.getProjectionRecommendations(
-      getAtlasStore().currentAtlasConfig?.projectionPreferences?.recommended,
-      viewMode.value,
-    ),
+    ProjectionUIService.getProjectionRecommendations(getAtlasStore().currentAtlasConfig?.projectionPreferences?.recommended),
   )
 
   function addTerritoryToComposite(territoryCode: TerritoryCode) {
@@ -78,116 +35,15 @@ export const useViewStore = defineStore('view', () => {
     getActiveTerritoryCodes: () => activeTerritoryCodes.value,
   })
 
-  async function loadAvailableViewPresets() {
-    if (!isViewPresetMode(viewMode.value)) {
-      availableViewPresets.value = []
-      return
-    }
-
-    const presets = getAtlasPresets(getAtlasStore().selectedAtlasId)
-      .filter(p => p.type === viewMode.value)
-
-    availableViewPresets.value = presets
-
-    debug('Loaded %d view presets for %s %s', presets.length, getAtlasStore().selectedAtlasId, viewMode.value)
-  }
-
-  async function autoLoadFirstPreset(context: string) {
-    if (availableViewPresets.value.length === 0) {
-      debug('No view presets available to auto-load (%s)', context)
-      return
-    }
-
-    const defaultPreset = availableViewPresets.value.find(p => p.isDefault)
-    const presetToLoad = defaultPreset || availableViewPresets.value[0]
-
-    if (!presetToLoad) {
-      return
-    }
-
-    const result = await loadViewPreset(presetToLoad.id as PresetId)
-    if (result.ok) {
-      debug('Auto-loaded view preset "%s"%s (%s)', presetToLoad.id, defaultPreset ? ' (default)' : '', context)
-    }
-    else {
-      debug('Failed to auto-load preset (%s): %O', context, result.error)
-    }
-  }
-
-  async function loadViewPreset(presetId: PresetId): Promise<Result<void, PresetError>> {
-    const atlasId = getAtlasStore().selectedAtlasId
-    const result = await PresetLoader.loadPreset(presetId)
-    if (getAtlasStore().selectedAtlasId !== atlasId) {
-      return ok(undefined)
-    }
-
-    if (!result.ok) {
-      return result
-    }
-
-    const preset = result.value
-
-    if (preset.type !== viewMode.value || preset.type === 'composite-custom') {
-      return err({ code: 'PRESET_NOT_APPLICABLE', presetId, presetType: preset.type, viewMode: viewMode.value })
-    }
-
-    applyViewPresetConfig(preset)
-
-    currentViewPreset.value = presetId as PresetId
-
-    debug('View preset loaded successfully: %s', presetId)
-    return ok(undefined)
-  }
-
-  function applyViewPresetConfig(preset: ViewPreset) {
-    const parameterStore = getParameterStore()
-    const projectionStore = useProjectionStore()
-
-    switch (preset.type) {
-      case 'unified': {
-        projectionStore.selectedProjection = preset.config.projection.id as ProjectionId
-        const parameters = preset.config.projection.parameters
-          ? { ...preset.config.projection.parameters } as ProjectionParameters
-          : null
-        parameterStore.clearGlobalParameters()
-        parameterStore.setAtlasParameters(parameters ?? {})
-        presetDefaults.storeGlobalParameters(parameters)
-        break
-      }
-      default:
-        throw new Error(`Unknown preset type: ${(preset as { type: string }).type}`)
-    }
-  }
-
-  function clearViewPreset() {
-    currentViewPreset.value = null
-  }
-
-  watch(viewMode, () => {
-    useAppStore().startSwitchingView()
-  }, { flush: 'sync' })
-
   return {
-    territoryMode,
-    viewMode,
     activeTerritoryCodes,
     activeTerritoryProvider,
-    currentViewPreset,
-    availableViewPresets,
 
-    positioningView,
-
-    showProjectionSelector,
-    showIndividualProjectionSelectors,
     projectionGroups,
     projectionRecommendations,
 
     addTerritoryToComposite,
     removeTerritoryFromComposite,
     setActiveTerritories,
-    loadAvailableViewPresets,
-    autoLoadFirstPreset,
-    loadViewPreset,
-    clearViewPreset,
   }
 })

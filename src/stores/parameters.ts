@@ -1,5 +1,4 @@
 import type { AxisControl } from '@/core/parameters'
-import type { PositioningView } from '@/core/positioning'
 import type { ProjectionFamilyType } from '@/core/projections/types'
 import type { ParameterIssue } from '@/core/types/errors'
 import type { Translation } from '@/types'
@@ -11,7 +10,7 @@ import type {
 } from '@/types/projection-parameters'
 
 import { defineStore } from 'pinia'
-import { computed, markRaw, ref } from 'vue'
+import { markRaw, ref } from 'vue'
 
 import { parameterRegistry } from '@/core/parameters'
 import { placeTerritory } from '@/core/positioning'
@@ -24,33 +23,7 @@ const debug = logger.store.parameters
 export const useParameterStore = defineStore('parameters', () => {
   const parameterManager = new ProjectionParameterManager()
 
-  const globalParametersVersion = ref(0)
   const territoryParametersVersion = ref(0)
-
-  const globalParameters = computed(() => {
-    void globalParametersVersion.value
-    return parameterManager.getGlobalParameters()
-  })
-
-  function setGlobalParameter(key: keyof ProjectionParameters, value: any) {
-    parameterManager.setGlobalParameter(key, value)
-    globalParametersVersion.value++
-  }
-
-  function setGlobalParameters(parameters: ParameterUpdate) {
-    parameterManager.setGlobalParameters(parameters)
-    globalParametersVersion.value++
-  }
-
-  function clearGlobalParameters() {
-    parameterManager.clearGlobalParameters()
-    globalParametersVersion.value++
-  }
-
-  function setAtlasParameters(parameters: ProjectionParameters) {
-    parameterManager.setAtlasParameters(parameters)
-    globalParametersVersion.value++
-  }
 
   function getTerritoryParameters(territoryCode: TerritoryCode): ProjectionParameters {
     void territoryParametersVersion.value
@@ -77,7 +50,7 @@ export const useParameterStore = defineStore('parameters', () => {
     setTerritoryParameter(territoryCode, 'projectionId', projectionId)
   }
 
-  function changeTerritoryProjection(territoryCode: TerritoryCode, projectionId: ProjectionId, view: PositioningView) {
+  function changeTerritoryProjection(territoryCode: TerritoryCode, projectionId: ProjectionId) {
     const effective = getEffectiveParameters(territoryCode)
     const previousFamily = projectionRegistry.get(effective.projectionId ?? '')?.family
     const family = projectionRegistry.get(projectionId)?.family ?? 'MISCELLANEOUS'
@@ -87,7 +60,7 @@ export const useParameterStore = defineStore('parameters', () => {
 
     setTerritoryParameters(territoryCode, {
       projectionId,
-      ...(view === 'composite' && hasPositioning && family !== previousFamily ? placeTerritory(effective, family) : {}),
+      ...(hasPositioning && family !== previousFamily ? placeTerritory(effective, family) : {}),
       ...clipAngle,
     })
   }
@@ -112,8 +85,7 @@ export const useParameterStore = defineStore('parameters', () => {
     return { x: offset[0], y: offset[1] }
   }
 
-  function getEffectiveParameters(territoryCode?: TerritoryCode): ProjectionParameters {
-    void globalParametersVersion.value
+  function getEffectiveParameters(territoryCode: TerritoryCode): ProjectionParameters {
     void territoryParametersVersion.value
     return parameterManager.getEffectiveParameters(territoryCode)
   }
@@ -126,7 +98,6 @@ export const useParameterStore = defineStore('parameters', () => {
   function clearAll() {
     parameterManager.clearAll()
 
-    globalParametersVersion.value++
     territoryParametersVersion.value++
 
     debug('All parameters cleared')
@@ -159,12 +130,6 @@ export const useParameterStore = defineStore('parameters', () => {
     return parameterRegistry.getAxisControls(key as string, family)
   }
 
-  const globalEffectiveParameters = computed(() => {
-    void globalParametersVersion.value
-    void territoryParametersVersion.value
-    return parameterManager.getEffectiveParameters()
-  })
-
   function getExportableParameters(territoryCode: string): ProjectionParameters {
     const params = getEffectiveParameters(territoryCode as TerritoryCode)
     const exportable = parameterRegistry.getExportable()
@@ -187,15 +152,6 @@ export const useParameterStore = defineStore('parameters', () => {
 
   return {
     territoryParametersVersion, // Reactive version for watching parameter changes
-
-    globalParameters,
-    globalEffectiveParameters,
-
-    setGlobalParameter,
-    setGlobalParameters,
-    clearGlobalParameters,
-
-    setAtlasParameters,
 
     getTerritoryParameters,
     setTerritoryParameter,

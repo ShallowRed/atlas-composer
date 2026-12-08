@@ -1,12 +1,9 @@
 import type { CanvasDimensions } from '@atlas-composer/specification'
 import type { Arrangement, ScaleMode } from '@/core/territories/proposal'
-import type { AtlasId, ProjectionId } from '@/types/branded'
-import type { ViewMode } from '@/types/composite'
+import type { AtlasId } from '@/types/branded'
 import { getAtlasConfigPath } from '@/core/atlases/registry'
 import { CANVAS_LENGTH_CONTROL } from '@/core/parameters/composition-controls'
-import { projectionRegistry } from '@/core/projections/registry'
 import { ARRANGEMENTS, SCALE_MODES } from '@/core/territories/proposal'
-import { isViewMode } from './view-mode-selection'
 
 export interface SharedLinkTerritory {
   scale?: number
@@ -31,26 +28,8 @@ export interface SharedLinkProposal {
 
 export interface SharedLink {
   atlas?: AtlasId
-  view?: ViewMode
-  projection?: ProjectionId
-  territoryMode?: string
-  rotate?: [number, number, number]
-  parallels?: [number, number]
   territories: Map<string, SharedLinkTerritory>
   proposal?: SharedLinkProposal
-}
-
-function readNumber(value: unknown): number | undefined {
-  if (typeof value !== 'string' || value.trim() === '') {
-    return undefined
-  }
-  const number = Number(value)
-  return Number.isFinite(number) ? number : undefined
-}
-
-function readNumbers(query: Record<string, unknown>, keys: string[]): number[] | undefined {
-  const numbers = keys.map(key => readNumber(query[key]))
-  return numbers.every(number => number !== undefined) ? numbers as number[] : undefined
 }
 
 function readTerritorySettings(value: unknown): Map<string, number> {
@@ -122,29 +101,11 @@ function readProposal(query: Record<string, unknown>): SharedLinkProposal | unde
 }
 
 export function parseSharedLink(query: Record<string, unknown>): SharedLink {
-  const { atlas, view, projection, territory } = query
+  const { atlas } = query
   const link: SharedLink = { territories: readTerritories(query.t) }
 
   if (typeof atlas === 'string' && getAtlasConfigPath(atlas as AtlasId)) {
     link.atlas = atlas as AtlasId
-  }
-  if (isViewMode(view)) {
-    link.view = view
-  }
-  if (typeof projection === 'string') {
-    link.projection = projectionRegistry.get(projection)?.id as ProjectionId | undefined
-  }
-  if (typeof territory === 'string' && territory !== '') {
-    link.territoryMode = territory
-  }
-
-  const rotate = readNumbers(query, ['rlon', 'rlat', 'rgam'])
-  if (rotate) {
-    link.rotate = rotate as [number, number, number]
-  }
-  const parallels = readNumbers(query, ['p1', 'p2'])
-  if (parallels) {
-    link.parallels = parallels as [number, number]
   }
   const proposal = readProposal(query)
   if (proposal) {
@@ -160,22 +121,8 @@ export function parseSharedLink(query: Record<string, unknown>): SharedLink {
 // The query of a shared link, which parseSharedLink reads back
 export function serializeSharedLink(link: SharedLink): Record<string, string> {
   const query: Record<string, string> = {}
-  const entries: Array<[string, string | undefined]> = [
-    ['atlas', link.atlas],
-    ['view', link.view],
-    ['projection', link.projection],
-    ['territory', link.territoryMode],
-  ]
-  for (const [key, value] of entries) {
-    if (value !== undefined) {
-      query[key] = value
-    }
-  }
-  if (link.rotate) {
-    [query.rlon, query.rlat, query.rgam] = link.rotate.map(String)
-  }
-  if (link.parallels) {
-    [query.p1, query.p2] = link.parallels.map(String)
+  if (link.atlas !== undefined) {
+    query.atlas = link.atlas
   }
 
   const settings: Record<string, number> = {}

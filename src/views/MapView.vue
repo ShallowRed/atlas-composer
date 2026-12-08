@@ -8,12 +8,10 @@ import CompositionLossDialog from '@/components/configuration/CompositionLossDia
 import DisplayOptionsSection from '@/components/configuration/DisplayOptionsSection.vue'
 import ProposalControls from '@/components/configuration/ProposalControls.vue'
 import TerritorySelectionSection from '@/components/configuration/TerritorySelectionSection.vue'
-import UnifiedControls from '@/components/configuration/UnifiedControls.vue'
 import MapRenderer from '@/components/MapRenderer.vue'
 import MainLayout from '@/components/ui/layout/MainLayout.vue'
 import CardContainer from '@/components/ui/primitives/CardContainer.vue'
 import ShareButton from '@/components/ui/settings/ShareButton.vue'
-import UnifiedView from '@/components/views/UnifiedView.vue'
 import ZoneBoundsForm from '@/components/zones/ZoneBoundsForm.vue'
 import ZoneDrawingMap from '@/components/zones/ZoneDrawingMap.vue'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
@@ -27,28 +25,21 @@ import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useUIStore } from '@/stores/ui'
-import { useViewStore } from '@/stores/view'
 
 const { t } = useI18n()
 
 const appStore = useAppStore()
 const atlasStore = useAtlasStore()
-const viewStore = useViewStore()
 const uiStore = useUIStore()
 
 const basemapSource = computed(() => uiStore.basemap === 'none' ? null : BASEMAP_SOURCE_DEFINITIONS[uiStore.basemap])
 const compositionStore = useCompositionStore()
 
 const { readSharedLink } = useUrlState()
-const {
-  isCompositeCustomMode,
-  isUnifiedMode,
-  isFreeWorldMode,
-  viewOrchestration,
-} = useViewState()
+const { isFreeWorldMode } = useViewState()
 
 const controlPanelTransition = { name: 'fade', mode: 'out-in' } as const
-const contentKey = computed(() => `${atlasStore.selectedAtlasId}-${viewStore.viewMode}`)
+const contentKey = computed(() => atlasStore.selectedAtlasId)
 
 const { hasSelectedTerritory } = useSelectedTerritory()
 
@@ -73,23 +64,22 @@ onMounted(() => compositionStore.startMapView(readSharedLink()))
 // The map view clears the composition at each mount
 useCompositionLossGuard().guardPage(() => t('zones.loss.leavePage'))
 
-// In the custom composite, the tab Zones shows the world to trace a zone on, the tab Composition the map of the composite.
+// The tab Zones shows the world to trace a zone on, the tab Composition the map of the composite.
 // Each opening of an empty free world shows Zones; tracing a zone keeps the tab
 const MAP_TABS = ['zones', 'composition'] as const
 type MapTab = typeof MAP_TABS[number]
 const entriesStore = useCompositionEntriesStore()
-const chosenMapTab = ref<MapTab>('composition')
+const mapTab = ref<MapTab>('composition')
 watch([contentKey, isFreeWorldMode, () => entriesStore.zoneCodes.length], ([key, freeWorld, zoneCount], previous) => {
   if (freeWorld && zoneCount === 0) {
-    chosenMapTab.value = 'zones'
+    mapTab.value = 'zones'
   }
   else if (key !== previous?.[0]) {
-    chosenMapTab.value = 'composition'
+    mapTab.value = 'composition'
   }
 }, { immediate: true })
-const mapTab = computed<MapTab>(() => isCompositeCustomMode.value ? chosenMapTab.value : 'composition')
 const { tabId, panelId, onTabKeydown } = useTabList(useTemplateRef<HTMLButtonElement[]>('mapTabButtons'), computed(() => MAP_TABS), mapTab, (tab) => {
-  chosenMapTab.value = tab
+  mapTab.value = tab
 })
 
 function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
@@ -98,7 +88,7 @@ function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
 </script>
 
 <template>
-  <MainLayout pin-main-content>
+  <MainLayout>
     <template #main-content>
       <CardContainer
         ref="mapCard"
@@ -114,7 +104,6 @@ function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
         </template>
         <div class="main-content-wrapper relative flex h-full w-full flex-col gap-1 max-lg:h-auto">
           <div
-            v-if="isCompositeCustomMode"
             role="tablist"
             class="tabs tabs-border tabs-sm flex-none"
           >
@@ -130,7 +119,7 @@ function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
               :aria-selected="mapTab === tab"
               :aria-controls="panelId(tab)"
               :tabindex="mapTab === tab ? 0 : -1"
-              @click="chosenMapTab = tab"
+              @click="mapTab = tab"
               @keydown="onTabKeydown"
             >
               {{ t(`zones.tabs.${tab}`) }}
@@ -155,18 +144,13 @@ function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
             mode="out-in"
           >
             <div
-              :id="isCompositeCustomMode ? panelId('composition') : undefined"
+              :id="panelId('composition')"
               :key="contentKey"
-              :role="isCompositeCustomMode ? 'tabpanel' : undefined"
-              :aria-labelledby="isCompositeCustomMode ? tabId('composition') : undefined"
+              role="tabpanel"
+              :aria-labelledby="tabId('composition')"
               class="relative min-h-0 flex-1"
             >
-              <MapRenderer
-                v-if="viewOrchestration.shouldShowCompositeRenderer.value"
-                mode="composite"
-              />
-
-              <UnifiedView v-else-if="viewOrchestration.shouldShowUnifiedView.value" />
+              <MapRenderer />
             </div>
           </Transition>
 
@@ -191,7 +175,7 @@ function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
 
           <Transition name="fade">
             <div
-              v-if="appStore.showSkeleton || appStore.showSkeletonForViewSwitch"
+              v-if="appStore.showSkeleton"
               class="absolute inset-0 z-20 rounded-sm border border-base-300 bg-base-100"
             >
               <div class="skeleton rounded-none h-full w-full opacity-50" />
@@ -203,7 +187,6 @@ function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
     <template #right-sidebar>
       <CompositionLossDialog />
       <CardContainer
-        v-show="viewOrchestration.shouldShowRightSidebar.value"
         ref="settingsCard"
         class="flex-1 min-w-0"
         :style="settingsCardStyle"
@@ -211,24 +194,18 @@ function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
         icon="ri-settings-4-line"
       >
         <ProposalControls
-          v-if="isCompositeCustomMode"
           v-show="!hasSelectedTerritory"
           class="mb-6"
         />
         <TerritorySelectionSection
-          v-if="viewOrchestration.shouldShowTerritorySelection.value"
+          v-if="!isFreeWorldMode"
           v-show="!hasSelectedTerritory"
           class="mb-6"
         />
         <div class="control-panel-container">
           <Transition v-bind="controlPanelTransition">
             <div :key="contentKey">
-              <CompositeCustomControls
-                v-if="isCompositeCustomMode"
-              />
-              <UnifiedControls
-                v-else-if="isUnifiedMode"
-              />
+              <CompositeCustomControls />
             </div>
           </Transition>
         </div>

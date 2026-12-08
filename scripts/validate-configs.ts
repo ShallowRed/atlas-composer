@@ -5,7 +5,7 @@ import process from 'node:process'
 import { validateConfig } from '@atlas-composer/specification'
 import { listConfigs, listPresetFiles, loadConfig, loadRegistry } from '#scripts/config/loader'
 import { logger } from '#scripts/utils/logger'
-import { validateRegistrySchema, validateViewPresetSchema } from '#scripts/utils/schema-validator'
+import { validateRegistrySchema } from '#scripts/utils/schema-validator'
 
 interface ValidationResults {
   errors: string[]
@@ -44,6 +44,9 @@ interface TopoJSONData {
 }
 
 type GeneratedData = GeoJSONFeatureCollection | TopoJSONData
+
+// The atlas of the free world opens on an empty composition, without preset. FREE_WORLD_ATLAS_ID of src/core/atlases/utils.ts holds the same id; a script cannot import that module, which imports through the alias @/
+const FREE_WORLD_ATLAS = 'world'
 
 async function loadBackendConfig(atlas: string): Promise<BackendConfig | null> {
   try {
@@ -100,7 +103,12 @@ async function validatePresetFiles(atlas: string): Promise<string[]> {
   const presets = await listPresetFiles(atlas)
 
   const defaults = presets.filter(preset => preset.isDefault).map(preset => preset.id)
-  if (defaults.length !== 1) {
+  if (atlas === FREE_WORLD_ATLAS) {
+    if (presets.length > 0) {
+      errors.push(`The atlas of the free world has ${presets.length} presets, expected none`)
+    }
+  }
+  else if (defaults.length !== 1) {
     errors.push(`Atlas has ${defaults.length} default presets, expected 1${defaults.length > 0 ? `: ${defaults.join(', ')}` : ''}`)
   }
 
@@ -131,18 +139,6 @@ async function validatePresetFiles(atlas: string): Promise<string[]> {
       errors.push(`Preset ${file} is not valid JSON: ${(error as Error).message}`)
       continue
     }
-    if (preset.type !== 'composite-custom') {
-      const fileId = (json as { id?: unknown }).id
-      if (fileId !== preset.id) {
-        errors.push(`Preset ${preset.id} has id ${JSON.stringify(fileId)} in ${file}`)
-      }
-      const schemaErrors = await validateViewPresetSchema(json, preset.type)
-      if (schemaErrors.length > 0) {
-        errors.push(`Preset ${file} does not follow configs/schemas/preset-${preset.type}.schema.json: ${schemaErrors.join('; ')}`)
-      }
-      continue
-    }
-
     const result = validateConfig(json)
     if (!result.valid) {
       const details = result.errors.map(error => `${error.path}: ${error.message}`).join('; ')

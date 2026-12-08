@@ -1,14 +1,12 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
-import type { UnifiedViewConfig, ViewPreset } from './types'
 import type { PresetIssue } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
 
 import { validateConfig } from '@atlas-composer/specification'
 import { parameterRegistry } from '@/core/parameters'
-import { projectionRegistry } from '@/core/projections/registry'
 import { err, ok } from '@/core/types/result'
 import { logger } from '@/utils/logger'
-import { checkProjectionParameters, projectionIdIssue, schemaIssues } from './validation-utils'
+import { projectionIdIssue, schemaIssues } from './validation-utils'
 
 const debug = logger.presets.validator
 
@@ -81,30 +79,4 @@ export function validateCompositePreset(
   logWarnings(warnings)
 
   return issues.length === 0 ? ok(rawPreset) : err(issues)
-}
-
-export function validateViewPreset(preset: ViewPreset): Result<void, PresetIssue[]> {
-  const issues: PresetIssue[] = []
-  const warnings: string[] = []
-
-  checkProjection(preset.config.projection, null, issues, warnings)
-
-  logWarnings(warnings)
-
-  return issues.length === 0 ? ok(undefined) : err(issues)
-}
-
-function checkProjection(
-  { id, parameters }: UnifiedViewConfig['projection'],
-  territory: string | null,
-  issues: PresetIssue[],
-  warnings: string[],
-): void {
-  const projection = projectionRegistry.get(id)
-  if (!projection) {
-    issues.push({ code: 'PRESET_PROJECTION_UNKNOWN', territory, projectionId: id })
-    return
-  }
-
-  checkProjectionParameters(parameters, projection.family, territory, issues, warnings)
 }

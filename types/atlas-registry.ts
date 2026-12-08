@@ -8,7 +8,7 @@
 /**
  * Preset type discriminator
  */
-export type PresetType = "composite-custom" | "unified";
+export type PresetType = "composite-custom";
 
 /**
  * Registry of available atlas configurations with grouping and sorting
@@ -111,11 +111,11 @@ export interface PresetDefinition {
       };
 }
 /**
- * Application behavior configuration for this atlas. VALIDATION RULES: (1) The territoryManager key MUST reference collection sets with selectionType='mutually-exclusive'. (2) territoryScope key MUST reference a collection set with selectionType='incremental'. These rules are enforced at runtime.
+ * Application behavior configuration for this atlas. VALIDATION RULE: the territoryManager key MUST reference a collection set with selectionType='mutually-exclusive'.
  */
 export interface AtlasRegistryBehavior {
   /**
-   * Maps UI component locations to territory collection set keys. Keys identify where in the UI a collection set is used (e.g., 'territoryManager', 'territoryScope'). Values are keys from the atlas's territoryCollections configuration. VALIDATION: territoryManager requires a 'mutually-exclusive' collection; territoryScope requires 'incremental' collections.
+   * Maps UI component locations to territory collection set keys. Keys identify where in the UI a collection set is used (e.g., 'territoryManager'). Values are keys from the atlas's territoryCollections configuration. VALIDATION: territoryManager requires a 'mutually-exclusive' collection.
    */
   collectionSets?: {
     /**

@@ -1,16 +1,9 @@
 <script setup lang="ts">
-import type { ViewMode } from '@/types'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { useAtlasGroups } from '@/composables/useAtlasGroups'
-import { getViewModeIcon, getViewModeLabelKey, VIEW_MODES } from '@/utils/view-modes'
 
 const { t } = useI18n()
-
-const viewModeDescriptions: Record<ViewMode, string> = {
-  'composite-custom': 'about.features.compositeCustom',
-  'unified': 'about.features.unified',
-}
 
 const { atlasGroups } = useAtlasGroups()
 </script>
@@ -68,21 +61,14 @@ const { atlasGroups } = useAtlasGroups()
         {{ t('about.features.title') }}
       </h2>
       <ul class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-        <li
-          v-for="mode in VIEW_MODES"
-          :key="mode"
-          class="flex gap-3"
-        >
-          <i
-            class="text-lg leading-6 text-primary"
-            :class="getViewModeIcon(mode)"
-          />
+        <li class="flex gap-3">
+          <i class="ri-drag-move-2-line text-lg leading-6 text-primary" />
           <div>
             <h3 class="font-medium">
-              {{ t(getViewModeLabelKey(mode)) }}
+              {{ t('mode.compositeCustom') }}
             </h3>
             <p class="text-sm text-base-content/80">
-              {{ t(viewModeDescriptions[mode]) }}
+              {{ t('about.features.compositeCustom') }}
             </p>
           </div>
         </li>

@@ -5,7 +5,7 @@ import type { EntryPathsKey } from '@/services/rendering/cartographer-service'
 import type { AtlasId } from '@/types/branded'
 import { geoPath } from 'd3-geo'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { boundsPolygon, openAtlasWithCartographer, openFreeWorldWithCartographer, openView } from '@/__tests__/composite-utils'
+import { boundsPolygon, openAtlasWithCartographer, openFreeWorldWithCartographer } from '@/__tests__/composite-utils'
 import { readAtlasContours, readPresetFiles } from '@/__tests__/test-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
 import { minWeightAt, neighborCountries } from '@/core/geometry'
@@ -41,12 +41,7 @@ describe('drawing of the custom composite of france-proportional', () => {
     .map(({ code }) => code)
     .filter(code => CODES.includes(code))
 
-  const render = () => cartographer.render({
-    mode: 'composite-custom',
-    territoryMode: 'all-territories',
-    width: 960,
-    height: 500,
-  })
+  const render = () => cartographer.render({ width: 960, height: 500 })
 
   beforeAll(async () => {
     const geoDataStore = await openAtlasWithCartographer(FRANCE)
@@ -55,7 +50,7 @@ describe('drawing of the custom composite of france-proportional', () => {
     await useCompositionStore().loadPreset({ presetId: createPresetId('france-proportional') })
     useViewStore().setActiveTerritories(CODES.map(createTerritoryCode))
     cartographer = geoDataStore.cartographer!
-    vi.spyOn(cartographer.geoData, 'getRawUnifiedData').mockResolvedValue({
+    vi.spyOn(cartographer.geoData, 'getTerritoriesData').mockReturnValue({
       type: 'FeatureCollection',
       features: [...features, territoryInBounds(INACTIVE)],
     })
@@ -82,7 +77,7 @@ describe('drawing of the custom composite of france-proportional', () => {
   })
 
   it('reads the data of the active territories, and draws no path for another territory', () => {
-    expect(cartographer.geoData.getRawUnifiedData).toHaveBeenCalledWith('all-territories', entryOrder)
+    expect(cartographer.geoData.getTerritoriesData).toHaveBeenCalledWith(entryOrder)
     expect(svg.querySelector(`g.territories path[data-territory="${INACTIVE}"]`)).toBeNull()
     expect(frames.map(frame => frame.code)).not.toContain(INACTIVE)
   })
@@ -107,12 +102,11 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
   let entries: { code: string, projection: GeoProjection }[]
   // The geometries of the active territories, each simplified with the weight of its code at the sub-projection of its entry
   let geometries: Map<string, GeoJSON.Feature>
-  const renderOptions = { mode: 'composite-custom', territoryMode: 'all-territories', width: 960, height: 500 } as const
+  const renderOptions = { width: 960, height: 500 }
   const fileOrder = (JSON.parse(json) as { territories: { code: string }[] }).territories.map(({ code }) => code)
 
   beforeAll(async () => {
     const geoDataStore = await openAtlasWithCartographer(atlasId)
-    await openView('composite-custom')
     await useCompositionStore().loadPreset({ presetId: createPresetId(id) })
     cartographer = geoDataStore.cartographer!
     const topology = toTopology(readAtlasContours(atlasId))
@@ -170,7 +164,7 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
 
   // The map that a new cartographer draws from the same stores
   async function freshRender(): Promise<SVGSVGElement> {
-    const fresh = new Cartographer(cartographer.geoData.config, undefined, {
+    const fresh = new Cartographer(cartographer.geoData.config, {
       entryProvider: useCompositionEntriesStore().entryProvider,
       parameterProvider: useParameterStore().parameterProvider,
       activeTerritoryProvider: useViewStore().activeTerritoryProvider,
@@ -235,12 +229,11 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
 // The cartographer of the geoData store, as its state unwraps it
 type StoreCartographer = NonNullable<Awaited<ReturnType<typeof openAtlasWithCartographer>>['cartographer']>
 
-const neighborsRenderOptions = { mode: 'composite-custom', territoryMode: 'all-territories', width: 960, height: 500 } as const
+const neighborsRenderOptions = { width: 960, height: 500 }
 
 // The cartographer of a composite-custom preset, initialized on the contours of its atlas, and the neighbor countries that it receives
 async function openPresetWithNeighbors(presetId: string, atlasId: AtlasId) {
   const geoDataStore = await openAtlasWithCartographer(atlasId)
-  await openView('composite-custom')
   await useCompositionStore().loadPreset({ presetId: createPresetId(presetId) })
   const cartographer = geoDataStore.cartographer!
   const topology = toTopology(readAtlasContours(atlasId))
@@ -308,7 +301,7 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
     const computed = spy.mock.calls.map(([, projection]) => projection)
     spy.mockRestore()
 
-    const fresh = new Cartographer(cartographer.geoData.config, undefined, {
+    const fresh = new Cartographer(cartographer.geoData.config, {
       entryProvider: useCompositionEntriesStore().entryProvider,
       parameterProvider: useParameterStore().parameterProvider,
       activeTerritoryProvider: useViewStore().activeTerritoryProvider,
@@ -397,7 +390,7 @@ describe('drawing of the countries of the world in the free world', () => {
   }
 
   // zoomForFrame gives a frame marked isWorld a lowest level of tiles
-  it.fails('marks the frame of a zone that covers the world', async () => {
+  it('marks the frame of a zone that covers the world', async () => {
     const cartographer = await openWithCountries()
     const world = useCompositionStore().addZone(WORLD_BOX)
 

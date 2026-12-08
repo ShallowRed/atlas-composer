@@ -7,7 +7,7 @@ const southAfrica = JSON.parse(readFileSync('configs/atlases/south-africa.json',
 
 describe('loadAtlasConfig', () => {
   it('keeps the name of each territory in every language of the file', () => {
-    const { territories } = loadAtlasConfig(southAfrica, undefined)
+    const { territories } = loadAtlasConfig(southAfrica)
 
     expect(territories.all.find(territory => territory.code === 'ZA-MAIN')?.name).toEqual({
       en: 'Mainland South Africa',

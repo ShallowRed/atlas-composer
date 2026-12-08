@@ -84,7 +84,7 @@ export interface JSONAtlasConfig {
     [k: string]: {
       label: I18NValue;
       /**
-       * Selection behavior: 'incremental' allows progressive territory additions (for territoryScope), 'mutually-exclusive' allows only one collection at a time (for territoryManager)
+       * Selection behavior: 'incremental' allows progressive territory additions, 'mutually-exclusive' allows only one collection at a time (for territoryManager)
        */
       selectionType: "incremental" | "mutually-exclusive";
       description?: I18NValue;

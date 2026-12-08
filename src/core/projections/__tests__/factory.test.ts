@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 
 import { ProjectionFactory } from '../factory'
 import { projectionRegistry } from '../registry'
-import { ProjectionStrategy } from '../types'
 
 function projectsToNumbers(projection: GeoProjection | null, definition: ProjectionDefinition): boolean {
   const point = projection?.(definition.defaultParameters?.center ?? [0, 0])
@@ -126,27 +125,11 @@ describe('projectionFactory', () => {
     })
   })
 
-  describe('d3 builtin projections', () => {
-    const builtinProjections = projectionRegistry
-      .getByStrategy(ProjectionStrategy.D3_BUILTIN)
-
-    it('should create all registered D3 builtin projections, which project a point to two numbers', () => {
-      builtinProjections.forEach((definition) => {
+  describe('registered projections', () => {
+    it('should create all registered projections, which project a point to two numbers', () => {
+      projectionRegistry.getAll().forEach((definition) => {
         const projection = ProjectionFactory.create({ projection: definition })
         expect(projectsToNumbers(projection, definition)).toBe(true)
-      })
-    })
-  })
-
-  describe('d3 extended projections', () => {
-    it('should handle extended projections gracefully', () => {
-      const extendedProjections = projectionRegistry
-        .getByStrategy(ProjectionStrategy.D3_EXTENDED)
-
-      extendedProjections.forEach((definition) => {
-        const projection = ProjectionFactory.create({ projection: definition })
-        // Extended projections should work or return null
-        expect(projection === null || typeof projection === 'function').toBe(true)
       })
     })
   })

@@ -15,8 +15,7 @@ A composite map brings distant territories together on one map, each with its ow
 The [Atlas Composer editor](https://shallowred.github.io/atlas-composer) runs in the browser. In the editor, a person can:
 
 - start from an atlas, chosen in the window of the atlases, such as France with its overseas territories, or from the free world, where zones traced on the world become the insets of the composite;
-- display it as a custom composite or as a single map;
-- change the projections and their parameters and see the map update;
+- change the projections of the territories and their parameters and see the map update;
 - move the territories of a custom composite on the map;
 - export a custom composite as a JSON file, which another application draws with `@atlas-composer/projection-loader`.
 

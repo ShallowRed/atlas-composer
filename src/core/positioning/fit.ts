@@ -28,7 +28,7 @@ function positionedProjection(parameters: ProjectionParameters): GeoProjection {
   }
   projection.translate([0, 0])
   // The registry resolves the aliases and the case of the id
-  applyPositioning(projection, parameters, 'composite', projectionRegistry.get(parameters.projectionId!)!.id)
+  applyPositioning(projection, parameters, projectionRegistry.get(parameters.projectionId!)!.id)
   return projection
 }
 

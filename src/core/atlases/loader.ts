@@ -1,4 +1,4 @@
-import type { AtlasRegistryBehavior, JSONAtlasConfig, JSONTerritoryConfig } from '#types'
+import type { JSONAtlasConfig, JSONTerritoryConfig } from '#types'
 import type {
   AtlasConfig,
   GeoDataConfig,
@@ -9,7 +9,6 @@ import type {
 import type { TerritoryCode } from '@/types/branded'
 
 export interface AtlasSpecificConfig {
-  territoryModes: Record<string, TerritoryCollection>
   territoryCollections?: TerritoryCollections
 }
 
@@ -124,7 +123,6 @@ function createAtlasConfig(
   config: JSONAtlasConfig,
   territories: LoadedTerritories,
   geoDataConfig: GeoDataConfig,
-  territoryModes: Record<string, TerritoryCollection>,
 ): AtlasConfig {
   return {
     id: config.id,
@@ -137,83 +135,15 @@ function createAtlasConfig(
       : {
           territories: territories.all,
         },
-    hasTerritorySelector: (config.territoryCollections && Object.keys(config.territoryCollections).length > 0 && Object.keys(territoryModes).length > 0),
-    isWildcard: territories.isWildcard === true,
-    territoryModeOptions: Object.keys(territoryModes).map(modeId => ({
-      value: modeId,
-      label: territoryModes[modeId]!.label,
-    })),
   }
 }
 
-export function loadAtlasConfig(
-  jsonConfig: JSONAtlasConfig,
-  registryBehavior: AtlasRegistryBehavior | undefined,
-): LoadedAtlasConfig {
+export function loadAtlasConfig(jsonConfig: JSONAtlasConfig): LoadedAtlasConfig {
   const territories = extractTerritories(jsonConfig)
 
   const allTerritoryCodes = territories.isWildcard
     ? undefined
     : territories.all.map(t => t.code)
-
-  let collectionSetKey: string | undefined
-
-  if (registryBehavior?.collectionSets?.territoryScope) {
-    collectionSetKey = registryBehavior.collectionSets.territoryScope
-    const collectionSet = jsonConfig.territoryCollections?.[collectionSetKey]
-    if (!collectionSet) {
-      console.warn(
-        `territoryScope in atlas '${jsonConfig.id}' references non-existent collection set '${collectionSetKey}'. `
-        + `Territory selector will be hidden.`,
-      )
-      collectionSetKey = undefined
-    }
-    else if (collectionSet.selectionType !== 'incremental') {
-      console.warn(
-        `territoryScope in atlas '${jsonConfig.id}' references collection set '${collectionSetKey}' with selectionType='${collectionSet.selectionType}', but 'incremental' is recommended`,
-      )
-    }
-  }
-
-  // Create territory modes from territory collections
-  let territoryModes: Record<string, TerritoryCollection>
-
-  if (collectionSetKey && jsonConfig.territoryCollections?.[collectionSetKey]) {
-    const collectionSet = jsonConfig.territoryCollections[collectionSetKey]!
-    territoryModes = Object.fromEntries(
-      collectionSet.collections.map((collection) => {
-        let codes: string[] = []
-
-        if (collection.territories === '*') {
-          if (allTerritoryCodes) {
-            codes = [...allTerritoryCodes]
-            if (collection.exclude) {
-              codes = codes.filter(code => !collection.exclude!.includes(code))
-            }
-          }
-          else {
-            codes = ['*']
-          }
-        }
-        else {
-          codes = collection.territories
-        }
-
-        return [
-          collection.id,
-          {
-            id: collection.id,
-            label: collection.label,
-            codes,
-            exclude: collection.exclude,
-          },
-        ]
-      }),
-    )
-  }
-  else {
-    territoryModes = {}
-  }
 
   let territoryCollections: TerritoryCollections | undefined
 
@@ -227,11 +157,9 @@ export function loadAtlasConfig(
     jsonConfig,
     territories,
     geoDataConfig,
-    territoryModes,
   )
 
   const atlasSpecificConfig: AtlasSpecificConfig = {
-    territoryModes,
     territoryCollections,
   }
 

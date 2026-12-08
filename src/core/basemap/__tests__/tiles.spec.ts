@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs'
 import { ProjectionLoader } from '@atlas-composer/projection-loader'
 import { d3ProjectionFactories } from '@atlas-composer/projection-loader/helpers'
 import { geoAzimuthalEqualArea, geoConicEqualArea, geoEquirectangular, geoMercator, geoNaturalEarth1, geoStereographic } from 'd3-geo'
-import { geoRobinson } from 'd3-geo-projection'
 import { describe, expect, it } from 'vitest'
 import { readCompositeSources } from '@/__tests__/test-utils'
 import { coverFrame, limitTiles, MAX_FRAME_TILES, tileOf, zoomForFrame } from '@/core/basemap'
@@ -64,7 +63,7 @@ describe('zoomForFrame', () => {
 
   // The corners of a world map fall outside the globe or beyond the Web Mercator latitudes: only the center is measured.
   // There, a pixel of the equirectangular map covers 1 / 960 of the square (zoom 2), and a pixel of the Robinson map about 1 / (2π × 173) (zoom 3)
-  it.each([['equirectangular', geoEquirectangular(), 2], ['Robinson', geoRobinson(), 3]] as const)('reads the zoom of a %s world map at its center', (_name, world, zoom) => {
+  it.each([['equirectangular', geoEquirectangular(), 2], ['Natural Earth', geoNaturalEarth1(), 3]] as const)('reads the zoom of a %s world map at its center', (_name, world, zoom) => {
     world.fitSize([960, 500], { type: 'Sphere' })
     expect(zoomForFrame({ projection: world, extent: [[0, 0], [960, 500]] }, 1, 256, 20)).toBe(zoom)
   })

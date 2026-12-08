@@ -2,7 +2,6 @@ import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { AtlasConfigError, PresetError } from '@/core/types/errors'
 import type { AtlasConfig } from '@/types/atlas'
 import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
-import type { ViewMode } from '@/types/composite'
 import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildApplicationComposite, openAtlasWithCartographer, openCompositeWithContours, openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
@@ -15,7 +14,6 @@ import { parseSharedLink } from '@/core/view'
 import { JsonFileLoader } from '@/services/data/json-file-loader'
 import { PresetLoader } from '@/services/presets/preset-loader'
 import { Cartographer } from '@/services/rendering/cartographer-service'
-import { PresetValidationService } from '@/services/validation/preset-validation-service'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
@@ -31,12 +29,6 @@ import { createPresetId } from '@/types/branded'
 const FRANCE = 'france' as AtlasId
 
 type CompositionStore = ReturnType<typeof useCompositionStore>
-
-const REFUSED_PRESET: PresetError = {
-  code: 'PRESET_INVALID',
-  presetId: 'france-unified',
-  issues: [{ code: 'PRESET_TYPE_NOT_SUPPORTED', presetType: 'unified', atlasId: 'france' }],
-}
 
 async function readPresetConfig(file: string) {
   return JSON.parse(await readFile(`configs/presets/france/${file}.json`, 'utf8')) as CompositeProjectionConfig
@@ -62,12 +54,6 @@ function compositionLeft() {
     activeTerritories: [...useViewStore().activeTerritoryCodes],
     canvas: { referenceScale: projectionStore.referenceScale, dimensions: projectionStore.canvasDimensions },
   }
-}
-
-async function initializeInView(viewMode: ViewMode) {
-  useViewStore().viewMode = viewMode
-  vi.spyOn(useViewStore(), 'autoLoadFirstPreset').mockResolvedValue()
-  return useCompositionStore().initializeAtlas({ preserveViewMode: true })
 }
 
 function reinitializedTerritories() {
@@ -110,17 +96,6 @@ describe('composition store', () => {
       expect(useAppStore().state).toBe('error')
     })
 
-    it.each(['composite-custom', 'unified'] as const)('fails when the default preset of the %s view is invalid', async (viewMode) => {
-      await startApplication(FRANCE)
-      vi.spyOn(PresetValidationService, 'validatePreset').mockReturnValueOnce(err(REFUSED_PRESET))
-
-      const result = await initializeInView(viewMode)
-
-      expect(result).toEqual(err(REFUSED_PRESET))
-      expect(useGeoDataStore().isReinitializing).toBe(false)
-      expect(useAppStore().state).toBe('error')
-    })
-
     it('opens the selected atlas', async () => {
       await startApplication(FRANCE)
       const atlasStore = useAtlasStore()
@@ -136,7 +111,6 @@ describe('composition store', () => {
 
       await useCompositionStore().selectAtlas('europe' as AtlasId)
 
-      expect(useViewStore().viewMode).toBe('composite-custom')
       expect(useCompositionEntriesStore().layoutZoneCodes).toEqual(['ZZ-1'])
       expect(useCompositionEntriesStore().tracedZoneCodes).toEqual([])
     })
@@ -159,46 +133,26 @@ describe('composition store', () => {
 
       expect(loadAtlas).not.toHaveBeenCalled()
     })
-
-    it('opens nothing when the view is already selected', async () => {
-      await startApplication(FRANCE)
-      const loadAtlas = vi.spyOn(useAtlasStore(), 'loadAtlas')
-
-      await useCompositionStore().selectViewMode(useViewStore().viewMode)
-
-      expect(loadAtlas).not.toHaveBeenCalled()
-    })
-
-    it('clears the global parameters when the view changes', async () => {
-      await startApplication(FRANCE)
-      useParameterStore().setGlobalParameters({ rotate: [10, 20, 0] })
-      useParameterStore().setGlobalParameter('parallels', [20, 50])
-
-      await useCompositionStore().selectViewMode('unified')
-
-      expect(useParameterStore().globalParameters.rotate).toBeUndefined()
-      expect(useParameterStore().globalParameters.parallels).toBeUndefined()
-    })
   })
 
   describe('neighbor countries', () => {
-    it.each([['composite-custom', 1], ['unified', 0]] as const)('loads the neighbors at the initialization of the %s view %d times', async (viewMode, calls) => {
+    it('loads the neighbors once at the initialization', async () => {
       await startApplication(FRANCE)
       const loadNeighbors = vi.spyOn(useGeoDataStore(), 'loadNeighbors').mockResolvedValue()
 
-      await initializeInView(viewMode)
+      await useCompositionStore().initializeAtlas()
 
-      expect(loadNeighbors).toHaveBeenCalledTimes(calls)
+      expect(loadNeighbors).toHaveBeenCalledTimes(1)
     })
   })
 
   describe('state left by an initialization', () => {
-    it('leaves the parameters, the territories and the canvas of the default preset in the composite-custom view', async () => {
+    it('leaves the parameters, the territories and the canvas of the default preset', async () => {
       await startApplication(FRANCE)
       const config = await readPresetConfig('france-pseudo-d3cp')
       const presetCodes = config.territories.map(({ code }) => code)
 
-      await initializeInView('composite-custom')
+      await useCompositionStore().initializeAtlas()
 
       expect(compositionLeft()).toEqual({
         territoryParameters: {
@@ -210,23 +164,6 @@ describe('composition store', () => {
       })
       expect(reinitializedTerritories()).toEqual(territoryCodes())
     })
-
-    it('leaves each territory at its default position, without active territory nor canvas, in the unified view', async () => {
-      await startApplication(FRANCE)
-
-      await initializeInView('unified')
-
-      expect(compositionLeft()).toEqual({
-        territoryParameters: Object.fromEntries(territoryCodes().map(code => [code, {
-          projectionId: FALLBACK_PROJECTION_ID,
-          translateOffset: [0, 0],
-          scaleMultiplier: 1,
-        }])),
-        activeTerritories: [],
-        canvas: { referenceScale: undefined, dimensions: undefined },
-      })
-      expect(reinitializedTerritories()).toEqual(territoryCodes())
-    })
   })
 
   describe('loading states', () => {
@@ -235,10 +172,6 @@ describe('composition store', () => {
       const geoDataStore = useGeoDataStore()
       vi.mocked(geoDataStore.reinitialize).mockRestore()
       vi.spyOn(Cartographer.prototype, 'init').mockResolvedValue(ok(undefined))
-      let flagDuringPresets: boolean | undefined
-      vi.spyOn(useViewStore(), 'autoLoadFirstPreset').mockImplementation(async () => {
-        flagDuringPresets = geoDataStore.isReinitializing
-      })
       let flagDuringPreload: boolean | undefined
       vi.mocked(geoDataStore.loadAllAtlasData).mockImplementation(async () => {
         flagDuringPreload = geoDataStore.isReinitializing
@@ -247,7 +180,6 @@ describe('composition store', () => {
 
       await useCompositionStore().initializeAtlas()
 
-      expect(flagDuringPresets).toBe(true)
       expect(flagDuringPreload).toBe(true)
       expect(geoDataStore.isReinitializing).toBe(false)
     })
@@ -274,25 +206,6 @@ describe('composition store', () => {
       await latest
 
       expect(geoDataStore.isReinitializing).toBe(false)
-    })
-  })
-
-  describe('default projections', () => {
-    it('gives the custom composite view its projection', async () => {
-      await startApplication(FRANCE)
-
-      await useCompositionStore().initializeAtlas()
-
-      expect(useProjectionStore().selectedProjection).toBe('conic-conformal')
-    })
-
-    it('selects natural-earth in the unified view', async () => {
-      await startApplication(FRANCE)
-      useViewStore().viewMode = 'unified'
-
-      await useCompositionStore().initializeAtlas({ preserveViewMode: true })
-
-      expect(useProjectionStore().selectedProjection).toBe('natural-earth')
     })
   })
 
@@ -417,19 +330,16 @@ describe('composition store', () => {
     }
 
     const STEPS = [
-      ['preset of the composite-custom view', 'composite-custom', () => holdOnce(PresetLoader, 'loadPreset', () => FAILURE)],
-      ['preset of another view', 'unified', () => holdOnce(PresetLoader, 'loadPreset', () => FAILURE)],
-      ['view preset', 'composite-custom', () => holdOnce(useViewStore(), 'autoLoadFirstPreset', () => undefined)],
-      ['failed creation of the cartographer', 'composite-custom', () => holdOnce(useGeoDataStore(), 'reinitialize', () => FAILURE)],
-      ['failed preload', 'composite-custom', () => holdOnce(useGeoDataStore(), 'loadAllAtlasData', () => FAILURE)],
-      ['exception', 'composite-custom', () => holdOnce(useGeoDataStore(), 'reinitialize', throwNetworkError)],
+      ['default preset', () => holdOnce(PresetLoader, 'loadPreset', () => FAILURE)],
+      ['failed creation of the cartographer', () => holdOnce(useGeoDataStore(), 'reinitialize', () => FAILURE)],
+      ['failed preload', () => holdOnce(useGeoDataStore(), 'loadAllAtlasData', () => FAILURE)],
+      ['exception', () => holdOnce(useGeoDataStore(), 'reinitialize', throwNetworkError)],
     ] as const
 
-    it.each(STEPS)('stops at the %s', async (_, view, hold) => {
+    it.each(STEPS)('stops at the %s', async (_, hold) => {
       await startApplication(FRANCE)
       const compositionStore = useCompositionStore()
       await compositionStore.initializeAtlas()
-      await compositionStore.selectViewMode(view)
       const { release, spy } = hold()
       const geoDataStore = useGeoDataStore()
       vi.mocked(geoDataStore.reinitialize).mockClear()
@@ -624,21 +534,6 @@ describe('composition store', () => {
       expect([...useViewStore().activeTerritoryCodes]).toEqual(territories)
     })
 
-    it('drops a preset that arrives after a change of view', async () => {
-      await startApplication(FRANCE)
-      const compositionStore = useCompositionStore()
-      await compositionStore.initializeAtlas()
-      const release = holdPreset()
-
-      const loading = compositionStore.loadPreset({ presetId: PRESET })
-      await compositionStore.selectViewMode('unified')
-      release()
-
-      expect(await loading).toEqual(ok(undefined))
-      expect(useViewStore().viewMode).toBe('unified')
-      await vi.waitFor(() => expect(useAppStore().state).toBe('ready'))
-    })
-
     it('keeps the application ready when a load of the previous atlas fails', async () => {
       await startApplication(FRANCE)
       const compositionStore = useCompositionStore()
@@ -716,36 +611,23 @@ describe('composition store', () => {
       await startApplication(FRANCE)
       vi.spyOn(PresetLoader, 'loadPreset').mockResolvedValueOnce(err({
         code: 'PRESET_INVALID',
-        presetId: 'france-unified',
+        presetId: 'france-standard',
         issues: [
-          { code: 'PRESET_PROJECTION_UNKNOWN', territory: null, projectionId: 'flat-earth' },
-          { code: 'PRESET_PARAMETER_NOT_ABOVE', territory: null, parameter: 'scaleMultiplier', min: 0 },
+          { code: 'PRESET_PROJECTION_UNKNOWN', territory: 'FR-MET', projectionId: 'flat-earth' },
+          { code: 'PRESET_POSITIONING_REQUIRED', territory: 'FR-GP' },
         ],
       }))
 
-      const result = await useCompositionStore().loadPreset({ presetId: createPresetId('france-unified') })
+      const result = await useCompositionStore().loadPreset({ presetId: createPresetId('france-standard') })
 
       expect(result).toEqual(err({
         code: 'PRESET_INVALID',
-        presetId: 'france-unified',
+        presetId: 'france-standard',
         issues: [
-          { code: 'PRESET_PROJECTION_UNKNOWN', territory: null, projectionId: 'flat-earth' },
-          { code: 'PRESET_PARAMETER_NOT_ABOVE', territory: null, parameter: 'scaleMultiplier', min: 0 },
+          { code: 'PRESET_PROJECTION_UNKNOWN', territory: 'FR-MET', projectionId: 'flat-earth' },
+          { code: 'PRESET_POSITIONING_REQUIRED', territory: 'FR-GP' },
         ],
       }))
-    })
-
-    it('skips the validation when requested', async () => {
-      await startApplication(FRANCE)
-      const validatePreset = vi.spyOn(PresetValidationService, 'validatePreset')
-
-      const result = await useCompositionStore().loadPreset({
-        presetId: createPresetId('france-standard'),
-        skipValidation: true,
-      })
-
-      expect(result).toEqual(ok(undefined))
-      expect(validatePreset).not.toHaveBeenCalled()
     })
   })
 
@@ -859,12 +741,11 @@ describe('composition store', () => {
       return compositionStateFromConfig(await readPresetConfig(file)).entries
     }
 
-    it('gives an entry to each active code of the composite-custom view', async () => {
+    it('gives an entry to each active code', async () => {
       await openAtlasWithCartographer(FRANCE)
       const expectEveryActiveCodeHasAnEntry = () => expect(entryCodes()).toEqual(expect.arrayContaining([...useViewStore().activeTerritoryCodes]))
 
       useCompositionStore().addTerritoryToComposite('FR-MF' as TerritoryCode)
-      expect(useViewStore().viewMode).toBe('composite-custom')
       expectEveryActiveCodeHasAnEntry()
 
       useCompositionStore().resetTransforms()
@@ -874,19 +755,9 @@ describe('composition store', () => {
     it('holds the entries of the default preset after an initialization', async () => {
       await startApplication(FRANCE)
 
-      await initializeInView('composite-custom')
+      await useCompositionStore().initializeAtlas()
 
       expect(useCompositionEntriesStore().entries).toEqual(await defaultPresetEntries('france-pseudo-d3cp'))
-    })
-
-    it('holds no entry after a change to the unified view', async () => {
-      await startApplication(FRANCE)
-      await useCompositionStore().initializeAtlas()
-      expect(useCompositionEntriesStore().entries).not.toEqual([])
-
-      await useCompositionStore().selectViewMode('unified')
-
-      expect(useCompositionEntriesStore().entries).toEqual([])
     })
 
     it('replaces the entries of the previous atlas with those of the default preset of the new atlas', async () => {
@@ -1032,11 +903,10 @@ describe('traced zones in an atlas', () => {
 describe('the free world', () => {
   const WORLD = 'world' as AtlasId
 
-  it('opens the atlas world in the custom composite view, empty, with the default canvas', async () => {
+  it('opens the atlas world, empty, with the default canvas', async () => {
     const geoDataStore = await openFreeWorldWithCartographer()
 
     expect(useAtlasStore().selectedAtlasId).toBe(WORLD)
-    expect(useViewStore().viewMode).toBe('composite-custom')
     expect(useCompositionEntriesStore().entries).toEqual([])
     expect(useViewStore().activeTerritoryCodes.size).toBe(0)
     expect(useProjectionStore().canvasDimensions).toEqual({ width: 960, height: 500 })
@@ -1044,72 +914,53 @@ describe('the free world', () => {
     expect(geoDataStore.exportConfiguration()).toMatchObject({ ok: false, error: { code: 'EXPORT_NO_TERRITORY' } })
   })
 
-  it.fails.each([
+  it.each([
     ['without view', { atlas: 'world' }],
     ['with a removed view', { atlas: 'world', view: 'unified' }],
   ])('opens the free world from a link of the atlas world %s', async (_title, query) => {
     await startApplication(FRANCE)
     await useCompositionStore().startMapView(parseSharedLink(query))
 
-    expect([useAtlasStore().selectedAtlasId, useViewStore().viewMode]).toEqual([WORLD, 'composite-custom'])
+    expect(useAtlasStore().selectedAtlasId).toBe(WORLD)
     expect(useCompositionEntriesStore().entries).toEqual([])
   })
 
-  it.each(['split', 'built-in-composite'])('opens the default layout of the atlas from a link of the %s view', async (view) => {
+  it.each(['split', 'built-in-composite', 'unified'])('opens the default layout of the atlas from a link of the %s view', async (view) => {
     await startApplication(FRANCE)
     await useCompositionStore().startMapView(parseSharedLink({ atlas: 'france', view }))
 
     expect(useCompositionEntriesStore().entries.map(({ code }) => code)).toContain('FR-MET')
   })
 
-  it.fails('opens the default layout of the atlas from a link of the unified view', async () => {
-    await startApplication(FRANCE)
-    await useCompositionStore().startMapView(parseSharedLink({ atlas: 'france', view: 'unified' }))
-
-    expect(useCompositionEntriesStore().entries.map(({ code }) => code)).toContain('FR-MET')
-  })
-
-  it('opens from a link of the free world, and again from a link without atlas nor view while the stores hold it', async () => {
+  it('opens from a link of the free world, and again from a link without atlas while the stores hold it', async () => {
     await startApplication(FRANCE)
     await useCompositionStore().startMapView(parseSharedLink({ atlas: 'world', view: 'composite-custom' }))
-    expect([useAtlasStore().selectedAtlasId, useViewStore().viewMode]).toEqual([WORLD, 'composite-custom'])
+    expect(useAtlasStore().selectedAtlasId).toBe(WORLD)
     expect(useCompositionEntriesStore().entries).toEqual([])
     expect(useViewStore().activeTerritoryCodes.size).toBe(0)
     expect(useProjectionStore().canvasDimensions).toEqual({ width: 960, height: 500 })
 
     await useCompositionStore().startMapView(parseSharedLink({}))
-    expect([useAtlasStore().selectedAtlasId, useViewStore().viewMode]).toEqual([WORLD, 'composite-custom'])
+    expect(useAtlasStore().selectedAtlasId).toBe(WORLD)
   })
 
-  it('keeps the unified view for a link of the atlas world without view', async () => {
+  it('opens the free world when the atlas world is selected from france', async () => {
     await startApplication(FRANCE)
     await useCompositionStore().initializeAtlas()
-    expect(useViewStore().viewMode).toBe('composite-custom')
 
-    await useCompositionStore().startMapView(parseSharedLink({ atlas: 'world' }))
-    expect([useAtlasStore().selectedAtlasId, useViewStore().viewMode]).toEqual([WORLD, 'unified'])
-  })
-
-  it('opens the atlas world in the unified view, from france and from the free world', async () => {
-    await startApplication(FRANCE)
-    await useCompositionStore().initializeAtlas()
     await useCompositionStore().selectAtlas(WORLD)
-    expect(useViewStore().viewMode).toBe('unified')
 
-    await useCompositionStore().openFreeWorld()
-    await useCompositionStore().selectAtlas(WORLD)
-    expect(useViewStore().viewMode).toBe('unified')
-    expect(useGeoDataStore().canImport).toBe(false)
+    expect(useAtlasStore().selectedAtlasId).toBe(WORLD)
+    expect(useCompositionEntriesStore().entries).toEqual([])
   })
 
-  it('restores the previous atlas in its previous view when the free world fails to open', async () => {
+  it('restores the previous atlas when the free world fails to open', async () => {
     await startApplication(FRANCE)
     await useCompositionStore().initializeAtlas()
-    await useCompositionStore().selectViewMode('unified')
     vi.spyOn(useGeoDataStore(), 'reinitialize').mockResolvedValueOnce(err({ code: 'GEO_DATA_LOAD_FAILED', reason: 'offline' } as never))
     await useCompositionStore().openFreeWorld()
 
-    expect([useAtlasStore().selectedAtlasId, useViewStore().viewMode]).toEqual([FRANCE, 'unified'])
+    expect(useAtlasStore().selectedAtlasId).toBe(FRANCE)
     expect(useUIStore().toasts.at(-1)).toMatchObject({ error: { code: 'ATLAS_SWITCH_FAILED' } })
   })
 
@@ -1119,7 +970,7 @@ describe('the free world', () => {
     vi.spyOn(useGeoDataStore(), 'reinitialize').mockResolvedValueOnce(err({ code: 'GEO_DATA_LOAD_FAILED', reason: 'offline' } as never))
     await useCompositionStore().selectAtlas(FRANCE)
 
-    expect([useAtlasStore().selectedAtlasId, useViewStore().viewMode]).toEqual([WORLD, 'composite-custom'])
+    expect(useAtlasStore().selectedAtlasId).toBe(WORLD)
     expect(useCompositionEntriesStore().entries).toEqual([])
   })
 })

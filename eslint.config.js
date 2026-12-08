@@ -110,11 +110,11 @@ const DEFAULT_REFERENCE_SCALE = {
 }
 
 const SELECTION_WRITES = [
-  'AssignmentExpression[left.property.name=/^(selectedAtlasId|viewMode)$/]',
-  'VAttribute[directive=true][key.name.name=\'model\'] MemberExpression[property.name=/^(selectedAtlasId|viewMode)$/]',
+  'AssignmentExpression[left.property.name=\'selectedAtlasId\']',
+  'VAttribute[directive=true][key.name.name=\'model\'] MemberExpression[property.name=\'selectedAtlasId\']',
 ].map(selector => ({
   selector,
-  message: 'The atlas and the view mode change through selectAtlas and selectViewMode of src/stores/composition.ts.',
+  message: 'The atlas changes through selectAtlas and openFreeWorld of src/stores/composition.ts.',
 }))
 
 const MERCATOR_LITERAL = {

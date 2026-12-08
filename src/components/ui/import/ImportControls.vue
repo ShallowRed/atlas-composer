@@ -4,10 +4,8 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CompositeExportDialog from '@/components/ui/export/CompositeExportDialog.vue'
 import ImportModal from '@/components/ui/import/ImportModal.vue'
-import { useViewStore } from '@/stores/view'
 
 const { t } = useI18n()
-const viewStore = useViewStore()
 
 const showExportDialog = ref(false)
 const showImportDialog = ref(false)
@@ -18,10 +16,7 @@ function handleImported(_config: CompositeProjectionConfig) {
 </script>
 
 <template>
-  <div
-    v-if="viewStore.viewMode === 'composite-custom'"
-    class="join w-full"
-  >
+  <div class="join w-full">
     <button
       class="btn btn-soft btn-sm join-item flex-1"
       @click="showImportDialog = true"

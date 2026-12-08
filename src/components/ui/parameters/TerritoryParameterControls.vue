@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { PositioningView, PositionParameter } from '@/core/positioning'
+import type { PositionParameter } from '@/core/positioning'
 import type { ProjectionFamilyType } from '@/core/projections/types'
 import type { TerritoryCode } from '@/types/branded'
 import type {
@@ -16,17 +16,15 @@ import ParameterValidationFeedback from '@/components/ui/parameters/ParameterVal
 import Alert from '@/components/ui/primitives/Alert.vue'
 import { useTabList } from '@/composables/useTabList'
 import { formatValue, latitudeBandOf, parameterRegistry } from '@/core/parameters'
-import { getDerivedParallels, getDisplayedCenter, getDisplayedRotate, getPositionParameter, holdsLatitudeInCenter, rotatesLatitude, updatePositioningAxis } from '@/core/positioning'
+import { getDerivedParallels, getDisplayedCenter, getDisplayedRotate, getPositionParameter, holdsLatitudeInCenter, updatePositioningAxis } from '@/core/positioning'
 import { isZoneCode, zoneBox } from '@/core/zones'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useParameterStore } from '@/stores/parameters'
-import { useViewStore } from '@/stores/view'
 
 interface Props {
   territoryCode: TerritoryCode
   projectionFamily: ProjectionFamilyType
-  view: PositioningView
 }
 
 const props = defineProps<Props>()
@@ -34,12 +32,7 @@ const props = defineProps<Props>()
 const { t, locale } = useI18n()
 const atlasStore = useAtlasStore()
 const entriesStore = useCompositionEntriesStore()
-const viewStore = useViewStore()
 const parameterStore = useParameterStore()
-
-const isCompositeMode = computed(() => {
-  return viewStore.viewMode === 'composite-custom'
-})
 
 const parameterConstraints = computed(() => {
   return parameterStore.getParameterConstraints(props.projectionFamily)
@@ -64,7 +57,7 @@ const parallels = computed(() => effectiveParameters.value.parallels ?? getDeriv
 
 const translateOffset = computed(() => effectiveParameters.value.translateOffset ?? parameterRegistry.getDefaultValue('translateOffset'))
 
-const rotate = computed(() => getDisplayedRotate(effectiveParameters.value, props.view))
+const rotate = computed(() => getDisplayedRotate(effectiveParameters.value))
 
 const center = computed(() => getDisplayedCenter(effectiveParameters.value))
 
@@ -132,7 +125,7 @@ function handleParameterChange(key: keyof ProjectionParameters, value: unknown) 
 }
 
 function handlePositioningChange(key: PositionParameter, axis: number, value: number) {
-  const positioning = updatePositioningAxis(effectiveParameters.value, props.view, key, axis, value)
+  const positioning = updatePositioningAxis(effectiveParameters.value, key, axis, value)
   parameterStore.setTerritoryParameters(props.territoryCode, positioning)
 }
 
@@ -148,22 +141,21 @@ function isNonNull(values?: number[]) {
   return values?.some(value => value !== 0) ?? false
 }
 
-const positionParameter = computed(() => getPositionParameter(props.projectionFamily, props.view))
+const positionParameter = computed(() => getPositionParameter(props.projectionFamily))
 
 const showRotate = computed(() => {
   return positionParameter.value === 'rotate'
-    || (props.view === 'composite' && isNonNull(effectiveParameters.value.rotate))
+    || isNonNull(effectiveParameters.value.rotate)
 })
 
 const rotateAxes = computed(() => [
   { index: 0, prefix: 'λ', label: t('projectionParams.rotateLongitude') },
-  ...(rotatesLatitude(props.projectionFamily, props.view) ? [{ index: 1, prefix: 'φ', label: t('projectionParams.rotateLatitude') }] : []),
+  { index: 1, prefix: 'φ', label: t('projectionParams.rotateLatitude') },
   { index: 2, prefix: 'γ', label: t('projectionParams.rotation') },
 ])
 
 const showCenter = computed(() => {
-  return props.view === 'composite'
-    && (positionParameter.value === 'center' || holdsLatitudeInCenter(effectiveParameters.value, props.projectionFamily) || isNonNull(effectiveParameters.value.center))
+  return positionParameter.value === 'center' || holdsLatitudeInCenter(effectiveParameters.value, props.projectionFamily) || isNonNull(effectiveParameters.value.center)
 })
 
 const hasClipAngleParameter = computed(() => {
@@ -307,7 +299,7 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
           @update:model-value="(value: number) => handleParameterChange('scaleMultiplier', value)"
         />
 
-        <template v-if="isCompositeMode && translateOffsetControls && pixelClipExtentControls">
+        <template v-if="translateOffsetControls && pixelClipExtentControls">
           <div class="space-y-1">
             <span class="text-xs font-medium text-base-content/70">{{ t('territory.parameters.position') }}</span>
             <div class="grid grid-cols-2 gap-2">

@@ -16,7 +16,7 @@ describe('outlines of the insets on the main map', () => {
     const customComposite = useGeoDataStore().cartographer!.customComposite as CompositeProjection
     customComposite.build(960, 500)
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-    MapOverlayService.applyOverlays(svg, { showBorders, showLimits: false, viewMode: 'composite-custom', width: 960, height: 500, customComposite })
+    MapOverlayService.applyOverlays(svg, { showBorders, showLimits: false, width: 960, height: 500, customComposite })
     return svg.querySelectorAll('path.inset-outline').length
   }
 

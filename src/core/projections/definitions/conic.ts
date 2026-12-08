@@ -1,7 +1,7 @@
 import type { ProjectionDefinition } from '../types'
 import { geoConicConformal, geoConicEqualArea, geoConicEquidistant } from 'd3-geo'
 import { parameterRegistry } from '@/core/parameters'
-import { ProjectionCategory, ProjectionFamily, ProjectionStrategy } from '../types'
+import { ProjectionCategory, ProjectionFamily } from '../types'
 
 const CONIC_CONFORMAL: ProjectionDefinition = {
   id: 'conic-conformal',
@@ -9,14 +9,12 @@ const CONIC_CONFORMAL: ProjectionDefinition = {
   description: 'projections.conicConformal.description',
   category: ProjectionCategory.CONIC,
   family: ProjectionFamily.CONIC,
-  strategy: ProjectionStrategy.D3_BUILTIN,
   create: geoConicConformal,
 
   capabilities: {
     preserves: ['angle'],
     distorts: ['area'],
     supportsComposite: true,
-    supportsUnified: true,
     recommendedMaxScale: 5000000,
   },
 
@@ -41,14 +39,12 @@ const ALBERS: ProjectionDefinition = {
   description: 'projections.conicEqualArea.description',
   category: ProjectionCategory.CONIC,
   family: ProjectionFamily.CONIC,
-  strategy: ProjectionStrategy.D3_BUILTIN,
   create: geoConicEqualArea,
 
   capabilities: {
     preserves: ['area'],
     distorts: ['angle'],
     supportsComposite: true,
-    supportsUnified: true,
     recommendedMaxScale: 5000000,
   },
 
@@ -73,14 +69,12 @@ const CONIC_EQUIDISTANT: ProjectionDefinition = {
   description: 'projections.conicEquidistant.description',
   category: ProjectionCategory.CONIC,
   family: ProjectionFamily.CONIC,
-  strategy: ProjectionStrategy.D3_BUILTIN,
   create: geoConicEquidistant,
 
   capabilities: {
     preserves: ['distance'],
     distorts: ['area', 'angle'],
     supportsComposite: true,
-    supportsUnified: true,
     recommendedMaxScale: 5000000,
   },
 

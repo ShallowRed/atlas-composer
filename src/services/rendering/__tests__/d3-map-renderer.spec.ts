@@ -15,13 +15,18 @@ const collection: GeoJSON.FeatureCollection = {
 
 const projection = geoMercator().scale(1000).translate([400, 300])
 
-function renderPaths() {
+// The territories through one entry, whose projection has no clipExtent
+function renderOneEntry(options: Parameters<typeof D3MapRenderer.renderEntries>[3] = {}, bordersOf?: TerritoryBorders) {
   const svg = D3MapRenderer.createSvgElement(800, 600)
-  D3MapRenderer.renderTerritories(svg, collection, projection)
-  return [...svg.querySelectorAll<SVGPathElement>('g.territories path')]
+  D3MapRenderer.renderEntries(svg, collection, [{ code: 'AA', paths: D3MapRenderer.entryPaths(collection, projection, bordersOf) }], options)
+  return svg
 }
 
-describe('drawing of the territories through one projection', () => {
+function renderPaths() {
+  return [...renderOneEntry().querySelectorAll<SVGPathElement>('g.territories path')]
+}
+
+describe('drawing of the territories through one entry', () => {
   it('draws each territory with the path of the projection', () => {
     const path = geoPath(projection)
 
@@ -37,16 +42,14 @@ describe('drawing of the territories through one projection', () => {
   })
 
   it('writes the title that titleOf gives from the code and the name of each territory', () => {
-    const svg = D3MapRenderer.createSvgElement(800, 600)
-    D3MapRenderer.renderTerritories(svg, collection, projection, { titleOf: (code, name) => `${code}: ${name}` })
+    const svg = renderOneEntry({ titleOf: (code, name) => `${code}: ${name}` })
 
     expect([...svg.querySelectorAll('g.territories path title')].map(title => title.textContent))
       .toEqual(['AA: Territory AA', 'BB: Territory BB'])
   })
 
   it('keeps the whole surface of a territory for the pointer without fill, and shows the hover on its outline', () => {
-    const svg = D3MapRenderer.createSvgElement(800, 600)
-    D3MapRenderer.renderTerritories(svg, collection, projection, { fillTerritories: false })
+    const svg = renderOneEntry({ fillTerritories: false })
     const [path] = svg.querySelectorAll<SVGPathElement>('g.territories path')
 
     expect(path!.getAttribute('fill')).toBe('transparent')
@@ -58,8 +61,7 @@ describe('drawing of the territories through one projection', () => {
   })
 
   it('draws the territories without outline, and their borders once in a group that the pointer ignores', () => {
-    const svg = D3MapRenderer.createSvgElement(800, 600)
-    D3MapRenderer.renderTerritories(svg, collection, projection)
+    const svg = renderOneEntry()
     const borders = [...svg.querySelectorAll<SVGPathElement>('g.borders path')]
 
     expect([...svg.querySelectorAll('g.territories path')].map(element => element.getAttribute('stroke-width'))).toEqual(['0', '0'])
@@ -73,11 +75,10 @@ describe('drawing of the territories through one projection', () => {
   it('draws the borders that bordersOf gives for the codes of the group', () => {
     const mesh: GeoJSON.MultiLineString = { type: 'MultiLineString', coordinates: [[[2, 45], [3, 46]]] }
     const groups: Array<readonly string[]> = []
-    const svg = D3MapRenderer.createSvgElement(800, 600)
-    D3MapRenderer.renderTerritories(svg, collection, projection, { bordersOf: (codes) => {
+    const svg = renderOneEntry({}, (codes) => {
       groups.push(codes)
       return mesh
-    } })
+    })
 
     expect(groups).toEqual([['AA', 'BB']])
     expect(svg.querySelector('g.borders path')!.getAttribute('d')).toBe(geoPath(projection)(mesh))

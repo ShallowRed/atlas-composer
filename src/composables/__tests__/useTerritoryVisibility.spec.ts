@@ -25,7 +25,6 @@ describe('useTerritoryVisibility', () => {
 
   it('shows the empty state of the custom composite once its list is empty, and not before', async () => {
     useAppStore().setReady()
-    useViewStore().viewMode = 'composite-custom'
     useCompositionEntriesStore().setEntries([{ code: 'ZZ-1' as TerritoryCode, name: 'Zone 1', bounds: [[5, 43.5], [16, 48.5]] }])
     useViewStore().setActiveTerritories(['ZZ-1' as TerritoryCode])
     expect(useTerritoryVisibility().shouldShowEmptyState.value).toBe(false)

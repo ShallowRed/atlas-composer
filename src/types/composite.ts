@@ -8,11 +8,8 @@
  * see src/core/projections/types.d.ts
  */
 
-import type { PresetType } from '#types'
 import type { TerritoryConfig } from '@/types/territory'
 
 export interface CompositeTerritories {
   territories: TerritoryConfig[]
 }
-
-export type ViewMode = PresetType

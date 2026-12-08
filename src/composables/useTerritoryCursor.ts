@@ -4,7 +4,7 @@ import type { FrameOfTerritories } from '@/core/positioning'
 import type { CompositionFrames } from '@/services/rendering/selection-overlay-service'
 import type { TerritoryCode } from '@/types'
 import { select } from 'd3'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useProjectionConfig } from '@/composables/useProjectionConfig'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
@@ -12,7 +12,6 @@ import { formatValue, parameterRegistry } from '@/core/parameters'
 import { framesOfTerritories, moveOffset, nearestTerritory } from '@/core/positioning'
 import { SelectionOverlayService } from '@/services/rendering/selection-overlay-service'
 import { useParameterStore } from '@/stores/parameters'
-import { useViewStore } from '@/stores/view'
 
 interface TerritoryCursorOptions {
   // The container of the map keeps the pointer while the render replaces the svg
@@ -21,7 +20,6 @@ interface TerritoryCursorOptions {
 
 export function useTerritoryCursor({ container }: TerritoryCursorOptions) {
   const parameterStore = useParameterStore()
-  const viewStore = useViewStore()
   const { selectedTerritory } = useSelectedTerritory()
   const { getTerritoryFamily } = useProjectionConfig()
   const { locale } = useI18n()
@@ -30,8 +28,6 @@ export function useTerritoryCursor({ container }: TerritoryCursorOptions) {
   const hoveredFrame = ref<FrameOfTerritories | null>(null)
   // Position written under the selected frame while the territory moves
   const moveLabel = ref<string | null>(null)
-
-  const isDragEnabled = computed(() => viewStore.viewMode === 'composite-custom')
 
   let drag: { code: TerritoryCode, pointerId: number, startX: number, startY: number, unit: number, startOffset: [number, number], controls: AxisControl[] } | null = null
 
@@ -78,7 +74,7 @@ export function useTerritoryCursor({ container }: TerritoryCursorOptions) {
   function startDrag(event: PointerEvent, code: TerritoryCode) {
     const svg = (event.target as Element).closest('svg')
     const controls = offsetControlsOf(code)
-    if (!isDragEnabled.value || !svg || !controls || event.button !== 0) {
+    if (!svg || !controls || event.button !== 0) {
       return
     }
     event.preventDefault()
@@ -130,10 +126,6 @@ export function useTerritoryCursor({ container }: TerritoryCursorOptions) {
 
   // Transparent rectangles over the frames take the pointer for the territories
   function createBorderZoneOverlays(svg: SVGSVGElement, customComposite: CompositionFrames) {
-    if (!isDragEnabled.value) {
-      return
-    }
-
     const frames = framesOfTerritories(customComposite.getCompositionBorders())
     const svgSelection = select(svg)
     svgSelection.selectAll('.border-zone-overlays').remove()
@@ -173,7 +165,6 @@ export function useTerritoryCursor({ container }: TerritoryCursorOptions) {
   }
 
   return {
-    isDragEnabled,
     isDragging,
     moveLabel,
     createBorderZoneOverlays,

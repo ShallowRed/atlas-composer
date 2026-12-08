@@ -9,7 +9,6 @@ import { createPresetId } from '@/types/branded'
 
 const FRANCE = 'france' as AtlasId
 const COMPOSITE_PRESET = createPresetId('france-standard')
-const UNIFIED_PRESET = createPresetId('france-unified')
 
 function stubPresetFile(rewrite: (preset: any) => unknown) {
   vi.stubGlobal('fetch', async (url: string) =>
@@ -26,13 +25,13 @@ describe('loadPreset', () => {
     vi.unstubAllGlobals()
   })
 
-  it.each([COMPOSITE_PRESET, UNIFIED_PRESET])('loads the preset %s', async (presetId) => {
+  it('loads a preset', async () => {
     await startApplication(FRANCE)
     stubPresetFile(preset => preset)
 
-    const result = await PresetLoader.loadPreset(presetId)
+    const result = await PresetLoader.loadPreset(COMPOSITE_PRESET)
 
-    expect(result).toMatchObject({ ok: true, value: { id: presetId, atlasId: FRANCE } })
+    expect(result).toMatchObject({ ok: true, value: { id: COMPOSITE_PRESET, atlasId: FRANCE, type: 'composite-custom' } })
   })
 
   it('refuses a preset that the registry does not declare', async () => {
@@ -77,18 +76,6 @@ describe('loadPreset', () => {
     const result = await PresetLoader.loadPreset(COMPOSITE_PRESET)
 
     expect(issuesOf(result)).toEqual([{ code: 'PRESET_PROJECTION_ID_INVALID', territory: 'FR-MET' }])
-  })
-
-  it('refuses a view preset with a projection that the registry does not know', async () => {
-    await startApplication(FRANCE)
-    stubPresetFile((preset) => {
-      preset.config.projection.id = 'flat-earth'
-      return preset
-    })
-
-    const result = await PresetLoader.loadPreset(UNIFIED_PRESET)
-
-    expect(issuesOf(result)).toEqual([{ code: 'PRESET_PROJECTION_UNKNOWN', territory: null, projectionId: 'flat-earth' }])
   })
 
   it('refuses a composite preset file that contains null', async () => {

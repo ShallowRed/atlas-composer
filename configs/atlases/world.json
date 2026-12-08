@@ -6,38 +6,12 @@
   "category": "world",
   "projectionPreferences": {
     "recommended": [
-      "natural-earth",
-      "robinson"
+      "natural-earth"
     ]
   },
   "dataSources": {
     "territories": "world-territories-50m.json",
     "metadata": "world-metadata-50m.json"
   },
-  "territories": "*",
-  "modes": [
-    {
-      "id": "all-countries",
-      "label": {
-        "en": "All Countries",
-        "fr": "Tous les pays"
-      },
-      "territories": [
-        "*"
-      ]
-    },
-    {
-      "id": "without-antarctica",
-      "label": {
-        "en": "Without Antarctica",
-        "fr": "Sans l'Antarctique"
-      },
-      "territories": [
-        "*"
-      ],
-      "exclude": [
-        "WD-010"
-      ]
-    }
-  ]
+  "territories": "*"
 }

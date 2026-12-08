@@ -15,20 +15,15 @@ interface TerritoryScope { territory: string | null }
 
 export type PresetIssue
   = | { code: `PRESET_SCHEMA_${ValidationError['code']}`, path: string }
-    | { code: 'PRESET_TYPE_NOT_SUPPORTED', presetType: string, atlasId: string }
     | { code: 'PRESET_PARAMETER_REQUIRED', territory: string, parameter: string }
     | { code: 'PRESET_POSITIONING_REQUIRED', territory: string }
     | TerritoryScope & { code: 'PRESET_PROJECTION_ID_INVALID' }
     | TerritoryScope & { code: 'PRESET_PROJECTION_UNKNOWN', projectionId: string }
-    | TerritoryScope & { code: 'PRESET_PARAMETER_WRONG_LENGTH', parameter: string, expected: number }
-    | TerritoryScope & { code: 'PRESET_PARAMETER_NOT_ABOVE', parameter: string, min: number }
-    | TerritoryScope & { code: 'PRESET_PARAMETER_TOO_LARGE', parameter: string, max: number }
 
 export type PresetError
   = | JsonFileError
     | { code: 'PRESET_UNKNOWN', presetId: string }
     | { code: 'PRESET_INVALID', presetId: string, issues: PresetIssue[] }
-    | { code: 'PRESET_NOT_APPLICABLE', presetId: string, presetType: string, viewMode: string }
 
 export type ParameterIssue
   = | { code: 'PARAMETER_REQUIRED', parameter: string }
@@ -56,7 +51,7 @@ export type InitializationError
   = | AtlasConfigError
     | GeoDataError
     | PresetError
-    | { code: 'ATLAS_NO_DEFAULT_PRESET', atlasId: string, viewMode: string }
+    | { code: 'ATLAS_NO_DEFAULT_PRESET', atlasId: string }
     | { code: 'INITIALIZATION_FAILED', reason: string }
 
 export type PresetApplicationError

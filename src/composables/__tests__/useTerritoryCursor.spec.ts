@@ -8,7 +8,6 @@ import { framesOfTerritories } from '@/core/positioning/frame'
 import { useCompositionStore } from '@/stores/composition'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
-import { useViewStore } from '@/stores/view'
 import { useTerritoryCursor } from '../useTerritoryCursor'
 
 const GUIANA = 'FR-GF' as TerritoryCode
@@ -35,7 +34,6 @@ describe('useTerritoryCursor', () => {
 
   beforeEach(() => {
     setActivePinia(createPinia())
-    useViewStore().viewMode = 'composite-custom'
   })
 
   // loadAtlasFromConfigs reads the configurations through a stubbed fetch

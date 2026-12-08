@@ -1,4 +1,3 @@
-// The unified keys are produced on the commit "fix(projection): leave a margin around the fitted domain".
 // The composite-custom keys are produced on commit afe1525, except the usa/composite-custom key, produced on the commit
 // "fix(registry): declare every preset of configs/presets once", the points of FR-RE in the france/composite-custom key,
 // produced on the commit "fix(atlases): widen the bounds of Réunion to cover the whole island", the points of FR-MET
@@ -9,81 +8,41 @@
 // on the commit that produced it.
 import type { Point } from '@/__tests__/composite-utils'
 import type { AtlasId } from '@/types/branded'
-import type { ProjectionParameters } from '@/types/projection-parameters'
 import { readFileSync, writeFileSync } from 'node:fs'
 import process from 'node:process'
 import { afterAll, expect, it } from 'vitest'
 import atlasRegistry from '#configs/atlas-registry.json'
-import { boundsPolygon, buildApplicationComposite, distance, openView, pointsInBounds, startApplication } from '@/__tests__/composite-utils'
+import { buildApplicationComposite, distance, pointsInBounds, startApplication } from '@/__tests__/composite-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
 import { isZoneCode } from '@/core/zones'
-import { ProjectionService } from '@/services/projection/projection-service'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
-import { useParameterStore } from '@/stores/parameters'
-import { useProjectionStore } from '@/stores/projection'
 
-type View = 'unified' | 'composite-custom'
 type Bounds = [Point, Point]
 type Rendering = Record<string, Array<Point | null>>
 
 const TOLERANCE = 1e-6
-const WIDTH = 800
-const HEIGHT = 600
 const FIXTURE = 'src/__tests__/fixtures/view-rendering.json'
 const UPDATE = process.env.UPDATE_VIEW_RENDERING === '1'
 
-const VIEWS: View[] = ['unified', 'composite-custom']
-
-const cases = atlasRegistry.atlases.flatMap(atlas => VIEWS
-  .filter(view => atlas.presets.some(preset => preset.type === view))
-  .map(view => ({ atlasId: atlas.id as AtlasId, view })))
+// The atlases that have a layout: the atlas of the free world has none
+const cases = atlasRegistry.atlases
+  .filter(atlas => atlas.presets.length > 0)
+  .map(atlas => ({ atlasId: atlas.id as AtlasId }))
 
 const reference: Record<string, Rendering> = UPDATE ? {} : JSON.parse(readFileSync(FIXTURE, 'utf8'))
-
-// A box across the antimeridian counts its eastern edge beyond 180; a union that spans the whole globe takes [-180, 180]
-function unionOfBounds(bounds: Bounds[]): Bounds {
-  const east = (b: Bounds) => (b[0][0] > b[1][0] ? b[1][0] + 360 : b[1][0])
-  const minLon = Math.min(...bounds.map(b => b[0][0]))
-  const maxLon = Math.max(...bounds.map(east))
-  const [west, eastEdge] = maxLon - minLon >= 360 ? [-180, 180] : [minLon, maxLon]
-  return [
-    [west, Math.min(...bounds.map(b => b[0][1]))],
-    [eastEdge, Math.max(...bounds.map(b => b[1][1]))],
-  ]
-}
 
 async function openAtlas(atlasId: AtlasId) {
   await startApplication(atlasId)
 
-  const result = await useCompositionStore().initializeAtlas({ preserveViewMode: true })
+  const result = await useCompositionStore().initializeAtlas()
   if (!result.ok) {
     throw new Error(JSON.stringify(result.error))
   }
 }
 
-function project(projectionId: string, parameters: ProjectionParameters, bounds: Bounds, fitToSphere: boolean) {
-  const service = new ProjectionService()
-  service.setProjectionParams(parameters)
-  const projection = service.getD3Projection(projectionId, boundsPolygon(bounds), WIDTH, HEIGHT, fitToSphere)
-  if (!projection) {
-    throw new Error(`Unknown projection ${projectionId}`)
-  }
-  return pointsInBounds(bounds).map(point => projection(point) ?? null)
-}
-
-function renderView(atlasId: AtlasId, view: View): Rendering {
+function renderLayout(atlasId: AtlasId): Rendering {
   const atlasConfig = getAtlasConfig(atlasId)
-  const territories = atlasConfig.geoDataConfig.territories
-  const projectionStore = useProjectionStore()
-  const parameterStore = useParameterStore()
-
-  if (view === 'unified') {
-    // UnifiedView fits the sphere (ViewOrchestrationService.shouldShowSphere)
-    const bounds = unionOfBounds(territories.map(t => t.bounds))
-    return { [atlasId]: project(projectionStore.selectedProjection!, parameterStore.globalEffectiveParameters, bounds, true) }
-  }
-
   const composite = buildApplicationComposite(atlasId)
   // A zone of the layout draws the countries of its box: its key holds the points of the box
   const zones = useCompositionEntriesStore().entries.filter(({ code }) => isZoneCode(code))
@@ -101,16 +60,15 @@ afterAll(() => {
 })
 
 // The fixture holds the rendering of the layouts alone
-;(UPDATE ? it.skip : it.fails)('holds one key by atlas that has a layout', () => {
-  expect(Object.keys(reference).sort()).toEqual(cases.filter(({ view }) => view === 'composite-custom').map(({ atlasId }) => `${atlasId}/composite-custom`).sort())
+;(UPDATE ? it.skip : it)('holds one key by atlas that has a layout', () => {
+  expect(Object.keys(reference).sort()).toEqual(cases.map(({ atlasId }) => `${atlasId}/composite-custom`).sort())
 })
 
-it.each(cases)('$atlasId $view view keeps its rendering', async ({ atlasId, view }) => {
+it.each(cases)('$atlasId keeps the rendering of its default layout', async ({ atlasId }) => {
   await openAtlas(atlasId)
-  await openView(view)
-  const rendering = renderView(atlasId, view)
+  const rendering = renderLayout(atlasId)
 
-  const key = `${atlasId}/${view}`
+  const key = `${atlasId}/composite-custom`
   if (UPDATE) {
     reference[key] = rendering
     return

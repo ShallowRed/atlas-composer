@@ -53,12 +53,10 @@ import config from '@atlas-composer/preset-library/france/france-standard' with 
 - `id`, the identifier of the preset, such as `france-standard`;
 - `name` and `description`, in English;
 - `atlasId` and `region`, the identifier of the atlas, such as `france`;
-- `type`: `composite-custom` or `unified`;
+- `type`: `composite-custom`;
 - `tags`: `['default']` for the default preset of the atlas, `[]` for the others.
 
 `catalog.version` is the version of the package.
-
-The `unified` presets describe a view of the Atlas Composer app. `getPreset` loads a `composite-custom` preset, and returns `undefined` for the other types.
 
 ## Atlases
 
@@ -93,18 +91,18 @@ const { collection } = buildTerritories(config, source)
 - `getPresetMetadata(id)` - Get the catalog entry of a preset
 - `getPresetPath(id)` - Get the path of the preset file, such as `france/france-standard.json`
 - `getAllPresets()` - Get every catalog entry
-- `listPresets(options)` - Filter the presets by `atlasId`, `type`, `region` and `tags`; `includeViewModes` adds the `unified` presets
+- `listPresets(options)` - Filter the presets by `atlasId`, `type`, `region` and `tags`
 - `getPresetsForAtlas(atlasId)` - List the `composite-custom` presets of an atlas
 - `getDefaultPreset(atlasId)` - Get the `composite-custom` preset tagged `default` of an atlas, else its first `composite-custom` preset
 - `listCompositePresets()` - List the `composite-custom` presets
-- `listViewModePresets()` - List the `unified` presets
+- `listViewModePresets()` - Return an empty list, every preset being a `composite-custom` preset
 - `buildTerritories(config, source)` - Build one feature per territory of an atlas
 - `createNaturalEarthSource(features, resolution, ruleFeatures?)` - Build a source from the features of a Natural Earth topology, with the features of the 50m topology for another resolution
 - `RULES_RESOLUTION` - The resolution whose polygons the indices of the extraction rules count, `50m`
 - `listAtlases()` - List the atlas identifiers, in alphabetical order
 - `listRegions()` - List the atlas identifiers, in the order of the registry of the Atlas Composer app, [`configs/atlas-registry.json`](https://github.com/ShallowRed/atlas-composer/blob/main/configs/atlas-registry.json)
 - `listTypes()` - List the preset types
-- `isViewModeType(type)` - Check if a type is `unified`
+- `isViewModeType(type)` - Return `false`, `composite-custom` being the only type
 
 ## License
 

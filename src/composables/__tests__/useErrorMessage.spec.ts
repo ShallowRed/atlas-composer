@@ -18,12 +18,11 @@ const errors = {
   GEODATA_INVALID_STRUCTURE: { code: 'GEODATA_INVALID_STRUCTURE', path: PATH },
   ATLAS_UNKNOWN: { code: 'ATLAS_UNKNOWN', atlasId: 'atlas-x' },
   ATLAS_CONFIG_INVALID: { code: 'ATLAS_CONFIG_INVALID', atlasId: 'atlas-x' },
-  ATLAS_NO_DEFAULT_PRESET: { code: 'ATLAS_NO_DEFAULT_PRESET', atlasId: 'atlas-x', viewMode: 'unified' },
+  ATLAS_NO_DEFAULT_PRESET: { code: 'ATLAS_NO_DEFAULT_PRESET', atlasId: 'atlas-x' },
   ATLAS_SWITCH_FAILED: { code: 'ATLAS_SWITCH_FAILED', atlasId: 'atlas-x', cause: CAUSE },
   INITIALIZATION_FAILED: { code: 'INITIALIZATION_FAILED', reason: 'reason-x' },
   PRESET_UNKNOWN: { code: 'PRESET_UNKNOWN', presetId: 'preset-x' },
   PRESET_INVALID: { code: 'PRESET_INVALID', presetId: 'preset-x', issues: [ISSUE] },
-  PRESET_NOT_APPLICABLE: { code: 'PRESET_NOT_APPLICABLE', presetId: 'preset-x', presetType: 'composite-custom', viewMode: 'unified' },
   PRESET_APPLICATION_FAILED: { code: 'PRESET_APPLICATION_FAILED', presetId: 'preset-x', reason: 'reason-x' },
   EXPORT_NOT_AVAILABLE: { code: 'EXPORT_NOT_AVAILABLE' },
   EXPORT_NO_TERRITORY: { code: 'EXPORT_NO_TERRITORY' },
@@ -45,14 +44,10 @@ const issues = {
   PRESET_SCHEMA_MISSING_FIELD: { code: 'PRESET_SCHEMA_MISSING_FIELD', path: 'path-x' },
   PRESET_SCHEMA_INVALID_VALUE: { code: 'PRESET_SCHEMA_INVALID_VALUE', path: 'path-x' },
   PRESET_SCHEMA_VERSION_UNSUPPORTED: { code: 'PRESET_SCHEMA_VERSION_UNSUPPORTED', path: 'path-x' },
-  PRESET_TYPE_NOT_SUPPORTED: { code: 'PRESET_TYPE_NOT_SUPPORTED', presetType: 'type-x', atlasId: 'atlas-x' },
   PRESET_PARAMETER_REQUIRED: { code: 'PRESET_PARAMETER_REQUIRED', territory: 'FR-MET', parameter: 'parameter-x' },
   PRESET_POSITIONING_REQUIRED: ISSUE,
   PRESET_PROJECTION_ID_INVALID: { code: 'PRESET_PROJECTION_ID_INVALID', territory: null },
   PRESET_PROJECTION_UNKNOWN: { code: 'PRESET_PROJECTION_UNKNOWN', territory: null, projectionId: 'projection-x' },
-  PRESET_PARAMETER_WRONG_LENGTH: { code: 'PRESET_PARAMETER_WRONG_LENGTH', territory: null, parameter: 'parameter-x', expected: 2 },
-  PRESET_PARAMETER_NOT_ABOVE: { code: 'PRESET_PARAMETER_NOT_ABOVE', territory: null, parameter: 'parameter-x', min: 0 },
-  PRESET_PARAMETER_TOO_LARGE: { code: 'PRESET_PARAMETER_TOO_LARGE', territory: null, parameter: 'parameter-x', max: 9 },
 } satisfies { [C in PresetIssue['code']]: PresetIssue & { code: C } }
 
 const parameterIssues = {

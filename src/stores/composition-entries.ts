@@ -7,8 +7,8 @@ import { entryName, insertInCatalogueOrder } from '@/core/presets/composition-st
 import { isZoneCode } from '@/core/zones'
 import { useAtlasStore } from '@/stores/atlas'
 
-// The ordered entries of the custom composite, empty in the other views. Only the actions of src/stores/composition.ts
-// write them, so that each active code of the composite-custom view has an entry.
+// The ordered entries of the custom composite. Only the actions of src/stores/composition.ts
+// write them, so that each active code has an entry.
 export const useCompositionEntriesStore = defineStore('compositionEntries', () => {
   const atlasStore = useAtlasStore()
   const entries = ref<CompositionEntry[]>([])

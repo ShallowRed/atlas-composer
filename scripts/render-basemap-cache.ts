@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 /**
- * Renders the relief of each map of the initial view of each atlas of the registry, at the pixel ratios of
+ * Renders the relief of each map of the initial view of each atlas of the registry that has a preset, at the pixel ratios of
  * CACHED_PIXEL_RATIOS, into dist/<BASEMAP_CACHE_DIRECTORY>/<build>/<fingerprint>.webp, and lists the fingerprints in
  * index.json of the same folder.
  *
@@ -54,9 +54,9 @@ function warn(message: string) {
   }
 }
 
-// The views whose relief the site shows at once: the initial view of each atlas
+// The views whose relief the site shows at once: the initial view of each atlas that has a preset; the free world opens without a composed map
 function viewsOf(atlas: (typeof registry.atlases)[number]): Array<{ name: string, query: string }> {
-  return [{ name: atlas.id, query: `atlas=${atlas.id}` }]
+  return atlas.presets.length > 0 ? [{ name: atlas.id, query: `atlas=${atlas.id}` }] : []
 }
 
 async function renderView(browser: Browser, url: string, pixelRatio: number): Promise<RenderedView> {

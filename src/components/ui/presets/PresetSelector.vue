@@ -10,11 +10,10 @@ import Alert from '@/components/ui/primitives/Alert.vue'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useLocalizedName } from '@/composables/useLocalizedName'
-import { getAtlasPresets } from '@/core/atlases/registry'
+import { getAtlasPresets, getDefaultPreset } from '@/core/atlases/registry'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
-import { useViewStore } from '@/stores/view'
 import { logger } from '@/utils/logger'
 
 const debug = logger.vue.component
@@ -23,7 +22,6 @@ const { confirmLoss } = useCompositionLossGuard()
 const { localize } = useLocalizedName()
 const { errorMessage } = useErrorMessage()
 const atlasStore = useAtlasStore()
-const viewStore = useViewStore()
 const compositionStore = useCompositionStore()
 const presetDefaults = usePresetDefaultsStore()
 
@@ -31,23 +29,10 @@ const isLoading = ref(false)
 const loadError = ref<PresetApplicationError | null>(null)
 const selectedPreset = ref<PresetId | ''>('')
 
-const presetOptions = computed(() => {
-  const atlasId = atlasStore.selectedAtlasId
-  const viewMode = viewStore.viewMode
-  if (!atlasId || !viewMode)
-    return []
-
-  const presets = getAtlasPresets(atlasId)
-
-  const filteredPresets = presets.filter(preset => preset.type === viewMode)
-
-  return filteredPresets.map((preset) => {
-    return {
-      value: preset.id,
-      label: localize(preset.name),
-    }
-  })
-})
+const presetOptions = computed(() => getAtlasPresets(atlasStore.selectedAtlasId).map(preset => ({
+  value: preset.id,
+  label: localize(preset.name),
+})))
 
 const currentPreset = computed({
   get: () => {
@@ -55,16 +40,7 @@ const currentPreset = computed({
     if (presetDefaults.proposal) {
       return ''
     }
-    const atlasId = atlasStore.selectedAtlasId
-    const viewMode = viewStore.viewMode
-    if (!atlasId || !viewMode)
-      return ''
-
-    const presets = getAtlasPresets(atlasId)
-    const viewModePresets = presets.filter(p => p.type === viewMode)
-    const defaultPreset = viewModePresets.find(p => p.isDefault) || viewModePresets[0]
-
-    return selectedPreset.value || defaultPreset?.id || ''
+    return selectedPreset.value || getDefaultPreset(atlasStore.selectedAtlasId)?.id || ''
   },
   set: async (presetId: PresetId) => {
     if (!presetId || isLoading.value)
@@ -78,10 +54,7 @@ const currentPreset = computed({
     try {
       debug('Loading preset: %s', presetId)
 
-      const result = await compositionStore.loadPreset({
-        presetId,
-        skipValidation: false,
-      })
+      const result = await compositionStore.loadPreset({ presetId })
 
       if (!result.ok) {
         loadError.value = result.error
@@ -89,7 +62,7 @@ const currentPreset = computed({
         return
       }
 
-      // The store drops a preset that arrives after a change of atlas or of view
+      // The store drops a preset that arrives after a change of atlas
       if (presetOptions.value.some(option => option.value === presetId)) {
         selectedPreset.value = presetId
       }
@@ -102,7 +75,7 @@ const currentPreset = computed({
   },
 })
 
-watch(() => [atlasStore.selectedAtlasId, viewStore.viewMode], () => {
+watch(() => atlasStore.selectedAtlasId, () => {
   selectedPreset.value = '' as const
 }, { immediate: true })
 </script>

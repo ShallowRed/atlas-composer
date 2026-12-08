@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { openCompositeWithContours, openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
-import DropdownControl from '@/components/ui/forms/DropdownControl.vue'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import i18n from '@/i18n'
 import { useCompositionStore } from '@/stores/composition'
@@ -33,14 +32,13 @@ describe('starting point and atlas window', () => {
     vi.restoreAllMocks()
   })
 
-  it('shows the atlas, its button and the view selector in an atlas', async () => {
+  it('shows the atlas and its button in an atlas', async () => {
     await startApplication(FRANCE)
     await useCompositionStore().initializeAtlas()
     const wrapper = mountSection()
 
     expect(checked(wrapper)).toEqual(['Atlas'])
     expect(atlasButton(wrapper).text()).toContain('France')
-    expect(wrapper.text()).toContain('Custom composite')
   })
 
   it('shows the starting point alone in the free world', async () => {
@@ -49,7 +47,6 @@ describe('starting point and atlas window', () => {
 
     expect(checked(wrapper)).toEqual(['Free world'])
     expect(atlasButton(wrapper).exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('Custom composite')
   })
 
   it('opens the free world from an atlas', async () => {
@@ -76,7 +73,7 @@ describe('starting point and atlas window', () => {
     expect(selectAtlas).toHaveBeenCalledWith(FRANCE)
   })
 
-  it('changes nothing when the open atlas is chosen again outside the free world', async () => {
+  it('changes nothing when the open atlas is chosen again', async () => {
     await startApplication(FRANCE)
     await useCompositionStore().initializeAtlas()
     const selectAtlas = vi.spyOn(useCompositionStore(), 'selectAtlas').mockResolvedValue()
@@ -147,27 +144,6 @@ describe('starting point and atlas window', () => {
     useCompositionLossGuard().answer(true)
     await flushPromises()
     expect(openFreeWorld).toHaveBeenCalledOnce()
-  })
-
-  it('changes the view after the confirmation when the atlas holds a traced zone, and not after Cancel', async () => {
-    await openCompositeWithContours(FRANCE)
-    useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
-    const selectViewMode = vi.spyOn(useCompositionStore(), 'selectViewMode').mockResolvedValue()
-    const wrapper = mountSection()
-    const viewSelector = wrapper.findAllComponents(DropdownControl).at(-1)!
-
-    viewSelector.vm.$emit('update:modelValue', 'unified')
-    await flushPromises()
-    expect(useCompositionLossGuard().pendingAction.value).toBe('Changing the view')
-    useCompositionLossGuard().answer(false)
-    await flushPromises()
-    expect(selectViewMode).not.toHaveBeenCalled()
-
-    viewSelector.vm.$emit('update:modelValue', 'unified')
-    await flushPromises()
-    useCompositionLossGuard().answer(true)
-    await flushPromises()
-    expect(selectViewMode).toHaveBeenCalledWith('unified')
   })
 
   it('asks nothing for an action without effect, though a zone exists', async () => {
