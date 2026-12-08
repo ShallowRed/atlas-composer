@@ -131,12 +131,24 @@ describe('composition store', () => {
       expect(atlasStore.currentAtlasConfig?.id).toBe('europe')
     })
 
-    it('loads the default view preset of the atlas', async () => {
+    it('opens the atlas on its default layout, whose zone counts as given by the layout', async () => {
       await startApplication(FRANCE)
 
       await useCompositionStore().selectAtlas('europe' as AtlasId)
 
-      expect(useViewStore().currentViewPreset).toBe('europe-builtin')
+      expect(useViewStore().viewMode).toBe('composite-custom')
+      expect(useCompositionEntriesStore().layoutZoneCodes).toEqual(['ZZ-1'])
+      expect(useCompositionEntriesStore().tracedZoneCodes).toEqual([])
+    })
+
+    it('reads the scale and the position of a zone of the layout in a link', async () => {
+      await startApplication('europe' as AtlasId)
+
+      await useCompositionStore().startMapView(parseSharedLink({ atlas: 'europe', t: JSON.stringify({ 's_ZZ-1': 1.5, 'tx_ZZ-1': -40, 'ty_ZZ-1': 10 }) }))
+
+      const zone = 'ZZ-1' as TerritoryCode
+      expect(useParameterStore().getTerritoryParameters(zone).scaleMultiplier).toBe(1.5)
+      expect(useParameterStore().getTerritoryTranslation(zone)).toEqual({ x: -40, y: 10 })
     })
 
     it('opens nothing when the atlas is already selected', async () => {

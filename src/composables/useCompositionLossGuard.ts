@@ -16,7 +16,7 @@ export function useCompositionLossGuard() {
   const entriesStore = useCompositionEntriesStore()
   const pending = usePendingLoss()
 
-  const hasZones = computed(() => entriesStore.zoneCodes.length > 0)
+  const hasZones = computed(() => entriesStore.tracedZoneCodes.length > 0)
 
   function answer(confirmed: boolean) {
     const current = pending.value

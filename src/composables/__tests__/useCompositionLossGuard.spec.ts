@@ -25,6 +25,23 @@ describe('useCompositionLossGuard', () => {
     expect(pendingAction.value).toBeNull()
   })
 
+  it('goes on at once with the zone of a layout', async () => {
+    useCompositionEntriesStore().setEntries([ZONE], { fromLayout: true })
+
+    expect(await useCompositionLossGuard().confirmLoss('Opening this atlas')).toBe(true)
+  })
+
+  it('asks once the zone of a layout has another name', () => {
+    useCompositionEntriesStore().setEntries([ZONE], { fromLayout: true })
+    useCompositionEntriesStore().renameEntry(ZONE.code, 'Continent')
+    const guard = useCompositionLossGuard()
+
+    void guard.confirmLoss('Opening this atlas')
+
+    expect(guard.pendingAction.value).toBe('Opening this atlas')
+    guard.answer(false)
+  })
+
   it('asks with a zone, and goes on on Continue only', async () => {
     useCompositionEntriesStore().setEntries([ZONE])
     const guard = useCompositionLossGuard()

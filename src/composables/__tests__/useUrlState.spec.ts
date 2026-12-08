@@ -249,6 +249,24 @@ describe('useUrlState', () => {
       expect(state).not.toHaveProperty('scaleMode')
     })
 
+    it('writes the scale and the position of a zone of the layout', async () => {
+      route.query = {}
+      await openCompositeWithContours('europe' as AtlasId)
+      const zone = 'ZZ-1' as TerritoryCode
+      useParameterStore().setTerritoryParameter(zone, 'scaleMultiplier', 1.5)
+      const { t } = useUrlState().serializeState()
+
+      expect(JSON.parse(t!)).toMatchObject({ 's_ZZ-1': 1.5, 'tx_ZZ-1': -60, 'ty_ZZ-1': 0 })
+    })
+
+    it('writes nothing of a zone of the layout once it is removed', async () => {
+      route.query = {}
+      await openCompositeWithContours('europe' as AtlasId)
+      useCompositionStore().removeZone('ZZ-1' as TerritoryCode)
+
+      expect(JSON.stringify(useUrlState().serializeState())).not.toContain('ZZ-1')
+    })
+
     it('writes the territories of a proposal without its zones', async () => {
       route.query = {}
       await openCompositeWithContours('japan' as AtlasId)

@@ -7,7 +7,7 @@ import { useCompositionEntriesStore } from '@/stores/composition-entries'
 const { t } = useI18n()
 const { copyShareableUrl } = useUrlState()
 const entriesStore = useCompositionEntriesStore()
-const hasZones = computed(() => entriesStore.zoneCodes.length > 0)
+const hasZones = computed(() => entriesStore.tracedZoneCodes.length > 0)
 
 const copied = ref(false)
 const error = ref(false)
