@@ -48,8 +48,8 @@
           "isDefault": true,
           "configPath": "./presets/france/france-pseudo-d3cp.json",
           "description": {
-            "en": "Configuration almost aligned with geoConicConformalFrance from d3-composite-projections",
-            "fr": "Configuration presque alignée avec geoConicConformalFrance de d3-composite-projections"
+            "en": "Layout close to geoConicConformalFrance from d3-composite-projections, with an upright conic for metropolitan France",
+            "fr": "Disposition proche de geoConicConformalFrance de d3-composite-projections, avec une conique droite pour la France métropolitaine"
           }
         },
         {

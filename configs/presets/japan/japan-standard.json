@@ -7,7 +7,7 @@
     "exportDate": "2026-11-13T00:00:00.000Z",
     "createdWith": "d3-composite-projections Conversion",
     "source": "d3-composite-projections/conicEquidistantJapan.js",
-    "notes": "Parameters reproduced from d3-composite-projections built-in composite projection"
+    "notes": "Layout reproduced from the source; each conic is on an upright globe, with the standard parallels of its territory"
   },
   "referenceScale": 2200,
   "canvasDimensions": {
@@ -22,15 +22,9 @@
         "id": "conic-equidistant",
         "family": "CONIC",
         "parameters": {
-          "rotate": [
-            -136,
-            -22,
-            0
-          ],
-          "parallels": [
-            34,
-            40
-          ],
+          "rotate": [-136, 0, 0],
+          "center": [0, 35.87],
+          "parallels": [32.1, 39.7],
           "scaleMultiplier": 1
         }
       },
@@ -64,15 +58,9 @@
         "id": "conic-equidistant",
         "family": "CONIC",
         "parameters": {
-          "rotate": [
-            -146,
-            -26,
-            0
-          ],
-          "parallels": [
-            34,
-            40
-          ],
+          "rotate": [-142.6, 0, 0],
+          "center": [3.42, 39.74],
+          "parallels": [42.1, 44.9],
           "scaleMultiplier": 1
         }
       },
@@ -106,15 +94,9 @@
         "id": "conic-equidistant",
         "family": "CONIC",
         "parameters": {
-          "rotate": [
-            -126,
-            -19,
-            0
-          ],
-          "parallels": [
-            34,
-            40
-          ],
+          "rotate": [-126, 0, 0],
+          "center": [0, 32.9],
+          "parallels": [24.9, 27.9],
           "scaleMultiplier": 0.7
         }
       },
