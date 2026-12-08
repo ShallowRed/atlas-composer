@@ -94,7 +94,6 @@ const { collection } = buildTerritories(config, source)
 - `listPresets(options)` - Filter the presets by `atlasId`, `type`, `region` and `tags`
 - `getPresetsForAtlas(atlasId)` - List the presets of an atlas
 - `getDefaultPreset(atlasId)` - Get the preset tagged `default` of an atlas, else its first preset
-- `listCompositePresets()` - List the `composite-custom` presets
 - `buildTerritories(config, source)` - Build one feature per territory of an atlas
 - `createNaturalEarthSource(features, resolution, ruleFeatures?)` - Build a source from the features of a Natural Earth topology, with the features of the 50m topology for another resolution
 - `RULES_RESOLUTION` - The resolution whose polygons the indices of the extraction rules count, `50m`
