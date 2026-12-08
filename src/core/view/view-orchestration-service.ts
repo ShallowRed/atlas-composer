@@ -14,7 +14,6 @@ export class ViewOrchestrationService {
   static shouldShowRightSidebar(state: ViewState): boolean {
     return (
       state.viewMode === 'unified'
-      || state.viewMode === 'built-in-composite'
       || state.showProjectionSelector
       || state.showIndividualProjectionSelectors
     )
@@ -24,7 +23,7 @@ export class ViewOrchestrationService {
     if (!state.atlasConfig.hasTerritorySelector) {
       return false
     }
-    return state.viewMode !== 'built-in-composite' && state.viewMode !== 'composite-custom'
+    return state.viewMode !== 'composite-custom'
   }
 
   // The section of the territories to include: the selector of the territory mode, and the catalogue of the custom composite, which the free world has not
@@ -39,10 +38,7 @@ export class ViewOrchestrationService {
   }
 
   static shouldShowCompositeRenderer(state: ViewState): boolean {
-    return (
-      state.viewMode === 'built-in-composite'
-      || state.viewMode === 'composite-custom'
-    )
+    return state.viewMode === 'composite-custom'
   }
 
   static shouldShowUnifiedView(state: ViewState): boolean {
@@ -50,10 +46,7 @@ export class ViewOrchestrationService {
   }
 
   static shouldShowCompositionBordersToggle(state: ViewState): boolean {
-    return (
-      state.viewMode === 'composite-custom'
-      || state.viewMode === 'built-in-composite'
-    )
+    return state.viewMode === 'composite-custom'
   }
 
   static shouldShowSphere(state: ViewState): boolean {

@@ -2,7 +2,6 @@ import type { ViewMode } from '@/types/composite'
 
 const VIEW_MODE_DISPLAY: Record<ViewMode, { icon: string, labelKey: string }> = {
   'composite-custom': { icon: 'ri-drag-move-2-line', labelKey: 'mode.compositeCustom' },
-  'built-in-composite': { icon: 'ri-layout-4-line', labelKey: 'mode.compositeExisting' },
   'unified': { icon: 'ri-globe-line', labelKey: 'mode.unified' },
 }
 

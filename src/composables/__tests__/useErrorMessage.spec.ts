@@ -23,7 +23,7 @@ const errors = {
   INITIALIZATION_FAILED: { code: 'INITIALIZATION_FAILED', reason: 'reason-x' },
   PRESET_UNKNOWN: { code: 'PRESET_UNKNOWN', presetId: 'preset-x' },
   PRESET_INVALID: { code: 'PRESET_INVALID', presetId: 'preset-x', issues: [ISSUE] },
-  PRESET_NOT_APPLICABLE: { code: 'PRESET_NOT_APPLICABLE', presetId: 'preset-x', presetType: 'built-in-composite', viewMode: 'unified' },
+  PRESET_NOT_APPLICABLE: { code: 'PRESET_NOT_APPLICABLE', presetId: 'preset-x', presetType: 'composite-custom', viewMode: 'unified' },
   PRESET_APPLICATION_FAILED: { code: 'PRESET_APPLICATION_FAILED', presetId: 'preset-x', reason: 'reason-x' },
   EXPORT_NOT_AVAILABLE: { code: 'EXPORT_NOT_AVAILABLE' },
   EXPORT_NO_TERRITORY: { code: 'EXPORT_NO_TERRITORY' },

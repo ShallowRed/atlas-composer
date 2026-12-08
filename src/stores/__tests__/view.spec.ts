@@ -32,22 +32,6 @@ describe('view store', () => {
   })
 
   describe('loadViewPreset', () => {
-    it('refuses a preset of another view mode', async () => {
-      await startApplication(FRANCE)
-      await openView('unified')
-      const viewStore = useViewStore()
-      const currentPreset = viewStore.currentViewPreset
-
-      expect(await viewStore.loadViewPreset(createPresetId('france-builtin-d3cp'))).toEqual(err({
-        code: 'PRESET_NOT_APPLICABLE',
-        presetId: 'france-builtin-d3cp',
-        presetType: 'built-in-composite',
-        viewMode: 'unified',
-      }))
-
-      expect(viewStore.currentViewPreset).toBe(currentPreset)
-    })
-
     it('refuses a composite preset', async () => {
       await startApplication(FRANCE)
       const viewStore = useViewStore()

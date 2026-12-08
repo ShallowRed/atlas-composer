@@ -106,8 +106,6 @@ class ProjectionRegistry {
         switch (context.viewMode) {
           case 'composite-custom':
             return def.capabilities.supportsComposite
-          case 'built-in-composite':
-            return def.strategy === 'D3_COMPOSITE'
           case 'unified':
             return def.capabilities.supportsUnified
           default:
@@ -129,12 +127,6 @@ class ProjectionRegistry {
       })
     }
 
-    if (context.excludeCategories && context.excludeCategories.length > 0) {
-      projections = projections.filter(
-        def => !context.excludeCategories!.includes(def.category),
-      )
-    }
-
     return projections
   }
 
@@ -149,12 +141,6 @@ class ProjectionRegistry {
       if (context.recommended?.includes(projection.id)) {
         score += 40
         level = 'excellent'
-      }
-
-      if (context.viewMode === 'built-in-composite') {
-        if (projection.strategy === 'D3_COMPOSITE') {
-          score += 20
-        }
       }
 
       if (score >= 80) {

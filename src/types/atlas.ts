@@ -11,7 +11,6 @@ interface TerritoryModeOption {
 type AtlasCategory = 'country' | 'region' | 'world'
 
 interface ProjectionPreferences {
-  defaultCompositeProjection?: ProjectionId
   recommended?: ProjectionId[]
 }
 

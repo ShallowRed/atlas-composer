@@ -35,7 +35,6 @@
     "equalEarth": "Equal Earth",
     "composite": "Projection composite",
     "compositeCustom": "Projection composite personnalisée",
-    "compositeExisting": "Projection composite existante",
     "unified": "Projection unifiée",
     "custom": "Personnalisée"
   },
@@ -46,7 +45,6 @@
     "mainland": "Métropole uniquement",
     "overseas": "Outre-mer uniquement",
     "compositeCustom": "Projection composite personnalisée",
-    "compositeExisting": "Projection composite existante",
     "unified": "Projection unifiée"
   },
   "territory": {
@@ -234,9 +232,6 @@
     "select": "Sélectionner une configuration",
     "unified": {
       "select": "Configuration vue unifiée"
-    },
-    "compositeExisting": {
-      "select": "Configuration projection composite"
     }
   },
   "export": {
@@ -280,7 +275,6 @@
     },
     "features": {
       "title": "Fonctionnalités",
-      "compositeExisting": "Appliquer des projections composites préconfigurées",
       "compositeCustom": "Créer des compositions personnalisées en positionnant les territoires de manière interactive",
       "unified": "Afficher tous les territoires dans une projection globale unique",
       "export": "Exporter une configuration en JSON, que le projection loader transforme en projection D3",
@@ -292,73 +286,12 @@
   },
   "projections": {
     "categories": {
-      "COMPOSITE": "Projections Composites",
       "CONIC": "Projections Coniques",
       "AZIMUTHAL": "Projections Azimutales",
       "CYLINDRICAL": "Projections Cylindriques",
       "WORLD": "Projections Mondiales",
       "COMPROMISE": "Projections de Compromis",
       "ARTISTIC": "Projections Artistiques"
-    },
-    "conicConformalFrance": {
-      "name": "Conic Conformal France (Composite)",
-      "description": "Projection composite optimisée pour la France, intégrant le territoire métropolitain et les départements d'outre-mer"
-    },
-    "conicConformalPortugal": {
-      "name": "Conic Conformal Portugal (Composite)",
-      "description": "Projection composite optimisée pour le Portugal, incluant le continent et les archipels atlantiques (Açores, Madère)"
-    },
-    "conicConformalSpain": {
-      "name": "Conic Conformal Espagne (Composite)",
-      "description": "Projection composite optimisée pour l'Espagne, incluant le continent, les îles Baléares et les îles Canaries"
-    },
-    "conicConformalEurope": {
-      "name": "Conic Conformal Europe (Composite)",
-      "description": "Projection composite optimisée pour l'Union Européenne et ses territoires d'outre-mer"
-    },
-    "albersUsa": {
-      "name": "Albers États-Unis (D3 Native)",
-      "description": "Projection composite native de D3 pour les États-Unis avec positionnement fixe"
-    },
-    "albersUsaComposite": {
-      "name": "Albers États-Unis (Composite)",
-      "description": "Projection composite améliorée de d3-composite-projections avec meilleure personnalisation"
-    },
-    "albersUsaTerritories": {
-      "name": "Albers États-Unis avec Territoires",
-      "description": "Projection composite étendue incluant Porto Rico, Îles Vierges américaines, Guam, Samoa américaines et Îles Mariannes du Nord"
-    },
-    "conicConformalNetherlands": {
-      "name": "Conique Conforme Pays-Bas (Composite)",
-      "description": "Projection composite optimisée pour les Pays-Bas, incluant le territoire métropolitain et les territoires caribéens (Bonaire, Saba, Sint Eustatius)"
-    },
-    "conicEquidistantJapan": {
-      "name": "Conique Équidistante Japon (Composite)",
-      "description": "Projection composite optimisée pour le Japon, incluant Honshu, Hokkaido, Kyushu et Okinawa"
-    },
-    "mercatorEcuador": {
-      "name": "Mercator Équateur (Composite)",
-      "description": "Projection composite optimisée pour l'Équateur, incluant le territoire continental et les îles Galápagos"
-    },
-    "transverseMercatorChile": {
-      "name": "Mercator Transverse Chili (Composite)",
-      "description": "Projection composite optimisée pour le Chili, incluant le territoire continental, l'île de Pâques et Juan Fernández"
-    },
-    "mercatorMalaysia": {
-      "name": "Mercator Malaisie (Composite)",
-      "description": "Projection composite optimisée pour la Malaisie, incluant la péninsule malaise et la Malaisie orientale (Bornéo)"
-    },
-    "mercatorEquatorialGuinea": {
-      "name": "Mercator Guinée Équatoriale (Composite)",
-      "description": "Projection composite optimisée pour la Guinée équatoriale, incluant le Río Muni et Bioko"
-    },
-    "albersUk": {
-      "name": "Albers Royaume-Uni (Composite)",
-      "description": "Projection composite optimisée pour le Royaume-Uni, incluant la Grande-Bretagne et les îles Shetland"
-    },
-    "transverseMercatorDenmark": {
-      "name": "Mercator Transverse Danemark (Composite)",
-      "description": "Projection composite optimisée pour le Danemark, incluant le Jutland, la Zélande et Bornholm"
     },
     "conicConformal": {
       "name": "Conique Conforme (Lambert)",

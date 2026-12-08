@@ -22,11 +22,7 @@ A configuration names the territories, their bounds and centers, the files of `s
 
 ## Projection preferences
 
-`projectionPreferences` holds two optional fields, each with definition ids of `src/core/projections/definitions/`.
-
-`defaultCompositeProjection` is a definition with the `D3_COMPOSITE` strategy. `initializeAtlas` in `src/stores/composition.ts` copies it to `compositeProjection` of the projection store each time an atlas is initialized, and leaves `null` when the field is absent. A view preset of type `built-in-composite` replaces this value with its `projectionId` when it loads. The built-in composite map draws `compositeProjection`, or the selected projection when the value is `null`.
-
-`recommended` lists the projections that the projection menus mark as recommended. [projections.md](projections.md) describes the definitions and the recommendations.
+`projectionPreferences.recommended` lists definition ids of `src/core/projections/definitions/`, the projections that the projection menus mark as recommended. [projections.md](projections.md) describes the definitions and the recommendations.
 
 ## Territory collections
 
@@ -45,7 +41,7 @@ The grouping control offers every `mutually-exclusive` set of the atlas when the
 
 `TerritorySetManager` lists the territories of the geographic data, adds one with the `addTerritoryToComposite` action of the composition store and removes one with its `removeTerritoryFromComposite` action. A territory added without a `projectionId` receives `defaultTerritoryParameters` of `src/core/territories/territory-reset-service.ts`: the fallback projection, centered on the `center` of the territory in the atlas configuration, with the default layout. Its reset gives these parameters again. `filteredTerritories` of `src/stores/geoData.ts` keeps the active codes in this view. `resetTransforms` of the composition store restores the territories of the preset.
 
-The built-in composite draws every territory, and the unified view follows the territory mode when the atlas has a territory selector.
+The unified view follows the territory mode when the atlas has a territory selector.
 
 ## Translated names
 
@@ -58,7 +54,6 @@ The built-in composite draws every territory, and the unified view follows the t
 The view modes of an atlas are the distinct types of its presets in the registry (`getAvailableViewModes`). The view mode menu is disabled when the atlas has one mode. `src/views/MapView.vue` chooses the map and the control panel from the mode, and `ViewOrchestrationService` in `src/core/view/view-orchestration-service.ts` holds the conditions of the controls that depend on it.
 
 - `composite-custom` shows `TerritorySetManager`, `PresetSelector`, `ImportControls`, `GlobalProjectionControls`, `TerritoriesControl` and the composition borders toggle.
-- `built-in-composite` shows `ViewPresetSelector` and the composition borders toggle.
 - `unified` shows the territory selector, `ViewPresetSelector` and `ProjectionParamsControls`, and the map draws the outline of the sphere.
 
 The territory selector appears when the `territoryScope` entry names a set of the atlas. The graticule and map limits toggles appear in every mode. `src/stores/view.ts` computes `showProjectionSelector`, true in the unified view while no view preset is active, and `showIndividualProjectionSelectors`, true in the custom composite view. `shouldShowRightSidebar` reads both to display the control panel.

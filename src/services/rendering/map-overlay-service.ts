@@ -1,12 +1,8 @@
 import type { Selection } from 'd3'
-import type { GeoProjection } from 'd3-geo'
 import type { CompositeProjection } from '@/services/projection/composite-projection'
 import type { ViewMode } from '@/types'
 import { geoPath, select } from 'd3'
 import { boxOutline, coversWorld } from '@/core/zones'
-import { logger } from '@/utils/logger'
-
-const debug = logger.render.overlay
 
 export interface Rect {
   x: number
@@ -22,7 +18,6 @@ export interface OverlayConfig {
   width: number
   height: number
   customComposite?: CompositeProjection | null
-  renderedProjection?: GeoProjection | null
 }
 
 export class MapOverlayService {
@@ -55,13 +50,8 @@ export class MapOverlayService {
       .classed('map-overlays', true)
       .attr('pointer-events', 'none')
 
-    if (config.showBorders) {
-      if (config.viewMode === 'composite-custom') {
-        this.renderCustomCompositeBorders(overlayGroup, config)
-      }
-      else if (config.viewMode === 'built-in-composite') {
-        this.renderExistingCompositeBorders(overlayGroup, config)
-      }
+    if (config.showBorders && config.viewMode === 'composite-custom') {
+      this.renderCustomCompositeBorders(overlayGroup, config)
     }
 
     if (config.showLimits) {
@@ -131,35 +121,6 @@ export class MapOverlayService {
       .call(sel => this.compositionBorderStyle(sel))
       .attr('class', 'inset-outline')
       .attr('stroke-dasharray', '3 2')
-  }
-
-  private static renderExistingCompositeBorders(
-    overlayGroup: Selection<any, any, any, any>,
-    config: OverlayConfig,
-  ): void {
-    const projection = config.renderedProjection as (GeoProjection & { getCompositionBorders?: () => string }) | null | undefined
-    const getBorders = projection?.getCompositionBorders
-    if (typeof getBorders !== 'function') {
-      return
-    }
-
-    let pathData: string
-    try {
-      pathData = getBorders.call(projection)
-    }
-    catch (err) {
-      debug('Error getting composition borders: %O', err)
-      return
-    }
-
-    if (pathData.length === 0) {
-      return
-    }
-
-    overlayGroup
-      .append('path')
-      .attr('d', pathData)
-      .call(sel => this.compositionBorderStyle(sel))
   }
 
   private static renderMapLimits(

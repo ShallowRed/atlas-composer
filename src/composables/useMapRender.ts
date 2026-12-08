@@ -127,17 +127,13 @@ export function useMapRender(props: MapRenderProps) {
     }
 
     const rendered = await MapRenderCoordinator.renderCompositeMap(cartographer, {
-      viewMode: viewStore.viewMode,
       territoryMode: viewStore.territoryMode,
-      selectedProjection: projectionStore.selectedProjection,
-      compositeProjection: projectionStore.compositeProjection ?? undefined,
       width,
       height,
       showGraticule: uiStore.showGraticule,
       showSphere: showSphere.value,
       showCompositionBorders: uiStore.showCompositionBorders,
       showMapLimits: uiStore.showMapLimits,
-      territories: geoDataStore.filteredTerritories,
       titleOf: territoryName,
       fillTerritories: uiStore.fillTerritories,
     })
@@ -147,7 +143,7 @@ export function useMapRender(props: MapRenderProps) {
 
   function applyOverlays(svg: SVGSVGElement) {
     const { width, height } = size.value
-    const overlayProjectionId = projectionStore.compositeProjection || projectionStore.selectedProjection
+    const overlayProjectionId = projectionStore.selectedProjection
 
     const isCompositeMode = props.mode === 'composite'
     const overlayViewMode = isCompositeMode ? viewStore.viewMode : undefined
@@ -168,7 +164,6 @@ export function useMapRender(props: MapRenderProps) {
         width,
         height,
         customComposite: isCompositeMode ? cartographer?.customComposite : undefined,
-        renderedProjection: renderProjection,
       },
     )
 

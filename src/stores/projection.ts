@@ -14,8 +14,6 @@ export const useProjectionStore = defineStore('projection', () => {
 
   const selectedProjection = ref<ProjectionId | null>(null)
 
-  const compositeProjection = ref<ProjectionId | null>(null)
-
   const referenceScale = ref<number | undefined>(undefined)
 
   const canvasDimensions = ref<{ width: number, height: number } | undefined>(undefined)
@@ -60,7 +58,6 @@ export const useProjectionStore = defineStore('projection', () => {
 
   return {
     selectedProjection,
-    compositeProjection,
     referenceScale,
     canvasDimensions,
     rotateLatitudeLocked,

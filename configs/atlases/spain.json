@@ -10,9 +10,6 @@
     "fr": "Espagne et îles Canaries"
   },
   "category": "country",
-  "projectionPreferences": {
-    "defaultCompositeProjection": "conic-conformal-spain"
-  },
   "dataSources": {
     "territories": "spain-territories-10m.json",
     "metadata": "spain-metadata-10m.json"

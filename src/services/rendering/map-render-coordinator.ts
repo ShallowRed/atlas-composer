@@ -3,7 +3,7 @@ import type { FramePlacement } from '@/core/frames'
 import type { CompositeProjection } from '@/services/projection/composite-projection'
 import type { CompositeRenderOptions, RenderedMap, SimpleRenderOptions } from '@/services/rendering/cartographer-service'
 import type { TerritoryTitle } from '@/services/rendering/d3-map-renderer'
-import type { Territory, ViewMode } from '@/types'
+import type { ViewMode } from '@/types'
 import { FINGERPRINT_ATTRIBUTE } from '@/core/basemap'
 import { GraticuleOverlayService } from '@/services/rendering/graticule-overlay-service'
 import { MapOverlayService } from '@/services/rendering/map-overlay-service'
@@ -28,17 +28,13 @@ export interface SimpleMapConfig {
 }
 
 export interface CompositeMapConfig {
-  viewMode: ViewMode
   territoryMode: string
-  selectedProjection: string
-  compositeProjection?: string
   width: number
   height: number
   showGraticule: boolean
   showSphere: boolean
   showCompositionBorders: boolean
   showMapLimits: boolean
-  territories?: Territory[]
   titleOf?: TerritoryTitle
   fillTerritories?: boolean
 }
@@ -71,22 +67,9 @@ export class MapRenderCoordinator {
     cartographer: CartographerLike,
     config: CompositeMapConfig,
   ): Promise<RenderedMap> {
-    const mode = config.viewMode === 'composite-custom'
-      ? 'composite-custom'
-      : 'composite-projection'
-
-    // The built-in composite draws every territory, and the custom composite the territories of its sub-projections
-    const territoryCodes = config.viewMode === 'built-in-composite' || config.viewMode === 'composite-custom'
-      ? undefined
-      : config.territories?.map(t => t.code)
-
-    const projectionId = config.compositeProjection || config.selectedProjection
-
     const options: CompositeRenderOptions = {
-      mode,
+      mode: 'composite-custom',
       territoryMode: config.territoryMode,
-      territoryCodes,
-      projection: projectionId,
       width: config.width,
       height: config.height,
       showGraticule: config.showGraticule,
@@ -165,7 +148,6 @@ export class MapRenderCoordinator {
       width: number
       height: number
       customComposite?: any
-      renderedProjection?: GeoProjection | null
     },
   ): void {
     MapOverlayService.applyOverlays(svg, {
@@ -175,7 +157,6 @@ export class MapRenderCoordinator {
       width: config.width,
       height: config.height,
       customComposite: config.customComposite,
-      renderedProjection: config.renderedProjection,
     })
   }
 

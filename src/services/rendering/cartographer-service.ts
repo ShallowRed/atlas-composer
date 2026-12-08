@@ -62,7 +62,7 @@ function appliedParameters(projection: GeoProjection): string {
 }
 
 interface RenderOptions {
-  mode: 'simple' | 'composite-custom' | 'composite-projection'
+  mode: 'simple' | 'composite-custom'
   titleOf?: TerritoryTitle
   fillTerritories?: boolean
 }
@@ -86,10 +86,8 @@ export interface SimpleRenderOptions extends RenderOptions {
 }
 
 export interface CompositeRenderOptions extends RenderOptions {
-  mode: 'composite-custom' | 'composite-projection'
+  mode: 'composite-custom'
   territoryMode: string
-  territoryCodes?: readonly string[] // Optional territory codes to filter data
-  projection: string
   width: number
   height: number
   showGraticule?: boolean
@@ -188,8 +186,6 @@ export class Cartographer {
         return this.renderSimple(options)
       case 'composite-custom':
         return this.renderCustomComposite(options)
-      case 'composite-projection':
-        return this.renderProjectionComposite(options)
       default:
         throw new Error(`Unknown render mode: ${(options as any).mode}`)
     }
@@ -203,13 +199,12 @@ export class Cartographer {
     showSphere = false,
     titleOf?: TerritoryTitle,
     fillTerritories = true,
-    meshBorders = true,
   ): SVGSVGElement {
     const svg = this.createSphereSvg(projection, width, height, showSphere)
     const { territories, mesh } = this.simplify(data, () => projection)
     D3MapRenderer.renderTerritories(svg, territories, projection, {
       enableTooltips: true,
-      bordersOf: meshBorders ? mesh : undefined,
+      bordersOf: mesh,
       titleOf,
       fillTerritories,
     })
@@ -282,32 +277,6 @@ export class Cartographer {
     return {
       svg: this.createSvg(geoData, projectionFn, width, height, showSphere, titleOf, fillTerritories),
       frames: [{ code: '*', projection: projectionFn, extent: [[0, 0], [width, height]], isWorld: showSphere }],
-    }
-  }
-
-  private async renderProjectionComposite(options: CompositeRenderOptions): Promise<RenderedMap> {
-    const { territoryMode, territoryCodes, projection, width, height, showSphere, titleOf, fillTerritories } = options
-    const rawData = await this.getRawDataForComposite(territoryMode, territoryCodes)
-
-    const projectionFn = this.projectionService.getD3Projection(
-      projection,
-      rawData,
-      width,
-      height,
-      showSphere,
-    )
-
-    if (!projectionFn) {
-      throw new Error(`Failed to create projection: ${projection}`)
-    }
-
-    this._lastProjection = projectionFn
-
-    return {
-      // A composite of d3-composite-projections sends each point to the projection of its region: a line of a mesh, which
-      // joins the borders of several territories, would cross from one frame to another, so each territory draws its outline
-      svg: this.createSvg(rawData, projectionFn, width, height, showSphere, titleOf, fillTerritories, false),
-      frames: [{ code: '*', projection: projectionFn, extent: [[0, 0], [width, height]] }],
     }
   }
 

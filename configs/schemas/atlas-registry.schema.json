@@ -122,7 +122,7 @@
                   "type": "string",
                   "description": "Preset type discriminator",
                   "title": "PresetType",
-                  "enum": ["composite-custom", "unified", "built-in-composite"]
+                  "enum": ["composite-custom", "unified"]
                 },
                 "configPath": {
                   "type": "string",

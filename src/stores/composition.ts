@@ -197,7 +197,6 @@ export const useCompositionStore = defineStore('composition', () => {
       viewStore.viewMode = viewMode
       viewStore.territoryMode = territoryMode
       projectionStore.selectedProjection = DEFAULT_SELECTED_PROJECTION[viewMode]
-      projectionStore.compositeProjection = atlasConfig.projectionPreferences?.defaultCompositeProjection ?? null
       applyCompositionState(state.value, { fromLayout: true })
 
       viewStore.clearViewPreset()

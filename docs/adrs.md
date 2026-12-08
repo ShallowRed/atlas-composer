@@ -28,7 +28,7 @@ The dependencies go in one direction, and `eslint.config.js` checks it. Pinia [l
 
 ## Projection preferences are in the atlas configuration
 
-`projectionPreferences`, in `configs/atlases/<atlas>.json`, gives the recommended projections of an atlas and its default composite projection. `configs/schemas/atlas.schema.json` defines this field, and [atlases.md](atlases.md) describes it.
+`projectionPreferences`, in `configs/atlases/<atlas>.json`, gives the recommended projections of an atlas. `configs/schemas/atlas.schema.json` defines this field, and [atlases.md](atlases.md) describes it.
 
 The configuration of an atlas is the one source of what is specific to this atlas, and the author of an atlas declares its projections in its file. `eslint.config.js` refuses an import of `src/core/atlases/` from `src/core/projections/`: a caller passes the recommended projections through `ProjectionFilterContext`.
 

@@ -8,9 +8,8 @@ The application reads a file according to the `type` of its entry in the registr
 
 - `composite-custom` gives one projection and one layout per territory. The file follows the format of `@atlas-composer/specification`: `packages/specification/schemas/` defines it, and `packages/specification/__tests__/fixtures/valid/minimal.json` is a complete example. The application exports this type, and `@atlas-composer/projection-loader` reads it.
 - `unified` gives one projection and its parameters for the whole atlas.
-- `built-in-composite` names a definition with the `D3_COMPOSITE` strategy in `projectionId`. `applyViewPresetConfig` of `src/stores/view.ts` logs `globalScale` and leaves the scale of the map as it is.
 
-The last two types have a `config` field. `configs/schemas/preset-<type>.schema.json` gives the form of the file, and `pnpm geodata:validate --all` validates each file against it.
+A `unified` preset has a `config` field. `configs/schemas/preset-unified.schema.json` gives the form of the file, and `pnpm geodata:validate --all` validates each file against it.
 
 ## Declaration
 

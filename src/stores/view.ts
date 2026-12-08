@@ -154,12 +154,6 @@ export const useViewStore = defineStore('view', () => {
         presetDefaults.storeGlobalParameters(parameters)
         break
       }
-      case 'built-in-composite':
-        projectionStore.compositeProjection = preset.config.projectionId as ProjectionId
-        if (preset.config.globalScale !== undefined) {
-          debug('Global scale from preset (not applied): %d', preset.config.globalScale)
-        }
-        break
       default:
         throw new Error(`Unknown preset type: ${(preset as { type: string }).type}`)
     }

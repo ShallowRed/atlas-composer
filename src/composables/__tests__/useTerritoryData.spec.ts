@@ -19,19 +19,20 @@ function territory(code: TerritoryCode, name: string): Territory {
   return { code, name, area: 1000, region: 'Caribbean', data: { type: 'FeatureCollection', features: [] } }
 }
 
-// The built-in composite lists every territory of the topology
-async function openBuiltInTerritories(codes: TerritoryCode[]) {
+// The unified view lists the territories of the topology that its territory mode keeps
+async function openUnifiedTerritories(codes: TerritoryCode[]) {
   await startApplication(ATLAS_ID)
   useGeoDataStore().territoriesData = [territory(GUADELOUPE, 'Guadeloupe'), territory(MARTINIQUE, 'Martinique')]
   useViewStore().setActiveTerritories(codes)
-  useViewStore().viewMode = 'built-in-composite'
+  useViewStore().viewMode = 'unified'
+  useViewStore().territoryMode = 'all-territories'
 }
 
 const listedCodes = () => withSetup(useTerritoryData).territories.value.map(({ code }) => code)
 
 describe('useTerritoryData', () => {
   it('lists the territories of the topology outside the custom composite', async () => {
-    await openBuiltInTerritories([GUADELOUPE, MARTINIQUE])
+    await openUnifiedTerritories([GUADELOUPE, MARTINIQUE])
 
     expect(withSetup(useTerritoryData).territories.value).toEqual([
       { code: GUADELOUPE, name: 'Guadeloupe' },

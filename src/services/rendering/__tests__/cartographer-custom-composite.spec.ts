@@ -44,7 +44,6 @@ describe('drawing of the custom composite of france-proportional', () => {
   const render = () => cartographer.render({
     mode: 'composite-custom',
     territoryMode: 'all-territories',
-    projection: 'composite',
     width: 960,
     height: 500,
   })
@@ -108,7 +107,7 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
   let entries: { code: string, projection: GeoProjection }[]
   // The geometries of the active territories, each simplified with the weight of its code at the sub-projection of its entry
   let geometries: Map<string, GeoJSON.Feature>
-  const renderOptions = { mode: 'composite-custom', territoryMode: 'all-territories', projection: 'composite', width: 960, height: 500 } as const
+  const renderOptions = { mode: 'composite-custom', territoryMode: 'all-territories', width: 960, height: 500 } as const
   const fileOrder = (JSON.parse(json) as { territories: { code: string }[] }).territories.map(({ code }) => code)
 
   beforeAll(async () => {
@@ -236,7 +235,7 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
 // The cartographer of the geoData store, as its state unwraps it
 type StoreCartographer = NonNullable<Awaited<ReturnType<typeof openAtlasWithCartographer>>['cartographer']>
 
-const neighborsRenderOptions = { mode: 'composite-custom', territoryMode: 'all-territories', projection: 'composite', width: 960, height: 500 } as const
+const neighborsRenderOptions = { mode: 'composite-custom', territoryMode: 'all-territories', width: 960, height: 500 } as const
 
 // The cartographer of a composite-custom preset, initialized on the contours of its atlas, and the neighbor countries that it receives
 async function openPresetWithNeighbors(presetId: string, atlasId: AtlasId) {

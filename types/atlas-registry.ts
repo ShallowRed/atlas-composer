@@ -8,7 +8,7 @@
 /**
  * Preset type discriminator
  */
-export type PresetType = "composite-custom" | "unified" | "built-in-composite";
+export type PresetType = "composite-custom" | "unified";
 
 /**
  * Registry of available atlas configurations with grouping and sorting

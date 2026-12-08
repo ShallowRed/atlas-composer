@@ -6,7 +6,6 @@ import type { Result } from '@/core/types/result'
 import { validateConfig } from '@atlas-composer/specification'
 import { parameterRegistry } from '@/core/parameters'
 import { projectionRegistry } from '@/core/projections/registry'
-import { ProjectionStrategy } from '@/core/projections/types'
 import { err, ok } from '@/core/types/result'
 import { logger } from '@/utils/logger'
 import { checkProjectionParameters, projectionIdIssue, schemaIssues } from './validation-utils'
@@ -88,16 +87,7 @@ export function validateViewPreset(preset: ViewPreset): Result<void, PresetIssue
   const issues: PresetIssue[] = []
   const warnings: string[] = []
 
-  switch (preset.type) {
-    case 'unified':
-      checkProjection(preset.config.projection, null, issues, warnings)
-      break
-    case 'built-in-composite':
-      if (projectionRegistry.get(preset.config.projectionId)?.strategy !== ProjectionStrategy.D3_COMPOSITE) {
-        warnings.push(`Unknown d3-composite-projection: ${preset.config.projectionId}`)
-      }
-      break
-  }
+  checkProjection(preset.config.projection, null, issues, warnings)
 
   logWarnings(warnings)
 

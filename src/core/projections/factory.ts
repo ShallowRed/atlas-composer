@@ -5,7 +5,6 @@ import type {
   ProjectionParameters,
 } from '@/core/projections/types'
 import { projectionRegistry } from '@/core/projections/registry'
-import { ProjectionStrategy } from '@/core/projections/types'
 import { logger } from '@/utils/logger'
 
 const debug = logger.projection.factory
@@ -36,11 +35,7 @@ export class ProjectionFactory {
       ...parameters,
     }
 
-    return this.applyParameters(
-      definition.create(),
-      finalParams,
-      definition.strategy === ProjectionStrategy.D3_COMPOSITE,
-    )
+    return this.applyParameters(definition.create(), finalParams)
   }
 
   public static createById(
@@ -53,20 +48,19 @@ export class ProjectionFactory {
   private static applyParameters(
     projection: GeoProjection,
     params: ProjectionParameters,
-    compositeMode: boolean,
   ): GeoProjection {
-    if (params.center && !compositeMode) {
+    if (params.center) {
       projection.center(params.center)
     }
 
-    if (params.rotate && !compositeMode) {
+    if (params.rotate) {
       const rotate = params.rotate.length === 3 && params.rotate[2] !== undefined
         ? params.rotate as [number, number, number]
         : [params.rotate[0], params.rotate[1]] as [number, number]
       projection.rotate(rotate)
     }
 
-    if (params.parallels && 'parallels' in projection && !compositeMode) {
+    if (params.parallels && 'parallels' in projection) {
       ;(projection as any).parallels(params.parallels)
     }
 

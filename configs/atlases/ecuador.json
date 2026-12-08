@@ -10,9 +10,6 @@
     "fr": "Équateur continental et îles Galápagos"
   },
   "category": "country",
-  "projectionPreferences": {
-    "defaultCompositeProjection": "mercator-ecuador"
-  },
   "dataSources": {
     "territories": "ecuador-territories-10m.json",
     "metadata": "ecuador-metadata-10m.json"

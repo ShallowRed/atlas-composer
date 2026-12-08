@@ -36,7 +36,7 @@ describe('parseSharedLink', () => {
     ['a null atlas', { atlas: null }],
     ['the name of an object member as atlas', { atlas: 'constructor' }],
     ['an unknown view', { view: 'nowhere' }],
-    ['a repeated view', { view: ['built-in-composite', 'unified'] }],
+    ['a repeated view', { view: ['composite-custom', 'unified'] }],
     ['an unknown projection', { projection: 'nowhere' }],
     ['constructor as projection', { projection: 'constructor' }],
     ['__proto__ as projection', { projection: '__proto__' }],

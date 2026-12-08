@@ -6,7 +6,7 @@ import { ViewOrchestrationService } from '../view-orchestration-service'
 
 vi.mock('@/core/atlases/registry', () => ({
   getAvailableViewModes: vi.fn((_atlasId: string) => {
-    return ['composite-custom', 'built-in-composite', 'unified']
+    return ['composite-custom', 'unified']
   }),
 }))
 
@@ -43,11 +43,6 @@ describe('viewOrchestrationService', () => {
       expect(ViewOrchestrationService.shouldShowRightSidebar(state)).toBe(true)
     })
 
-    it('should show right sidebar in built-in-composite mode', () => {
-      const state = createViewState({ viewMode: 'built-in-composite' })
-      expect(ViewOrchestrationService.shouldShowRightSidebar(state)).toBe(true)
-    })
-
     it('should show right sidebar when projection selector is enabled', () => {
       const state = createViewState({
         viewMode: 'composite-custom',
@@ -67,7 +62,6 @@ describe('viewOrchestrationService', () => {
     it('shows the territories to include in the custom composite of an atlas and with its territory selector', () => {
       expect(ViewOrchestrationService.shouldShowTerritorySelection(createViewState({ viewMode: 'composite-custom' }))).toBe(true)
       expect(ViewOrchestrationService.shouldShowTerritorySelection(createViewState({ viewMode: 'unified' }))).toBe(true)
-      expect(ViewOrchestrationService.shouldShowTerritorySelection(createViewState({ viewMode: 'built-in-composite' }))).toBe(false)
     })
 
     it('hides them in the free world, which has no catalogue', () => {
@@ -111,11 +105,6 @@ describe('viewOrchestrationService', () => {
       expect(ViewOrchestrationService.shouldShowCompositeRenderer(state)).toBe(true)
     })
 
-    it('should show composite renderer in built-in-composite mode', () => {
-      const state = createViewState({ viewMode: 'built-in-composite' })
-      expect(ViewOrchestrationService.shouldShowCompositeRenderer(state)).toBe(true)
-    })
-
     it('should NOT show composite renderer in unified mode', () => {
       const state = createViewState({ viewMode: 'unified' })
       expect(ViewOrchestrationService.shouldShowCompositeRenderer(state)).toBe(false)
@@ -125,11 +114,6 @@ describe('viewOrchestrationService', () => {
   describe('shouldShowCompositionBordersToggle', () => {
     it('should show composition borders toggle in composite-custom mode', () => {
       const state = createViewState({ viewMode: 'composite-custom' })
-      expect(ViewOrchestrationService.shouldShowCompositionBordersToggle(state)).toBe(true)
-    })
-
-    it('should show composition borders toggle in built-in-composite mode', () => {
-      const state = createViewState({ viewMode: 'built-in-composite' })
       expect(ViewOrchestrationService.shouldShowCompositionBordersToggle(state)).toBe(true)
     })
 

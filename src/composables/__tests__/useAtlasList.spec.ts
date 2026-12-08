@@ -18,7 +18,7 @@ describe('useAtlasList', () => {
 
     expect(atlases.find(atlas => atlas.value === 'world')?.views.map(view => view.mode)).toEqual(['unified'])
     expect(atlases.find(atlas => atlas.value === 'france')?.views.map(view => view.mode))
-      .toEqual(['composite-custom', 'built-in-composite', 'unified'])
+      .toEqual(['composite-custom', 'unified'])
   })
 
   it('names the presets of a view mode in the current locale', () => {
