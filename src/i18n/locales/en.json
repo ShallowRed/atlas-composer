@@ -26,15 +26,11 @@
   "projection": {
     "select": "Select projection",
     "type": "Projection type",
-    "mode": "Projection mode",
     "cartographic": "Cartographic projection",
-    "uniform": "Uniform",
-    "individual": "Individual",
     "mercator": "Mercator",
     "naturalEarth": "Natural Earth",
     "equalEarth": "Equal Earth",
     "composite": "Composite projection",
-    "compositeCustom": "Custom composite projection",
     "custom": "Custom"
   },
   "mode": {

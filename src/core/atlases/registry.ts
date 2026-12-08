@@ -3,6 +3,7 @@ import type { AtlasSpecificConfig, LoadedAtlasConfig } from '@/core/atlases/load
 import type { AtlasConfig } from '@/types'
 import type { AtlasId, PresetId } from '@/types/branded'
 import atlasRegistryData from '#configs/atlas-registry.json'
+import { isFreeWorld } from '@/core/atlases/utils'
 import { logger } from '@/utils/logger'
 
 const debug = logger.atlas.loader
@@ -95,10 +96,11 @@ export interface AtlasGroup {
   }>
 }
 
+// The start selector of the editor and the gallery open the atlas of the free world by their free world entry
 export function getAvailableAtlasesGrouped(): AtlasGroup[] {
   const atlasesByGroup: Record<string, AtlasRegistryEntry[]> = {}
 
-  REGISTRY_METADATA.atlases.forEach((entry) => {
+  REGISTRY_METADATA.atlases.filter(entry => !isFreeWorld(entry.id)).forEach((entry) => {
     const groupId = entry.group
     if (!atlasesByGroup[groupId]) {
       atlasesByGroup[groupId] = []

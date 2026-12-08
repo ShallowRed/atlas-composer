@@ -100,10 +100,7 @@ const chosenAtlas = computed(() =>
             <i class="ri-arrow-right-line" />
           </RouterLink>
         </div>
-        <ul
-          v-if="chosenAtlas.layouts.length > 0"
-          class="flex flex-col divide-y divide-base-300 rounded-box border border-base-300 bg-base-100"
-        >
+        <ul class="flex flex-col divide-y divide-base-300 rounded-box border border-base-300 bg-base-100">
           <li
             v-for="layout in chosenAtlas.layouts"
             :key="layout.id"

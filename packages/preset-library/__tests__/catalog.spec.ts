@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import Ajv from 'ajv'
 import { describe, expect, it } from 'vitest'
-import { catalog, getDefaultPreset, getPreset, getPresetMetadata, listAtlases, listRegions } from '../src'
+import { catalog, getDefaultPreset, getPreset, getPresetMetadata, listAtlases, listPresets, listRegions } from '../src'
 
 function readJson(path: string) {
   return JSON.parse(readFileSync(path, 'utf8'))
@@ -44,6 +44,10 @@ describe('preset catalog', () => {
     const presetCount = registry.atlases.reduce((count: number, atlas: { presets: unknown[] }) => count + atlas.presets.length, 0)
 
     expect(Object.keys(catalog.presets)).toHaveLength(presetCount)
+  })
+
+  it('lists every preset without options', () => {
+    expect(listPresets()).toEqual(Object.values(catalog.presets))
   })
 
   it('tags the default preset of an atlas only', () => {

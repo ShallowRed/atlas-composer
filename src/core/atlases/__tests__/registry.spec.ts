@@ -13,8 +13,7 @@ describe('getAvailableAtlasesGrouped', () => {
     expect(resolveI18nValue(usa.label, 'fr')).toBe('États-Unis')
   })
 
-  // The screens open the atlas world by their free world entry
-  it.fails('leaves out the atlas of the free world', () => {
+  it('leaves out the atlas of the free world', () => {
     expect(getAvailableAtlasesGrouped().flatMap(group => group.options.map(({ value }) => value))).not.toContain('world')
   })
 })

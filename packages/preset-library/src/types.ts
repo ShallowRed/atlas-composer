@@ -40,11 +40,4 @@ export interface PresetFilterOptions {
   type?: PresetType
   region?: PresetRegion
   tags?: string[]
-  /**
-   * Include view mode presets (unified).
-   * By default, only composite-custom presets are returned.
-   * View mode presets are designed for the Atlas Composer web app.
-   * @default false
-   */
-  includeViewModes?: boolean
 }
