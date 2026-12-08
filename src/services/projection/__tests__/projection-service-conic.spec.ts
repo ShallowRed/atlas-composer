@@ -1,3 +1,4 @@
+import type { GeoConicProjection, GeoProjection } from 'd3-geo'
 import type { ProjectionParameters } from '@/types/projection-parameters'
 import { geoPath } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
@@ -16,15 +17,19 @@ function worldMap(id: string, parameters: ProjectionParameters, geometry = FRANC
   return service.getD3Projection(id, { type: 'Feature', properties: {}, geometry }, WIDTH, HEIGHT, true)!
 }
 
+// Along a standard parallel, the map keeps the lengths of the globe
+function lengthRatio(projection: GeoProjection, [longitude, latitude]: [number, number]) {
+  const [x0, y0] = projection([longitude, latitude])!
+  const [x1, y1] = projection([longitude + 0.1, latitude])!
+  const onGlobe = 0.1 * Math.PI / 180 * Math.cos(latitude * Math.PI / 180) * projection.scale()
+  return Math.hypot(x1 - x0, y1 - y0) / onGlobe
+}
+
 describe('map of the sphere in a conic projection', () => {
   it.each(['conic-conformal', 'conic-equal-area', 'conic-equidistant'])('lays the parallels of %s on the latitudes of the globe', (id) => {
     const projection = worldMap(id, { rotate: [10, -45, 0], parallels: [45, 50] })
-    // Along a standard parallel, the map keeps the lengths of the globe
-    const [x0, y0] = projection([-10, 45])!
-    const [x1, y1] = projection([-9.9, 45])!
-    const onGlobe = 0.1 * Math.PI / 180 * Math.cos(45 * Math.PI / 180) * projection.scale()
 
-    expect(Math.hypot(x1 - x0, y1 - y0) / onGlobe).toBeCloseTo(1, 4)
+    expect(lengthRatio(projection, [-10, 45])).toBeCloseTo(1, 4)
   })
 
   const PARALLELS: [number, number][] = [[45, 50], [0, 60], [30, 30], [-30, 35], [-30, 30.1], [-30, 30], [0, 0], [-50, -45]]
@@ -59,10 +64,18 @@ describe('map of the sphere in a conic projection', () => {
     expect(Math.hypot(after![0] - opposite![0], after![1] - opposite![1])).toBeLessThan(5)
   })
 
-  it('keeps the tilt of the globe on the map of a territory', () => {
-    const service = new ProjectionService()
-    service.setProjectionParams({ rotate: [-3, -46, 0], parallels: [0, 60] })
+  it('gives the same parallels to every target point', () => {
+    const parallels = ([[10, -45, 0], [-173, 41, 0], [0, 0, 0]] as const).map(rotate => (worldMap('conic-conformal', { rotate: [...rotate] }) as GeoConicProjection).parallels())
 
-    expect(service.getD3Projection('conic-conformal', { type: 'Feature', properties: {}, geometry: FRANCE }, WIDTH, HEIGHT)!.rotate()[1]).toBeCloseTo(-46)
+    expect(parallels).toEqual([[44, 49], [44, 49], [44, 49]].map(pair => pair.map(value => expect.closeTo(value, 9))))
   })
+})
+
+it('lays the parallels of the map of a territory on the latitudes of the globe', () => {
+  const service = new ProjectionService()
+  service.setProjectionParams({ rotate: [-173, 41, 0] })
+  const projection = service.getD3Projection('conic-conformal', { type: 'Feature', properties: {}, geometry: NEW_ZEALAND }, WIDTH, HEIGHT)!
+
+  expect(lengthRatio(projection, [170, -43])).toBeCloseTo(1, 4)
+  expect(lengthRatio(projection, [170, -39])).toBeCloseTo(1, 4)
 })

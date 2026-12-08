@@ -16,7 +16,7 @@ import ParameterValidationFeedback from '@/components/ui/parameters/ParameterVal
 import Alert from '@/components/ui/primitives/Alert.vue'
 import { useTabList } from '@/composables/useTabList'
 import { formatValue, latitudeBandOf, parameterRegistry } from '@/core/parameters'
-import { getDisplayedCenter, getDisplayedRotate, getPositionParameter, holdsLatitudeInCenter, updatePositioningAxis } from '@/core/positioning'
+import { getDerivedParallels, getDisplayedCenter, getDisplayedRotate, getPositionParameter, holdsLatitudeInCenter, rotatesLatitude, updatePositioningAxis } from '@/core/positioning'
 import { isZoneCode, zoneBox } from '@/core/zones'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
@@ -60,7 +60,7 @@ const effectiveParameters = computed(() => {
   return parameterStore.getEffectiveParameters(props.territoryCode)
 })
 
-const parallels = computed(() => effectiveParameters.value.parallels ?? parameterRegistry.getDefaultValue('parallels'))
+const parallels = computed(() => effectiveParameters.value.parallels ?? getDerivedParallels(effectiveParameters.value) ?? parameterRegistry.getDefaultValue('parallels'))
 
 const translateOffset = computed(() => effectiveParameters.value.translateOffset ?? parameterRegistry.getDefaultValue('translateOffset'))
 
@@ -155,6 +155,12 @@ const showRotate = computed(() => {
     || (props.view === 'composite' && isNonNull(effectiveParameters.value.rotate))
 })
 
+const rotateAxes = computed(() => [
+  { index: 0, prefix: 'λ', label: t('projectionParams.rotateLongitude') },
+  ...(rotatesLatitude(props.projectionFamily, props.view) ? [{ index: 1, prefix: 'φ', label: t('projectionParams.rotateLatitude') }] : []),
+  { index: 2, prefix: 'γ', label: t('projectionParams.rotation') },
+])
+
 const showCenter = computed(() => {
   return props.view === 'composite'
     && (positionParameter.value === 'center' || holdsLatitudeInCenter(effectiveParameters.value, props.projectionFamily) || isNonNull(effectiveParameters.value.center))
@@ -238,20 +244,19 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
           class="space-y-1"
         >
           <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.rotation') }}</span>
-          <div class="grid grid-cols-3 gap-2">
+          <div
+            class="grid gap-2"
+            :class="rotateAxes.length === 3 ? 'grid-cols-3' : 'grid-cols-2'"
+          >
             <NumberField
-              v-for="(axis, index) in [
-                { prefix: 'λ', label: t('projectionParams.rotateLongitude') },
-                { prefix: 'φ', label: t('projectionParams.rotateLatitude') },
-                { prefix: 'γ', label: t('projectionParams.rotation') },
-              ]"
-              :key="index"
-              :model-value="rotate[index]!"
+              v-for="axis in rotateAxes"
+              :key="axis.index"
+              :model-value="rotate[axis.index]!"
               :label="axis.label"
               :prefix="axis.prefix"
               scrub
-              :control="rotateControls[index]!"
-              @update:model-value="(value: number) => handlePositioningChange('rotate', index, value)"
+              :control="rotateControls[axis.index]!"
+              @update:model-value="(value: number) => handlePositioningChange('rotate', axis.index, value)"
             />
           </div>
         </div>

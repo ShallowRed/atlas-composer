@@ -52,7 +52,7 @@ export class ProjectionService {
       return null
     }
 
-    applyPositioning(projection, fitToSphere ? worldPositioning(projection, params) : params, 'global')
+    applyPositioning(projection, fitToSphere ? worldPositioning(params) : params, 'global')
 
     const insetX = FIT_MARGIN * width
     const insetY = FIT_MARGIN * height

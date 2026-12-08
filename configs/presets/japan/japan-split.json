@@ -10,15 +10,9 @@
         "projection": {
           "id": "conic-equidistant",
           "parameters": {
-            "rotate": [
-              -136,
-              -22,
-              0
-            ],
-            "parallels": [
-              34,
-              40
-            ]
+            "rotate": [-136, 0, 0],
+            "center": [0, 35.5],
+            "parallels": [32.1, 39.7]
           }
         }
       },
@@ -26,15 +20,9 @@
         "projection": {
           "id": "conic-equidistant",
           "parameters": {
-            "rotate": [
-              -146,
-              -26,
-              0
-            ],
-            "parallels": [
-              34,
-              40
-            ]
+            "rotate": [-142.6, 0, 0],
+            "center": [0, 43.4],
+            "parallels": [42.1, 44.9]
           }
         }
       },
@@ -42,15 +30,9 @@
         "projection": {
           "id": "conic-equidistant",
           "parameters": {
-            "rotate": [
-              -126,
-              -19,
-              0
-            ],
-            "parallels": [
-              34,
-              40
-            ]
+            "rotate": [-127.6, 0, 0],
+            "center": [0, 26.4],
+            "parallels": [24.9, 27.9]
           }
         }
       },
@@ -58,15 +40,9 @@
         "projection": {
           "id": "conic-equidistant",
           "parameters": {
-            "rotate": [
-              -142,
-              -27,
-              0
-            ],
-            "parallels": [
-              34,
-              40
-            ]
+            "rotate": [-142.16, 0, 0],
+            "center": [0, 26.67],
+            "parallels": [26.6, 26.8]
           }
         }
       }

@@ -21,13 +21,15 @@ export function applyPositioning(
     projection.rotate(rotate ?? [0, 0, 0])
   }
   // The global view turns the globe to the target point, whichever parameter holds it,
-  // and keeps the center of the factory; built-in composite projections have no rotate method
+  // and keeps the center of the factory; built-in composite projections have no rotate method.
+  // The map is fitted to its domain: a conic leaves out the target latitude, which would lay its cone on other latitudes than its parallels
   else if ((positioning.rotate || positioning.center) && typeof projection.rotate === 'function') {
-    projection.rotate(getTargetRotate(positioning))
+    const [longitude, latitude, gamma] = getTargetRotate(positioning)
+    projection.rotate([longitude, isConicProjection(projection) ? 0 : latitude, gamma])
   }
 
   if (isConicProjection(projection)) {
-    const parallels = positioning.parallels ?? getDerivedParallels(positioning, view)
+    const parallels = positioning.parallels ?? getDerivedParallels(positioning)
     if (parallels)
       projection.parallels(parallels)
   }

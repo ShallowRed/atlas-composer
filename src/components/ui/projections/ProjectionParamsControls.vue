@@ -9,6 +9,7 @@ import ParallelsControl from '@/components/ui/parameters/ParallelsControl.vue'
 import ProjectionDropdown from '@/components/ui/projections/ProjectionDropdown.vue'
 import { parameterRegistry } from '@/core/parameters'
 import { getDisplayedRotate, supportsPanning, updatePositioningAxis } from '@/core/positioning'
+import { WORLD_PARALLELS } from '@/core/positioning/world'
 import { projectionRegistry } from '@/core/projections/registry'
 import { useAtlasStore } from '@/stores/atlas'
 import { useGeoDataStore } from '@/stores/geoData'
@@ -36,7 +37,7 @@ const projectionFamily = computed<ProjectionFamilyType>(() => {
 
 const effectiveParams = computed(() => parameterStore.globalEffectiveParameters)
 
-const parallels = computed(() => effectiveParams.value.parallels ?? parameterRegistry.getDefaultValue('parallels'))
+const parallels = computed(() => effectiveParams.value.parallels ?? WORLD_PARALLELS)
 
 const parameterConstraints = computed(() => {
   return parameterStore.getParameterConstraints(projectionFamily.value)

@@ -1,5 +1,5 @@
 import type { Positioning } from '@/core/positioning'
-import { geoConicConformal, geoConicEqualArea, geoMercator, geoOrthographic } from 'd3-geo'
+import { geoConicConformal, geoConicEqualArea, geoMercator, geoOrthographic, geoRotation } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -12,6 +12,7 @@ import {
   holdsLatitudeInCenter,
   placeTerritory,
   replaceDeprecatedPositioning,
+  rotatesLatitude,
   supportsPanning,
   updatePositioningAxis,
   usesPositionParameter,
@@ -70,19 +71,22 @@ describe('getTargetCoordinates', () => {
   })
 })
 
+describe('rotatesLatitude', () => {
+  it('leaves out the conics of the global view alone', () => {
+    expect(FAMILIES.filter(family => !rotatesLatitude(family, 'global'))).toEqual(['CONIC'])
+    expect(FAMILIES.filter(family => !rotatesLatitude(family, 'composite'))).toEqual([])
+  })
+})
+
 describe('getDerivedParallels', () => {
-  it('surrounds the target latitude in the composite view', () => {
-    expectTuple(getDerivedParallels({ rotate: [-3, -46.2, 0] }, 'composite'), [44.2, 48.2])
+  it('surrounds the target latitude', () => {
+    expectTuple(getDerivedParallels({ rotate: [-3, -46.2, 0] }), [44.2, 48.2])
+    expectTuple(getDerivedParallels({ rotate: [-173, 0, 0], center: [0, -41] }), [-43, -39])
   })
 
-  it('derives nothing for a null target latitude in the composite view', () => {
-    expect(getDerivedParallels({ rotate: [-55, 0, 0] }, 'composite')).toBeUndefined()
-    expect(getDerivedParallels({}, 'composite')).toBeUndefined()
-  })
-
-  it('gives [44, 49] in the global view', () => {
-    expect(getDerivedParallels({ rotate: [-3, -46.2, 0] }, 'global')).toEqual([44, 49])
-    expect(getDerivedParallels({}, 'global')).toEqual([44, 49])
+  it('derives nothing for a null target latitude', () => {
+    expect(getDerivedParallels({ rotate: [-55, 0, 0] })).toBeUndefined()
+    expect(getDerivedParallels({})).toBeUndefined()
   })
 })
 
@@ -301,10 +305,14 @@ describe('applyPositioning', () => {
       expectTuple(projection.rotate(), [7, 8, 9])
     })
 
-    it('gives [44, 49] to a conic projection without parallels', () => {
+    it.each<Positioning>([
+      { rotate: [-173, 41, 10] },
+      { rotate: [-173, 0, 10], center: geoRotation([-173, 0, 10])([173, -41]) },
+    ])('keeps the longitude and the roll of a conic and derives its parallels from the target latitude', (positioning) => {
       const projection = geoConicConformal().parallels([30, 60])
-      applyPositioning(projection, { rotate: [-3, -46.2, 0] }, 'global')
-      expectTuple(projection.parallels(), [44, 49])
+      applyPositioning(projection, positioning, 'global')
+      expectTuple(projection.rotate(), [-173, 0, 10])
+      expectTuple(projection.parallels(), [-43, -39])
     })
 
     it('applies the parallels of the state', () => {
