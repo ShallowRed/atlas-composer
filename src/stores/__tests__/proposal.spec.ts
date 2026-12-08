@@ -316,6 +316,17 @@ describe('a proposal in a shared link', () => {
     expect(differsFromReference()).toBe(true)
   })
 
+  it('opens the proposal of a link without version as it is composed today, without the changes made by hand', async () => {
+    await propose()
+    const parameters = [MAIN, RYUKYU].map(parametersOf)
+    useParameterStore().setTerritoryParameter(RYUKYU, 'scaleMultiplier', 5)
+
+    await reopenFromLink({ proposalVersion: '' })
+
+    expect([MAIN, RYUKYU].map(parametersOf)).toEqual(parameters)
+    expect(differsFromReference()).toBe(false)
+  })
+
   it('opens the default preset when the atlas has none of the composed territories', async () => {
     await startApplication(JAPAN)
     await useCompositionStore().startMapView(parseSharedLink({ atlas: JAPAN, view: 'composite-custom', proposal: 'XX-1,XX-2' }))

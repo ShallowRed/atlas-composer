@@ -1,7 +1,8 @@
 import type { ProposedTerritory } from '../proposal'
+import { geoConicConformal } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 import { parallelsForBand } from '@/core/parameters'
-import { rectFromFrame, subProjectionAnchor } from '@/core/positioning'
+import { applyPositioning, rectFromFrame, subProjectionAnchor } from '@/core/positioning'
 import { territoryRect } from '@/core/positioning/fit'
 import { PROPOSED_PROJECTION_IDS } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
@@ -99,6 +100,21 @@ describe('proposeComposition', () => {
   })
 })
 
+describe('scale of a territory proposed in a conformal conic', () => {
+  it('stays within one percent of the scale of the projection, from the south to the north of the territory', () => {
+    const { projectionId, rotate, center, parallels } = proposeComposition([MAIN], { arrangement: 'insets-right', scaleMode: 'readable', canvas }, CATALOGUE).state.territoryParameters[MAIN.code]!
+    expect(projectionId).toBe('conic-conformal')
+    const projection = geoConicConformal().scale(1).translate([0, 0])
+    applyPositioning(projection, { rotate, center, parallels }, 'composite', projectionId!)
+
+    for (const latitude of [42, 46.5, 51]) {
+      const [[x0, y0], [x1, y1]] = [projection([3.5, latitude])!, projection([3.6, latitude])!]
+      const onGlobe = 0.1 * Math.PI / 180 * Math.cos(latitude * Math.PI / 180)
+      expect(Math.abs(Math.hypot(x1 - x0, y1 - y0) / onGlobe - 1)).toBeLessThan(0.01)
+    }
+  })
+})
+
 describe('proposeComposition with traced zones', () => {
   const options = { arrangement: 'insets-right', scaleMode: 'readable', canvas } as const
   const ALPS = proposedZone({ code: createTerritoryCode('ZZ-1'), name: 'Zone 1', bounds: [[5, 43.5], [16, 48.5]] })
@@ -158,7 +174,7 @@ describe('proposeComposition with traced zones', () => {
     const framed = rectFromFrame(parameters.pixelClipExtent!, subProjectionAnchor(canvas, parameters.translateOffset!))
     const shape = territoryRect(ALPS.geometry, { ...parameters, pixelClipExtent: undefined }, { canvas, referenceScale: 2000 })
 
-    expect(framed.right - framed.left).toBeCloseTo(shape.right - shape.left, 1)
+    expect([shape.left - framed.left, shape.top - framed.top, framed.right - shape.right, framed.bottom - shape.bottom].every(gap => gap >= -1e-9 && gap < 0.1 + 1e-9)).toBe(true)
     expect(framed.left).toBeGreaterThanOrEqual(cell.left)
   })
 })

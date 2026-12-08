@@ -64,7 +64,7 @@ describe('parameter store projection actions', () => {
 
       parameterStore.changeTerritoryProjection(CODE, createProjectionId('conic-conformal'), 'composite')
 
-      expect(parameterStore.getTerritoryParameters(CODE).center).toBeUndefined()
+      expect(parameterStore.getTerritoryParameters(CODE).rotate![1]).toBe(0)
       before.forEach((value, axis) => expect(projectTarget('composite')[axis]).toBeCloseTo(value, 9))
     })
 

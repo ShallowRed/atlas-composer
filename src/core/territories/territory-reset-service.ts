@@ -7,7 +7,7 @@ import type { TerritoryConfig } from '@/types'
 import type { ProjectionId, TerritoryCode } from '@/types/branded'
 import type { ProjectionParameters } from '@/types/projection-parameters'
 import { parameterRegistry } from '@/core/parameters'
-import { convertPositioning } from '@/core/positioning'
+import { placeTerritory } from '@/core/positioning'
 import { FALLBACK_PROJECTION_ID } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
 
@@ -25,7 +25,7 @@ export function referenceParameters(presetParameters?: Partial<ProjectionParamet
 // The parameters of a territory in a projection centered on its center, the fallback projection unless another is given
 export function defaultTerritoryParameters(center: [number, number], projectionId: ProjectionId = FALLBACK_PROJECTION_ID): ProjectionParameters {
   const family = projectionRegistry.get(projectionId)!.family
-  return referenceParameters({ projectionId, ...convertPositioning({ center }, family) })
+  return referenceParameters({ projectionId, ...placeTerritory({ center }, family) })
 }
 
 export class TerritoryResetService {
