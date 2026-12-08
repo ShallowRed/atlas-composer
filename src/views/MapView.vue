@@ -1,29 +1,24 @@
 <script setup lang="ts">
-import { breakpointsTailwind, useBreakpoints, useElementSize } from '@vueuse/core'
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { breakpointsTailwind, useActiveElement, useBreakpoints, useElementSize } from '@vueuse/core'
+import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AtlasConfigSection from '@/components/configuration/AtlasConfigSection.vue'
-import CompositeCustomControls from '@/components/configuration/CompositeCustomControls.vue'
 import CompositionLossDialog from '@/components/configuration/CompositionLossDialog.vue'
 import DisplayOptionsSection from '@/components/configuration/DisplayOptionsSection.vue'
-import ProposalControls from '@/components/configuration/ProposalControls.vue'
-import TerritorySelectionSection from '@/components/configuration/TerritorySelectionSection.vue'
+import EditorPanel from '@/components/configuration/EditorPanel.vue'
+import StepNav from '@/components/configuration/StepNav.vue'
 import MapRenderer from '@/components/MapRenderer.vue'
 import MainLayout from '@/components/ui/layout/MainLayout.vue'
 import CardContainer from '@/components/ui/primitives/CardContainer.vue'
-import ShareButton from '@/components/ui/settings/ShareButton.vue'
-import ZoneBoundsForm from '@/components/zones/ZoneBoundsForm.vue'
 import ZoneDrawingMap from '@/components/zones/ZoneDrawingMap.vue'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
+import { useEditorStep } from '@/composables/useEditorStep'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
-import { useTabList } from '@/composables/useTabList'
 import { useUrlState } from '@/composables/useUrlState'
-import { useViewState } from '@/composables/useViewState'
 import { BASEMAP_SOURCE_DEFINITIONS } from '@/core/basemap'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
-import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useUIStore } from '@/stores/ui'
 
 const { t } = useI18n()
@@ -36,18 +31,16 @@ const basemapSource = computed(() => uiStore.basemap === 'none' ? null : BASEMAP
 const compositionStore = useCompositionStore()
 
 const { readSharedLink } = useUrlState()
-const { isFreeWorldMode } = useViewState()
 
-const controlPanelTransition = { name: 'fade', mode: 'out-in' } as const
 const contentKey = computed(() => atlasStore.selectedAtlasId)
 
 const { hasSelectedTerritory } = useSelectedTerritory()
 
 const isBelowLg = useBreakpoints(breakpointsTailwind).smaller('lg')
 const mapCard = useTemplateRef<InstanceType<typeof CardContainer>>('mapCard')
-const settingsCard = useTemplateRef<InstanceType<typeof CardContainer>>('settingsCard')
+const panel = useTemplateRef<InstanceType<typeof EditorPanel>>('panel')
 const { height: mapCardHeight } = useElementSize(mapCard, undefined, { box: 'border-box' })
-const settingsCardStyle = computed(() => isBelowLg.value
+const panelStyle = computed(() => isBelowLg.value
   ? { scrollMarginTop: `${mapCardHeight.value}px` }
   : undefined)
 
@@ -56,7 +49,7 @@ watch(hasSelectedTerritory, async (selected) => {
     return
   }
   await nextTick()
-  ;(settingsCard.value?.$el as HTMLElement | undefined)?.scrollIntoView({ behavior: 'smooth' })
+  ;(panel.value?.$el as HTMLElement | undefined)?.scrollIntoView({ behavior: 'smooth' })
 })
 
 onMounted(() => compositionStore.startMapView(readSharedLink()))
@@ -64,170 +57,105 @@ onMounted(() => compositionStore.startMapView(readSharedLink()))
 // The map view clears the composition at each mount
 useCompositionLossGuard().guardPage(() => t('zones.loss.leavePage'))
 
-// The tab Zones shows the world to trace a zone on, the tab Composition the map of the composite.
-// Each opening of an empty free world shows Zones; tracing a zone keeps the tab
-const MAP_TABS = ['zones', 'composition'] as const
-type MapTab = typeof MAP_TABS[number]
-const entriesStore = useCompositionEntriesStore()
-const mapTab = ref<MapTab>('composition')
-watch([contentKey, isFreeWorldMode, () => entriesStore.zoneCodes.length], ([key, freeWorld, zoneCount], previous) => {
-  if (freeWorld && zoneCount === 0) {
-    mapTab.value = 'zones'
-  }
-  else if (key !== previous?.[0]) {
-    mapTab.value = 'composition'
-  }
-}, { immediate: true })
-const { tabId, panelId, onTabKeydown } = useTabList(useTemplateRef<HTMLButtonElement[]>('mapTabButtons'), computed(() => MAP_TABS), mapTab, (tab) => {
-  mapTab.value = tab
-})
+const { step, go } = useEditorStep()
 
-function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
-  compositionStore.addZone(box)
-}
+// A change of step that removes the focused element gives the focus to the title of the panel
+const activeElement = useActiveElement({ triggerOnRemoval: true })
+watch(step, async () => {
+  const focused = activeElement.value
+  await nextTick()
+  if (focused && focused !== document.body && !focused.isConnected) {
+    panel.value?.focusTitle()
+  }
+})
 </script>
 
 <template>
-  <MainLayout>
-    <template #main-content>
-      <CardContainer
-        ref="mapCard"
-        class="flex-1 min-w-0"
-      >
-        <template #header>
-          <AtlasConfigSection>
-            <template #actions>
-              <ShareButton />
-            </template>
-          </AtlasConfigSection>
-        </template>
-        <div class="main-content-wrapper relative flex h-full w-full flex-col gap-1 max-lg:h-auto">
-          <div
-            role="tablist"
-            class="tabs tabs-border tabs-sm flex-none"
-          >
-            <button
-              v-for="tab in MAP_TABS"
-              :id="tabId(tab)"
-              ref="mapTabButtons"
-              :key="tab"
-              type="button"
-              role="tab"
-              class="tab"
-              :class="{ 'tab-active': mapTab === tab }"
-              :aria-selected="mapTab === tab"
-              :aria-controls="panelId(tab)"
-              :tabindex="mapTab === tab ? 0 : -1"
-              @click="mapTab = tab"
-              @keydown="onTabKeydown"
-            >
-              {{ t(`zones.tabs.${tab}`) }}
-            </button>
-          </div>
-          <div
-            v-if="mapTab === 'zones'"
-            :id="panelId('zones')"
-            role="tabpanel"
-            :aria-labelledby="tabId('zones')"
-            class="flex min-h-0 flex-1 flex-col gap-3 max-lg:min-h-96"
-          >
-            <ZoneDrawingMap @draw="traceZone" />
-            <ZoneBoundsForm
-              :disabled="compositionStore.zoneTracingDisabled"
-              @add="traceZone"
-            />
-          </div>
-          <Transition
-            v-else
-            name="fade"
-            mode="out-in"
-          >
+  <div class="flex min-h-0 flex-col gap-2 sm:gap-4">
+    <StepNav
+      class="flex-none"
+      :step="step"
+      @select="go"
+    />
+    <CompositionLossDialog />
+    <MainLayout class="lg:flex-1">
+      <template #main-content>
+        <CardContainer
+          ref="mapCard"
+          class="flex-1 min-w-0"
+        >
+          <template #header>
+            <AtlasConfigSection />
+          </template>
+          <div class="main-content-wrapper relative flex h-full w-full flex-col gap-1 max-lg:h-auto">
             <div
-              :id="panelId('composition')"
-              :key="contentKey"
-              role="tabpanel"
-              :aria-labelledby="tabId('composition')"
-              class="relative min-h-0 flex-1"
+              v-if="step === 'zones'"
+              class="flex min-h-0 flex-1 flex-col max-lg:h-96 max-lg:flex-none"
             >
-              <MapRenderer />
+              <ZoneDrawingMap @draw="compositionStore.addZone($event)" />
             </div>
-          </Transition>
-
-          <!-- The line of the display options and of the attribution keeps its height on the map of the zones, so that changing tab leaves the map in place -->
-          <div class="relative mt-auto flex min-h-10 flex-wrap items-center gap-x-4 text-xs text-base-content/70">
-            <template v-if="mapTab === 'composition'">
-              <DisplayOptionsSection />
-              <details
-                v-if="basemapSource"
-                class="ml-auto max-lg:ml-0"
+            <Transition
+              v-else
+              name="fade"
+              mode="out-in"
+            >
+              <div
+                :key="contentKey"
+                class="relative min-h-0 flex-1"
               >
-                <summary class="flex cursor-pointer list-none items-center gap-1 hover:text-base-content [&::-webkit-details-marker]:hidden">
-                  {{ basemapSource.attributionSummary }}
-                  <i
-                    class="ri-information-line"
-                    aria-hidden="true"
-                  />
-                </summary>
-                <p class="map-note inset-x-0 bottom-full z-10 mb-1 bg-base-100 py-0.5 text-left">
-                  {{ basemapSource.attribution }}
-                </p>
-              </details>
-            </template>
-          </div>
+                <MapRenderer />
+              </div>
+            </Transition>
 
-          <Transition name="fade">
+            <!-- From lg, the line of the display options and of the attribution keeps its height on the map of the zones, so that changing step leaves the map in place -->
             <div
-              v-if="appStore.showSkeleton"
-              class="absolute inset-0 z-20 rounded-sm border border-base-300 bg-base-100"
+              class="relative mt-auto flex min-h-10 flex-wrap items-center gap-x-4 text-xs text-base-content/70"
+              :class="{ 'max-lg:hidden': step === 'zones' }"
             >
-              <div class="skeleton rounded-none h-full w-full opacity-50" />
+              <template v-if="step !== 'zones'">
+                <DisplayOptionsSection />
+                <details
+                  v-if="basemapSource"
+                  class="ml-auto max-lg:ml-0"
+                >
+                  <summary class="flex cursor-pointer list-none items-center gap-1 hover:text-base-content [&::-webkit-details-marker]:hidden">
+                    {{ basemapSource.attributionSummary }}
+                    <i
+                      class="ri-information-line"
+                      aria-hidden="true"
+                    />
+                  </summary>
+                  <p class="map-note inset-x-0 bottom-full z-10 mb-1 bg-base-100 py-0.5 text-left">
+                    {{ basemapSource.attribution }}
+                  </p>
+                </details>
+              </template>
             </div>
-          </Transition>
-        </div>
-      </CardContainer>
-    </template>
-    <template #right-sidebar>
-      <CompositionLossDialog />
-      <CardContainer
-        ref="settingsCard"
-        class="flex-1 min-w-0"
-        :style="settingsCardStyle"
-        :title="t('settings.projectionConfigTitle')"
-        icon="ri-settings-4-line"
-      >
-        <ProposalControls
-          v-show="!hasSelectedTerritory"
-          class="mb-6"
+
+            <Transition name="fade">
+              <div
+                v-if="appStore.showSkeleton"
+                class="absolute inset-0 z-20 rounded-sm border border-base-300 bg-base-100"
+              >
+                <div class="skeleton rounded-none h-full w-full opacity-50" />
+              </div>
+            </Transition>
+          </div>
+        </CardContainer>
+      </template>
+      <template #right-sidebar>
+        <EditorPanel
+          ref="panel"
+          class="flex-1 min-w-0"
+          :style="panelStyle"
+          :step="step"
         />
-        <TerritorySelectionSection
-          v-if="!isFreeWorldMode"
-          v-show="!hasSelectedTerritory"
-          class="mb-6"
-        />
-        <div class="control-panel-container">
-          <Transition v-bind="controlPanelTransition">
-            <div :key="contentKey">
-              <CompositeCustomControls />
-            </div>
-          </Transition>
-        </div>
-      </CardContainer>
-    </template>
-  </MainLayout>
+      </template>
+    </MainLayout>
+  </div>
 </template>
 
 <style scoped>
-.control-panel-container {
-  position: relative;
-}
-
-.control-panel-container :deep(.fade-leave-active) {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-}
-
 .main-content-wrapper :deep(.fade-leave-active) {
   position: absolute;
   inset: 0;

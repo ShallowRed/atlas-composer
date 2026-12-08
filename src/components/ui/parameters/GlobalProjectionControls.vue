@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NumberField from '@/components/ui/forms/NumberField.vue'
 import ParameterInput from '@/components/ui/forms/ParameterInput.vue'
+import PanelSection from '@/components/ui/primitives/PanelSection.vue'
 import { CANVAS_LENGTH_CONTROL, REFERENCE_SCALE_CONTROL, toDomain } from '@/core/parameters'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { useCompositionStore } from '@/stores/composition'
@@ -104,16 +105,18 @@ const hasCustomValues = computed(() => presetDefaults.canvasDiffersFromPreset({
 </script>
 
 <template>
-  <div class="space-y-4">
-    <!-- Reset Button -->
-    <button
-      :disabled="!hasCustomValues"
-      class="btn btn-soft btn-sm w-full"
-      @click="resetToDefaults"
-    >
-      <i class="ri-refresh-line mr-1" />
-      {{ t('projectionControls.global.resetToDefaults') }}
-    </button>
+  <PanelSection :title="t('projectionControls.global.title')">
+    <template #action>
+      <button
+        type="button"
+        class="btn btn-ghost btn-xs"
+        :disabled="!hasCustomValues"
+        @click="resetToDefaults"
+      >
+        <i class="ri-restart-line" />
+        {{ t('projectionControls.global.resetToDefaults') }}
+      </button>
+    </template>
 
     <div class="space-y-1">
       <span class="text-xs font-medium text-base-content/70">{{ t('projectionControls.global.canvasDimensions') }}</span>
@@ -154,5 +157,5 @@ const hasCustomValues = computed(() => presetDefaults.canvasDiffersFromPreset({
       :control="REFERENCE_SCALE_CONTROL"
       @update:model-value="updateReferenceScale"
     />
-  </div>
+  </PanelSection>
 </template>

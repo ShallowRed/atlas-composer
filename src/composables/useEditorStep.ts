@@ -1,0 +1,41 @@
+import { readonly, ref, watch } from 'vue'
+import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
+import { useViewState } from '@/composables/useViewState'
+import { useAtlasStore } from '@/stores/atlas'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
+
+export const EDITOR_STEPS = ['zones', 'composition', 'export'] as const
+export type EditorStep = typeof EDITOR_STEPS[number]
+
+// The step of the editor, which the screen keeps while it is mounted
+export function useEditorStep() {
+  const atlasStore = useAtlasStore()
+  const entriesStore = useCompositionEntriesStore()
+  const { isFreeWorldMode } = useViewState()
+  const { hasSelectedTerritory } = useSelectedTerritory()
+
+  const step = ref<EditorStep>('composition')
+
+  function go(target: EditorStep) {
+    step.value = target
+  }
+
+  // An empty free world shows Zones, at its opening as after the removal of its last zone; another atlas shows Composition
+  watch([() => atlasStore.selectedAtlasId, isFreeWorldMode, () => entriesStore.zoneCodes.length], ([atlasId, freeWorld, zoneCount], previous) => {
+    if (freeWorld && zoneCount === 0) {
+      step.value = 'zones'
+    }
+    else if (atlasId !== previous?.[0]) {
+      step.value = 'composition'
+    }
+  }, { immediate: true })
+
+  // A territory chosen on the map or in the list opens its settings
+  watch(hasSelectedTerritory, (selected) => {
+    if (selected) {
+      step.value = 'composition'
+    }
+  })
+
+  return { step: readonly(step), go }
+}
