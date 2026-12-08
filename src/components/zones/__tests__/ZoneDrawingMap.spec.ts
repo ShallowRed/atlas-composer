@@ -65,6 +65,15 @@ describe('zoneDrawingMap', () => {
     expect(wrapper.findAll('[data-entry-rect]')).toHaveLength(2)
   })
 
+  it('names each rectangle in its title', async () => {
+    const codes = ['ZZ-1', 'ZZ-2'] as TerritoryCode[]
+    useCompositionEntriesStore().setEntries(codes.map((code, index) => ({ code, name: `Zone ${index + 1}`, bounds: [[0, 0], [10, 10]] })))
+    useViewStore().setActiveTerritories(codes)
+    const wrapper = await mountMap()
+
+    expect(wrapper.findAll('[data-entry-rect] title').map(title => title.text())).toEqual(['Zone 1', 'Zone 2'])
+  })
+
   it('draws the box traced for the main map', async () => {
     const code = 'ZZ-1' as TerritoryCode
     useCompositionEntriesStore().setEntries([{ code, name: 'Zone 1', bounds: [[-180, -90], [180, 90]], traced: [[0, 0], [36, 18]] }])

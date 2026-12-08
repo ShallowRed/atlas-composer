@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { renderDrawingMap } from '@/services/rendering/zone-drawing'
+import { placeFrameNames, renderDrawingMap } from '@/services/rendering/zone-drawing'
 
 const WORLD: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
 
@@ -21,5 +21,56 @@ describe('renderDrawingMap', () => {
     const [lon, lat] = map.invert([480 + 5 * 960 / 360, 240 - 43.5 * 480 / 180])
     expect(lon).toBeCloseTo(5)
     expect(lat).toBeCloseTo(43.5)
+  })
+})
+
+describe('placeFrameNames', () => {
+  const MAP = { width: 960, height: 480 }
+  const frame = (name: string, x: number, y: number, size: number) => ({ key: name, name, rect: { x, y, width: size, height: size } })
+
+  it('writes the names of two distant frames above their top left corner', () => {
+    const places = placeFrameNames([frame('Alpha', 100, 100, 40), frame('Beta', 600, 300, 10)], 1, MAP)
+
+    expect(places.get('Alpha')).toEqual([100, 96])
+    expect(places.get('Beta')).toEqual([600, 296])
+  })
+
+  it('writes the name of the smaller of two neighbor frames below it', () => {
+    const places = placeFrameNames([frame('Beta', 110, 100, 10), frame('Alpha', 100, 100, 40)], 1, MAP)
+
+    expect(places.get('Alpha')).toEqual([100, 96])
+    expect(places.get('Beta')).toEqual([110, 126])
+  })
+
+  it('writes a long name left of its frame when the place above crosses the frame of a neighbor', () => {
+    const place = placeFrameNames([frame('Saint-Pierre', 100, 100, 10), frame('Large', 120, 50, 100)], 1, MAP).get('Saint-Pierre')!
+
+    expect(place[0]).toBeCloseTo(100 - 4 - 12 * 12 * 0.6)
+    expect(place[1]).toBe(112)
+  })
+
+  it('places a name inside a frame that contains its own, clear of the other frames', () => {
+    // A frame just above the small one takes the place above it
+    const places = placeFrameNames([frame('Europe', 100, 100, 200), frame('Malta', 150, 150, 5), frame('Islet', 150, 138, 3)], 1, MAP)
+
+    expect(places.get('Malta')).toEqual([150, 171])
+  })
+
+  // In a corner of the map, the places below and right of the small frame overlap the name of the large one
+  const corner = [frame('Small', 0, 0, 2), frame('Large name', 0, 20, 100)]
+
+  it('writes no name for a frame without a free place', () => {
+    expect(placeFrameNames(corner, 1, MAP).get('Small')).toBeNull()
+  })
+
+  it('names a small frame in a corner at a stronger zoom', () => {
+    expect(placeFrameNames(corner, 4, MAP).get('Small')).toEqual([0, 6])
+  })
+
+  it('names frames of the same size in the order of their names, whatever the order given', () => {
+    const frames = [frame('Beta', 100, 100, 10), frame('Alpha', 100, 100, 10)]
+
+    expect(placeFrameNames(frames, 1, MAP)).toEqual(placeFrameNames([...frames].reverse(), 1, MAP))
+    expect(placeFrameNames(frames, 1, MAP).get('Alpha')).toEqual([100, 96])
   })
 })

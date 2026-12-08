@@ -15,7 +15,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { errorMessage } = useErrorMessage()
-const { map, entryRects, error, isLoading, disabled, retry } = useZoneDrawing()
 const svg = useTemplateRef<SVGSVGElement>('svg')
 const hintId = useId()
 
@@ -27,6 +26,7 @@ const PAN_STEP = 0.1
 
 const tool = ref<'draw' | 'pan'>('draw')
 const view = ref({ k: 1, x: 0, y: 0 })
+const { map, entryRects, nameFontSize, error, isLoading, disabled, retry } = useZoneDrawing(() => view.value.k)
 const draft = ref<{ from: Point, to: Point } | null>(null)
 let panStart: { pointer: Point, x: number, y: number } | null = null
 
@@ -243,10 +243,11 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
             vector-effect="non-scaling-stroke"
           />
           <g
-            v-for="{ key, name, rect } in entryRects"
+            v-for="{ key, name, rect, namePlace } in entryRects"
             :key="key"
             data-entry-rect
           >
+            <title>{{ name }}</title>
             <rect
               v-bind="rect"
               class="fill-base-content/5 stroke-base-content"
@@ -254,10 +255,10 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
               vector-effect="non-scaling-stroke"
             />
             <text
-              :x="rect.x"
-              :y="rect.y"
-              :dy="-4 / view.k"
-              :font-size="12 / view.k"
+              v-if="namePlace"
+              :x="namePlace[0]"
+              :y="namePlace[1]"
+              :font-size="nameFontSize"
               class="fill-base-content font-medium"
             >{{ name }}</text>
           </g>
