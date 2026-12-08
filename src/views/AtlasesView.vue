@@ -46,7 +46,6 @@ const chosenAtlas = computed(() =>
               <RouterLink
                 :to="{ query: { atlas: atlas.value } }"
                 replace
-                :class="{ 'bg-base-300 font-medium': chosenAtlas?.value === atlas.value }"
                 :aria-current="chosenAtlas?.value === atlas.value ? 'page' : undefined"
               >
                 <span aria-hidden="true">{{ atlas.icon }}</span>
