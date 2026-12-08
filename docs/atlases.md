@@ -8,7 +8,7 @@ An atlas is a set of territories with its presets. `configs/atlas-registry.json`
 
 An entry points to its configuration by `configPath`, relative to `configs/`. `loadAtlasConfiguration` in `src/services/atlas/atlas-config-loader.ts` reads this file the first time the atlas is used and keeps the result in memory by atlas id.
 
-The default atlas is the entry with `isDefault`, or else the first entry. An atlas opens on its preset with `isDefault`, or else on its first preset (`getDefaultPreset`). The atlas `world` has no preset: it opens the free world, an empty composition where zones traced on the world become the entries (`isFreeWorld` of `src/core/atlases/utils.ts`). [presets.md](presets.md) describes the presets.
+The default atlas is the entry with `isDefault`, or else the first entry. An atlas opens on its preset with `isDefault`, or else on its first preset (`getDefaultPreset`). The atlas `world` has no preset: it opens the free world, an empty composition where zones traced on the world become the entries (`isFreeWorld` of `src/core/atlases/utils.ts`). `getAvailableAtlasesGrouped` leaves it out of the list of the atlases, and the start selector of the editor and the gallery open it by their free world entry. [presets.md](presets.md) describes the presets.
 
 ## Configuration of an atlas
 

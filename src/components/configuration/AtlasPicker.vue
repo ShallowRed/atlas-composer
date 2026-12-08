@@ -5,7 +5,6 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Modal from '@/components/ui/primitives/Modal.vue'
 import { useAtlasList } from '@/composables/useAtlasList'
-import { useViewState } from '@/composables/useViewState'
 import { useAtlasStore } from '@/stores/atlas'
 
 // The window goes to the body: the attributes of the parent, such as its width, go to the button
@@ -24,7 +23,6 @@ const open = defineModel<boolean>('open', { default: false })
 
 const { t } = useI18n()
 const { atlasList } = useAtlasList()
-const { isFreeWorldMode } = useViewState()
 const atlasStore = useAtlasStore()
 
 const current = computed(() => atlasList.value.flatMap(group => group.options).find(atlas => atlas.value === atlasStore.selectedAtlasId))
@@ -77,8 +75,8 @@ function choose(atlasId: AtlasId) {
             <button
               type="button"
               class="flex w-full items-center gap-3 rounded-box border p-3 text-left transition-colors hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              :class="atlas.value === atlasStore.selectedAtlasId && !isFreeWorldMode ? 'border-base-content bg-base-200' : 'border-base-300'"
-              :aria-current="atlas.value === atlasStore.selectedAtlasId && !isFreeWorldMode ? 'true' : undefined"
+              :class="atlas.value === atlasStore.selectedAtlasId ? 'border-base-content bg-base-200' : 'border-base-300'"
+              :aria-current="atlas.value === atlasStore.selectedAtlasId ? 'true' : undefined"
               @click="choose(atlas.value)"
             >
               <span

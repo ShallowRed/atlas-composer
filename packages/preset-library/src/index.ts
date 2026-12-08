@@ -72,14 +72,8 @@ export function getPresetMetadata(id: string): PresetMetadata | undefined {
   return Object.hasOwn(catalog.presets, id) ? catalog.presets[id] : undefined
 }
 
-const VIEW_MODE_TYPES: PresetType[] = PRESET_TYPES.filter(type => type !== 'composite-custom')
-
 export function listPresets(options: PresetFilterOptions = {}): PresetMetadata[] {
   let results = getAllPresets()
-
-  if (!options.includeViewModes && !options.type) {
-    results = results.filter(p => !VIEW_MODE_TYPES.includes(p.type))
-  }
 
   if (options.atlasId) {
     results = results.filter(p => p.atlasId === options.atlasId)
@@ -117,11 +111,6 @@ export async function getPreset(id: string): Promise<CompositeProjectionConfig |
     return undefined
   }
 
-  if (metadata.type !== 'composite-custom') {
-    console.warn(`Preset "${id}" is type "${metadata.type}" - only composite-custom presets can be loaded directly`)
-    return undefined
-  }
-
   try {
     const module = await import(`../../../configs/presets/${metadata.atlasId}/${id}.json`)
     return module.default as CompositeProjectionConfig
@@ -149,14 +138,6 @@ export function listTypes(): PresetType[] {
   return [...PRESET_TYPES]
 }
 
-export function isViewModeType(type: PresetType): boolean {
-  return VIEW_MODE_TYPES.includes(type)
-}
-
 export function listCompositePresets(): PresetMetadata[] {
-  return listPresets({ type: 'composite-custom', includeViewModes: true })
-}
-
-export function listViewModePresets(): PresetMetadata[] {
-  return getAllPresets().filter(p => VIEW_MODE_TYPES.includes(p.type))
+  return listPresets({ type: 'composite-custom' })
 }

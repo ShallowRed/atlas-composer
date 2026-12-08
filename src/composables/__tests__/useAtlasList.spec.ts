@@ -21,7 +21,7 @@ describe('useAtlasList', () => {
     expect(france?.layouts.map(layout => layout.name)).toContain('Composite personnalisée par défaut')
   })
 
-  it('lists no layout for the atlas of the free world', () => {
-    expect(readAtlasList().find(atlas => atlas.value === 'world')?.layouts).toEqual([])
+  it('lists at least one layout for each atlas', () => {
+    expect(readAtlasList().filter(atlas => atlas.layouts.length === 0)).toEqual([])
   })
 })

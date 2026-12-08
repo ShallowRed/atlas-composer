@@ -31,7 +31,7 @@ if (config) {
 
 `loader.load` validates the configuration and throws a `ConfigValidationError` for a configuration that the format refuses. `validateConfig` of the loader returns `{ valid, errors, warnings }` without throwing.
 
-`listPresets()` returns the `composite-custom` presets, and `listPresets({ includeViewModes: true })` returns every preset:
+`listPresets()` returns every preset, and its options filter them:
 
 ```typescript
 import { listPresets } from '@atlas-composer/preset-library'
@@ -92,17 +92,15 @@ const { collection } = buildTerritories(config, source)
 - `getPresetPath(id)` - Get the path of the preset file, such as `france/france-standard.json`
 - `getAllPresets()` - Get every catalog entry
 - `listPresets(options)` - Filter the presets by `atlasId`, `type`, `region` and `tags`
-- `getPresetsForAtlas(atlasId)` - List the `composite-custom` presets of an atlas
-- `getDefaultPreset(atlasId)` - Get the `composite-custom` preset tagged `default` of an atlas, else its first `composite-custom` preset
+- `getPresetsForAtlas(atlasId)` - List the presets of an atlas
+- `getDefaultPreset(atlasId)` - Get the preset tagged `default` of an atlas, else its first preset
 - `listCompositePresets()` - List the `composite-custom` presets
-- `listViewModePresets()` - Return an empty list, every preset being a `composite-custom` preset
 - `buildTerritories(config, source)` - Build one feature per territory of an atlas
 - `createNaturalEarthSource(features, resolution, ruleFeatures?)` - Build a source from the features of a Natural Earth topology, with the features of the 50m topology for another resolution
 - `RULES_RESOLUTION` - The resolution whose polygons the indices of the extraction rules count, `50m`
 - `listAtlases()` - List the atlas identifiers, in alphabetical order
 - `listRegions()` - List the atlas identifiers, in the order of the registry of the Atlas Composer app, [`configs/atlas-registry.json`](https://github.com/ShallowRed/atlas-composer/blob/main/configs/atlas-registry.json)
 - `listTypes()` - List the preset types
-- `isViewModeType(type)` - Return `false`, `composite-custom` being the only type
 
 ## License
 
