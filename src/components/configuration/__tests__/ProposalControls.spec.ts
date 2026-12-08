@@ -29,7 +29,6 @@ describe('proposal controls', () => {
     await openJapanInEnglish()
     const wrapper = mount(ProposalControls, { global: { plugins: [i18n] }, attachTo: document.body })
 
-    expect(wrapper.text()).toContain('New composition')
     expect(wrapper.text()).not.toContain('Arrangement')
 
     useCompositionStore().startProposal([MAIN, RYUKYU], { arrangement: 'insets-right', scaleMode: 'readable' })
@@ -55,13 +54,6 @@ describe('proposal controls', () => {
     await nextTick()
 
     expect(usePresetDefaultsStore().proposal).toMatchObject({ codes: [MAIN, RYUKYU], arrangement: 'insets-bottom', scaleMode: 'readable' })
-  })
-  it('hides the new composition in the free world, which has no catalogue', async () => {
-    i18n.global.locale.value = 'en'
-    await openFreeWorldWithCartographer()
-    const wrapper = mount(ProposalControls, { global: { plugins: [i18n] }, attachTo: document.body })
-
-    expect(wrapper.text()).not.toContain('New composition')
   })
 
   it('chooses the main map of the free world among the zones, by number, until a zone is adjusted', async () => {

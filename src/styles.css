@@ -16,6 +16,16 @@
   @apply mx-auto w-full max-w-3xl px-2;
 }
 
+/* A choice among a few, shown as a bordered card: the atlases of the window, the starting points of the atlas step */
+@utility choice-card {
+  @apply rounded-box border border-base-300 text-left transition-colors hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
+
+  &[aria-pressed="true"],
+  &[aria-current="true"] {
+    @apply border-base-content bg-base-200;
+  }
+}
+
 /* A short text laid over a map: the loading of the basemap, its missing tiles, its full attribution */
 @utility map-note {
   @apply pointer-events-none absolute rounded-sm bg-base-100/80 px-1.5 text-xs;

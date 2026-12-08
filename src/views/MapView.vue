@@ -2,7 +2,7 @@
 import { breakpointsTailwind, useActiveElement, useBreakpoints, useElementSize } from '@vueuse/core'
 import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AtlasConfigSection from '@/components/configuration/AtlasConfigSection.vue'
+import AtlasStep from '@/components/configuration/AtlasStep.vue'
 import CompositionLossDialog from '@/components/configuration/CompositionLossDialog.vue'
 import DisplayOptionsSection from '@/components/configuration/DisplayOptionsSection.vue'
 import EditorPanel from '@/components/configuration/EditorPanel.vue'
@@ -57,7 +57,7 @@ onMounted(() => compositionStore.startMapView(readSharedLink()))
 // The map view clears the composition at each mount
 useCompositionLossGuard().guardPage(() => t('zones.loss.leavePage'))
 
-const { step, go } = useEditorStep()
+const { step, go, leaveAtlas } = useEditorStep()
 
 // A change of step that removes the focused element gives the focus to the title of the panel
 const activeElement = useActiveElement({ triggerOnRemoval: true })
@@ -78,15 +78,20 @@ watch(step, async () => {
       @select="go"
     />
     <CompositionLossDialog />
-    <MainLayout class="lg:flex-1">
+    <AtlasStep
+      v-if="step === 'atlas'"
+      class="min-h-0 lg:flex-1"
+      @leave="leaveAtlas"
+    />
+    <MainLayout
+      v-else
+      class="lg:flex-1"
+    >
       <template #main-content>
         <CardContainer
           ref="mapCard"
           class="flex-1 min-w-0"
         >
-          <template #header>
-            <AtlasConfigSection />
-          </template>
           <div class="main-content-wrapper relative flex h-full w-full flex-col gap-1 max-lg:h-auto">
             <div
               v-if="step === 'zones'"

@@ -17,6 +17,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
+  'composed': []
 }>()
 
 const { t } = useI18n()
@@ -72,6 +73,7 @@ async function compose() {
     return
   }
   compositionStore.startProposal([...checked.value], { arrangement: arrangement.value, scaleMode: scaleMode.value })
+  emit('composed')
   close()
 }
 </script>
