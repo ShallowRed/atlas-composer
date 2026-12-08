@@ -17,11 +17,6 @@ export interface UnifiedViewConfig {
   }
 }
 
-interface CompositeExistingViewConfig {
-  projectionId: string
-  globalScale?: number
-}
-
 interface CompositePreset extends BasePresetMetadata {
   type: 'composite-custom'
   config: CompositeProjectionConfig
@@ -32,14 +27,8 @@ interface UnifiedPreset extends BasePresetMetadata {
   config: UnifiedViewConfig
 }
 
-interface CompositeExistingPreset extends BasePresetMetadata {
-  type: 'built-in-composite'
-  config: CompositeExistingViewConfig
-}
-
 export type Preset
   = | CompositePreset
     | UnifiedPreset
-    | CompositeExistingPreset
 
 export type ViewPreset = Exclude<Preset, { type: 'composite-custom' }>

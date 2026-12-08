@@ -8,15 +8,15 @@ Each projection of Atlas Composer is a definition in `src/core/projections/defin
 
 `create` returns a new d3 projection. `ProjectionFactory.create`, in `src/core/projections/factory.ts`, calls it and applies `defaultParameters`, which the given parameters override.
 
-`strategy` tells which library provides `create`. `D3_BUILTIN` is a projection of `d3-geo`, and `D3_EXTENDED` a projection of `d3-geo-projection`. `D3_COMPOSITE` is a projection that already combines several territories, from `d3-composite-projections` or `geoAlbersUsa` of `d3-geo`. Such a projection sets its own `center`, `rotate` and `parallels`, so `ProjectionFactory` skips these three parameters for it.
+`strategy` tells which library provides `create`. `D3_BUILTIN` is a projection of `d3-geo`, and `D3_EXTENDED` a projection of `d3-geo-projection`.
 
-`supportsComposite` and `supportsUnified`, in `capabilities`, give the view modes that offer the projection. `projectionRegistry.filter` applies them from `viewMode`, and keeps the definitions with the `D3_COMPOSITE` strategy for the `built-in-composite` view.
+`supportsComposite` and `supportsUnified`, in `capabilities`, give the view modes that offer the projection. `projectionRegistry.filter` applies them from `viewMode`.
 
 ## Families and categories
 
 `family` describes the geometry of the projection. Its values come from `@atlas-composer/specification`, and a composite preset writes the family of each territory. The positioning parameter, the constraints of the parameter registry and the panning depend on the family, as the next sections describe.
 
-`category` groups the projections in the menus: `ProjectionUIService.getProjectionGroups` makes one group per category and excludes the `COMPOSITE` category. A category can hold several families. The definitions of category `WORLD` have the families `PSEUDOCYLINDRICAL`, `CYLINDRICAL` and `AZIMUTHAL`. The definitions of `src/core/projections/definitions/composite.ts` have the category `COMPOSITE` and the family `MISCELLANEOUS`.
+`category` groups the projections in the menus: `ProjectionUIService.getProjectionGroups` makes one group per category. A category can hold several families. The definitions of category `WORLD` have the families `PSEUDOCYLINDRICAL`, `CYLINDRICAL` and `AZIMUTHAL`.
 
 ## Recommendations
 
@@ -24,9 +24,8 @@ Each projection of Atlas Composer is a definition in `src/core/projections/defin
 
 - Each definition starts at 50.
 - A definition listed in `ProjectionFilterContext.recommended` gains 40.
-- A definition with the `D3_COMPOSITE` strategy gains 20 in the `built-in-composite` view.
 
-The level follows from the score: `excellent` from 80, `good` from 60, and `usable` below. `projectionRecommendations` of `src/stores/view.ts` passes the `recommended` list of the atlas and the view mode to `ProjectionUIService.getProjectionRecommendations`, which excludes the `COMPOSITE` category. In the application, a projection is therefore `excellent` when the atlas recommends it and `usable` in the other cases. `useProjectionRecommendations` gives the badge and the color of each level in `ProjectionDropdown`.
+The level follows from the score: `excellent` from 80, `good` from 60, and `usable` below. `projectionRecommendations` of `src/stores/view.ts` passes the `recommended` list of the atlas and the view mode to `ProjectionUIService.getProjectionRecommendations`. In the application, a projection is therefore `excellent` when the atlas recommends it and `usable` in the other cases. `useProjectionRecommendations` gives the badge and the color of each level in `ProjectionDropdown`.
 
 ## Positioning with center and rotate
 

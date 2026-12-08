@@ -41,8 +41,13 @@ const CORE_RESTRICTIONS = [
 ]
 
 const PROJECTION_LIBRARIES = {
-  group: ['d3-geo-projection', 'd3-composite-projections', 'd3-composite-projections/*'],
+  group: ['d3-geo-projection'],
   message: 'Each definition of src/core/projections/definitions/ holds the function that creates its projection.',
+}
+
+const COMPOSITE_PROJECTIONS_LIBRARY = {
+  group: ['d3-composite-projections', 'd3-composite-projections/*'],
+  message: 'The site draws each composite from the territories of its preset with CompositeProjection, and the composite-custom presets carry the layouts of d3-composite-projections (docs/d3-to-atlas-parameter-mapping.md): the library is no dependency of the site.',
 }
 
 const ATLASES_FROM_PROJECTIONS = {
@@ -189,7 +194,18 @@ export default antfu({
     ],
   },
 }, {
-  files: ['src/**', 'packages/*/src/**'],
+  files: ['src/**'],
+  rules: {
+    'no-restricted-imports': ['error', { patterns: [COMPOSITE_PROJECTIONS_LIBRARY] }],
+  },
+}, {
+  files: ['src/**'],
+  ignores: ['**/__tests__/**'],
+  rules: {
+    'no-restricted-imports': ['error', { patterns: [AJV, COMPOSITE_PROJECTIONS_LIBRARY] }],
+  },
+}, {
+  files: ['packages/*/src/**'],
   ignores: ['**/__tests__/**'],
   rules: {
     'no-restricted-imports': ['error', { patterns: [AJV] }],
@@ -204,32 +220,32 @@ export default antfu({
   files: ['src/core/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { patterns: [...CORE_RESTRICTIONS, PROJECTION_LIBRARIES] }],
+    'no-restricted-imports': ['error', { patterns: [...CORE_RESTRICTIONS, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY] }],
     'no-restricted-globals': ['error', ...CORE_GLOBALS],
   },
 }, {
   files: ['src/core/projections/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { patterns: [...CORE_RESTRICTIONS, PROJECTION_LIBRARIES, ATLASES_FROM_PROJECTIONS] }],
+    'no-restricted-imports': ['error', { patterns: [...CORE_RESTRICTIONS, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY, ATLASES_FROM_PROJECTIONS] }],
   },
 }, {
   files: ['src/core/projections/definitions/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { patterns: [...CORE_RESTRICTIONS, ATLASES_FROM_PROJECTIONS] }],
+    'no-restricted-imports': ['error', { patterns: [...CORE_RESTRICTIONS, COMPOSITE_PROJECTIONS_LIBRARY, ATLASES_FROM_PROJECTIONS] }],
   },
 }, {
   files: ['src/services/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { patterns: [AJV, UI, STORES_FROM_IO, LOCALE_FROM_IO, PROJECTION_LIBRARIES, COMPOSITE_TERRITORIES_IN_SERVICES] }],
+    'no-restricted-imports': ['error', { patterns: [AJV, UI, STORES_FROM_IO, LOCALE_FROM_IO, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY, COMPOSITE_TERRITORIES_IN_SERVICES] }],
   },
 }, {
   files: ['src/stores/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { patterns: [AJV, UI, PROJECTION_LIBRARIES] }],
+    'no-restricted-imports': ['error', { patterns: [AJV, UI, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY] }],
   },
 }, {
   files: ['src/composables/**'],
@@ -240,13 +256,14 @@ export default antfu({
       { group: folders('components', 'views'), message: UI.message },
       SERVICES_FROM_COMPOSABLES,
       PROJECTION_LIBRARIES,
+      COMPOSITE_PROJECTIONS_LIBRARY,
     ] }],
   },
 }, {
   files: ['src/components/**', 'src/views/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { patterns: [AJV, SERVICES_FROM_UI, PROJECTION_LIBRARIES] }],
+    'no-restricted-imports': ['error', { patterns: [AJV, SERVICES_FROM_UI, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY] }],
   },
 }, {
   files: ['src/**/*.ts', 'src/**/*.vue'],

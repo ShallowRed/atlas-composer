@@ -4,18 +4,15 @@ import type { ViewMode } from '@/types/composite'
 
 const VIEW_MODES = {
   'composite-custom': true,
-  'built-in-composite': true,
   'unified': true,
 } as const satisfies Record<ViewMode, true>
 
 const VIEW_PRESET_MODES = {
-  'built-in-composite': true,
-  'unified': true,
+  unified: true,
 } as const satisfies Record<ViewPresetMode, true>
 
 export const DEFAULT_SELECTED_PROJECTION = {
   'composite-custom': 'conic-conformal' as ProjectionId,
-  'built-in-composite': 'natural-earth' as ProjectionId,
   'unified': 'natural-earth' as ProjectionId,
 } satisfies Record<ViewMode, ProjectionId>
 

@@ -23,9 +23,6 @@ export default defineConfig({
       ],
     },
   },
-  optimizeDeps: {
-    include: ['d3-composite-projections'],
-  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

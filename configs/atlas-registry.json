@@ -90,19 +90,6 @@
             "en": "Natural Earth projection centered on France",
             "fr": "Projection Natural Earth centrée sur la France"
           }
-        },
-        {
-          "id": "france-builtin-d3cp",
-          "name": {
-            "en": "Standard d3 composite",
-            "fr": "Composite d3 standard"
-          },
-          "type": "built-in-composite",
-          "configPath": "./presets/france/france-builtin-d3cp.json",
-          "description": {
-            "en": "Predefined composite projection from d3-composite-projections",
-            "fr": "Projection composite prédéfinie de d3-composite-projections"
-          }
         }
       ],
       "behavior": {
@@ -148,19 +135,6 @@
             "en": "Natural Earth projection centered on Portugal",
             "fr": "Projection Natural Earth centrée sur le Portugal"
           }
-        },
-        {
-          "id": "portugal-builtin",
-          "name": {
-            "en": "d3 composite projection",
-            "fr": "Projection composite d3"
-          },
-          "type": "built-in-composite",
-          "configPath": "./presets/portugal/portugal-builtin.json",
-          "description": {
-            "en": "Predefined composite projection from d3-composite-projections",
-            "fr": "Projection composite prédéfinie de d3-composite-projections"
-          }
         }
       ],
       "behavior": {
@@ -202,19 +176,6 @@
           "description": {
             "en": "Natural Earth projection centered on Spain",
             "fr": "Projection Natural Earth centrée sur l'Espagne"
-          }
-        },
-        {
-          "id": "spain-builtin",
-          "name": {
-            "en": "d3 composite projection",
-            "fr": "Projection composite d3"
-          },
-          "type": "built-in-composite",
-          "configPath": "./presets/spain/spain-builtin.json",
-          "description": {
-            "en": "Predefined composite projection from d3-composite-projections",
-            "fr": "Projection composite prédéfinie de d3-composite-projections"
           }
         }
       ],
@@ -258,19 +219,6 @@
             "en": "Natural Earth projection centered on Japan",
             "fr": "Projection Natural Earth centrée sur le Japon"
           }
-        },
-        {
-          "id": "japan-builtin",
-          "name": {
-            "en": "d3 composite projection",
-            "fr": "Projection composite d3"
-          },
-          "type": "built-in-composite",
-          "configPath": "./presets/japan/japan-builtin.json",
-          "description": {
-            "en": "Predefined composite projection from d3-composite-projections",
-            "fr": "Projection composite prédéfinie de d3-composite-projections"
-          }
         }
       ],
       "behavior": {
@@ -312,19 +260,6 @@
           "description": {
             "en": "Natural Earth projection centered on Chile",
             "fr": "Projection Natural Earth centrée sur le Chili"
-          }
-        },
-        {
-          "id": "chile-builtin",
-          "name": {
-            "en": "d3 composite projection",
-            "fr": "Projection composite d3"
-          },
-          "type": "built-in-composite",
-          "configPath": "./presets/chile/chile-builtin.json",
-          "description": {
-            "en": "Predefined composite projection from d3-composite-projections",
-            "fr": "Projection composite prédéfinie de d3-composite-projections"
           }
         }
       ],
@@ -368,19 +303,6 @@
             "en": "Natural Earth projection centered on Ecuador",
             "fr": "Projection Natural Earth centrée sur l'Équateur"
           }
-        },
-        {
-          "id": "ecuador-builtin",
-          "name": {
-            "en": "d3 composite projection",
-            "fr": "Projection composite d3"
-          },
-          "type": "built-in-composite",
-          "configPath": "./presets/ecuador/ecuador-builtin.json",
-          "description": {
-            "en": "Predefined composite projection from d3-composite-projections",
-            "fr": "Projection composite prédéfinie de d3-composite-projections"
-          }
         }
       ],
       "behavior": {
@@ -422,19 +344,6 @@
           "description": {
             "en": "Natural Earth projection centered on Malaysia",
             "fr": "Projection Natural Earth centrée sur la Malaisie"
-          }
-        },
-        {
-          "id": "malaysia-builtin",
-          "name": {
-            "en": "d3 composite projection",
-            "fr": "Projection composite d3"
-          },
-          "type": "built-in-composite",
-          "configPath": "./presets/malaysia/malaysia-builtin.json",
-          "description": {
-            "en": "Predefined composite projection from d3-composite-projections",
-            "fr": "Projection composite prédéfinie de d3-composite-projections"
           }
         }
       ],
@@ -593,45 +502,6 @@
           }
         },
         {
-          "id": "usa-builtin-d3cp",
-          "name": {
-            "en": "d3 composite projection",
-            "fr": "Projection composite d3"
-          },
-          "type": "built-in-composite",
-          "configPath": "./presets/usa/usa-builtin-d3cp.json",
-          "description": {
-            "en": "Composite projection aligned with albersUsa from d3-composite-projections",
-            "fr": "Projection composite alignée avec albersUsa de d3-composite-projections"
-          }
-        },
-        {
-          "id": "usa-builtin-territories",
-          "name": {
-            "en": "d3 composite projection with territories",
-            "fr": "Projection composite d3 avec territoires"
-          },
-          "type": "built-in-composite",
-          "configPath": "./presets/usa/usa-builtin-territories.json",
-          "description": {
-            "en": "Composite projection aligned with albersUsaTerritories from d3-composite-projections",
-            "fr": "Projection composite alignée avec albersUsaTerritories de d3-composite-projections"
-          }
-        },
-        {
-          "id": "usa-albers",
-          "name": {
-            "en": "Albers Composite",
-            "fr": "Composite Albers"
-          },
-          "type": "built-in-composite",
-          "configPath": "./presets/usa/usa-albers.json",
-          "description": {
-            "en": "Predefined Albers USA composite projection",
-            "fr": "Projection composite Albers USA prédéfinie"
-          }
-        },
-        {
           "id": "usa-unified",
           "name": {
             "en": "Standard unified view",
@@ -765,19 +635,6 @@
           "description": {
             "en": "Continental Europe as one zone, with the insets at their places in conicConformalEurope from d3-composite-projections",
             "fr": "L'Europe continentale en une zone, avec les encarts à leur place dans conicConformalEurope de d3-composite-projections"
-          }
-        },
-        {
-          "id": "europe-builtin",
-          "name": {
-            "en": "d3 composite projection",
-            "fr": "Projection composite d3"
-          },
-          "type": "built-in-composite",
-          "configPath": "./presets/europe/europe-builtin.json",
-          "description": {
-            "en": "Predefined composite projection from d3-composite-projections",
-            "fr": "Projection composite prédéfinie de d3-composite-projections"
           }
         },
         {

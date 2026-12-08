@@ -13,10 +13,6 @@ export function useViewState() {
     viewStore.viewMode === 'composite-custom',
   )
 
-  const isCompositeExistingMode = computed(() =>
-    viewStore.viewMode === 'built-in-composite',
-  )
-
   const isUnifiedMode = computed(() =>
     viewStore.viewMode === 'unified',
   )
@@ -65,7 +61,6 @@ export function useViewState() {
 
   return {
     isCompositeCustomMode,
-    isCompositeExistingMode,
     isUnifiedMode,
     isFreeWorldMode,
 

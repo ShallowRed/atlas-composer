@@ -10,9 +10,6 @@
     "fr": "Malaisie péninsulaire et Malaisie orientale"
   },
   "category": "country",
-  "projectionPreferences": {
-    "defaultCompositeProjection": "mercator-malaysia"
-  },
   "dataSources": {
     "territories": "malaysia-territories-10m.json",
     "metadata": "malaysia-metadata-10m.json"

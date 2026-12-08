@@ -10,9 +10,6 @@
     "fr": "Chili continental, îles Juan Fernández et île de Pâques"
   },
   "category": "country",
-  "projectionPreferences": {
-    "defaultCompositeProjection": "transverse-mercator-chile"
-  },
   "dataSources": {
     "territories": "chile-territories-10m.json",
     "metadata": "chile-metadata-10m.json"

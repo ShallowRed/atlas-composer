@@ -4,9 +4,6 @@
   "name": "United States",
   "description": "United States mainland, Alaska, Hawaii, and territories",
   "category": "country",
-  "projectionPreferences": {
-    "defaultCompositeProjection": "albers-usa"
-  },
   "dataSources": {
     "territories": "usa-territories-10m.json",
     "metadata": "usa-metadata-10m.json"

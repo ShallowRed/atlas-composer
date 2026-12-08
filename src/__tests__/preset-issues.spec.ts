@@ -53,11 +53,11 @@ const CASES = {
   },
   PRESET_TYPE_NOT_SUPPORTED: {
     run: () => {
-      const preset = { id: 'preset', type: 'built-in-composite', config: { projectionId: 'conicConformalFrance' } } as Preset
-      const result = PresetValidationService.validatePreset(preset, { id: 'world' } as AtlasConfig)
+      const preset = { id: 'preset', type: 'unified', config: { projection: { id: 'natural-earth', parameters: {} } } } as Preset
+      const result = PresetValidationService.validatePreset(preset, { id: 'nowhere' } as AtlasConfig)
       return !result.ok && result.error.code === 'PRESET_INVALID' ? result.error.issues : []
     },
-    expected: { code: 'PRESET_TYPE_NOT_SUPPORTED', presetType: 'built-in-composite', atlasId: 'world' },
+    expected: { code: 'PRESET_TYPE_NOT_SUPPORTED', presetType: 'unified', atlasId: 'nowhere' },
   },
   PRESET_PARAMETER_REQUIRED: {
     run: () => compositeIssues((preset) => { delete preset.territories[0].projection.parameters.parallels }),

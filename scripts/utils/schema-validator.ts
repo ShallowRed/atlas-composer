@@ -82,7 +82,6 @@ export async function validateConfigSchema(config: unknown, atlasName: string): 
 // such a reference against the key of the schema, here the URL of its file.
 const VIEW_PRESET_SCHEMA_FILES = [
   'configs/schemas/preset-unified.schema.json',
-  'configs/schemas/preset-built-in-composite.schema.json',
   'configs/schemas/preset-definitions.schema.json',
   'packages/specification/schemas/definitions.schema.json',
 ]

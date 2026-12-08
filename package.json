@@ -59,7 +59,6 @@
     "@atlas-composer/specification": "workspace:*",
     "@mapbox/vector-tile": "^3.0.0",
     "d3": "^7.9.2",
-    "d3-composite-projections": "^2.0.0",
     "d3-geo": "^3.1.2",
     "d3-geo-projection": "^4.0.0",
     "daisyui": "^5.8.2",

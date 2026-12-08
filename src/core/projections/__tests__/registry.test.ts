@@ -14,9 +14,9 @@ describe('projectionRegistry', () => {
 
   describe('get()', () => {
     it('should retrieve a projection by ID', () => {
-      const projection = projectionRegistry.get('conic-conformal-france')
+      const projection = projectionRegistry.get('robinson')
       expect(projection).toBeDefined()
-      expect(projection?.id).toBe('conic-conformal-france')
+      expect(projection?.id).toBe('robinson')
     })
 
     it('should retrieve a projection by alias', () => {
@@ -71,14 +71,6 @@ describe('projectionRegistry', () => {
   })
 
   describe('getByCategory()', () => {
-    it('should return projections of a specific category', () => {
-      const compositeProjections = projectionRegistry.getByCategory(ProjectionCategory.COMPOSITE)
-      expect(compositeProjections.length).toBeGreaterThan(0)
-      compositeProjections.forEach((proj) => {
-        expect(proj.category).toBe(ProjectionCategory.COMPOSITE)
-      })
-    })
-
     it('should return conic projections', () => {
       const conicProjections = projectionRegistry.getByCategory(ProjectionCategory.CONIC)
       expect(conicProjections.length).toBeGreaterThan(0)
@@ -94,14 +86,6 @@ describe('projectionRegistry', () => {
   })
 
   describe('getByStrategy()', () => {
-    it('should return D3 composite projections', () => {
-      const compositeProjs = projectionRegistry.getByStrategy(ProjectionStrategy.D3_COMPOSITE)
-      expect(compositeProjs.length).toBeGreaterThan(0)
-      compositeProjs.forEach((proj) => {
-        expect(proj.strategy).toBe(ProjectionStrategy.D3_COMPOSITE)
-      })
-    })
-
     it('should return D3 builtin projections', () => {
       const builtinProjs = projectionRegistry.getByStrategy(ProjectionStrategy.D3_BUILTIN)
       expect(builtinProjs.length).toBeGreaterThan(0)
@@ -113,21 +97,12 @@ describe('projectionRegistry', () => {
 
   describe('filter()', () => {
     it('should filter projections by view mode', () => {
-      const compositeProjections = projectionRegistry.filter({
-        viewMode: 'built-in-composite',
+      const unifiedProjections = projectionRegistry.filter({
+        viewMode: 'unified',
       })
-      expect(compositeProjections.length).toBeGreaterThan(0)
-      compositeProjections.forEach((proj) => {
+      expect(unifiedProjections.length).toBeGreaterThan(0)
+      unifiedProjections.forEach((proj) => {
         expect(proj.capabilities.supportsUnified).toBe(true)
-      })
-    })
-
-    it('should exclude categories when specified', () => {
-      const projections = projectionRegistry.filter({
-        excludeCategories: [ProjectionCategory.COMPOSITE],
-      })
-      projections.forEach((proj) => {
-        expect(proj.category).not.toBe(ProjectionCategory.COMPOSITE)
       })
     })
   })
@@ -166,34 +141,9 @@ describe('projectionRegistry', () => {
         expect(recommendation).toMatchObject({ level: 'usable', score: 50 })
       })
     })
-
-    it('should rate a composite projection of the built-in composite view as good', () => {
-      projectionRegistry.recommend({ viewMode: 'built-in-composite' }).forEach((recommendation) => {
-        expect(recommendation).toMatchObject({ level: 'good', score: 70 })
-      })
-    })
   })
 
   describe('critical projections', () => {
-    it('should have conic-conformal-france projection', () => {
-      const projection = projectionRegistry.get('conic-conformal-france')
-      expect(projection).toBeDefined()
-      expect(projection?.strategy).toBe(ProjectionStrategy.D3_COMPOSITE)
-      expect(projection?.category).toBe(ProjectionCategory.COMPOSITE)
-    })
-
-    it('should have conic-conformal-portugal projection', () => {
-      const projection = projectionRegistry.get('conic-conformal-portugal')
-      expect(projection).toBeDefined()
-      expect(projection?.strategy).toBe(ProjectionStrategy.D3_COMPOSITE)
-    })
-
-    it('should have conic-conformal-europe projection', () => {
-      const projection = projectionRegistry.get('conic-conformal-europe')
-      expect(projection).toBeDefined()
-      expect(projection?.strategy).toBe(ProjectionStrategy.D3_COMPOSITE)
-    })
-
     it('should have conic-conformal projection', () => {
       const projection = projectionRegistry.get('conic-conformal')
       expect(projection).toBeDefined()

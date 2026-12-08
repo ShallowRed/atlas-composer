@@ -50,20 +50,6 @@ describe('registry + factory integration', () => {
         expect(typeof projection).toBe('function')
       })
     })
-
-    it('should create all D3 composite projections from registry', () => {
-      const compositeProjections = projectionRegistry.getByStrategy(
-        ProjectionStrategy.D3_COMPOSITE,
-      )
-
-      expect(compositeProjections.length).toBeGreaterThan(0)
-
-      compositeProjections.forEach((definition) => {
-        const projection = ProjectionFactory.create({ projection: definition })
-        expect(projection).toBeDefined()
-        expect(typeof projection).toBe('function')
-      })
-    })
   })
 
   describe('category-specific workflows', () => {
@@ -86,18 +72,6 @@ describe('registry + factory integration', () => {
       cylindricalProjections.forEach((definition) => {
         const projection = ProjectionFactory.create({ projection: definition })
         expect(projection).toBeDefined()
-      })
-    })
-
-    it('should create composite projections from registry', () => {
-      const compositeProjections = projectionRegistry.getByCategory('COMPOSITE')
-
-      expect(compositeProjections.length).toBeGreaterThan(0)
-
-      compositeProjections.forEach((definition) => {
-        const projection = ProjectionFactory.create({ projection: definition })
-        expect(projection).toBeDefined()
-        expect(typeof projection).toBe('function')
       })
     })
   })

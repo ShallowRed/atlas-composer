@@ -9,7 +9,7 @@ import { useCompositionStore } from '@/stores/composition'
 import { useViewStore } from '@/stores/view'
 import MapView from '../MapView.vue'
 
-const STUBS = ['AtlasConfigSection', 'DisplayOptionsSection', 'ShareButton', 'MapRenderer', 'UnifiedView', 'ZoneDrawingMap', 'ZoneBoundsForm', 'CompositeCustomControls', 'ProposalControls', 'TerritorySelectionSection', 'UnifiedControls', 'BuiltInCompositeControls', 'CompositionLossDialog']
+const STUBS = ['AtlasConfigSection', 'DisplayOptionsSection', 'ShareButton', 'MapRenderer', 'UnifiedView', 'ZoneDrawingMap', 'ZoneBoundsForm', 'CompositeCustomControls', 'ProposalControls', 'TerritorySelectionSection', 'UnifiedControls', 'CompositionLossDialog']
 
 async function mountView() {
   i18n.global.locale.value = 'en'

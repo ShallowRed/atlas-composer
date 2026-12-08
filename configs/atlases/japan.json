@@ -10,9 +10,6 @@
     "fr": "Honshū, Shikoku, Kyūshū, Hokkaidō et îles Ryūkyū"
   },
   "category": "country",
-  "projectionPreferences": {
-    "defaultCompositeProjection": "conic-equidistant-japan"
-  },
   "dataSources": {
     "territories": "japan-territories-10m.json",
     "metadata": "japan-metadata-10m.json"

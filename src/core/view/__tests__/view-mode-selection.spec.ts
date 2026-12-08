@@ -13,7 +13,7 @@ describe('viewModeSelection', () => {
     })
 
     it('should create a valid ViewModeSelection for all valid modes', () => {
-      const modes = ['composite-custom', 'built-in-composite', 'unified'] as const
+      const modes = ['composite-custom', 'unified'] as const
 
       modes.forEach((mode) => {
         const selection = new ViewModeSelection(mode)
@@ -29,17 +29,17 @@ describe('viewModeSelection', () => {
 
   describe('isViewMode', () => {
     it('accepts each view mode', () => {
-      expect(['composite-custom', 'built-in-composite', 'unified'].every(isViewMode)).toBe(true)
+      expect(['composite-custom', 'unified'].every(isViewMode)).toBe(true)
     })
 
-    it.each(['split', 'nowhere', 'toString', 1, undefined])('refuses %s', (value) => {
+    it.each(['split', 'built-in-composite', 'nowhere', 'toString', 1, undefined])('refuses %s', (value) => {
       expect(isViewMode(value)).toBe(false)
     })
   })
 
   describe('isViewPresetMode', () => {
-    it('accepts each view mode with presets', () => {
-      expect(['built-in-composite', 'unified'].every(isViewPresetMode)).toBe(true)
+    it('accepts the unified view, which has presets', () => {
+      expect(isViewPresetMode('unified')).toBe(true)
     })
 
     it.each(['composite-custom', 'nowhere', 'toString', undefined])('refuses %s', (value) => {
@@ -50,7 +50,6 @@ describe('viewModeSelection', () => {
   describe('isCustomComposite', () => {
     it('should return true only for composite-custom', () => {
       expect(new ViewModeSelection('composite-custom').isCustomComposite()).toBe(true)
-      expect(new ViewModeSelection('built-in-composite').isCustomComposite()).toBe(false)
       expect(new ViewModeSelection('unified').isCustomComposite()).toBe(false)
     })
   })

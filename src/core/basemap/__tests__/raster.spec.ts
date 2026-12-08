@@ -3,7 +3,6 @@ import { geoConicConformal, geoOrthographic } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 import { sampleTiles, tileOf, tilePositions } from '@/core/basemap'
 import { invertOnGlobe } from '@/core/frames'
-import { ProjectionFactory } from '@/core/projections/factory'
 
 const SIZE = 4
 
@@ -69,7 +68,6 @@ describe('tilePositions', () => {
   it.each([
     ['a conic projection framed on France', geoConicConformal().rotate([-3, -46.5]).parallels([44, 49]).scale(2600).translate([200, 150])],
     ['an orthographic projection that shows the edge of the globe', geoOrthographic().rotate([-3, -46.5]).scale(120).translate([200, 150])],
-    ['the built-in composite projection of France', ProjectionFactory.createById('conic-conformal-france')!.scale(2600).translate([200, 150])],
   ])('stays within an eighth of a pixel of tile of the exact inverse on %s, and visits the pixels of the globe only', (_, projection) => {
     const { gap, visited, exact } = compare(projection as InvertibleProjection, 400, 300)
     expect(gap).toBeLessThanOrEqual(1 / 8)

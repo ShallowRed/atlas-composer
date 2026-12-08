@@ -93,7 +93,6 @@ export function useMapWatchers(
       if (props.mode === 'composite') {
         return {
           viewMode: viewStore.viewMode,
-          compositeProjection: projectionStore.compositeProjection,
           selectedProjection: projectionStore.selectedProjection,
           territoryMode: viewStore.territoryMode,
           showGraticule: uiStore.showGraticule,

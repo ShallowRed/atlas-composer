@@ -110,7 +110,7 @@ describe('composition store', () => {
       expect(useAppStore().state).toBe('error')
     })
 
-    it.each(['composite-custom', 'unified', 'built-in-composite'] as const)('fails when the default preset of the %s view is invalid', async (viewMode) => {
+    it.each(['composite-custom', 'unified'] as const)('fails when the default preset of the %s view is invalid', async (viewMode) => {
       await startApplication(FRANCE)
       vi.spyOn(PresetValidationService, 'validatePreset').mockReturnValueOnce(err(REFUSED_PRESET))
 
@@ -211,10 +211,10 @@ describe('composition store', () => {
       expect(reinitializedTerritories()).toEqual(territoryCodes())
     })
 
-    it.each(['unified', 'built-in-composite'] as const)('leaves each territory at its default position, without active territory nor canvas, in the %s view', async (viewMode) => {
+    it('leaves each territory at its default position, without active territory nor canvas, in the unified view', async () => {
       await startApplication(FRANCE)
 
-      await initializeInView(viewMode)
+      await initializeInView('unified')
 
       expect(compositionLeft()).toEqual({
         territoryParameters: Object.fromEntries(territoryCodes().map(code => [code, {
@@ -278,32 +278,21 @@ describe('composition store', () => {
   })
 
   describe('default projections', () => {
-    it('gives the custom composite view its projection, and the atlas its composite projection', async () => {
+    it('gives the custom composite view its projection', async () => {
       await startApplication(FRANCE)
 
       await useCompositionStore().initializeAtlas()
 
       expect(useProjectionStore().selectedProjection).toBe('conic-conformal')
-      expect(useProjectionStore().compositeProjection).toBe('conic-conformal-france')
     })
 
-    it.each(['unified', 'built-in-composite'] as const)('selects natural-earth in the %s view', async (viewMode) => {
+    it('selects natural-earth in the unified view', async () => {
       await startApplication(FRANCE)
-      useViewStore().viewMode = viewMode
+      useViewStore().viewMode = 'unified'
 
       await useCompositionStore().initializeAtlas({ preserveViewMode: true })
 
       expect(useProjectionStore().selectedProjection).toBe('natural-earth')
-    })
-
-    it('clears the composite projection for an atlas without one', async () => {
-      await startApplication(FRANCE)
-      const compositionStore = useCompositionStore()
-      await compositionStore.initializeAtlas()
-
-      await compositionStore.selectAtlas('world' as AtlasId)
-
-      expect(useProjectionStore().compositeProjection).toBeNull()
     })
   })
 
@@ -890,12 +879,12 @@ describe('composition store', () => {
       expect(useCompositionEntriesStore().entries).toEqual(await defaultPresetEntries('france-pseudo-d3cp'))
     })
 
-    it.each(['unified', 'built-in-composite'] as const)('holds no entry after a change to the %s view', async (viewMode) => {
+    it('holds no entry after a change to the unified view', async () => {
       await startApplication(FRANCE)
       await useCompositionStore().initializeAtlas()
       expect(useCompositionEntriesStore().entries).not.toEqual([])
 
-      await useCompositionStore().selectViewMode(viewMode)
+      await useCompositionStore().selectViewMode('unified')
 
       expect(useCompositionEntriesStore().entries).toEqual([])
     })
@@ -1066,16 +1055,16 @@ describe('the free world', () => {
     expect(useCompositionEntriesStore().entries).toEqual([])
   })
 
-  it('opens the default layout of the atlas from a link of the split view', async () => {
+  it.each(['split', 'built-in-composite'])('opens the default layout of the atlas from a link of the %s view', async (view) => {
     await startApplication(FRANCE)
-    await useCompositionStore().startMapView(parseSharedLink({ atlas: 'france', view: 'split' }))
+    await useCompositionStore().startMapView(parseSharedLink({ atlas: 'france', view }))
 
     expect(useCompositionEntriesStore().entries.map(({ code }) => code)).toContain('FR-MET')
   })
 
-  it.fails.each(['unified', 'built-in-composite'])('opens the default layout of the atlas from a link of the %s view', async (view) => {
+  it.fails('opens the default layout of the atlas from a link of the unified view', async () => {
     await startApplication(FRANCE)
-    await useCompositionStore().startMapView(parseSharedLink({ atlas: 'france', view }))
+    await useCompositionStore().startMapView(parseSharedLink({ atlas: 'france', view: 'unified' }))
 
     expect(useCompositionEntriesStore().entries.map(({ code }) => code)).toContain('FR-MET')
   })

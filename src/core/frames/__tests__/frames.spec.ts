@@ -3,7 +3,6 @@ import { geoConicConformal, geoNaturalEarth1, geoOrthographic } from 'd3-geo'
 import { geoRobinson } from 'd3-geo-projection'
 import { describe, expect, it } from 'vitest'
 import { frameMapping, invertOnGlobe, provisionalPlacements } from '@/core/frames'
-import { ProjectionFactory } from '@/core/projections/factory'
 
 describe('invertOnGlobe', () => {
   const world = geoRobinson().fitSize([960, 500], { type: 'Sphere' })
@@ -64,14 +63,6 @@ describe('frameMapping', () => {
   it('gives no mapping for another projection', () => {
     const other: ProjectionFrame = { code: 'FR', projection: geoOrthographic().rotate([-3, -46.5]).scale(2600).translate([300, 250]), extent: [[100, 50], [500, 450]] }
     expect(frameMapping(conicFrame('FR'), other)).toBeNull()
-  })
-
-  it('gives a translation for a built-in composite projection that only moved', () => {
-    const france = (translate: [number, number]): ProjectionFrame => ({ code: '*', projection: ProjectionFactory.createById('conic-conformal-france')!.scale(2600).translate(translate), extent: [[0, 0], [600, 500]] })
-    const mapping = frameMapping(france([300, 250]), france([340, 230]))
-    expect(mapping?.k).toBeCloseTo(1, 6)
-    expect(mapping?.t[0]).toBeCloseTo(40, 3)
-    expect(mapping?.t[1]).toBeCloseTo(-20, 3)
   })
 
   it('finds the mapping of a frame whose corners are off the globe', () => {

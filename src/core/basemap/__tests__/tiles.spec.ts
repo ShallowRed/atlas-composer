@@ -9,8 +9,6 @@ import { describe, expect, it } from 'vitest'
 import { readCompositeSources } from '@/__tests__/test-utils'
 import { coverFrame, limitTiles, MAX_FRAME_TILES, tileOf, zoomForFrame } from '@/core/basemap'
 import { invertOnGlobe } from '@/core/frames'
-import { projectionRegistry } from '@/core/projections/registry'
-import { ProjectionCategory } from '@/core/projections/types'
 
 const tile = (point: [number, number], zoom: number) => tileOf(point, zoom).map(Math.floor)
 
@@ -114,29 +112,6 @@ describe('tilesForFrame', () => {
     const tiles = new Set(tilesForFrame(projection, extent, zoom).map(t => t.join(',')))
     for (const key of interiorTiles(projection, extent, zoom, 8)) {
       expect(tiles.has(key), key).toBe(true)
-    }
-  })
-
-  // A built-in composite draws its insets inside one projection, away from the edges of the canvas: each tile that covers 16 pixels or more of the canvas is requested
-  it.each(projectionRegistry.getAll().filter(definition => definition.category === ProjectionCategory.COMPOSITE).map(definition => [definition.id, definition] as const))('%s covers its insets', (_id, definition) => {
-    const projection = definition.create()
-    const extent: Extent = [[0, 0], [960, 500]]
-    const zoom = 5
-    const tiles = new Set(tilesForFrame(projection, extent, zoom).map(t => t.join(',')))
-    const samples = new Map<string, number>()
-    for (let x = 1; x < 960; x += 2) {
-      for (let y = 1; y < 500; y += 2) {
-        const inverse = invertOnGlobe(projection, [x, y])
-        if (inverse) {
-          const key = tile(inverse, zoom).join(',')
-          samples.set(key, (samples.get(key) ?? 0) + 1)
-        }
-      }
-    }
-    for (const [key, count] of samples) {
-      if (count >= 4) {
-        expect(tiles.has(key), `${key}, ${count * 4} pixels`).toBe(true)
-      }
     }
   })
 

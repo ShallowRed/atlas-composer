@@ -52,10 +52,6 @@ export interface JSONAtlasConfig {
    */
   projectionPreferences?: {
     /**
-     * Id of a definition with the D3_COMPOSITE strategy, chosen when the atlas is initialized
-     */
-    defaultCompositeProjection?: string;
-    /**
      * Projections that the projection menu marks as recommended
      *
      * @minItems 1

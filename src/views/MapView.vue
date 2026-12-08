@@ -3,7 +3,6 @@ import { breakpointsTailwind, useBreakpoints, useElementSize } from '@vueuse/cor
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AtlasConfigSection from '@/components/configuration/AtlasConfigSection.vue'
-import BuiltInCompositeControls from '@/components/configuration/BuiltInCompositeControls.vue'
 import CompositeCustomControls from '@/components/configuration/CompositeCustomControls.vue'
 import CompositionLossDialog from '@/components/configuration/CompositionLossDialog.vue'
 import DisplayOptionsSection from '@/components/configuration/DisplayOptionsSection.vue'
@@ -43,7 +42,6 @@ const compositionStore = useCompositionStore()
 const { readSharedLink } = useUrlState()
 const {
   isCompositeCustomMode,
-  isCompositeExistingMode,
   isUnifiedMode,
   isFreeWorldMode,
   viewOrchestration,
@@ -230,9 +228,6 @@ function traceZone(box: Parameters<typeof compositionStore.addZone>[0]) {
               />
               <UnifiedControls
                 v-else-if="isUnifiedMode"
-              />
-              <BuiltInCompositeControls
-                v-else-if="isCompositeExistingMode"
               />
             </div>
           </Transition>

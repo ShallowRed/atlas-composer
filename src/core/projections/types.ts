@@ -19,13 +19,11 @@ export type {
 export const ProjectionStrategy = {
   D3_BUILTIN: 'D3_BUILTIN',
   D3_EXTENDED: 'D3_EXTENDED',
-  D3_COMPOSITE: 'D3_COMPOSITE',
 } as const
 
 export type ProjectionStrategyType = typeof ProjectionStrategy[keyof typeof ProjectionStrategy]
 
 export const ProjectionCategory = {
-  COMPOSITE: 'COMPOSITE',
   CONIC: 'CONIC',
   AZIMUTHAL: 'AZIMUTHAL',
   CYLINDRICAL: 'CYLINDRICAL',
@@ -77,7 +75,6 @@ export interface ProjectionFilterContext {
   recommended?: readonly string[]
   viewMode?: ViewMode
   requiredCapabilities?: Partial<ProjectionCapabilities>
-  excludeCategories?: ProjectionCategoryType[]
 }
 
 export interface ProjectionRecommendation {

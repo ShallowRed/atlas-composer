@@ -53,10 +53,6 @@ export const useGeoDataStore = defineStore('geoData', () => {
       return territories.filter(t => activeCodes.has(t.code as TerritoryCode))
     }
 
-    if (viewStore.viewMode === 'built-in-composite') {
-      return territories
-    }
-
     const atlasConfig = atlasStore.currentAtlasConfig
     if (!atlasConfig || !atlasConfig.hasTerritorySelector) {
       return territories

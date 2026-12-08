@@ -162,9 +162,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-patchedDependencies:
-  d3-composite-projections@2.0.0: 5ec126b83f31b1bf699f2a9771383658c4e245f7016b75a16f72e3b5b9b3c970
-
 importers:
 
   .:
@@ -184,9 +181,6 @@ importers:
       d3:
         specifier: ^7.9.2
         version: 7.9.2
-      d3-composite-projections:
-        specifier: ^2.0.0
-        version: 2.0.0(patch_hash=5ec126b83f31b1bf699f2a9771383658c4e245f7016b75a16f72e3b5b9b3c970)
       d3-geo:
         specifier: ^3.1.2
         version: 3.1.2
@@ -2535,9 +2529,6 @@ packages:
     resolution: {integrity: sha512-lfab8x0Bj0UO7SNsY8dZSbNIA6ipbkE3X0NG9nqjCu6CfCHZseuDnOSJY7hidKrjpP++i1M2qT+FlAdPKYRilA==}
     engines: {node: '>=12'}
 
-  d3-composite-projections@2.0.0:
-    resolution: {integrity: sha512-uTxVr8j/rBMg6B/N+ESqQL1pF/wBrYISAG5nI0UNEbroSq7mIYdEb/0gOdftC/yOp0/fbITCwvf1IUsIe1JT3A==}
-
   d3-contour@4.0.3:
     resolution: {integrity: sha512-5DYURc8KwXPOhSUBblU0P9rVcArsSPxPOxsfO0Eud0s28oU0sB2e80aRHRL9AZW3usT8ikFKyIHpHHLNWLdRVA==}
     engines: {node: '>=12'}
@@ -2590,10 +2581,6 @@ packages:
 
   d3-interpolate@3.0.2:
     resolution: {integrity: sha512-IRzGU62DtxhvsnSTWMQIdnoZ6gA+BCWwBon1EJI6SjoN595799b6z/QRBzXfFhE8iupUPp3042yBNo0STPqnzQ==}
-    engines: {node: '>=12'}
-
-  d3-path@3.1.0:
-    resolution: {integrity: sha512-p3KP5HCf/bvjBSSKuXid6Zqijx7wIfNW+J/maPs+iwR35at5JCbLUT0LzF1cnjbCHWhqzQTIN2Jpe8pRebIEFQ==}
     engines: {node: '>=12'}
 
   d3-path@3.1.1:
@@ -6421,12 +6408,6 @@ snapshots:
 
   d3-color@3.1.1: {}
 
-  d3-composite-projections@2.0.0(patch_hash=5ec126b83f31b1bf699f2a9771383658c4e245f7016b75a16f72e3b5b9b3c970):
-    dependencies:
-      '@types/d3-geo': 3.1.1
-      d3-geo: 3.1.2
-      d3-path: 3.1.0
-
   d3-contour@4.0.3:
     dependencies:
       d3-array: 3.2.5
@@ -6477,8 +6458,6 @@ snapshots:
   d3-interpolate@3.0.2:
     dependencies:
       d3-color: 3.1.1
-
-  d3-path@3.1.0: {}
 
   d3-path@3.1.1: {}
 

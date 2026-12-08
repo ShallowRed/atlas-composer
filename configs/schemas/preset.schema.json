@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Atlas Composer Preset (Unified)",
-  "description": "Unified schema that validates any preset type (composite-custom, unified, built-in-composite)",
+  "description": "Unified schema that validates any preset type (composite-custom, unified)",
   "oneOf": [
     {
       "description": "Composite-custom preset with full territory configuration",
@@ -19,21 +19,6 @@
         },
         {
           "$ref": "preset-unified.schema.json"
-        }
-      ]
-    },
-    {
-      "description": "Built-in composite preset",
-      "allOf": [
-        {
-          "type": "object",
-          "required": ["type"],
-          "properties": {
-            "type": { "const": "built-in-composite" }
-          }
-        },
-        {
-          "$ref": "preset-built-in-composite.schema.json"
         }
       ]
     }

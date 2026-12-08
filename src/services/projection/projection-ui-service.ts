@@ -16,10 +16,7 @@ export interface ProjectionGroup {
 
 export class ProjectionUIService {
   static getProjectionGroups(viewMode: ViewMode): ProjectionGroup[] {
-    const filteredProjections = projectionRegistry.filter({
-      viewMode,
-      excludeCategories: ['COMPOSITE'],
-    })
+    const filteredProjections = projectionRegistry.filter({ viewMode })
 
     const groups: { [key: string]: ProjectionGroupOptions[] } = {}
 
@@ -45,11 +42,7 @@ export class ProjectionUIService {
     recommended: readonly string[] | undefined,
     viewMode: ViewMode,
   ) {
-    return projectionRegistry.recommend({
-      recommended,
-      viewMode,
-      excludeCategories: ['COMPOSITE'],
-    })
+    return projectionRegistry.recommend({ recommended, viewMode })
   }
 
   static shouldShowProjectionSelector(

@@ -10,9 +10,6 @@
     "fr": "France métropolitaine et territoires d'outre-mer"
   },
   "category": "country",
-  "projectionPreferences": {
-    "defaultCompositeProjection": "conic-conformal-france"
-  },
   "dataSources": {
     "territories": "france-territories-10m.json",
     "metadata": "france-metadata-10m.json"

@@ -15,7 +15,7 @@ A composite map brings distant territories together on one map, each with its ow
 The [Atlas Composer editor](https://shallowred.github.io/atlas-composer) runs in the browser. In the editor, a person can:
 
 - start from an atlas, chosen in the window of the atlases, such as France with its overseas territories, or from the free world, where zones traced on the world become the insets of the composite;
-- display it as a custom composite, a ready-made composite projection, one map per territory or a single map;
+- display it as a custom composite or as a single map;
 - change the projections and their parameters and see the map update;
 - move the territories of a custom composite on the map;
 - export a custom composite as a JSON file, which another application draws with `@atlas-composer/projection-loader`.
@@ -60,7 +60,7 @@ The packages of `packages/` are published on npm:
 Atlas Composer uses the work of two projects:
 
 - [d3-geo](https://github.com/d3/d3-geo), by [Mike Bostock](https://github.com/mbostock). The stream multiplexing and the composition of projections in `@atlas-composer/projection-core` derive from `geoAlbersUsa`.
-- [d3-composite-projections](https://github.com/rveciana/d3-composite-projections), by [Roger Veciana](https://github.com/rveciana), which applies the composite projection to several countries and provides ready-made composite projections to the editor.
+- [d3-composite-projections](https://github.com/rveciana/d3-composite-projections), by [Roger Veciana](https://github.com/rveciana), which applies the composite projection to several countries, and whose layouts several presets of the editor reproduce.
 
 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) gives the license of each project.
 

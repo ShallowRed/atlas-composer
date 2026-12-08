@@ -83,7 +83,7 @@ describe('useUrlState', () => {
 
   describe('shared link of the France atlas', () => {
     const FRANCE = 'france' as AtlasId
-    const VIEWS = ['composite-custom', 'unified', 'built-in-composite'] as const
+    const VIEWS = ['composite-custom', 'unified'] as const
     const GUADELOUPE = 'FR-GP' as TerritoryCode
 
     function delayFiles(milliseconds: number) {
@@ -103,9 +103,7 @@ describe('useUrlState', () => {
       ])
       return {
         view: useViewStore().viewMode,
-        // The built-in-composite view draws the composite projection
-        projection: useViewStore().viewMode === 'built-in-composite' ? null : useProjectionStore().selectedProjection,
-        composite: useProjectionStore().compositeProjection,
+        projection: useProjectionStore().selectedProjection,
         territoryMode: useViewStore().territoryMode,
         parallels: parameterStore.globalParameters.parallels,
         territories,
@@ -182,7 +180,6 @@ describe('useUrlState', () => {
 
       expect(useViewStore().viewMode).toBe('composite-custom')
       expect(useProjectionStore().selectedProjection).toBe('conic-conformal')
-      expect(useProjectionStore().compositeProjection).toBe('conic-conformal-france')
     })
 
     async function openLink(query: Record<string, string>) {
@@ -192,7 +189,7 @@ describe('useUrlState', () => {
     }
 
     it('ignores a projection that the view does not propose', async () => {
-      await openLink({ projection: 'albers-usa' })
+      await openLink({ projection: 'gnomonic' })
 
       expect(useProjectionStore().selectedProjection).toBe('natural-earth')
     })
