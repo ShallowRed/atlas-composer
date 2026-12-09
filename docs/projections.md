@@ -14,7 +14,7 @@ Each projection of Atlas Composer is a definition in `src/core/projections/defin
 
 `family` describes the geometry of the projection. Its values come from `@atlas-composer/specification`, and a composite preset writes the family of each territory. The positioning parameter and the constraints of the parameter registry depend on the family, as the next sections describe.
 
-`category` groups the projections in the menus: `ProjectionUIService.getProjectionGroups` makes one group per category. The category `WORLD` holds `natural-earth`, of the family `PSEUDOCYLINDRICAL`.
+`category` groups the projections in the menus: `ProjectionUIService.getProjectionGroups` makes one group per category. The category `WORLD` holds `natural-earth` and `equal-earth`, of the family `PSEUDOCYLINDRICAL`.
 
 ## Recommendations
 

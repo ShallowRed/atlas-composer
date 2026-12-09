@@ -306,6 +306,10 @@
       "name": "Natural Earth",
       "description": "Projection mondiale visuellement attrayante avec distorsions équilibrées"
     },
+    "equalEarth": {
+      "name": "Equal Earth",
+      "description": "Préserve les surfaces. Projection mondiale aux méridiens courbes"
+    },
     "properties": {
       "area": "Superficie",
       "angle": "Angles",

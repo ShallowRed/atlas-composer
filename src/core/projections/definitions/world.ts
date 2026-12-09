@@ -3,7 +3,7 @@
  */
 
 import type { ProjectionDefinition } from '../types'
-import { geoNaturalEarth1 } from 'd3-geo'
+import { geoEqualEarth, geoNaturalEarth1 } from 'd3-geo'
 import { ProjectionCategory, ProjectionFamily } from '../types'
 
 const NATURAL_EARTH: ProjectionDefinition = {
@@ -31,6 +31,31 @@ const NATURAL_EARTH: ProjectionDefinition = {
   },
 }
 
+const EQUAL_EARTH: ProjectionDefinition = {
+  id: 'equal-earth',
+  name: 'projections.equalEarth.name',
+  description: 'projections.equalEarth.description',
+  category: ProjectionCategory.WORLD,
+  family: ProjectionFamily.PSEUDOCYLINDRICAL,
+  create: geoEqualEarth,
+
+  capabilities: {
+    preserves: ['area'],
+    distorts: ['angle', 'distance'],
+    supportsComposite: false,
+  },
+
+  creator: 'Bojan Šavrič, Tom Patterson, Bernhard Jenny',
+  year: 2018,
+
+  metadata: {
+    epsgCode: '8857',
+    infoUrl: 'https://en.wikipedia.org/wiki/Equal_Earth_projection',
+    experimental: false,
+  },
+}
+
 export const WORLD_PROJECTIONS: ProjectionDefinition[] = [
   NATURAL_EARTH,
+  EQUAL_EARTH,
 ]

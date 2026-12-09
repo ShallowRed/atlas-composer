@@ -19,10 +19,9 @@ describe('projections of the site', () => {
     ])
   })
 
-  // equal-earth, a projection of the format, has no definition in the registry
-  it('holds the projections of the format, except equal-earth', () => {
+  it('holds each projection of the format', () => {
     const registered = new Set<string>(projectionRegistry.getAll().map(({ id }) => id))
 
-    expect(Object.keys(PROJECTION_CATALOG).filter(id => !registered.has(id))).toEqual(['equal-earth'])
+    expect(Object.keys(PROJECTION_CATALOG).filter(id => !registered.has(id))).toEqual([])
   })
 })

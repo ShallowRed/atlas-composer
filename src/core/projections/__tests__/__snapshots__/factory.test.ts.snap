@@ -175,6 +175,41 @@ exports[`projectionFactory > created projections > keeps the projection created 
 }
 `;
 
+exports[`projectionFactory > created projections > keeps the projection created for equal-earth 1`] = `
+{
+  "center": null,
+  "centerImage": null,
+  "hasCompositionBorders": false,
+  "points": [
+    [
+      485.645391,
+      93.196432,
+    ],
+    [
+      247.148342,
+      113.390559,
+    ],
+    [
+      480,
+      250,
+    ],
+    [
+      307.100185,
+      185.260369,
+    ],
+    [
+      191.027364,
+      48.074969,
+    ],
+  ],
+  "scale": 177.158,
+  "translate": [
+    480,
+    250,
+  ],
+}
+`;
+
 exports[`projectionFactory > created projections > keeps the projection created for equirectangular 1`] = `
 {
   "center": null,
