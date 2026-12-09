@@ -93,18 +93,25 @@ describe('compositeImportService', () => {
       expect(importConfig({ ...validConfig, territories: [territory] })).toEqual(invalid({ code: 'PRESET_SCHEMA_MISSING_FIELD', path: 'territories[0].code' }))
     })
 
+    it('should accept a file that names equal-earth', () => {
+      const [territory] = validConfig.territories
+      const config = { ...validConfig, territories: [{ ...territory, projection: { id: 'equal-earth', family: 'PSEUDOCYLINDRICAL', parameters: { rotate: [-2.5, 0, 0], scaleMultiplier: 1.0 } } }] }
+
+      expect(importConfig(config)).toEqual({ ok: true, value: config })
+    })
+
     it('should reject a projection unknown to the application', () => {
       const [territory] = validConfig.territories
-      const config = { ...validConfig, territories: [{ ...territory, projection: { ...territory.projection, id: 'equal-earth' } }] }
+      const config = { ...validConfig, territories: [{ ...territory, projection: { ...territory.projection, id: 'flat-earth' } }] }
 
-      expect(importConfig(config)).toEqual(invalid({ code: 'PRESET_PROJECTION_UNKNOWN', territory: 'FR-MET', projectionId: 'equal-earth' }))
+      expect(importConfig(config)).toEqual(invalid({ code: 'PRESET_PROJECTION_UNKNOWN', territory: 'FR-MET', projectionId: 'flat-earth' }))
     })
 
     it('should reject a projection unknown to the application on a territory without a text code', () => {
       const [territory] = validConfig.territories
-      const config = { ...validConfig, territories: [{ ...territory, code: 42, projection: { ...territory.projection, id: 'equal-earth' } }] }
+      const config = { ...validConfig, territories: [{ ...territory, code: 42, projection: { ...territory.projection, id: 'flat-earth' } }] }
 
-      expect(importConfig(config)).toEqual(invalid({ code: 'PRESET_PROJECTION_UNKNOWN', territory: null, projectionId: 'equal-earth' }))
+      expect(importConfig(config)).toEqual(invalid({ code: 'PRESET_PROJECTION_UNKNOWN', territory: null, projectionId: 'flat-earth' }))
     })
   })
 

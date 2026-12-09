@@ -52,7 +52,7 @@
       "code": "PT-30",
       "name": "Madeira",
       "projection": {
-        "id": "natural-earth",
+        "id": "equal-earth",
         "family": "PSEUDOCYLINDRICAL",
         "parameters": {
           "rotate": [

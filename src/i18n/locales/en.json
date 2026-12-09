@@ -306,6 +306,10 @@
       "name": "Natural Earth",
       "description": "Visually appealing world projection with balanced distortions"
     },
+    "equalEarth": {
+      "name": "Equal Earth",
+      "description": "Preserves area. World projection with curved meridians"
+    },
     "properties": {
       "area": "Area",
       "angle": "Angles",
