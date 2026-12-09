@@ -136,7 +136,7 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-2">
-    <div class="relative min-h-0 flex-1 overflow-hidden rounded-sm border border-base-300 bg-base-200">
+    <div class="relative min-h-0 flex-1 overflow-hidden">
       <!-- The tools and the zoom come before the map in the order of the tab key -->
       <div
         v-if="map"
@@ -227,7 +227,9 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
         <g :transform="transform">
           <path
             :d="map.outline"
-            class="fill-base-100"
+            fill="none"
+            class="stroke-base-300"
+            vector-effect="non-scaling-stroke"
           />
           <path
             :d="map.graticule"
