@@ -1,5 +1,15 @@
 # @atlas-composer/preset-library
 
+## 3.0.0
+
+### Major Changes
+
+- a972f84: Remove the presets of type `split`, `built-in-composite` and `unified` and their import paths, such as `@atlas-composer/preset-library/france/france-split`, `@atlas-composer/preset-library/france/france-builtin-d3cp` and `@atlas-composer/preset-library/france/france-unified`. `PresetType` and `listTypes()` keep the `composite-custom` type only, and the atlas `world` has no preset. The atlas files and `atlas.schema.json` lose the `projectionPreferences.defaultCompositeProjection` field; `usa.json` and `world.json` lose their `modes` field, `france.json` loses its `incremental` territory collection, and `world.json` recommends `natural-earth` only. Remove `isViewModeType`, `listViewModePresets`, `listCompositePresets` and the `includeViewModes` option of `listPresets`, which returns every preset.
+
+### Minor Changes
+
+- d34e970: Add two composite presets of the `europe` atlas, with one zone for continental Europe and insets for the Azores, Madeira, the Canary Islands, Malta, Guadeloupe, Martinique, French Guiana, Mayotte and Réunion. `europe-standard` lays the insets in a column over the Atlantic, and `europe-pseudo-d3cp` at their places in `conicConformalEurope` of d3-composite-projections. `europe-standard` is the default preset of the atlas, and `usa-pseudo-d3cp` is the default preset of the `usa` atlas.
+
 ## 2.10.0
 
 ### Minor Changes

@@ -1,5 +1,15 @@
 # @atlas-composer/cli
 
+## 0.3.2
+
+### Patch Changes
+
+- b8123df: Take a vertex within 0.002 degree of the antimeridian as a vertex on it, the tolerance that the Atlas composer site uses to draw the borders. The geometries written from world-atlas at 10m, 50m and 110m are unchanged: none of their vertices lies between 0.001 and 0.002 degree from the antimeridian.
+- 8b302d4: Remove the check of the type of a preset, `composite-custom` being the only preset type of `@atlas-composer/preset-library`.
+- Updated dependencies [d34e970]
+- Updated dependencies [a972f84]
+  - @atlas-composer/preset-library@3.0.0
+
 ## 0.3.1
 
 ### Patch Changes
