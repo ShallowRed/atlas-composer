@@ -3,6 +3,7 @@ import type { TerritoryGroup } from '@/composables/useTerritoryGroups'
 import type { TerritoryCode } from '@/types/branded'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import PanelSection from '@/components/ui/primitives/PanelSection.vue'
 import { filterCollectionSetsByType, useCollectionSet } from '@/composables/useCollectionSet'
 import { useLocalizedName } from '@/composables/useLocalizedName'
 import { useTerritoryGroups } from '@/composables/useTerritoryGroups'
@@ -86,76 +87,78 @@ function toggleTerritory(code: TerritoryCode, isActive: boolean) {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <!-- Collection Set Selector -->
-    <div
-      v-if="availableCollectionSets.length > 1"
-      class="space-y-2"
-    >
-      <label class="label">
-        <span class="label-text text-xs font-medium">
-          {{ t('territory.setManager.groupingLogic') }}
-        </span>
-      </label>
-      <select
-        v-model="selectedCollectionSet"
-        class="select select-sm w-full"
-      >
-        <option
-          v-for="collectionSet in availableCollectionSets"
-          :key="collectionSet.id"
-          :value="collectionSet.id"
-        >
-          {{ collectionSet.label }}
-        </option>
-      </select>
-    </div>
-
-    <!-- Territory Groups -->
-    <div
-      v-for="group in territoryGroups"
-      :key="group.id"
-      class="space-y-2"
-    >
-      <!-- Group Label (only show if label is not empty) -->
+  <PanelSection :title="t('mode.select')">
+    <div class="space-y-6">
+      <!-- Collection Set Selector -->
       <div
-        v-if="group.label"
-        class="text-xs font-medium text-base-content/70"
+        v-if="availableCollectionSets.length > 1"
+        class="space-y-2"
       >
-        {{ group.label }}
-      </div>
-
-      <!-- Territory Tags -->
-      <div class="flex flex-wrap gap-2">
-        <button
-          v-for="territory in group.territories"
-          :key="territory.code"
-          class="btn btn-xs transition-all"
-          :class="territory.isActive ? 'btn-soft' : 'btn-ghost'"
-          :title="territory.isActive
-            ? t('territory.setManager.remove', 'Click to remove')
-            : t('territory.setManager.add', 'Click to add')"
-          @click="toggleTerritory(territory.code, territory.isActive)"
+        <label class="label">
+          <span class="label-text text-xs font-medium">
+            {{ t('territory.setManager.groupingLogic') }}
+          </span>
+        </label>
+        <select
+          v-model="selectedCollectionSet"
+          class="select select-sm w-full"
         >
-          <i
-            v-if="territory.isActive"
-            class="ri-close-line text-error"
-          />
-          <i
-            v-else
-            class="ri-add-line text-success"
-          />
-          {{ territory.name }}
-        </button>
+          <option
+            v-for="collectionSet in availableCollectionSets"
+            :key="collectionSet.id"
+            :value="collectionSet.id"
+          >
+            {{ collectionSet.label }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Territory Groups -->
+      <div
+        v-for="group in territoryGroups"
+        :key="group.id"
+        class="space-y-2"
+      >
+        <!-- Group Label (only show if label is not empty) -->
+        <div
+          v-if="group.label"
+          class="text-xs font-medium text-base-content/70"
+        >
+          {{ group.label }}
+        </div>
+
+        <!-- Territory Tags -->
+        <div class="flex flex-wrap gap-2">
+          <button
+            v-for="territory in group.territories"
+            :key="territory.code"
+            class="btn btn-xs transition-all"
+            :class="territory.isActive ? 'btn-soft' : 'btn-ghost'"
+            :title="territory.isActive
+              ? t('territory.setManager.remove', 'Click to remove')
+              : t('territory.setManager.add', 'Click to add')"
+            @click="toggleTerritory(territory.code, territory.isActive)"
+          >
+            <i
+              v-if="territory.isActive"
+              class="ri-close-line text-error"
+            />
+            <i
+              v-else
+              class="ri-add-line text-success"
+            />
+            {{ territory.name }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div
+        v-if="territoryGroups.length === 0"
+        class="text-xs text-base-content/40 italic text-center py-4"
+      >
+        {{ t('territory.setManager.noCollections', 'No territory collections available') }}
       </div>
     </div>
-
-    <!-- Empty State -->
-    <div
-      v-if="territoryGroups.length === 0"
-      class="text-xs text-base-content/40 italic text-center py-4"
-    >
-      {{ t('territory.setManager.noCollections', 'No territory collections available') }}
-    </div>
-  </div>
+  </PanelSection>
 </template>

@@ -89,7 +89,6 @@
     "title": "Configuration",
     "viewConfigTitle": "Configuration de la vue",
     "territoryConfigTitle": "Configuration de la projection",
-    "projectionConfigTitle": "Configuration de la projection",
     "projectionTitle": "Sélecteur de projection",
     "theme": "Thème",
     "language": "Langue",
@@ -124,7 +123,7 @@
   },
   "projectionControls": {
     "global": {
-      "title": "Paramètres généraux",
+      "title": "Canevas",
       "description": "Ces paramètres contrôlent la taille d'affichage idéale et l'échelle de base de votre projection composite. Les dimensions du canevas définissent la taille de la zone de visualisation SVG, tandis que l'échelle de référence contrôle le niveau de zoom de tous les territoires.",
       "canvasDimensions": "Dimensions du canevas",
       "canvasWidth": "Largeur du canevas",
@@ -151,7 +150,6 @@
     "cancel": "Annuler",
     "apply": "Appliquer",
     "export": "Exporter",
-    "import": "Importer",
     "search": "Rechercher",
     "closeSearch": "Fermer la recherche",
     "searchProjections": "Rechercher des projections...",
@@ -471,10 +469,6 @@
       "compose": "Composer",
       "leavePage": "Quitter la page"
     },
-    "tabs": {
-      "zones": "Zones",
-      "composition": "Composition"
-    },
     "drawing": {
       "label": "Carte du monde où tracer une zone",
       "tools": "Outil",
@@ -504,17 +498,50 @@
     "mainMap": {
       "label": "Carte principale",
       "none": "Aucune"
+    },
+    "list": {
+      "title": "Zones tracées",
+      "empty": "Tracez un rectangle sur la carte ou saisissez ses bornes.",
+      "remove": "Retirer {name}"
     }
   },
   "start": {
-    "label": "Point de départ",
     "world": "Monde libre",
-    "atlas": "Atlas",
     "pickAtlas": "Choisir un atlas",
     "gallery": "Voir la galerie des atlas"
   },
   "freeWorld": {
     "description": "Tracez des zones n'importe où sur le monde et composez leurs encarts, sans partir d'un atlas.",
     "open": "Partir du monde"
+  },
+  "steps": {
+    "label": "Étapes de l'éditeur",
+    "atlas": {
+      "title": "Atlas",
+      "source": "Partir de",
+      "atlas": "Un atlas",
+      "change": "changer",
+      "worldHint": "Tracer ses propres zones sur le monde",
+      "file": "Un fichier",
+      "fileHint": "Importer une composition exportée",
+      "layout": "Mise en page",
+      "continue": "Continuer"
+    },
+    "zones": {
+      "title": "Zones",
+      "hint": "Choisir les parties du monde"
+    },
+    "composition": {
+      "title": "Composition",
+      "hint": "Les projeter et les placer"
+    },
+    "export": {
+      "title": "Export",
+      "hint": "Fichier · lien",
+      "file": "Fichier",
+      "fileHint": "La composition en JSON ou en code, à charger avec le loader.",
+      "link": "Lien",
+      "linkHint": "Un lien qui rouvre cette carte dans l'éditeur."
+    }
   }
 }

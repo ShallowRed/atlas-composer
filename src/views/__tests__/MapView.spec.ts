@@ -1,14 +1,15 @@
 import type { AtlasId } from '@/types/branded'
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { openCompositeWithContours, openFreeWorldWithCartographer } from '@/__tests__/composite-utils'
 import i18n from '@/i18n'
+import { useAppStore } from '@/stores/app'
 import { useCompositionStore } from '@/stores/composition'
 import MapView from '../MapView.vue'
 
-const STUBS = ['AtlasConfigSection', 'DisplayOptionsSection', 'ShareButton', 'MapRenderer', 'ZoneDrawingMap', 'ZoneBoundsForm', 'CompositeCustomControls', 'ProposalControls', 'TerritorySelectionSection', 'CompositionLossDialog']
+const STUBS = ['DisplayOptionsSection', 'MapRenderer', 'ZoneDrawingMap', 'CompositionLossDialog', 'TerritorySetManager', 'ProposalControls', 'PresetSelector', 'GlobalProjectionControls', 'TerritoryParameterControls', 'ProjectionDropdown']
 
 async function mountView() {
   i18n.global.locale.value = 'en'
@@ -20,64 +21,99 @@ async function mountView() {
   return wrapper
 }
 
-const selectedTab = (wrapper: Awaited<ReturnType<typeof mountView>>) => wrapper.find('[role="tab"][aria-selected="true"]').text()
+type View = Awaited<ReturnType<typeof mountView>>
 
-describe('tabs of the map', () => {
+const currentStep = (wrapper: View) => wrapper.get('nav [aria-current="step"]').text()
+const shows = (wrapper: View, name: string) => wrapper.findComponent({ name }).exists()
+
+// Unmounting the view closes the settings of a territory
+enableAutoUnmount(afterEach)
+
+describe('steps of the editor', () => {
   afterEach(() => {
     document.body.innerHTML = ''
     vi.restoreAllMocks()
   })
 
-  it('opens the empty free world on Zones, which shows the drawing of a zone', async () => {
+  it('shows the world at the step Zones, and the same map of the composite with the display options at the steps Composition and Export', async () => {
     await openFreeWorldWithCartographer()
     const wrapper = await mountView()
 
-    expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['Zones', 'Composition'])
-    expect(selectedTab(wrapper)).toBe('Zones')
-    expect(wrapper.findComponent({ name: 'ZoneDrawingMap' }).exists()).toBe(true)
+    expect(currentStep(wrapper)).toContain('Zones')
+    expect(shows(wrapper, 'ZoneDrawingMap')).toBe(true)
+    expect(shows(wrapper, 'MapRenderer')).toBe(false)
+    expect(shows(wrapper, 'DisplayOptionsSection')).toBe(false)
+    expect(shows(wrapper, 'CompositionLossDialog')).toBe(true)
+
+    await wrapper.findAll('nav button')[2]!.trigger('click')
+    expect(currentStep(wrapper)).toContain('Composition')
+    expect(shows(wrapper, 'ZoneDrawingMap')).toBe(false)
+    expect(shows(wrapper, 'DisplayOptionsSection')).toBe(true)
+    expect(shows(wrapper, 'CompositionLossDialog')).toBe(true)
+    const map = wrapper.findComponent({ name: 'MapRenderer' }).element
+
+    await wrapper.findAll('nav button')[3]!.trigger('click')
+    expect(currentStep(wrapper)).toContain('Export')
+    expect(wrapper.findComponent({ name: 'MapRenderer' }).element).toBe(map)
+    expect(shows(wrapper, 'DisplayOptionsSection')).toBe(true)
+    expect(shows(wrapper, 'CompositionLossDialog')).toBe(true)
   })
 
-  it('opens an atlas on Composition and keeps Zones after a tracing', async () => {
-    await openCompositeWithContours('france' as AtlasId)
-    const wrapper = await mountView()
-    expect(selectedTab(wrapper)).toBe('Composition')
-
-    await wrapper.findAll('[role="tab"]')[0]!.trigger('click')
-    useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
-    await flushPromises()
-    expect(selectedTab(wrapper)).toBe('Zones')
-  })
-
-  it('goes back to Zones when the free world empties, and opens an atlas on Composition from the empty free world', async () => {
-    await openFreeWorldWithCartographer()
-    useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
-    const wrapper = await mountView()
-    await wrapper.findAll('[role="tab"]')[1]!.trigger('click')
-    expect(selectedTab(wrapper)).toBe('Composition')
-
-    await useCompositionStore().openFreeWorld()
-    await flushPromises()
-    expect(selectedTab(wrapper)).toBe('Zones')
-
-    await useCompositionStore().selectAtlas('japan' as AtlasId)
-    await flushPromises()
-    expect(selectedTab(wrapper)).toBe('Composition')
-  })
-
-  it('disables the form of the bounds while an atlas initializes', async () => {
-    await openFreeWorldWithCartographer()
-    const wrapper = await mountView()
-    useCompositionStore().isInitializing = true
-    await flushPromises()
-
-    expect(wrapper.findComponent({ name: 'ZoneBoundsForm' }).props('disabled')).toBe(true)
-  })
-
-  it('changes the tab with the arrows', async () => {
+  it('opens an atlas on Composition, with the map of the composite and the display options', async () => {
     await openCompositeWithContours('france' as AtlasId)
     const wrapper = await mountView()
 
-    await wrapper.find('[role="tab"][aria-selected="true"]').trigger('keydown', { key: 'ArrowLeft' })
-    expect(selectedTab(wrapper)).toBe('Zones')
+    expect(currentStep(wrapper)).toContain('Composition')
+    expect(shows(wrapper, 'MapRenderer')).toBe(true)
+    expect(shows(wrapper, 'DisplayOptionsSection')).toBe(true)
+  })
+
+  it('gives the focus to the title of the panel of Zones when the last zone leaves from its settings', async () => {
+    await openFreeWorldWithCartographer()
+    const zone = useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+    const wrapper = await mountView()
+    expect(currentStep(wrapper)).toContain('Composition')
+
+    await wrapper.get(`button[data-territory="${zone}"]`).trigger('click')
+    const remove = wrapper.findAll('button').find(button => button.text().includes('Remove the zone'))!
+    ;(remove.element as HTMLButtonElement).focus()
+    await remove.trigger('click')
+    await flushPromises()
+
+    expect(currentStep(wrapper)).toContain('Zones')
+    expect(document.activeElement).toBe(wrapper.get('h2').element)
+    expect(wrapper.get('h2').text()).toBe('Zones')
+  })
+
+  it('shows the step Atlas alone, without map nor panel, and keeps the dialog of the loss', async () => {
+    await openCompositeWithContours('france' as AtlasId)
+    const wrapper = await mountView()
+
+    await wrapper.findAll('nav button')[0]!.trigger('click')
+
+    expect(currentStep(wrapper)).toContain('Atlas')
+    expect(shows(wrapper, 'AtlasStep')).toBe(true)
+    expect(shows(wrapper, 'MapRenderer')).toBe(false)
+    expect(shows(wrapper, 'ZoneDrawingMap')).toBe(false)
+    expect(shows(wrapper, 'EditorPanel')).toBe(false)
+    expect(shows(wrapper, 'CompositionLossDialog')).toBe(true)
+  })
+
+  it('leaves the step Atlas for the step of the work, and gives the focus to the title of its panel', async () => {
+    await openFreeWorldWithCartographer()
+    // The application shows its loading for a minimum time before it is ready
+    await vi.waitFor(() => expect(useAppStore().showSkeleton).toBe(false))
+    const wrapper = await mountView()
+    await wrapper.findAll('nav button')[0]!.trigger('click')
+
+    const leave = wrapper.findAll('button').find(button => button.text().includes('Continue'))!
+    ;(leave.element as HTMLButtonElement).focus()
+    await leave.trigger('click')
+    await flushPromises()
+
+    expect(currentStep(wrapper)).toContain('Zones')
+    expect(shows(wrapper, 'AtlasStep')).toBe(false)
+    expect(document.activeElement).toBe(wrapper.get('h2').element)
+    expect(wrapper.get('h2').text()).toBe('Zones')
   })
 })

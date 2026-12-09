@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { ProjectionId, TerritoryCode } from '@/types/branded'
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TerritoryParameterControls from '@/components/ui/parameters/TerritoryParameterControls.vue'
+import PanelSection from '@/components/ui/primitives/PanelSection.vue'
 import ProjectionDropdown from '@/components/ui/projections/ProjectionDropdown.vue'
 import { useProjectionConfig } from '@/composables/useProjectionConfig'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
@@ -38,7 +39,7 @@ const compositionStore = useCompositionStore()
 
 const backButton = ref<HTMLButtonElement>()
 const rowButtons = ref<HTMLButtonElement[]>([])
-const listHeading = ref<HTMLElement>()
+const listSection = useTemplateRef<InstanceType<typeof PanelSection>>('listSection')
 
 // A traced zone has a name that the person writes, and leaves the composition by its own button
 const selectedZone = computed(() => selectedTerritory.value && isZoneCode(selectedTerritory.value.code) ? selectedTerritory.value : null)
@@ -62,8 +63,12 @@ async function removeSelectedZone() {
     clearSelection()
     compositionStore.removeZone(code)
     await nextTick()
-    const target = rowButtons.value[0] ?? listHeading.value
-    target?.focus()
+    if (rowButtons.value[0]) {
+      rowButtons.value[0].focus()
+    }
+    else {
+      listSection.value?.focusTitle()
+    }
   }
 }
 
@@ -119,16 +124,12 @@ onUnmounted(clearSelection)
 </script>
 
 <template>
-  <template v-if="selectedTerritory === null">
-    <div class="flex items-center justify-between gap-2 mb-2">
-      <h3
-        ref="listHeading"
-        tabindex="-1"
-        class="text-sm font-semibold flex items-center gap-2"
-      >
-        <i class="ri-shapes-line" />
-        {{ t('territory.territories') }}
-      </h3>
+  <PanelSection
+    v-if="selectedTerritory === null"
+    ref="listSection"
+    :title="t('territory.territories')"
+  >
+    <template #action>
       <button
         type="button"
         class="btn btn-ghost btn-xs"
@@ -138,7 +139,7 @@ onUnmounted(clearSelection)
         <i class="ri-restart-line" />
         {{ t('territory.reset') }}
       </button>
-    </div>
+    </template>
     <ul class="menu w-full p-0">
       <li
         v-for="territory in territories"
@@ -160,7 +161,7 @@ onUnmounted(clearSelection)
         </button>
       </li>
     </ul>
-  </template>
+  </PanelSection>
 
   <template v-else>
     <button

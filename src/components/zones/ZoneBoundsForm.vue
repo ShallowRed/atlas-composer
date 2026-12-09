@@ -41,14 +41,14 @@ function add() {
 
 <template>
   <form
-    class="flex flex-wrap items-end gap-2"
+    class="grid grid-cols-2 gap-2"
     :aria-label="t('zones.form.label')"
     @submit.prevent="add"
   >
     <label
       v-for="field in fields"
       :key="field.side"
-      class="flex w-24 flex-col gap-1 text-xs"
+      class="flex flex-col gap-1 text-xs"
     >
       {{ t(`zones.form.${field.side}`) }}
       <input
@@ -57,12 +57,12 @@ function add() {
         step="any"
         :min="field.min"
         :max="field.max"
-        class="input input-sm"
+        class="input input-sm w-full"
       >
     </label>
     <button
       type="submit"
-      class="btn btn-sm"
+      class="btn btn-sm col-span-2"
       :disabled="disabled || !box"
     >
       {{ t('zones.form.add') }}

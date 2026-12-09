@@ -1,19 +1,10 @@
 <script setup lang="ts">
 import type { AtlasId } from '@/types/branded'
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Modal from '@/components/ui/primitives/Modal.vue'
 import { useAtlasList } from '@/composables/useAtlasList'
 import { useAtlasStore } from '@/stores/atlas'
-
-// The window goes to the body: the attributes of the parent, such as its width, go to the button
-defineOptions({ inheritAttrs: false })
-
-defineProps<{
-  // The free world opens the window from the starting point, without the button of the atlas
-  showTrigger: boolean
-}>()
 
 const emit = defineEmits<{
   choose: [atlasId: AtlasId]
@@ -25,8 +16,6 @@ const { t } = useI18n()
 const { atlasList } = useAtlasList()
 const atlasStore = useAtlasStore()
 
-const current = computed(() => atlasList.value.flatMap(group => group.options).find(atlas => atlas.value === atlasStore.selectedAtlasId))
-
 // The open atlas, chosen again, changes nothing
 function choose(atlasId: AtlasId) {
   open.value = false
@@ -37,22 +26,6 @@ function choose(atlasId: AtlasId) {
 </script>
 
 <template>
-  <button
-    v-if="showTrigger"
-    v-bind="$attrs"
-    type="button"
-    class="btn btn-outline border-base-300 min-w-0 justify-start font-normal"
-    :aria-label="`${t('start.pickAtlas')} (${current?.label ?? ''})`"
-    @click="open = true"
-  >
-    <span aria-hidden="true">{{ current?.icon }}</span>
-    <span class="truncate">{{ current?.label }}</span>
-    <i
-      class="ri-arrow-right-s-line ml-auto opacity-60"
-      aria-hidden="true"
-    />
-  </button>
-
   <Modal
     v-model="open"
     :title="t('start.pickAtlas')"
@@ -74,8 +47,7 @@ function choose(atlasId: AtlasId) {
           >
             <button
               type="button"
-              class="flex w-full items-center gap-3 rounded-box border p-3 text-left transition-colors hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              :class="atlas.value === atlasStore.selectedAtlasId ? 'border-base-content bg-base-200' : 'border-base-300'"
+              class="choice-card flex w-full items-center gap-3 p-3"
               :aria-current="atlas.value === atlasStore.selectedAtlasId ? 'true' : undefined"
               @click="choose(atlas.value)"
             >

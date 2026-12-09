@@ -16,6 +16,7 @@ import { useCompositionStore } from '@/stores/composition'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { logger } from '@/utils/logger'
 
+defineProps<{ hideLabel?: boolean }>()
 const debug = logger.vue.component
 const { t } = useI18n()
 const { confirmLoss } = useCompositionLossGuard()
@@ -85,6 +86,7 @@ watch(() => atlasStore.selectedAtlasId, () => {
     <DropdownControl
       v-model="currentPreset"
       :label="t('presets.label')"
+      :hide-label="hideLabel"
       :options="presetOptions"
       icon="ri-layout-grid-line"
       :disabled="isLoading || presetOptions.length === 0"
