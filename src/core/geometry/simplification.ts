@@ -12,8 +12,10 @@ const PROBE = 0.01
 
 // Natural Earth cuts the rings at the antimeridian, and runs the ring of Antarctica along the latitude -89.999 in
 // world-atlas: the points of these lines draw triangles of almost no spherical area, and the ring needs them to go
-// round the pole
-const CUT_LINE_TOLERANCE = 0.01
+// round the pole. The tolerance, in degrees, exceeds the 0.001 between this latitude and the pole. The site does not
+// import the cli: this value copies ON_ANTIMERIDIAN of packages/cli/src/antimeridian.ts, and simplification.spec.ts
+// compares the two
+export const CUT_LINE_TOLERANCE = 0.002
 
 function onAntimeridian(longitude: number): boolean {
   return Math.abs(longitude) >= 180 - CUT_LINE_TOLERANCE

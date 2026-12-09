@@ -6,8 +6,9 @@ import { geoEquirectangular } from 'd3-geo'
 import { geoProject, geoStitch } from 'd3-geo-projection'
 import { mapPositions } from './geojson.js'
 
-// In degrees, above the quantization step of world-atlas: a vertex this close to the antimeridian is on it
-const ON_ANTIMERIDIAN = 1e-3
+// In degrees: a vertex this close to the antimeridian is on it. world-atlas writes the vertices of a cut on the
+// antimeridian, and its other vertices at 0.0072 or more from it, two quantization steps
+export const ON_ANTIMERIDIAN = 0.002
 
 function isOnAntimeridian([longitude]: Position): boolean {
   return Math.abs(longitude!) === 180
