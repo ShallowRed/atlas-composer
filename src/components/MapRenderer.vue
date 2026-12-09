@@ -243,7 +243,7 @@ function handleKeydown(event: KeyboardEvent) {
   >
     <div
       ref="mapContainer"
-      class="map-plot map-plot--editable w-full bg-base-200 border-base-300"
+      class="map-plot map-plot--editable w-full"
       :class="{
         'map-ready': !isLoading && !error,
         'map-loading': isLoading || error,
@@ -287,8 +287,6 @@ function handleKeydown(event: KeyboardEvent) {
 .map-plot {
   @apply h-full w-full rounded-sm flex-col items-center justify-center;
   padding: var(--plot-padding);
-  border-width: var(--plot-border);
-  border-style: solid;
   transition: opacity var(--transition-fade) ease;
 }
 
@@ -299,14 +297,12 @@ function handleKeydown(event: KeyboardEvent) {
 
 .map-renderer {
   --plot-padding: --spacing(0.5);
-  --plot-border: 1px;
-  --plot-inset: calc(var(--plot-padding) + var(--plot-border));
   @apply lg:[--plot-padding:--spacing(2)];
 }
 
 .map-frame {
   @apply pointer-events-none absolute;
-  inset: var(--plot-inset);
+  inset: var(--plot-padding);
 }
 
 /* A filling map is larger than its drawing on one axis, and the drawing is centered in it; below lg, it takes the proportions of its drawing, so that it fills its width */
@@ -318,8 +314,8 @@ function handleKeydown(event: KeyboardEvent) {
 .map-renderer--fill .map-frame {
   inset: 0;
   margin: auto;
-  width: min(100cqw - 2 * var(--plot-inset), (100cqh - 2 * var(--plot-inset)) * var(--map-ratio));
-  height: min(100cqh - 2 * var(--plot-inset), (100cqw - 2 * var(--plot-inset)) / var(--map-ratio));
+  width: min(100cqw - 2 * var(--plot-padding), (100cqh - 2 * var(--plot-padding)) * var(--map-ratio));
+  height: min(100cqh - 2 * var(--plot-padding), (100cqw - 2 * var(--plot-padding)) / var(--map-ratio));
 }
 
 .map-renderer--fill .map-plot > :deep(svg) {
