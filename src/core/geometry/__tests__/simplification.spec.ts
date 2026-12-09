@@ -7,6 +7,8 @@ import { topology } from 'topojson-server'
 import { presimplify, sphericalTriangleArea } from 'topojson-simplify'
 import { describe, expect, it } from 'vitest'
 import { minWeightAt, simplifyTopology, withoutAntimeridianSeams } from '@/core/geometry'
+import { CUT_LINE_TOLERANCE } from '@/core/geometry/simplification'
+import { ON_ANTIMERIDIAN } from '../../../../packages/cli/src/antimeridian'
 
 // A zigzag of n teeth of the given height, in degrees, from [x0, y] to [x0 + n, y]
 function zigzag(x0: number, y: number, n: number, height: number): Array<[number, number]> {
@@ -98,11 +100,17 @@ describe('simplifyTopology', () => {
   })
 })
 
+describe('the tolerance of the cut lines', () => {
+  it('is the tolerance that the cli gives to a vertex on the antimeridian', () => {
+    expect(CUT_LINE_TOLERANCE).toBe(ON_ANTIMERIDIAN)
+  })
+})
+
 describe('withoutAntimeridianSeams', () => {
   const lines = (...coordinates: GeoJSON.Position[][]): GeoJSON.MultiLineString => ({ type: 'MultiLineString', coordinates })
   // Segments whose two ends are on the antimeridian, at 180 or -180
   const seams = ({ coordinates }: GeoJSON.MultiLineString) => coordinates.flatMap(line => line.slice(1)
-    .filter((point, index) => Math.abs(point[0]!) >= 179.99 && Math.abs(line[index]![0]!) >= 179.99))
+    .filter((point, index) => Math.abs(point[0]!) >= 180 - CUT_LINE_TOLERANCE && Math.abs(line[index]![0]!) >= 180 - CUT_LINE_TOLERANCE))
   const segmentCount = ({ coordinates }: GeoJSON.MultiLineString) => coordinates.reduce((count, line) => count + line.length - 1, 0)
 
   it('splits a line at a segment along the antimeridian and keeps the other segments in their order', () => {
