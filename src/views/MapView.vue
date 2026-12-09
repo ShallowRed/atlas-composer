@@ -95,7 +95,7 @@ watch(step, async () => {
           <div class="main-content-wrapper relative flex h-full w-full flex-col gap-1 max-lg:h-auto">
             <div
               v-if="step === 'zones'"
-              class="flex min-h-0 flex-1 flex-col max-lg:h-96 max-lg:flex-none"
+              class="flex min-h-0 flex-1 flex-col max-lg:aspect-4/3 max-lg:flex-none"
             >
               <ZoneDrawingMap @draw="compositionStore.addZone($event)" />
             </div>
@@ -140,7 +140,7 @@ watch(step, async () => {
             <Transition name="fade">
               <div
                 v-if="appStore.showSkeleton"
-                class="absolute inset-0 z-20 rounded-sm border border-base-300 bg-base-100"
+                class="absolute inset-0 z-20 bg-base-100"
               >
                 <div class="skeleton rounded-none h-full w-full opacity-50" />
               </div>
