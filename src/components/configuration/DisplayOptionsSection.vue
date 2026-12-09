@@ -20,24 +20,23 @@ const basemaps = computed(() => BASEMAP_SOURCES.map(source => ({ value: source, 
     :aria-label="t('settings.renderingOptions')"
   >
     <div
-      class="join"
+      class="tabs tabs-box tabs-sm max-w-full flex-nowrap overflow-x-auto"
       role="radiogroup"
       :aria-label="t('basemap.label')"
     >
       <label
         v-for="basemap in basemaps"
         :key="basemap.value"
-        class="btn btn-xs join-item font-normal has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
-        :class="uiStore.basemap === basemap.value ? 'btn-neutral' : 'btn-soft'"
+        class="tab flex-nowrap gap-1 whitespace-nowrap"
       >
         <input
           v-model="uiStore.basemap"
           type="radio"
           name="basemap"
           :value="basemap.value"
-          class="sr-only"
         >
         <i
+          class="max-sm:hidden"
           :class="basemap.icon"
           aria-hidden="true"
         />

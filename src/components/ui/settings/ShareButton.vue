@@ -43,7 +43,7 @@ async function handleCopy() {
 
 <template>
   <button
-    class="btn btn-soft btn-sm gap-2"
+    class="btn btn-sm gap-2"
     :class="{
       'btn-success': copied,
       'btn-error': error,

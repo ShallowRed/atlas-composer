@@ -10,9 +10,7 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
 </script>
 
 <template>
-  <div
-    class="card card-sm bg-base-100 card-border border-base-300"
-  >
+  <div class="card card-sm bg-base-100">
     <div class="card-body pb-6 max-lg:p-2">
       <h2
         v-if="title"

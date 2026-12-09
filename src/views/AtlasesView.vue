@@ -28,17 +28,17 @@ const chosenAtlas = computed(() =>
 
     <div class="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
       <nav
-        class="flex flex-col gap-4"
+        class="card card-border self-start bg-base-100"
         :aria-label="t('nav.atlases')"
       >
-        <div
-          v-for="group in atlasList"
-          :key="group.id"
-        >
-          <h2 class="mb-1 px-3 text-sm font-medium text-base-content/70">
-            {{ group.label }}
-          </h2>
-          <ul class="menu w-full p-0">
+        <ul class="menu w-full">
+          <template
+            v-for="group in atlasList"
+            :key="group.id"
+          >
+            <li class="menu-title">
+              <h2>{{ group.label }}</h2>
+            </li>
             <li
               v-for="atlas in group.options"
               :key="atlas.value"
@@ -52,20 +52,20 @@ const chosenAtlas = computed(() =>
                 {{ atlas.label }}
               </RouterLink>
             </li>
-          </ul>
-        </div>
+          </template>
+        </ul>
       </nav>
 
       <section
         v-if="chosenAtlas"
-        class="flex flex-col gap-6"
+        class="card card-border self-start bg-base-100"
       >
-        <div class="flex flex-wrap items-center gap-3">
+        <div class="card-body flex-row flex-wrap items-center gap-3">
           <span
             class="text-4xl leading-none"
             aria-hidden="true"
           >{{ chosenAtlas.icon }}</span>
-          <h2 class="flex-1 text-2xl font-semibold">
+          <h2 class="card-title flex-1 text-2xl">
             {{ chosenAtlas.label }}
           </h2>
           <RouterLink
@@ -76,21 +76,23 @@ const chosenAtlas = computed(() =>
             <i class="ri-arrow-right-line" />
           </RouterLink>
         </div>
-        <ul class="flex flex-col divide-y divide-base-300 rounded-box border border-base-300 bg-base-100">
+        <ul class="list px-2 pb-2">
           <li
             v-for="layout in chosenAtlas.layouts"
             :key="layout.id"
-            class="px-4 py-3"
+            class="list-row"
           >
-            <p class="text-sm font-medium">
-              {{ layout.name }}
-            </p>
-            <p
-              v-if="layout.description"
-              class="text-sm text-base-content/70"
-            >
-              {{ layout.description }}
-            </p>
+            <div class="list-col-grow">
+              <p class="font-medium">
+                {{ layout.name }}
+              </p>
+              <p
+                v-if="layout.description"
+                class="text-base-content/70"
+              >
+                {{ layout.description }}
+              </p>
+            </div>
           </li>
         </ul>
       </section>

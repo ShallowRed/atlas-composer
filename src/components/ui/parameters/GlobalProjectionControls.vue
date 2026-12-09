@@ -118,7 +118,7 @@ const hasCustomValues = computed(() => presetDefaults.canvasDiffersFromPreset({
       </button>
     </template>
 
-    <div class="space-y-1">
+    <div class="flex flex-col gap-1">
       <span class="text-xs font-medium text-base-content/70">{{ t('projectionControls.global.canvasDimensions') }}</span>
       <div class="flex items-center gap-1">
         <NumberField
@@ -132,7 +132,6 @@ const hasCustomValues = computed(() => presetDefaults.canvasDiffersFromPreset({
         <button
           type="button"
           class="btn btn-ghost btn-square btn-sm flex-none"
-          :class="{ 'text-primary': aspectRatioLocked }"
           :aria-pressed="aspectRatioLocked"
           :aria-label="t('projectionControls.global.lockAspectRatio')"
           :title="t('projectionControls.global.lockAspectRatio')"

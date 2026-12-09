@@ -5,7 +5,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <footer class="border-t border-base-300 bg-base-100">
+  <footer class="border-t-(length:--border) border-base-300 bg-base-100">
     <div class="page-column flex flex-col gap-1 py-6 text-sm text-base-content/70 sm:flex-row sm:justify-between">
       <p>{{ t('footer.builtWith') }}</p>
       <p>

@@ -191,18 +191,16 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
 </script>
 
 <template>
-  <div class="territory-parameter-controls">
-    <div
+  <div class="territory-parameter-controls flex flex-col gap-3">
+    <ParameterValidationFeedback
       v-if="validationIssues.length > 0"
-      class="mb-4"
-    >
-      <ParameterValidationFeedback :issues="validationIssues" />
-    </div>
+      :issues="validationIssues"
+    />
 
     <template v-if="relevantParameters.length > 0">
       <div
         role="tablist"
-        class="tabs tabs-border tabs-sm mb-4"
+        class="tabs tabs-box tabs-sm self-start"
       >
         <button
           v-for="tab in groupTabs"
@@ -212,7 +210,6 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
           type="button"
           role="tab"
           class="tab"
-          :class="{ 'tab-active': activeGroup === tab.id }"
           :aria-selected="activeGroup === tab.id"
           :aria-controls="panelId(tab.id)"
           :tabindex="activeGroup === tab.id ? 0 : -1"
@@ -229,11 +226,11 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
         :id="panelId('projection')"
         role="tabpanel"
         :aria-labelledby="tabId('projection')"
-        class="space-y-4"
+        class="flex flex-col gap-3"
       >
         <div
           v-if="hasPositionParameters && showRotate && rotateControls"
-          class="space-y-1"
+          class="flex flex-col gap-1"
         >
           <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.rotation') }}</span>
           <div
@@ -255,7 +252,7 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
 
         <div
           v-if="hasPositionParameters && showCenter && centerControls"
-          class="space-y-1"
+          class="flex flex-col gap-1"
         >
           <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.center') }}</span>
           <div class="grid grid-cols-2 gap-2">
@@ -289,7 +286,7 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
         :id="panelId('layout')"
         role="tabpanel"
         :aria-labelledby="tabId('layout')"
-        class="space-y-4"
+        class="flex flex-col gap-3"
       >
         <ParameterInput
           v-if="scaleMultiplierControl"
@@ -300,7 +297,7 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
         />
 
         <template v-if="translateOffsetControls && pixelClipExtentControls">
-          <div class="space-y-1">
+          <div class="flex flex-col gap-1">
             <span class="text-xs font-medium text-base-content/70">{{ t('territory.parameters.position') }}</span>
             <div class="grid grid-cols-2 gap-2">
               <NumberField
@@ -316,7 +313,7 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
             </div>
           </div>
 
-          <div class="space-y-1">
+          <div class="flex flex-col gap-1">
             <div class="flex items-baseline justify-between gap-2">
               <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.frame') }}</span>
               <span class="text-xs tabular-nums text-base-content/60">{{ frameSize }}</span>
@@ -344,7 +341,7 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
         :id="panelId('advanced')"
         role="tabpanel"
         :aria-labelledby="tabId('advanced')"
-        class="space-y-4"
+        class="flex flex-col gap-3"
       >
         <ParameterInput
           v-if="hasClipAngleParameter && clipAngleControl"

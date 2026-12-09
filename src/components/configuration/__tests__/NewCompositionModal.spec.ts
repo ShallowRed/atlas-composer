@@ -52,7 +52,7 @@ describe('new composition window', () => {
     await openInEnglish('france')
     mount(NewCompositionModal, { props: { modelValue: true }, global: { plugins: [i18n] }, attachTo: document.body })
     await nextTick()
-    const groups = [...document.body.querySelectorAll('section')]
+    const groups = [...document.body.querySelectorAll('fieldset')]
     const group = groups.find(section => checkboxesIn(section).length > 1)!
     const others = groups.filter(section => section !== group)
 
@@ -72,7 +72,7 @@ describe('new composition window', () => {
     await openInEnglish('france')
     mount(NewCompositionModal, { props: { modelValue: true }, global: { plugins: [i18n] }, attachTo: document.body })
     await nextTick()
-    const single = [...document.body.querySelectorAll('section')].filter(section => checkboxesIn(section).length === 1)
+    const single = [...document.body.querySelectorAll('fieldset')].filter(section => checkboxesIn(section).length === 1)
 
     expect(single.length).toBeGreaterThan(0)
     expect(single.every(section => section.querySelector('button') === null)).toBe(true)

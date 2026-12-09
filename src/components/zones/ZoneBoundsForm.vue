@@ -48,9 +48,9 @@ function add() {
     <label
       v-for="field in fields"
       :key="field.side"
-      class="flex flex-col gap-1 text-xs"
+      class="flex flex-col gap-1"
     >
-      {{ t(`zones.form.${field.side}`) }}
+      <span class="text-xs font-medium text-base-content/70">{{ t(`zones.form.${field.side}`) }}</span>
       <input
         v-model.number="sides[field.side]"
         type="number"

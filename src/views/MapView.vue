@@ -71,92 +71,95 @@ watch(step, async () => {
 </script>
 
 <template>
-  <div class="editor-column flex min-h-0 flex-col gap-2 sm:gap-4">
+  <div class="editor-column flex min-h-0 flex-col">
     <StepNav
       class="flex-none"
       :step="step"
       @select="go"
     />
     <CompositionLossDialog />
-    <AtlasStep
-      v-if="step === 'atlas'"
-      class="min-h-0 lg:flex-1"
-      @leave="leaveAtlas"
-    />
-    <MainLayout
-      v-else
-      class="lg:flex-1"
-    >
-      <template #main-content>
-        <CardContainer
-          ref="mapCard"
-          class="flex-1 min-w-0"
-        >
-          <div class="main-content-wrapper relative flex h-full w-full flex-col gap-1 max-lg:h-auto">
-            <div
-              v-if="step === 'zones'"
-              class="flex min-h-0 flex-1 flex-col max-lg:aspect-4/3 max-lg:flex-none"
-            >
-              <ZoneDrawingMap @draw="compositionStore.addZone($event)" />
-            </div>
-            <Transition
-              v-else
-              name="fade"
-              mode="out-in"
-            >
+    <!-- The map and the panel share one surface, whose top edge carries the lifted tabs of the steps -->
+    <div class="-mt-(--border) flex min-h-0 flex-col rounded-box rounded-ss-none border-(length:--border) border-base-300 bg-base-100 lg:flex-1">
+      <AtlasStep
+        v-if="step === 'atlas'"
+        class="min-h-0 lg:flex-1"
+        @leave="leaveAtlas"
+      />
+      <MainLayout
+        v-else
+        class="lg:flex-1"
+      >
+        <template #main-content>
+          <CardContainer
+            ref="mapCard"
+            class="flex-1 min-w-0"
+          >
+            <div class="main-content-wrapper relative flex h-full w-full flex-col gap-1 max-lg:h-auto">
               <div
-                :key="contentKey"
-                class="relative min-h-0 flex-1"
+                v-if="step === 'zones'"
+                class="flex min-h-0 flex-1 flex-col max-lg:aspect-4/3 max-lg:flex-none"
               >
-                <MapRenderer />
+                <ZoneDrawingMap @draw="compositionStore.addZone($event)" />
               </div>
-            </Transition>
-
-            <!-- From lg, the line of the display options and of the attribution keeps its height on the map of the zones, so that changing step leaves the map in place -->
-            <div
-              class="relative mt-auto flex min-h-10 flex-wrap items-center gap-x-4 text-xs text-base-content/70"
-              :class="{ 'max-lg:hidden': step === 'zones' }"
-            >
-              <template v-if="step !== 'zones'">
-                <DisplayOptionsSection />
-                <details
-                  v-if="basemapSource"
-                  class="ml-auto max-lg:ml-0"
+              <Transition
+                v-else
+                name="fade"
+                mode="out-in"
+              >
+                <div
+                  :key="contentKey"
+                  class="relative min-h-0 flex-1"
                 >
-                  <summary class="flex cursor-pointer list-none items-center gap-1 hover:text-base-content [&::-webkit-details-marker]:hidden">
-                    {{ basemapSource.attributionSummary }}
-                    <i
-                      class="ri-information-line"
-                      aria-hidden="true"
-                    />
-                  </summary>
-                  <p class="map-note inset-x-0 bottom-full z-10 mb-1 bg-base-100 py-0.5 text-left">
-                    {{ basemapSource.attribution }}
-                  </p>
-                </details>
-              </template>
-            </div>
+                  <MapRenderer />
+                </div>
+              </Transition>
 
-            <Transition name="fade">
+              <!-- From lg, the line of the display options and of the attribution keeps its height on the map of the zones, so that changing step leaves the map in place -->
               <div
-                v-if="appStore.showSkeleton"
-                class="absolute inset-0 z-20 bg-base-100"
+                class="relative mt-auto flex min-h-10 flex-wrap items-center gap-x-4 text-xs text-base-content/70"
+                :class="{ 'max-lg:hidden': step === 'zones' }"
               >
-                <div class="skeleton rounded-none h-full w-full opacity-50" />
+                <template v-if="step !== 'zones'">
+                  <DisplayOptionsSection />
+                  <details
+                    v-if="basemapSource"
+                    class="ml-auto max-lg:ml-0"
+                  >
+                    <summary class="flex cursor-pointer list-none items-center gap-1 hover:text-base-content [&::-webkit-details-marker]:hidden">
+                      {{ basemapSource.attributionSummary }}
+                      <i
+                        class="ri-information-line"
+                        aria-hidden="true"
+                      />
+                    </summary>
+                    <p class="map-note inset-x-0 bottom-full z-10 mb-1 bg-base-100 py-0.5 text-left">
+                      {{ basemapSource.attribution }}
+                    </p>
+                  </details>
+                </template>
               </div>
-            </Transition>
-          </div>
-        </CardContainer>
-      </template>
-      <template #right-sidebar>
-        <EditorPanel
-          ref="panel"
-          class="flex-1 min-w-0"
-          :style="panelStyle"
-          :step="step"
-        />
-      </template>
-    </MainLayout>
+
+              <Transition name="fade">
+                <div
+                  v-if="appStore.showSkeleton"
+                  class="absolute inset-0 z-20 bg-base-100"
+                >
+                  <div class="skeleton rounded-none h-full w-full opacity-50" />
+                </div>
+              </Transition>
+            </div>
+          </CardContainer>
+        </template>
+        <template #right-sidebar>
+          <EditorPanel
+            ref="panel"
+            class="flex-1 min-w-0"
+            :style="panelStyle"
+            :step="step"
+          />
+        </template>
+      </MainLayout>
+    </div>
   </div>
 </template>
 

@@ -47,7 +47,7 @@ function labelOf(feature: ExampleFeature): string {
       <svg
         v-if="map"
         :viewBox="`0 0 ${map.width} ${map.height}`"
-        class="w-full h-auto rounded-box border border-base-300 bg-base-100"
+        class="w-full h-auto"
         role="group"
         :aria-label="t(`examples.${example.id}.title`)"
       >

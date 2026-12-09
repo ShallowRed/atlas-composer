@@ -154,7 +154,7 @@ onUnmounted(clearSelection)
         >
           <span class="flex-1 min-w-0">
             <span class="block text-sm font-medium">{{ territory.name }}</span>
-            <span class="block text-xs opacity-70">{{ getProjectionLabel(territory.code) }}</span>
+            <span class="block text-xs text-base-content/70">{{ getProjectionLabel(territory.code) }}</span>
           </span>
           <span class="badge badge-sm badge-ghost">{{ territory.code }}</span>
           <i class="ri-arrow-right-s-line text-lg opacity-70" />
@@ -163,78 +163,80 @@ onUnmounted(clearSelection)
     </ul>
   </PanelSection>
 
-  <template v-else>
+  <div
+    v-else
+    class="flex flex-col gap-1"
+  >
     <button
       ref="backButton"
       type="button"
-      class="btn btn-ghost btn-sm -ml-2 px-2 mb-2"
+      class="btn btn-ghost btn-sm -ml-2 self-start px-2"
       @click="closeTerritory"
     >
       <i class="ri-arrow-left-s-line text-lg" />
       {{ t('territory.territories') }}
     </button>
-    <div class="flex items-center justify-between gap-2 mb-4">
-      <h3 class="text-base font-semibold flex items-center gap-2 min-w-0">
-        <span class="min-w-0">{{ selectedTerritory.name }}</span>
-        <span class="badge badge-sm badge-ghost shrink-0">{{ selectedTerritory.code }}</span>
-      </h3>
-      <button
-        type="button"
-        class="btn btn-ghost btn-sm btn-square"
-        :title="t('territory.resetOne')"
-        :aria-label="t('territory.resetOne')"
-        :disabled="!selectedTerritoryDiffers"
-        @click="resetTerritoryToDefaults(selectedTerritory.code)"
-      >
-        <i class="ri-restart-line text-base" />
-      </button>
-    </div>
-
-    <div
-      v-if="selectedZone"
-      class="mb-6 flex items-end gap-2"
-    >
-      <label class="flex min-w-0 flex-1 flex-col gap-1 text-xs">
-        {{ t('zones.detail.name') }}
-        <input
-          type="text"
-          class="input input-sm w-full"
-          :value="selectedZone.name"
-          @change="renameSelectedZone"
+    <PanelSection :title="selectedTerritory.name">
+      <template #action>
+        <span class="badge badge-sm badge-ghost ml-auto shrink-0">{{ selectedTerritory.code }}</span>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm btn-square"
+          :title="t('territory.resetOne')"
+          :aria-label="t('territory.resetOne')"
+          :disabled="!selectedTerritoryDiffers"
+          @click="resetTerritoryToDefaults(selectedTerritory.code)"
         >
-      </label>
-      <button
-        type="button"
-        class="btn btn-sm btn-ghost text-error"
-        @click="removeSelectedZone"
+          <i class="ri-restart-line text-base" />
+        </button>
+      </template>
+
+      <div
+        v-if="selectedZone"
+        class="flex items-end gap-2"
       >
-        <i
-          class="ri-delete-bin-line"
-          aria-hidden="true"
+        <label class="flex min-w-0 flex-1 flex-col gap-1">
+          <span class="text-xs font-medium text-base-content/70">{{ t('zones.detail.name') }}</span>
+          <input
+            type="text"
+            class="input input-sm w-full"
+            :value="selectedZone.name"
+            @change="renameSelectedZone"
+          >
+        </label>
+        <button
+          type="button"
+          class="btn btn-sm btn-ghost text-error"
+          @click="removeSelectedZone"
+        >
+          <i
+            class="ri-delete-bin-line"
+            aria-hidden="true"
+          />
+          {{ t('zones.detail.remove') }}
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <ProjectionDropdown
+          :model-value="getTerritoryProjection(selectedTerritory.code)"
+          :label="t('projection.cartographic')"
+          :projection-groups="projectionGroups"
+          :recommendations="projectionRecommendations"
+          @update:model-value="changeSelectedTerritoryProjection"
         />
-        {{ t('zones.detail.remove') }}
-      </button>
-    </div>
+        <p
+          v-if="projectionReason"
+          class="text-xs text-base-content/70"
+        >
+          {{ projectionReason }}
+        </p>
+      </div>
 
-    <div class="mb-6">
-      <ProjectionDropdown
-        :model-value="getTerritoryProjection(selectedTerritory.code)"
-        :label="t('projection.cartographic')"
-        :projection-groups="projectionGroups"
-        :recommendations="projectionRecommendations"
-        @update:model-value="changeSelectedTerritoryProjection"
+      <TerritoryParameterControls
+        :territory-code="selectedTerritory.code"
+        :projection-family="getTerritoryFamily(selectedTerritory.code)"
       />
-      <p
-        v-if="projectionReason"
-        class="text-xs text-base-content/70 mt-1"
-      >
-        {{ projectionReason }}
-      </p>
-    </div>
-
-    <TerritoryParameterControls
-      :territory-code="selectedTerritory.code"
-      :projection-family="getTerritoryFamily(selectedTerritory.code)"
-    />
-  </template>
+    </PanelSection>
+  </div>
 </template>

@@ -42,14 +42,14 @@ async function remove(code: TerritoryCode) {
   >
     <ul
       v-if="zones.length > 0"
-      class="flex flex-col gap-1"
+      class="list"
     >
       <li
         v-for="zone in zones"
         :key="zone.code"
-        class="flex items-center justify-between gap-2 rounded-field border border-base-300 py-1 pl-3 pr-1 text-sm"
+        class="list-row items-center py-1 pl-2 pr-1"
       >
-        <span class="min-w-0 truncate">{{ zone.name }}</span>
+        <span class="list-col-grow min-w-0 truncate">{{ zone.name }}</span>
         <button
           ref="removeButtons"
           type="button"

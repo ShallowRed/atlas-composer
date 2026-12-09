@@ -293,7 +293,6 @@ watch(focusedIndex, (newIndex) => {
   >
     <DropdownButton
       ref="buttonComponentRef"
-      :is-open="isOpen"
       :disabled="disabled"
       :selected-option="selectedOption ?? null"
       :aria-expanded="isOpen"
@@ -330,20 +329,19 @@ watch(focusedIndex, (newIndex) => {
   <!-- Standard fieldset version -->
   <div
     v-else
-    class="flex flex-col"
+    class="flex flex-col gap-1"
   >
     <label
       :id="labelId"
-      class="label font-medium text-sm mb-2"
+      class="flex min-h-6 items-center gap-1 text-xs font-medium text-base-content/70"
       :class="{ 'sr-only': hideLabel }"
     >
-      <span class="label-text flex items-center gap-2">
-        <i
-          v-if="icon"
-          :class="icon"
-        />
-        {{ label }}
-      </span>
+      <i
+        v-if="icon"
+        :class="icon"
+        aria-hidden="true"
+      />
+      {{ label }}
     </label>
 
     <div
@@ -353,7 +351,6 @@ watch(focusedIndex, (newIndex) => {
       <DropdownButton
         ref="buttonComponentRef"
         :style="{ anchorName: anchor }"
-        :is-open="isOpen"
         :disabled="disabled"
         :selected-option="selectedOption ?? null"
         :aria-expanded="isOpen"

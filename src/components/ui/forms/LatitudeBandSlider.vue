@@ -108,7 +108,7 @@ const ticks = computed(() => props.band.map(latitude => ({
     >
       <div class="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-base-300" />
       <div
-        class="latitude-band absolute top-1/2 h-3 -translate-y-1/2 rounded-sm bg-base-content/15"
+        class="latitude-band absolute top-1/2 h-3 -translate-y-1/2 rounded-field bg-base-content/15"
         :style="bandStyle"
       />
       <div
@@ -118,7 +118,7 @@ const ticks = computed(() => props.band.map(latitude => ({
       <span
         v-for="(latitude, index) in modelValue"
         :key="index"
-        class="latitude-thumb absolute top-1/2 size-3.5 -translate-1/2 rounded-full border-2 border-base-100 bg-primary shadow"
+        class="latitude-thumb absolute top-1/2 size-3.5 -translate-1/2 rounded-full border-(length:--border) border-base-100 bg-primary"
         :style="{ left: `${percent(latitude)}%` }"
       />
     </div>

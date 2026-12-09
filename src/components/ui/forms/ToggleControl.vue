@@ -33,7 +33,7 @@ const localValue = computed({
 </script>
 
 <template>
-  <fieldset class="fieldset form-control flex flex-col">
+  <fieldset class="fieldset flex flex-col">
     <label class="label cursor-pointer flex flex-row-reverse justify-end gap-2">
       <span>{{ label }}</span>
       <input

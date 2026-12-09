@@ -77,34 +77,37 @@ const choices = computed(() => [
 
 <template>
   <CardContainer class="min-w-0">
-    <div class="mx-auto flex w-full max-w-4xl flex-col gap-10 py-2 lg:py-8">
+    <div class="mx-auto flex w-full max-w-4xl flex-col gap-8 py-2 lg:py-8">
       <PanelSection :title="t('steps.atlas.source')">
-        <div class="grid gap-3 sm:grid-cols-3">
-          <button
+        <ul class="menu w-full gap-1 p-0 sm:grid sm:grid-cols-3">
+          <li
             v-for="choice in choices"
             :key="choice.id"
-            type="button"
-            class="choice-card flex flex-col items-start gap-1 p-4"
-            :aria-current="choice.chosen ? 'true' : undefined"
-            @click="choice.choose"
           >
-            <span class="flex items-center gap-1 font-semibold">
-              <i
-                :class="choice.icon"
-                aria-hidden="true"
-              />
-              {{ choice.title }}
-              <span
-                v-if="choice.loading"
-                class="loading loading-spinner loading-xs"
-              />
-            </span>
-            <span class="text-sm">
-              <template v-if="choice.current">{{ choice.current }} · </template>
-              <span class="text-base-content/70">{{ choice.detail }}</span>
-            </span>
-          </button>
-        </div>
+            <button
+              type="button"
+              class="flex h-full flex-col items-start gap-0.5"
+              :aria-current="choice.chosen ? 'true' : undefined"
+              @click="choice.choose"
+            >
+              <span class="flex items-center gap-1 font-semibold">
+                <i
+                  :class="choice.icon"
+                  aria-hidden="true"
+                />
+                {{ choice.title }}
+                <span
+                  v-if="choice.loading"
+                  class="loading loading-spinner loading-xs"
+                />
+              </span>
+              <span>
+                <template v-if="choice.current">{{ choice.current }} · </template>
+                <span class="text-base-content/70">{{ choice.detail }}</span>
+              </span>
+            </button>
+          </li>
+        </ul>
       </PanelSection>
 
       <PanelSection
@@ -118,7 +121,7 @@ const choices = computed(() => [
           <PresetSelector hide-label />
           <button
             type="button"
-            class="btn btn-soft btn-primary"
+            class="btn"
             @click="showNewComposition = true"
           >
             <i
@@ -133,7 +136,7 @@ const choices = computed(() => [
       <div class="flex justify-end">
         <button
           type="button"
-          class="btn btn-neutral"
+          class="btn btn-primary"
           :disabled="appStore.showSkeleton"
           @click="emit('leave')"
         >

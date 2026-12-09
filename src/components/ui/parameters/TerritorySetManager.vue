@@ -88,18 +88,20 @@ function toggleTerritory(code: TerritoryCode, isActive: boolean) {
 
 <template>
   <PanelSection :title="t('mode.select')">
-    <div class="space-y-6">
+    <div class="flex flex-col gap-3">
       <!-- Collection Set Selector -->
       <div
         v-if="availableCollectionSets.length > 1"
-        class="space-y-2"
+        class="flex flex-col gap-1"
       >
-        <label class="label">
-          <span class="label-text text-xs font-medium">
-            {{ t('territory.setManager.groupingLogic') }}
-          </span>
+        <label
+          for="territory-set-grouping"
+          class="text-xs font-medium text-base-content/70"
+        >
+          {{ t('territory.setManager.groupingLogic') }}
         </label>
         <select
+          id="territory-set-grouping"
           v-model="selectedCollectionSet"
           class="select select-sm w-full"
         >
@@ -117,7 +119,7 @@ function toggleTerritory(code: TerritoryCode, isActive: boolean) {
       <div
         v-for="group in territoryGroups"
         :key="group.id"
-        class="space-y-2"
+        class="flex flex-col gap-1"
       >
         <!-- Group Label (only show if label is not empty) -->
         <div
@@ -132,8 +134,9 @@ function toggleTerritory(code: TerritoryCode, isActive: boolean) {
           <button
             v-for="territory in group.territories"
             :key="territory.code"
-            class="btn btn-xs transition-all"
-            :class="territory.isActive ? 'btn-soft' : 'btn-ghost'"
+            type="button"
+            class="btn btn-ghost btn-xs"
+            :aria-pressed="territory.isActive"
             :title="territory.isActive
               ? t('territory.setManager.remove', 'Click to remove')
               : t('territory.setManager.add', 'Click to add')"
