@@ -71,7 +71,7 @@ watch(step, async () => {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-col gap-2 sm:gap-4">
+  <div class="editor-column flex min-h-0 flex-col gap-2 sm:gap-4">
     <StepNav
       class="flex-none"
       :step="step"
