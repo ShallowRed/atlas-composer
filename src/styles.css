@@ -20,6 +20,21 @@
   }
 }
 
+/* The current entry of a menu takes a fill drawn from the text color of the theme, twice as strong as the fill daisyUI gives a hovered entry */
+@utility menu {
+  --menu-active-bg: color-mix(in oklab, var(--color-base-content) 20%, transparent);
+  --menu-active-fg: var(--color-base-content);
+}
+
+/* The page is base-200, the default border color of a card: a card takes base-300 so that its edge shows on the page */
+@utility card-border {
+  @apply border-base-300;
+}
+
+@utility card-dash {
+  @apply border-base-300;
+}
+
 @utility page-column {
   @apply mx-auto w-full max-w-3xl px-2;
 }
@@ -28,16 +43,6 @@
 @utility editor-column {
   @apply mx-auto w-full;
   max-width: var(--breakpoint-2xl);
-}
-
-/* A choice among a few, shown as a bordered card: the atlases of the window, the starting points of the atlas step */
-@utility choice-card {
-  @apply rounded-box border border-base-300 text-left transition-colors hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
-
-  &[aria-pressed="true"],
-  &[aria-current="true"] {
-    @apply border-base-content bg-base-200;
-  }
 }
 
 /* A short text laid over a map: the loading of the basemap, its missing tiles, its full attribution */

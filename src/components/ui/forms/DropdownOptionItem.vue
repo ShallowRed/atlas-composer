@@ -44,8 +44,8 @@ function handleKeyDown(event: KeyboardEvent, value: string) {
     role="option"
     :aria-selected="isSelected"
     :class="{
-      'bg-primary/10': isSelected,
-      'bg-base-200': isFocused,
+      'menu-active': isSelected,
+      'menu-focus': isFocused,
     }"
     @click="handleClick(option.value)"
     @keydown="handleKeyDown($event, option.value)"

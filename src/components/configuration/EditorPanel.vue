@@ -75,7 +75,7 @@ defineExpose({ focusTitle: () => card.value?.focusTitle() })
           </p>
           <button
             type="button"
-            class="btn btn-neutral btn-sm self-start"
+            class="btn btn-primary btn-sm self-start"
             @click="showExport = true"
           >
             <i

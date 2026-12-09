@@ -18,7 +18,7 @@ const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
 <template>
   <header>
     <!-- Navigation Bar -->
-    <div class="bg-base-100 shadow-sm">
+    <div class="border-b-(length:--border) border-base-300 bg-base-100">
       <nav class="navbar px-1 sm:px-2">
         <div class="flex-1">
           <div class="flex flex-col items-start justify-center px-2 py-2 gap-0 h-12 box-content size-auto whitespace-nowrap">
@@ -36,7 +36,6 @@ const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
             <li
               v-for="link in NAV_LINKS"
               :key="link.path"
-              :class="{ 'disabled pointer-events-none': route.path === link.path }"
             >
               <RouterLink
                 v-if="route.path !== link.path"
@@ -48,7 +47,8 @@ const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
               </RouterLink>
               <span
                 v-else
-                class="text-primary font-semibold flex items-center justify-center gap-2"
+                aria-current="page"
+                class="flex items-center justify-center gap-2"
               >
                 <i :class="link.icon" />
                 <span class="sr-only lg:not-sr-only">{{ t(link.labelKey) }}</span>

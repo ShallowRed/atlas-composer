@@ -31,25 +31,27 @@ function hint(id: EditorStep): string {
 
 <template>
   <nav :aria-label="t('steps.label')">
-    <ol class="flex w-fit max-w-full gap-1">
+    <ol
+      class="tabs tabs-lift tabs-md w-fit max-w-full flex-nowrap sm:tabs-lg"
+    >
       <li
         v-for="id in EDITOR_STEPS"
         :key="id"
-        class="min-w-0 flex-auto"
+        class="tab h-auto min-w-0 p-0"
+        :class="id === step ? 'tab-active' : 'text-base-content/70 hover:text-base-content'"
       >
         <button
           type="button"
-          class="flex h-full w-full flex-col items-start rounded-field px-3 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:px-4"
-          :class="id === step ? 'bg-base-100 shadow-sm' : 'text-base-content/70 hover:text-base-content'"
+          class="flex min-h-(--tab-height) w-full min-w-0 flex-col items-start justify-center rounded-field px-(--tab-p) py-1.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
           :aria-current="id === step ? 'step' : undefined"
           @click="emit('select', id)"
         >
-          <span class="max-w-full truncate text-sm font-semibold"><span
+          <span class="max-w-full truncate font-semibold leading-tight"><span
             v-if="number(id) > 0"
             class="max-sm:hidden"
           >{{ number(id) }} · </span>{{ t(`steps.${id}.title`) }}</span>
           <span
-            class="max-w-full truncate text-xs max-sm:hidden"
+            class="max-w-full truncate text-xs leading-tight max-sm:hidden"
             :class="{ 'opacity-70': id === step }"
           >{{ hint(id) }}</span>
         </button>

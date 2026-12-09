@@ -103,11 +103,11 @@ function downloadSuccess() {
     @update:model-value="emit('update:modelValue', $event)"
   >
     <!-- JSON Export Block -->
-    <div class="rounded-box border border-base-300 bg-base-200/50 p-4 mb-4">
+    <div class="mb-4 rounded-box bg-base-200 p-4">
       <!-- File info -->
       <div class="flex items-center justify-between mb-2">
         <div class="flex items-center gap-2">
-          <i class="ri-file-code-line text-lg text-primary" />
+          <i class="ri-file-code-line text-lg" />
           <span class="font-medium">{{ fileName }}</span>
         </div>
       </div>
@@ -118,21 +118,21 @@ function downloadSuccess() {
       <!-- Action buttons -->
       <div class="flex flex-col gap-2 mt-4 sm:flex-row">
         <button
-          class="btn btn-sm btn-outline gap-1 sm:flex-1"
+          class="btn btn-sm gap-1 sm:flex-1"
           @click="showPreview = !showPreview"
         >
           <i :class="showPreview ? 'ri-eye-off-line' : 'ri-eye-line'" />
           {{ showPreview ? t('export.hidePreview') : t('export.showPreview') }}
         </button>
         <button
-          class="btn btn-sm btn-outline gap-1 sm:flex-1"
+          class="btn btn-sm gap-1 sm:flex-1"
           @click="copyToClipboard"
         >
           <i class="ri-file-copy-line" />
           {{ t('export.copyToClipboard') }}
         </button>
         <button
-          class="btn btn-sm btn-outline btn-primary gap-1 sm:flex-1"
+          class="btn btn-sm btn-primary gap-1 sm:flex-1"
           @click="downloadFile"
         >
           <i class="ri-download-line" />

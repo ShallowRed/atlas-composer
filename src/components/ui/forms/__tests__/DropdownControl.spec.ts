@@ -75,7 +75,7 @@ describe('dropdownControl', () => {
 
       // Standard version uses label element instead of fieldset
       expect(wrapper.find('label').exists()).toBe(true)
-      expect(wrapper.find('.label-text').exists()).toBe(true)
+      expect(wrapper.find('label').text()).toBe('test.label')
       expect(wrapper.find('button[aria-haspopup]').exists()).toBe(true)
     })
 
@@ -119,7 +119,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       expect(button.text()).toContain('Option 1')
     })
 
@@ -132,7 +132,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       expect(button.html()).toContain('🇫🇷')
     })
 
@@ -171,7 +171,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       expect(button.text()).toContain('Select…')
     })
 
@@ -185,7 +185,7 @@ describe('dropdownControl', () => {
       })
 
       // Open dropdown to see groups
-      await wrapper.find('.btn').trigger('click')
+      await wrapper.find('button[aria-haspopup]').trigger('click')
       await nextTick()
 
       const menu = wrapper.findComponent({ name: 'DropdownMenu' })
@@ -205,9 +205,8 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       expect(button.attributes('disabled')).toBeDefined()
-      expect(button.classes()).toContain('btn-disabled')
     })
   })
 
@@ -221,7 +220,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
       await nextTick()
 
@@ -240,7 +239,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
       await nextTick()
       expect(isOpen(wrapper)).toBe(true)
@@ -259,7 +258,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
       await nextTick()
 
@@ -283,7 +282,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
       await nextTick()
 
@@ -301,7 +300,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      await wrapper.find('.btn').trigger('click')
+      await wrapper.find('button[aria-haspopup]').trigger('click')
       await nextTick()
 
       const menu = wrapper.findComponent({ name: 'DropdownMenu' })
@@ -322,7 +321,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      await wrapper.find('.btn').trigger('click')
+      await wrapper.find('button[aria-haspopup]').trigger('click')
       await nextTick()
 
       const menu = wrapper.findComponent({ name: 'DropdownMenu' })
@@ -343,13 +342,13 @@ describe('dropdownControl', () => {
         },
       })
 
-      await wrapper.find('.btn').trigger('click')
+      await wrapper.find('button[aria-haspopup]').trigger('click')
       await nextTick()
 
       const menu = wrapper.findComponent({ name: 'DropdownMenu' })
       expect(menu.exists()).toBe(true)
       expect(menu.props('localValue')).toBe('option2')
-      // The menu component internally highlights the selected option with bg-primary
+      // The menu component internally highlights the selected option as the current entry of the menu
       // Testing that the correct value is passed as a prop is sufficient
     })
   })
@@ -364,7 +363,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('keydown', { key: 'Enter' })
       await nextTick()
 
@@ -380,7 +379,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('keydown', { key: ' ' })
       await nextTick()
 
@@ -396,7 +395,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
       await nextTick()
 
@@ -412,17 +411,17 @@ describe('dropdownControl', () => {
         props: { 'label': 'test.label', 'options': defaultOptions, 'modelValue': 'option1', 'onUpdate:modelValue': () => focused.push(document.activeElement) },
         attachTo: document.body,
       })
-      await wrapper.find('.btn').trigger('click')
+      await wrapper.find('button[aria-haspopup]').trigger('click')
       await wrapper.findAll('[role="option"]')[1]!.trigger('click')
 
-      expect(focused).toEqual([wrapper.find('.btn').element])
+      expect(focused).toEqual([wrapper.find('button[aria-haspopup]').element])
     })
 
     it('keeps Escape for an open menu and leaves it to the window around a closed one', async () => {
       wrapper = mount(DropdownControl, {
         props: { label: 'test.label', options: defaultOptions, modelValue: 'option1' },
       })
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       const escape = () => {
         const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true })
         button.element.dispatchEvent(event)
@@ -443,7 +442,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
       await nextTick()
 
@@ -464,7 +463,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
       await nextTick()
 
@@ -485,7 +484,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
       await nextTick()
 
@@ -511,7 +510,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('keydown', { key: 'ArrowDown' })
       await nextTick()
 
@@ -527,7 +526,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('keydown', { key: 'ArrowRight' })
       await nextTick()
 
@@ -544,7 +543,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('keydown', { key: 'ArrowLeft' })
       await nextTick()
 
@@ -561,7 +560,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('keydown', { key: 'ArrowRight' })
       await nextTick()
 
@@ -577,7 +576,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('keydown', { key: 'ArrowLeft' })
       await nextTick()
 
@@ -593,7 +592,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
       await nextTick()
 
@@ -614,7 +613,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
       await nextTick()
 
@@ -635,7 +634,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
       await nextTick()
 
@@ -700,7 +699,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       expect(button.attributes('aria-haspopup')).toBe('true')
       expect(button.attributes('aria-expanded')).toBe('false')
     })
@@ -714,7 +713,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
       await nextTick()
 
@@ -730,7 +729,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      await wrapper.find('.btn').trigger('click')
+      await wrapper.find('button[aria-haspopup]').trigger('click')
       await nextTick()
 
       const menu = wrapper.findComponent({ name: 'DropdownMenu' })
@@ -749,7 +748,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      await wrapper.find('.btn').trigger('click')
+      await wrapper.find('button[aria-haspopup]').trigger('click')
       await nextTick()
 
       const menu = wrapper.findComponent({ name: 'DropdownMenu' })
@@ -768,7 +767,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      await wrapper.find('.btn').trigger('click')
+      await wrapper.find('button[aria-haspopup]').trigger('click')
       await nextTick()
 
       const menu = wrapper.findComponent({ name: 'DropdownMenu' })
@@ -787,7 +786,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      await wrapper.find('.btn').trigger('click')
+      await wrapper.find('button[aria-haspopup]').trigger('click')
       await nextTick()
 
       const options = wrapper.findAll('button[role="option"]')
@@ -805,7 +804,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
       await nextTick()
 
@@ -823,7 +822,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      expect(wrapper.find('.btn').exists()).toBe(true)
+      expect(wrapper.find('button[aria-haspopup]').exists()).toBe(true)
     })
 
     it('should handle undefined modelValue', () => {
@@ -834,7 +833,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       expect(button.text()).toContain('Select…')
     })
 
@@ -847,8 +846,8 @@ describe('dropdownControl', () => {
         },
       })
 
-      expect(wrapper.find('.btn').exists()).toBe(true)
-      expect(wrapper.find('.btn').text()).toContain('Option 1')
+      expect(wrapper.find('button[aria-haspopup]').exists()).toBe(true)
+      expect(wrapper.find('button[aria-haspopup]').text()).toContain('Option 1')
     })
 
     it('should handle rapid keyboard navigation', async () => {
@@ -860,7 +859,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
       await nextTick()
 
@@ -884,7 +883,7 @@ describe('dropdownControl', () => {
         },
       })
 
-      const button = wrapper.find('.btn')
+      const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('keydown', { key: 'ArrowRight' })
       await nextTick()
 

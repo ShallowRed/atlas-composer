@@ -30,7 +30,7 @@ const { atlasGroups } = useAtlasGroups()
           href="https://github.com/shallowred/atlas-composer"
           target="_blank"
           rel="noopener noreferrer"
-          class="btn btn-outline"
+          class="btn"
         >
           <i class="ri-github-line" />
           GitHub

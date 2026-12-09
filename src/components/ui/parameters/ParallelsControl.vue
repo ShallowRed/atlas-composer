@@ -31,7 +31,7 @@ function updateParallel(index: number, value: number) {
 </script>
 
 <template>
-  <div class="space-y-1">
+  <div class="flex flex-col gap-1">
     <div class="flex items-center justify-between gap-2">
       <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.parallels') }}</span>
       <button

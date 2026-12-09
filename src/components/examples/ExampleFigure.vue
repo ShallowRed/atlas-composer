@@ -20,7 +20,7 @@ const { t } = useI18n()
     </Alert>
     <div
       v-else-if="loading"
-      class="aspect-[3/2] rounded-box border border-base-300 bg-base-100"
+      class="aspect-[3/2] rounded-box bg-base-200"
       :aria-label="t('actions.loading')"
     />
     <slot

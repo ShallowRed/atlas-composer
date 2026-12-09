@@ -76,7 +76,7 @@ function closeToast(id: string) {
 }
 
 .body__inner.app-shell main {
-  @apply min-h-0 max-w-none p-2 sm:p-4 lg:flex-1;
+  @apply min-h-0 max-w-none px-2 pt-6 pb-2 sm:px-4 sm:pt-8 sm:pb-4 lg:flex-1;
 }
 
 /* From lg the shell has no page scrollbar, so a modal keeps no scrollbar gutter */

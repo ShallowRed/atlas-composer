@@ -80,7 +80,7 @@ function handleKeydown(event: KeyboardEvent, value: string) {
     :aria-label="ariaLabel"
     popover="manual"
     :style="{ positionAnchor: anchor }"
-    class="dropdown dropdown-end dropdown-content menu bg-base-100 rounded-box w-52 shadow-lg border border-base-300 gap-1"
+    class="dropdown dropdown-end dropdown-content menu bg-base-100 rounded-box w-52 border-(length:--border) border-base-300 shadow-sm gap-1"
   >
     <li
       v-for="(option, index) in options"
@@ -105,7 +105,7 @@ function handleKeydown(event: KeyboardEvent, value: string) {
     :aria-label="ariaLabel"
     popover="manual"
     :style="{ positionAnchor: anchor }"
-    class="dropdown dropdown-end dropdown-content menu bg-base-100 rounded-box w-56 shadow-lg border border-base-300 max-h-96 overflow-y-auto gap-1"
+    class="dropdown dropdown-end dropdown-content menu bg-base-100 rounded-box w-56 border-(length:--border) border-base-300 shadow-sm max-h-96 overflow-y-auto gap-1"
   >
     <template
       v-for="group in optionGroups"
@@ -147,7 +147,7 @@ function handleKeydown(event: KeyboardEvent, value: string) {
     :aria-labelledby="ariaLabelledby"
     popover="manual"
     :style="{ positionAnchor: anchor }"
-    class="dropdown dropdown-content menu labelled-menu bg-base-100 rounded-box shadow-lg border border-base-300 gap-4"
+    class="dropdown dropdown-content menu labelled-menu bg-base-100 rounded-box border-(length:--border) border-base-300 shadow-sm gap-4"
     @click="handleMenuClick"
   >
     <template
@@ -190,7 +190,7 @@ function handleKeydown(event: KeyboardEvent, value: string) {
     :aria-labelledby="ariaLabelledby"
     popover="manual"
     :style="{ positionAnchor: anchor }"
-    class="dropdown dropdown-content menu labelled-menu bg-base-100 rounded-box shadow-lg border border-base-300 gap-1"
+    class="dropdown dropdown-content menu labelled-menu bg-base-100 rounded-box border-(length:--border) border-base-300 shadow-sm gap-1"
     @click="handleMenuClick"
   >
     <li

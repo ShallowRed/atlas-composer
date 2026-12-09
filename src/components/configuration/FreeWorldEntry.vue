@@ -13,31 +13,33 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-4 rounded-box border border-base-300 p-4">
-    <i
-      class="ri-earth-line text-3xl"
-      aria-hidden="true"
-    />
-    <div class="flex min-w-0 flex-1 basis-48 flex-col gap-1">
-      <component
-        :is="headingTag"
-        class="font-semibold"
-      >
-        {{ t('start.world') }}
-      </component>
-      <p class="text-sm text-base-content/70">
-        {{ t('freeWorld.description') }}
-      </p>
-    </div>
-    <RouterLink
-      :to="{ path: '/', query: { atlas: FREE_WORLD_ATLAS_ID } }"
-      class="btn"
-    >
-      {{ t('freeWorld.open') }}
+  <div class="card card-border bg-base-100">
+    <div class="card-body flex-row flex-wrap items-center gap-4">
       <i
-        class="ri-arrow-right-line"
+        class="ri-earth-line text-3xl"
         aria-hidden="true"
       />
-    </RouterLink>
+      <div class="flex min-w-0 flex-1 basis-48 flex-col gap-1">
+        <component
+          :is="headingTag"
+          class="font-semibold"
+        >
+          {{ t('start.world') }}
+        </component>
+        <p class="text-sm text-base-content/70">
+          {{ t('freeWorld.description') }}
+        </p>
+      </div>
+      <RouterLink
+        :to="{ path: '/', query: { atlas: FREE_WORLD_ATLAS_ID } }"
+        class="btn"
+      >
+        {{ t('freeWorld.open') }}
+        <i
+          class="ri-arrow-right-line"
+          aria-hidden="true"
+        />
+      </RouterLink>
+    </div>
   </div>
 </template>

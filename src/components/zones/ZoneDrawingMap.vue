@@ -140,7 +140,7 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
       <!-- The tools and the zoom come before the map in the order of the tab key -->
       <div
         v-if="map"
-        class="absolute left-2 top-2 z-10 join"
+        class="tabs tabs-box tabs-sm absolute left-2 top-2 z-10"
         role="group"
         :aria-label="t('zones.drawing.tools')"
       >
@@ -148,8 +148,8 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
           v-for="option in (['draw', 'pan'] as const)"
           :key="option"
           type="button"
-          class="btn btn-sm join-item"
-          :class="tool === option ? 'btn-neutral' : 'bg-base-100'"
+          class="tab gap-1"
+          :class="{ 'tab-active': tool === option }"
           :aria-pressed="tool === option"
           @click="tool = option"
         >
@@ -173,7 +173,7 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
           ]"
           :key="control.label"
           type="button"
-          class="btn btn-sm btn-square join-item bg-base-100"
+          class="btn btn-sm btn-square join-item"
           :aria-label="t(`zones.drawing.${control.label}`)"
           :title="t(`zones.drawing.${control.label}`)"
           @click="control.action"

@@ -141,7 +141,7 @@ function handleUpdate(value: string) {
 
       <template #actions>
         <button
-          class="btn btn-soft btn-primary"
+          class="btn btn-ghost"
           @click="closeInfoModal"
         >
           {{ t('common.close') }}

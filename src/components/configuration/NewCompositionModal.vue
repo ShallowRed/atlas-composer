@@ -85,19 +85,18 @@ async function compose() {
     max-width="2xl"
     @update:model-value="close"
   >
-    <p class="text-sm text-base-content/70 mb-4">
-      {{ t('proposal.description') }}
-    </p>
-
     <div class="flex flex-col gap-4">
-      <section
+      <p class="text-sm text-base-content/70">
+        {{ t('proposal.description') }}
+      </p>
+
+      <fieldset
         v-for="group in groups"
         :key="group.id"
+        class="fieldset"
       >
-        <div class="flex items-center justify-between gap-2 mb-1">
-          <h4 class="text-sm font-semibold">
-            {{ group.label || t('territory.territories') }}
-          </h4>
+        <legend class="fieldset-legend w-full text-sm">
+          {{ group.label || t('territory.territories') }}
           <button
             v-if="group.territories.length > 1"
             type="button"
@@ -106,7 +105,7 @@ async function compose() {
           >
             {{ isGroupChecked(group) ? t('proposal.uncheckAll') : t('proposal.checkAll') }}
           </button>
-        </div>
+        </legend>
         <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
           <li
             v-for="territory in group.territories"
@@ -123,14 +122,13 @@ async function compose() {
             </label>
           </li>
         </ul>
-      </section>
-    </div>
+      </fieldset>
 
-    <ProposalOptionsControls
-      v-model:arrangement="arrangement"
-      v-model:scale-mode="scaleMode"
-      class="mt-4 pt-2 border-t border-base-300"
-    />
+      <ProposalOptionsControls
+        v-model:arrangement="arrangement"
+        v-model:scale-mode="scaleMode"
+      />
+    </div>
 
     <template #actions>
       <span class="text-sm text-base-content/70 flex-1 self-center">
@@ -138,7 +136,7 @@ async function compose() {
       </span>
       <button
         type="button"
-        class="btn btn-primary btn-outline"
+        class="btn btn-ghost"
         @click="close"
       >
         {{ t('common.cancel') }}

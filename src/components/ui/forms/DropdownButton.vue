@@ -5,7 +5,6 @@ import DropdownOptionIcon from './DropdownOptionIcon.vue'
 import DropdownSelectedOption from './DropdownSelectedOption.vue'
 
 interface Props {
-  isOpen: boolean
   disabled: boolean
   selectedOption: DropdownOption | null
   ariaHaspopup?: boolean
@@ -65,7 +64,7 @@ defineExpose({
     v-if="inline"
     ref="buttonRef"
     type="button"
-    class="btn btn-ghost font-normal rounded-btn"
+    class="btn btn-ghost font-normal"
     :class="[
       currentSizeClasses.button,
       currentSizeClasses.text,
@@ -102,8 +101,7 @@ defineExpose({
     v-else
     ref="buttonRef"
     type="button"
-    class="btn btn-soft w-full justify-between border bg-base-200/30 text-sm font-normal"
-    :class="{ 'btn-disabled': disabled }"
+    class="select select-sm w-full"
     :disabled="disabled"
     :aria-haspopup="ariaHaspopup"
     :aria-expanded="ariaExpanded"
@@ -114,19 +112,5 @@ defineExpose({
     @blur="emit('blur', $event)"
   >
     <DropdownSelectedOption :selected-option="selectedOption" />
-    <i
-      class="ri-arrow-down-s-line text-lg"
-      :class="{ 'rotate-180': isOpen }"
-    />
   </button>
 </template>
-
-<style scoped>
-.ri-arrow-down-s-line {
-  transition: transform 0.2s ease;
-}
-
-.rotate-180 {
-  transform: rotate(180deg);
-}
-</style>

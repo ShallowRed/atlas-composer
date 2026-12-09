@@ -40,14 +40,14 @@ function choose(atlasId: AtlasId) {
         <h3 class="mb-2 text-sm font-medium text-base-content/70">
           {{ group.label }}
         </h3>
-        <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        <ul class="menu grid w-full grid-cols-2 gap-1 p-0 sm:grid-cols-3 lg:grid-cols-4">
           <li
             v-for="atlas in group.options"
             :key="atlas.value"
           >
             <button
               type="button"
-              class="choice-card flex w-full items-center gap-3 p-3"
+              class="flex min-w-0 items-center gap-3"
               :aria-current="atlas.value === atlasStore.selectedAtlasId ? 'true' : undefined"
               @click="choose(atlas.value)"
             >

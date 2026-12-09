@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 
 import Alert from '@/components/ui/primitives/Alert.vue'
 import Modal from '@/components/ui/primitives/Modal.vue'
+import PanelSection from '@/components/ui/primitives/PanelSection.vue'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useLocalizedName } from '@/composables/useLocalizedName'
@@ -126,142 +127,135 @@ function clearFile() {
     max-width="2xl"
     @update:model-value="handleClose"
   >
-    <!-- Description -->
-    <p class="text-sm text-base-content/70 mb-6">
-      {{ t('import.description') }}
-    </p>
-
-    <!-- File Upload Area -->
-    <div
-      v-if="!selectedFile"
-      class="border-2 border-dashed rounded-lg p-8 text-center transition-colors"
-      :class="isDragging ? 'border-primary bg-primary/10' : 'border-base-300'"
-      @drop.prevent="handleDrop"
-      @dragover.prevent="handleDragOver"
-      @dragleave="handleDragLeave"
-    >
-      <div class="flex flex-row items-center justify-center gap-2 mb-4">
-        <i class="ri-file-upload-line text-3xl" />
-        <p class="text-lg font-medium">
-          {{ t('import.dropHint') }}
-        </p>
-      </div>
-      <p class="text-sm text-base-content/70 mb-4">
-        {{ t('import.or') }}
+    <div class="flex flex-col gap-4">
+      <p class="text-sm text-base-content/70">
+        {{ t('import.description') }}
       </p>
-      <label class="btn btn-primary btn-soft btn-wide">
-        <i class="ri-folder-3-line" />
-        {{ t('import.chooseFile') }}
-        <input
-          type="file"
-          accept=".json"
-          class="hidden"
-          @change="handleFileSelect"
-        >
-      </label>
-    </div>
 
-    <!-- Selected File Info -->
-    <Alert
-      v-else-if="!isProcessing"
-      type="info"
-      icon="ri-file-3-line"
-      class="mb-4"
-    >
-      <div class="flex items-center gap-2">
-        <span class="font-medium">{{ selectedFile.name }}</span>
-        <span class="flex-1 text-sm text-base-content/70">
-          ({{ (selectedFile.size / 1024).toFixed(2) }} KB)
-        </span>
-        <button
-          class="btn btn-sm btn-ghost"
-          @click="clearFile"
-        >
-          <i class="ri-close-line" />
-          {{ t('import.removeFile') }}
-        </button>
-      </div>
-    </Alert>
-
-    <!-- Processing -->
-    <div
-      v-if="isProcessing"
-      class="flex items-center justify-center py-8"
-    >
-      <div class="loading loading-spinner loading-lg text-primary" />
-      <span class="ml-4">{{ t('import.processing') }}</span>
-    </div>
-
-    <!-- Validation Results -->
-    <div v-if="(importError || importedConfig) && !isProcessing">
-      <!-- Success -->
-      <Alert
-        v-if="!importError"
-        type="success"
-        icon="ri-check-line"
-        class="my-4"
-      >
-        {{ t('import.valid') }}
-      </Alert>
-
-      <!-- Errors -->
-      <Alert
-        v-if="importError"
-        type="error"
-        class="mb-4"
-      >
-        <h3 class="font-bold">
-          {{ t('import.errorsTitle') }}
-        </h3>
-        <ul class="list-disc list-inside text-sm mt-1">
-          <li
-            v-for="(message, index) in errorMessages(importError)"
-            :key="index"
-          >
-            {{ message }}
-          </li>
-        </ul>
-      </Alert>
-
-      <!-- Configuration Preview -->
       <div
-        v-if="importedConfig"
-        class="border border-base-300 rounded-lg p-4 mb-4"
+        v-if="!selectedFile"
+        class="card card-dash transition-colors"
+        :class="{ 'bg-base-200': isDragging }"
+        @drop.prevent="handleDrop"
+        @dragover.prevent="handleDragOver"
+        @dragleave="handleDragLeave"
       >
-        <h3 class="font-bold mb-2">
-          {{ t('import.detailsTitle') }}
-        </h3>
-        <dl class="grid grid-cols-2 gap-2 text-sm">
-          <template v-if="importedConfig.metadata.atlasName">
+        <div class="card-body items-center gap-4 text-center">
+          <div class="flex flex-row items-center justify-center gap-2">
+            <i class="ri-file-upload-line text-3xl" />
+            <p class="text-lg font-medium">
+              {{ t('import.dropHint') }}
+            </p>
+          </div>
+          <p class="text-sm text-base-content/70">
+            {{ t('import.or') }}
+          </p>
+          <label class="btn btn-wide">
+            <i class="ri-folder-3-line" />
+            {{ t('import.chooseFile') }}
+            <input
+              type="file"
+              accept=".json"
+              class="hidden"
+              @change="handleFileSelect"
+            >
+          </label>
+        </div>
+      </div>
+
+      <Alert
+        v-else-if="!isProcessing"
+        type="info"
+        icon="ri-file-3-line"
+      >
+        <div class="flex items-center gap-2">
+          <span class="font-medium">{{ selectedFile.name }}</span>
+          <span class="flex-1 text-sm text-base-content/70">
+            ({{ (selectedFile.size / 1024).toFixed(2) }} KB)
+          </span>
+          <button
+            class="btn btn-sm btn-ghost"
+            @click="clearFile"
+          >
+            <i class="ri-close-line" />
+            {{ t('import.removeFile') }}
+          </button>
+        </div>
+      </Alert>
+
+      <div
+        v-if="isProcessing"
+        class="flex items-center justify-center py-8"
+      >
+        <div class="loading loading-spinner loading-lg text-primary" />
+        <span class="ml-4">{{ t('import.processing') }}</span>
+      </div>
+
+      <div
+        v-if="(importError || importedConfig) && !isProcessing"
+        class="flex flex-col gap-4"
+      >
+        <Alert
+          v-if="!importError"
+          type="success"
+          icon="ri-check-line"
+        >
+          {{ t('import.valid') }}
+        </Alert>
+
+        <Alert
+          v-if="importError"
+          type="error"
+        >
+          <h3 class="font-bold">
+            {{ t('import.errorsTitle') }}
+          </h3>
+          <ul class="list-disc list-inside text-sm mt-1">
+            <li
+              v-for="(message, index) in errorMessages(importError)"
+              :key="index"
+            >
+              {{ message }}
+            </li>
+          </ul>
+        </Alert>
+
+        <PanelSection
+          v-if="importedConfig"
+          :title="t('import.detailsTitle')"
+        >
+          <dl class="grid grid-cols-2 gap-2 text-sm">
+            <template v-if="importedConfig.metadata.atlasName">
+              <dt class="text-base-content/70">
+                {{ t('import.atlas') }}
+              </dt>
+              <dd class="font-medium">
+                {{ localize(importedConfig.metadata.atlasName) }}
+              </dd>
+            </template>
             <dt class="text-base-content/70">
-              {{ t('import.atlas') }}
+              {{ t('import.territories') }}
             </dt>
             <dd class="font-medium">
-              {{ localize(importedConfig.metadata.atlasName) }}
+              {{ importedConfig.territories.length }}
             </dd>
-          </template>
-          <dt class="text-base-content/70">
-            {{ t('import.territories') }}
-          </dt>
-          <dd class="font-medium">
-            {{ importedConfig.territories.length }}
-          </dd>
-          <template v-if="importedConfig.metadata.exportDate">
-            <dt class="text-base-content/70">
-              {{ t('import.exportDate') }}
-            </dt>
-            <dd class="font-medium">
-              {{ new Date(importedConfig.metadata.exportDate).toLocaleString(locale) }}
-            </dd>
-          </template>
-        </dl>
+            <template v-if="importedConfig.metadata.exportDate">
+              <dt class="text-base-content/70">
+                {{ t('import.exportDate') }}
+              </dt>
+              <dd class="font-medium">
+                {{ new Date(importedConfig.metadata.exportDate).toLocaleString(locale) }}
+              </dd>
+            </template>
+          </dl>
+        </PanelSection>
       </div>
     </div>
 
     <!-- Actions -->
     <template #actions>
       <button
-        class="btn btn-primary btn-outline"
+        class="btn btn-ghost"
         @click="handleClose"
       >
         <i class="ri-close-line" />
