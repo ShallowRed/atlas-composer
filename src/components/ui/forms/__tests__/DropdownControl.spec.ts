@@ -433,215 +433,110 @@ describe('dropdownControl', () => {
       expect(escape()).toBe(false)
     })
 
-    it('should navigate down with ArrowDown when dropdown is open', async () => {
+    it('moves the focus with the arrows without changing the value, and chooses with Enter', async () => {
       wrapper = mount(DropdownControl, {
-        props: {
-          label: 'test.label',
-          options: defaultOptions,
-          modelValue: 'option1',
-        },
+        props: { label: 'test.label', options: defaultOptions, modelValue: 'option1' },
       })
-
       const button = wrapper.find('button[aria-haspopup]')
+      const focusedOption = () => wrapper.find(`[id="${button.attributes('aria-activedescendant')}"]`).text()
       await button.trigger('click')
-      await nextTick()
-
       await button.trigger('keydown', { key: 'ArrowDown' })
-      await nextTick()
-
-      // Should emit update:modelValue for option2
-      expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['option2'])
-    })
-
-    it('should navigate up with ArrowUp when dropdown is open', async () => {
-      wrapper = mount(DropdownControl, {
-        props: {
-          label: 'test.label',
-          options: defaultOptions,
-          modelValue: 'option2',
-        },
-      })
-
-      const button = wrapper.find('button[aria-haspopup]')
-      await button.trigger('click')
-      await nextTick()
-
+      await button.trigger('keydown', { key: 'ArrowDown' })
       await button.trigger('keydown', { key: 'ArrowUp' })
-      await nextTick()
 
-      // Should emit update:modelValue for option1
-      expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['option1'])
-    })
-
-    it('should keep dropdown open during ArrowUp/ArrowDown navigation', async () => {
-      wrapper = mount(DropdownControl, {
-        props: {
-          label: 'test.label',
-          options: defaultOptions,
-          modelValue: 'option1',
-        },
-      })
-
-      const button = wrapper.find('button[aria-haspopup]')
-      await button.trigger('click')
-      await nextTick()
-
-      await button.trigger('keydown', { key: 'ArrowDown' })
-      await nextTick()
-
-      // Dropdown should still be open
       expect(isOpen(wrapper)).toBe(true)
+      expect(focusedOption()).toBe('Option 2')
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
 
-      await button.trigger('keydown', { key: 'ArrowDown' })
-      await nextTick()
-
-      // Should still be open
-      expect(isOpen(wrapper)).toBe(true)
-    })
-
-    it('should not open dropdown with ArrowDown when closed', async () => {
-      wrapper = mount(DropdownControl, {
-        props: {
-          label: 'test.label',
-          options: defaultOptions,
-          modelValue: 'option1',
-        },
-      })
-
-      const button = wrapper.find('button[aria-haspopup]')
-      await button.trigger('keydown', { key: 'ArrowDown' })
-      await nextTick()
+      await button.trigger('keydown', { key: 'Enter' })
 
       expect(isOpen(wrapper)).toBe(false)
+      expect(wrapper.emitted('update:modelValue')).toEqual([['option2']])
     })
 
-    it('should navigate with ArrowRight when dropdown is closed', async () => {
-      wrapper = mount(DropdownControl, {
-        props: {
-          label: 'test.label',
-          options: defaultOptions,
-          modelValue: 'option1',
-        },
-      })
-
-      const button = wrapper.find('button[aria-haspopup]')
-      await button.trigger('keydown', { key: 'ArrowRight' })
-      await nextTick()
-
-      expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['option2'])
-    })
-
-    it('should navigate with ArrowLeft when dropdown is closed', async () => {
-      wrapper = mount(DropdownControl, {
-        props: {
-          label: 'test.label',
-          options: defaultOptions,
-          modelValue: 'option2',
-        },
-      })
-
-      const button = wrapper.find('button[aria-haspopup]')
-      await button.trigger('keydown', { key: 'ArrowLeft' })
-      await nextTick()
-
-      expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['option1'])
-    })
-
-    it('should loop to start with ArrowRight at end', async () => {
-      wrapper = mount(DropdownControl, {
-        props: {
-          label: 'test.label',
-          options: defaultOptions,
-          modelValue: 'option3',
-        },
-      })
-
-      const button = wrapper.find('button[aria-haspopup]')
-      await button.trigger('keydown', { key: 'ArrowRight' })
-      await nextTick()
-
-      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['option1'])
-    })
-
-    it('should loop to end with ArrowLeft at start', async () => {
-      wrapper = mount(DropdownControl, {
-        props: {
-          label: 'test.label',
-          options: defaultOptions,
-          modelValue: 'option1',
-        },
-      })
-
-      const button = wrapper.find('button[aria-haspopup]')
-      await button.trigger('keydown', { key: 'ArrowLeft' })
-      await nextTick()
-
-      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['option3'])
-    })
-
-    it('should not stop at boundaries with ArrowDown', async () => {
-      wrapper = mount(DropdownControl, {
-        props: {
-          label: 'test.label',
-          options: defaultOptions,
-          modelValue: 'option3',
-        },
-      })
-
+    it.each([
+      ['labelled', { options: defaultOptions, modelValue: 'option1' }],
+      ['labelled, with groups', { optionGroups, modelValue: 'g1-opt1' }],
+      ['inline', { options: defaultOptions, modelValue: 'option1', inline: true }],
+      ['inline, with groups', { optionGroups, modelValue: 'g1-opt1', inline: true }],
+    ])('marks the option that the arrows reach in a menu %s', async (_, props) => {
+      wrapper = mount(DropdownControl, { props: { label: 'test.label', ...props } })
       const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
-      await nextTick()
-
-      // Try to go down from last option
       await button.trigger('keydown', { key: 'ArrowDown' })
-      await nextTick()
 
-      // Should stay at option3 (doesn't loop in open state)
-      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['option3'])
+      expect(wrapper.findAll('.menu-focus').map(option => option.attributes('id'))).toEqual([button.attributes('aria-activedescendant')])
+      expect(wrapper.find('[role="listbox"]').attributes('id')).toBe(button.attributes('aria-controls'))
     })
 
-    it('should not stop at boundaries with ArrowUp', async () => {
+    it('keeps the value when Escape closes the menu after a move', async () => {
       wrapper = mount(DropdownControl, {
-        props: {
-          label: 'test.label',
-          options: defaultOptions,
-          modelValue: 'option1',
-        },
+        props: { label: 'test.label', options: defaultOptions, modelValue: 'option1' },
       })
-
       const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
-      await nextTick()
+      await button.trigger('keydown', { key: 'ArrowDown' })
+      await button.trigger('keydown', { key: 'Escape' })
 
-      // Try to go up from first option
-      await button.trigger('keydown', { key: 'ArrowUp' })
-      await nextTick()
-
-      // Should stay at option1 (doesn't loop in open state)
-      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['option1'])
+      expect(isOpen(wrapper)).toBe(false)
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     })
 
-    it('should close dropdown when Tab is pressed', async () => {
+    it.each(['ArrowDown', 'ArrowUp'])('opens a closed menu on the current option with %s', async (key) => {
       wrapper = mount(DropdownControl, {
-        props: {
-          label: 'test.label',
-          options: defaultOptions,
-          modelValue: 'option1',
-        },
+        props: { label: 'test.label', options: defaultOptions, modelValue: 'option2' },
       })
+      const button = wrapper.find('button[aria-haspopup]')
+      await button.trigger('keydown', { key })
 
+      expect(wrapper.find(`[id="${button.attributes('aria-activedescendant')}"]`).text()).toBe('Option 2')
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
+
+    it.each(['ArrowLeft', 'ArrowRight'])('leaves a closed menu and its value as they are with %s', async (key) => {
+      wrapper = mount(DropdownControl, {
+        props: { label: 'test.label', options: defaultOptions, modelValue: 'option1' },
+      })
+      await wrapper.find('button[aria-haspopup]').trigger('keydown', { key })
+
+      expect(isOpen(wrapper)).toBe(false)
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
+
+    it.each([['ArrowDown', 'option3', 'Option 3'], ['ArrowUp', 'option1', 'Option 1']])('keeps the focus on the end of the open menu with %s', async (key, modelValue, label) => {
+      wrapper = mount(DropdownControl, {
+        props: { label: 'test.label', options: defaultOptions, modelValue },
+      })
       const button = wrapper.find('button[aria-haspopup]')
       await button.trigger('click')
-      await nextTick()
+      await button.trigger('keydown', { key })
 
+      expect(wrapper.find(`[id="${button.attributes('aria-activedescendant')}"]`).text()).toBe(label)
+    })
+
+    it('chooses the option that the arrows reach with Tab', async () => {
+      wrapper = mount(DropdownControl, {
+        props: { label: 'test.label', options: defaultOptions, modelValue: 'option1' },
+      })
+      const button = wrapper.find('button[aria-haspopup]')
+      await button.trigger('click')
+      await button.trigger('keydown', { key: 'ArrowDown' })
       await button.trigger('keydown', { key: 'Tab' })
-      await nextTick()
 
       expect(isOpen(wrapper)).toBe(false)
+      expect(wrapper.emitted('update:modelValue')).toEqual([['option2']])
+    })
+
+    it('closes the menu with Tab without a choice when the arrows have not moved', async () => {
+      wrapper = mount(DropdownControl, {
+        props: { label: 'test.label', options: defaultOptions, modelValue: 'option1' },
+      })
+      const button = wrapper.find('button[aria-haspopup]')
+      await button.trigger('click')
+      await button.trigger('keydown', { key: 'Tab' })
+
+      expect(isOpen(wrapper)).toBe(false)
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     })
   })
 
@@ -700,7 +595,8 @@ describe('dropdownControl', () => {
       })
 
       const button = wrapper.find('button[aria-haspopup]')
-      expect(button.attributes('aria-haspopup')).toBe('true')
+      expect(button.attributes('role')).toBe('combobox')
+      expect(button.attributes('aria-haspopup')).toBe('listbox')
       expect(button.attributes('aria-expanded')).toBe('false')
     })
 
@@ -850,29 +746,6 @@ describe('dropdownControl', () => {
       expect(wrapper.find('button[aria-haspopup]').text()).toContain('Option 1')
     })
 
-    it('should handle rapid keyboard navigation', async () => {
-      wrapper = mount(DropdownControl, {
-        props: {
-          label: 'test.label',
-          options: defaultOptions,
-          modelValue: 'option1',
-        },
-      })
-
-      const button = wrapper.find('button[aria-haspopup]')
-      await button.trigger('click')
-      await nextTick()
-
-      // Rapid navigation
-      await button.trigger('keydown', { key: 'ArrowDown' })
-      await button.trigger('keydown', { key: 'ArrowDown' })
-      await button.trigger('keydown', { key: 'ArrowUp' })
-      await nextTick()
-
-      // Should have emitted multiple events
-      expect(wrapper.emitted('update:modelValue')?.length).toBeGreaterThan(1)
-    })
-
     it('should prevent navigation when disabled', async () => {
       wrapper = mount(DropdownControl, {
         props: {
@@ -884,9 +757,9 @@ describe('dropdownControl', () => {
       })
 
       const button = wrapper.find('button[aria-haspopup]')
-      await button.trigger('keydown', { key: 'ArrowRight' })
-      await nextTick()
+      await button.trigger('keydown', { key: 'ArrowDown' })
 
+      expect(isOpen(wrapper)).toBe(false)
       expect(wrapper.emitted('update:modelValue')).toBeFalsy()
     })
   })
