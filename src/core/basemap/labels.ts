@@ -1,5 +1,7 @@
 import type { ProjectionFrame } from '@/core/frames'
+import type { CanvasRect } from '@/core/positioning'
 import { visibleLabels } from '@/core/frames'
+import { rectsOverlap } from '@/core/positioning'
 
 export interface PlaceLabel {
   frame: number
@@ -11,13 +13,13 @@ export interface PlaceLabel {
 }
 
 // The visible labels to draw, cities first by rank: a name whose box, which the drawing gives, overlaps a name kept is left out
-export function labelsToDraw(labels: PlaceLabel[], frames: Pick<ProjectionFrame, 'extent'>[], boxOf: (label: PlaceLabel) => [number, number, number, number]): PlaceLabel[] {
-  const kept: Array<[number, number, number, number]> = []
+export function labelsToDraw(labels: PlaceLabel[], frames: Pick<ProjectionFrame, 'extent'>[], boxOf: (label: PlaceLabel) => CanvasRect): PlaceLabel[] {
+  const kept: CanvasRect[] = []
   return visibleLabels(labels, frames)
     .sort((a, b) => Number(b.city) - Number(a.city) || a.rank - b.rank)
     .filter((label) => {
       const box = boxOf(label)
-      if (kept.some(([x0, y0, x1, y1]) => box[0] < x1 && box[2] > x0 && box[1] < y1 && box[3] > y0)) {
+      if (kept.some(other => rectsOverlap(box, other))) {
         return false
       }
       kept.push(box)

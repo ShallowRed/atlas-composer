@@ -11,6 +11,7 @@ import type { ProjectionParameters } from '@/types/projection-parameters'
 
 import { geoArea, geoBounds } from 'd3-geo'
 import { floorToFormat, parallelsForBand, parameterRegistry, REFERENCE_SCALE_CONTROL, roundToFormat } from '@/core/parameters'
+import { rectsOverlap } from '@/core/positioning'
 import { fittedScale, fitTerritory, shapeFrame } from '@/core/positioning/fit'
 import { insertInCatalogueOrder } from '@/core/presets/composition-state'
 import { PROPOSED_PROJECTION_IDS } from '@/core/projections/defaults'
@@ -224,8 +225,7 @@ export function freeCell(occupied: CanvasRect[], composedCount: number, { arrang
         : cellZone(first + step * size, height - (line + 1) * size, size, arrangement))
     }
   }
-  const overlaps = (a: CanvasRect, b: CanvasRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
-  return cells.find(cell => !occupied.some(rect => overlaps(cell, rect))) ?? cells[0]!
+  return cells.find(cell => !occupied.some(rect => rectsOverlap(cell, rect))) ?? cells[0]!
 }
 
 // The proposed projection of a territory checked after a proposal, fitted to a cell at a reference scale

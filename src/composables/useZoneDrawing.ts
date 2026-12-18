@@ -1,4 +1,5 @@
 import type { MaybeRefOrGetter } from 'vue'
+import type { CanvasRect } from '@/core/positioning'
 import type { AtlasConfigError, GeoDataError, JsonFileError } from '@/core/types/errors'
 import { computed, onMounted, shallowRef, toValue } from 'vue'
 import { useTerritoryNames } from '@/composables/useTerritoryNames'
@@ -12,9 +13,15 @@ import { useViewStore } from '@/stores/view'
 // Width of the world in the drawing, in units of its viewBox
 const DRAWING_WIDTH = 960
 
+// The zoom and the translation of the drawing, in units of its viewBox
+export interface DrawingView { k: number, x: number, y: number }
+
+// The part of the drawing that the screen shows and the controls laid over it, in units of the viewBox
+export interface DrawingOnScreen { inView: CanvasRect, controls: CanvasRect[] }
+
 // The world on which a zone is traced, with a named rectangle for each active entry that has a box,
-// and the place of each name at the zoom of the view
-export function useZoneDrawing(zoom: MaybeRefOrGetter<number>) {
+// and the place of each name in the view, clear of the controls
+export function useZoneDrawing(view: MaybeRefOrGetter<DrawingView>, onScreen: () => DrawingOnScreen | null) {
   const compositionStore = useCompositionStore()
   const entriesStore = useCompositionEntriesStore()
   const geoDataStore = useGeoDataStore()
@@ -52,11 +59,20 @@ export function useZoneDrawing(zoom: MaybeRefOrGetter<number>) {
       })))
   })
 
-  // A pan replaces the view without changing its zoom: the names keep their places
-  const scale = computed(() => toValue(zoom))
+  const scale = computed(() => toValue(view).k)
+
+  // A rectangle of the viewBox in the units of the world before the zoom
+  function worldRect({ left, top, right, bottom }: CanvasRect): CanvasRect {
+    const { k, x, y } = toValue(view)
+    return { left: (left - x) / k, top: (top - y) / k, right: (right - x) / k, bottom: (bottom - y) / k }
+  }
 
   const entryRects = computed(() => {
-    const places = placeFrameNames(frames.value, scale.value, map.value ?? { width: 0, height: 0 })
+    const { width, height } = map.value ?? { width: 0, height: 0 }
+    const screen = onScreen() ?? { inView: { left: 0, top: 0, right: width, bottom: height }, controls: [] }
+    const inView = worldRect(screen.inView)
+    const area = { left: Math.max(inView.left, 0), top: Math.max(inView.top, 0), right: Math.min(inView.right, width), bottom: Math.min(inView.bottom, height) }
+    const places = placeFrameNames(frames.value, scale.value, area, screen.controls.map(worldRect))
     return frames.value.map(frame => ({ ...frame, namePlace: places.get(frame.key) ?? null }))
   })
 

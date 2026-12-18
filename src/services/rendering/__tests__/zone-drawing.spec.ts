@@ -25,7 +25,7 @@ describe('renderDrawingMap', () => {
 })
 
 describe('placeFrameNames', () => {
-  const MAP = { width: 960, height: 480 }
+  const MAP = { left: 0, top: 0, right: 960, bottom: 480 }
   const frame = (name: string, x: number, y: number, size: number) => ({ key: name, name, rect: { x, y, width: size, height: size } })
 
   it('writes the names of two distant frames above their top left corner', () => {
@@ -65,6 +65,19 @@ describe('placeFrameNames', () => {
 
   it('names a small frame in a corner at a stronger zoom', () => {
     expect(placeFrameNames(corner, 4, MAP).get('Small')).toEqual([0, 6])
+  })
+
+  it('writes a name below its frame when a control covers the place above it, and no name under controls on each side', () => {
+    const above = { left: 90, top: 80, right: 200, bottom: 99 }
+
+    expect(placeFrameNames([frame('Alpha', 100, 100, 40)], 1, MAP, [above]).get('Alpha')).toEqual([100, 156])
+    expect(placeFrameNames([frame('Alpha', 100, 100, 40)], 1, MAP, [{ left: 0, top: 0, right: 300, bottom: 300 }]).get('Alpha')).toBeNull()
+  })
+
+  it('writes a name in the part of the map in view', () => {
+    const inView = { left: 50, top: 90, right: 500, bottom: 300 }
+
+    expect(placeFrameNames([frame('Alpha', 100, 100, 40)], 1, inView).get('Alpha')).toEqual([100, 156])
   })
 
   it('names frames of the same size in the order of their names, whatever the order given', () => {
