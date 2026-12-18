@@ -4,7 +4,7 @@ import { VectorTile } from '@mapbox/vector-tile'
 import { geoArea, geoMercator, geoStereographic } from 'd3-geo'
 import { PbfReader } from 'pbf'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MAX_FRAME_TILES, VECTOR_PALETTES } from '@/core/basemap'
+import { MAX_FRAME_TILES, VECTOR_PALETTE } from '@/core/basemap'
 
 // happy-dom draws no canvas: a context that answers each call, and opaque pixels for every tile
 class FakeContext {
@@ -62,7 +62,7 @@ function frame(longitude: number, latitude: number, scale: number): ProjectionFr
   return { code: 'X', projection: geoMercator().scale(scale).center([longitude, latitude]).translate([32, 16]) as never, extent }
 }
 
-const options = () => ({ width: 64, height: 32, pixelRatio: 1, palette: VECTOR_PALETTES.light, locale: 'fr', signal: new AbortController().signal })
+const options = () => ({ width: 64, height: 32, pixelRatio: 1, palette: VECTOR_PALETTE, locale: 'fr', signal: new AbortController().signal })
 
 let renderer: typeof import('@/services/rendering/basemap-renderer')
 let fetchMock: ReturnType<typeof vi.fn>

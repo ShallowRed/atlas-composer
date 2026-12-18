@@ -2,9 +2,7 @@
 @import "remixicon/fonts/remixicon.css";
 
 @plugin "daisyui" {
-  /* themes: fantasy --default; */
-  themes: all;
-  /* themes: light --default, dark --prefersdark; */
+  themes: light --default;
 }
 
 /* daisyUI keeps the scrollbar gutter under a modal only when its scroll-timeline check sees a scrolling page, which fails in Chromium */
@@ -21,7 +19,7 @@
 }
 
 /* The current entry of a menu, nested lists included, takes the fill of a hovered entry and an inner line in the text color of the theme,
-   with a contrast of 3:1 with the surface in every theme of daisyUI */
+   with a contrast of 3:1 with the surface */
 @utility menu {
   --menu-active-bg: color-mix(in oklab, var(--color-base-content) 10%, transparent);
   --menu-active-fg: var(--color-base-content);

@@ -12,8 +12,6 @@ type ToastMessage = ToastContent & {
 }
 
 export const useUIStore = defineStore('ui', () => {
-  const theme = ref('light')
-
   const showGraticule = ref(false)
   const showCompositionBorders = ref(true)
   const showMapLimits = ref(true)
@@ -24,21 +22,6 @@ export const useUIStore = defineStore('ui', () => {
 
   const toasts = ref<ToastMessage[]>([])
   let toastIdCounter = 0
-
-  // src/index.html chooses the theme before the first paint, from localStorage.theme or prefers-color-scheme
-  function initializeTheme() {
-    theme.value = document.documentElement.dataset.theme ?? 'light'
-  }
-
-  function setTheme(newTheme: string) {
-    theme.value = newTheme
-    localStorage.setItem('theme', newTheme)
-    applyTheme(newTheme)
-  }
-
-  function applyTheme(themeName: string) {
-    document.documentElement.setAttribute('data-theme', themeName)
-  }
 
   function showToast(
     message: string,
@@ -74,7 +57,6 @@ export const useUIStore = defineStore('ui', () => {
   }
 
   return {
-    theme,
     showGraticule,
     showCompositionBorders,
     showMapLimits,
@@ -82,8 +64,6 @@ export const useUIStore = defineStore('ui', () => {
     fillTerritories,
     toasts,
 
-    initializeTheme,
-    setTheme,
     showToast,
     showErrorToast,
     dismissToast,

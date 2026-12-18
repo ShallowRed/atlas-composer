@@ -2,13 +2,10 @@
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import LanguageSelector from '@/components/ui/settings/LanguageSelector.vue'
-import ThemeSelector from '@/components/ui/settings/ThemeSelector.vue'
 
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
-
-const allowThemeSelection = true
 
 const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
   meta?.nav ? [{ path, ...meta.nav }] : [],
@@ -67,10 +64,6 @@ const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
             <li>
               <!-- Language Selector -->
               <LanguageSelector />
-            </li>
-            <li v-if="allowThemeSelection">
-              <!-- Theme Selector -->
-              <ThemeSelector />
             </li>
           </ul>
         </div>

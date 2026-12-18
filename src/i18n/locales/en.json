@@ -81,7 +81,6 @@
     "viewConfigTitle": "View configuration",
     "territoryConfigTitle": "Projection configuration",
     "projectionTitle": "Projection selector",
-    "theme": "Theme",
     "language": "Language",
     "resolution": "Data resolution",
     "region": "Atlas",
@@ -89,9 +88,7 @@
     "sphere": "Show sphere outline",
     "compositionBorders": "Borders",
     "mapLimits": "Limits",
-    "renderingOptions": "Rendering options",
-    "lightThemes": "Light themes",
-    "darkThemes": "Dark themes"
+    "renderingOptions": "Rendering options"
   },
   "common": {
     "select": "Select…",

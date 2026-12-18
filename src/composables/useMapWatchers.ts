@@ -72,10 +72,10 @@ export function useMapWatchers(callbacks: MapWatcherCallbacks) {
     { deep: true, flush: 'post' },
   )
 
-  // Another basemap, or the palette of another theme, redraws the basemap only; when the territories gain or lose their fill, the render above draws the map again
+  // Another basemap redraws the basemap only; when the territories gain or lose their fill, the render above draws the map again
   const stopWatchingBasemap = watch(
-    () => [uiStore.basemap, uiStore.theme, uiStore.fillTerritories] as const,
-    ([, , fill], [, , previousFill]) => {
+    () => [uiStore.basemap, uiStore.fillTerritories] as const,
+    ([, fill], [, previousFill]) => {
       if (fill === previousFill) {
         callbacks.onBasemapChange()
       }

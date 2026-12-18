@@ -128,7 +128,6 @@ function labelOf(feature: ExampleFeature): string {
   vector-effect: non-scaling-stroke;
 }
 
-/* The fills of the scale keep their colors in every theme, and so do the inner and group borders drawn over them */
 .border-inner {
   stroke: rgb(255 255 255 / 0.6);
   stroke-width: 0.5;
