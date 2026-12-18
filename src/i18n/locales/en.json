@@ -47,7 +47,7 @@
     "mainland": "Mainland",
     "overseas": "Overseas territories",
     "territories": "Territories",
-    "noOverseas": "No overseas territories to adjust. Select a mode that includes overseas territories in \"Territories to include\".",
+    "empty": "No territory in the composition. In the Zones step, add a territory in \"Territories to include\" or trace a zone.",
     "noTerritories": "No territories available.",
     "checkData": "Check the data or change region.",
     "adjustPosition": "Adjust territory positions and scale using the sliders below",
