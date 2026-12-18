@@ -1,5 +1,6 @@
 import type { BasemapSource, BasemapSourceDefinition, PlaceLabel, VectorPalette } from '@/core/basemap'
 import type { Extent, ProjectionFrame } from '@/core/frames'
+import type { CanvasRect } from '@/core/positioning'
 import type { BasemapError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
 import { VectorTile } from '@mapbox/vector-tile'
@@ -405,9 +406,14 @@ const dotRadius = (city: boolean) => (city ? 1.8 : 1.3)
 function drawLabels(context: OffscreenCanvasRenderingContext2D, labels: PlaceLabel[], frames: ProjectionFrame[], palette: VectorPalette) {
   context.textBaseline = 'middle'
   // From the dot to the end of the text and its halo
-  const boxOf = (label: PlaceLabel): [number, number, number, number] => {
+  const boxOf = (label: PlaceLabel): CanvasRect => {
     context.font = labelFont(label.city)
-    return [label.x - dotRadius(label.city), label.y - LABEL_HALF_HEIGHT, label.x + LABEL_OFFSET + context.measureText(label.name).width + 2, label.y + LABEL_HALF_HEIGHT]
+    return {
+      left: label.x - dotRadius(label.city),
+      top: label.y - LABEL_HALF_HEIGHT,
+      right: label.x + LABEL_OFFSET + context.measureText(label.name).width + 2,
+      bottom: label.y + LABEL_HALF_HEIGHT,
+    }
   }
   for (const { x, y, name, city } of labelsToDraw(labels, frames, boxOf)) {
     context.beginPath()

@@ -1,6 +1,6 @@
 import type { AtlasId, TerritoryCode } from '@/types/branded'
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { startApplication } from '@/__tests__/composite-utils'
 import { err, ok } from '@/core/types/result'
 import i18n from '@/i18n'
@@ -37,6 +37,8 @@ describe('zoneDrawingMap', () => {
     document.body.innerHTML = ''
   })
 
+  afterEach(() => vi.restoreAllMocks())
+
   it('emits the normalized box of a drag, from any corner', async () => {
     const wrapper = await mountMap()
     const svg = wrapper.find('svg').element
@@ -72,6 +74,25 @@ describe('zoneDrawingMap', () => {
     const wrapper = await mountMap()
 
     expect(wrapper.findAll('[data-entry-rect] title').map(title => title.text())).toEqual(['Zone 1', 'Zone 2'])
+  })
+
+  it('writes the name of a rectangle below it when the tools cover the place above it', async () => {
+    const code = 'ZZ-1' as TerritoryCode
+    // A rectangle from the pixel (100, 70) to the pixel (160, 130), under the tools that cover the top left of the map
+    useCompositionEntriesStore().setEntries([{ code, name: 'Zone 1', bounds: [[-142.5, 41.25], [-120, 63.75]] }])
+    useViewStore().setActiveTerritories([code])
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this instanceof SVGSVGElement) {
+        return new DOMRect(0, 0, 960, 480)
+      }
+      return this.classList.contains('tabs') ? new DOMRect(0, 0, 300, 60) : new DOMRect()
+    })
+    const wrapper = await mountMap()
+    // The map appears once the world is read: a resize of the window measures its elements, as a ResizeObserver does in a browser
+    window.dispatchEvent(new Event('resize'))
+    await flushPromises()
+
+    expect(Number(wrapper.find('[data-entry-rect] text').attributes('y'))).toBeGreaterThan(130)
   })
 
   it('draws the box traced for the main map', async () => {

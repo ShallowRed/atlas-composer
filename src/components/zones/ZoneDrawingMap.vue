@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { GeoBounds } from '@atlas-composer/specification'
+import type { DrawingOnScreen } from '@/composables/useZoneDrawing'
+import { useElementBounding } from '@vueuse/core'
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useErrorMessage } from '@/composables/useErrorMessage'
@@ -16,6 +18,8 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const { errorMessage } = useErrorMessage()
 const svg = useTemplateRef<SVGSVGElement>('svg')
+const svgBox = useElementBounding(svg)
+const controlBoxes = [useElementBounding(useTemplateRef<HTMLElement>('tools')), useElementBounding(useTemplateRef<HTMLElement>('zoomControls'))]
 const hintId = useId()
 
 const MIN_ZOOM = 1
@@ -26,18 +30,39 @@ const PAN_STEP = 0.1
 
 const tool = ref<'draw' | 'pan'>('draw')
 const view = ref({ k: 1, x: 0, y: 0 })
-const { map, entryRects, nameFontSize, error, isLoading, disabled, retry } = useZoneDrawing(() => view.value.k)
 const draft = ref<{ from: Point, to: Point } | null>(null)
+
+// The part of the drawing in view and the controls laid over it, in units of the viewBox. Their boxes are read
+// first, so that the names are placed again when one of them changes; the matrix of the screen is not reactive.
+function drawingOnScreen(): DrawingOnScreen | null {
+  const boxes = [svgBox, ...controlBoxes].map(({ left, top, right, bottom }) => [left.value, top.value, right.value, bottom.value])
+  const matrix = svg.value?.getScreenCTM()?.inverse()
+  if (!matrix) {
+    return null
+  }
+  const [inView, ...controls] = boxes.map(([left, top, right, bottom]) => {
+    const [x0, y0] = toViewBox(left!, top!, matrix)
+    const [x1, y1] = toViewBox(right!, bottom!, matrix)
+    return { left: x0, top: y0, right: x1, bottom: y1 }
+  })
+  return { inView: inView!, controls }
+}
+
+const { map, entryRects, nameFontSize, error, isLoading, disabled, retry } = useZoneDrawing(view, drawingOnScreen)
+
 let panStart: { pointer: Point, x: number, y: number } | null = null
 
 const landFill = getTerritoryFillColor()
 const landStroke = getTerritoryStrokeColor()
 
+function toViewBox(x: number, y: number, matrix: DOMMatrix): Point {
+  const point = new DOMPoint(x, y).matrixTransform(matrix)
+  return [point.x, point.y]
+}
+
 // The point of the viewBox under the pointer
 function viewBoxPoint(event: PointerEvent | WheelEvent): Point {
-  const matrix = svg.value!.getScreenCTM()!.inverse()
-  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix)
-  return [point.x, point.y]
+  return toViewBox(event.clientX, event.clientY, svg.value!.getScreenCTM()!.inverse())
 }
 
 // The pixel of the world before the zoom, under a point of the viewBox
@@ -140,6 +165,7 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
       <!-- The tools and the zoom come before the map in the order of the tab key -->
       <div
         v-if="map"
+        ref="tools"
         class="tabs tabs-box tabs-sm absolute left-2 top-2 z-10"
         role="group"
         :aria-label="t('zones.drawing.tools')"
@@ -163,6 +189,7 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
 
       <div
         v-if="map"
+        ref="zoomControls"
         class="absolute right-2 top-2 z-10 join join-vertical"
       >
         <button

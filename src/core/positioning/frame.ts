@@ -10,6 +10,10 @@ export interface CanvasRect {
   bottom: number
 }
 
+export function rectsOverlap(a: CanvasRect, b: CanvasRect, margin = 0): boolean {
+  return a.left < b.right + margin && b.left < a.right + margin && a.top < b.bottom + margin && b.top < a.bottom + margin
+}
+
 export interface CanvasSize {
   width: number
   height: number

@@ -5,7 +5,7 @@ import { labelsToDraw } from '@/core/basemap'
 describe('labelsToDraw', () => {
   const label = (frame: number, x: number, y: number, name: string, city = false, rank = 5) => ({ frame, x, y, name, city, rank })
   const frames: Array<{ extent: Extent }> = [{ extent: [[0, 0], [100, 100]] }, { extent: [[0, 0], [40, 40]] }]
-  const boxOf = ({ x, y }: { x: number, y: number }): [number, number, number, number] => [x - 2, y - 6, x + 26, y + 6]
+  const boxOf = ({ x, y }: { x: number, y: number }) => ({ left: x - 2, top: y - 6, right: x + 26, bottom: y + 6 })
 
   it('drops the labels that a frame drawn later covers', () => {
     expect(labelsToDraw([label(0, 20, 20, 'covered'), label(0, 80, 80, 'free'), label(1, 20, 20, 'inset')], frames, boxOf).map(l => l.name))
