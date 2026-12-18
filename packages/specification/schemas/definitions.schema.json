@@ -25,10 +25,13 @@
     "geoBounds": {
       "title": "GeoBounds",
       "type": "array",
-      "description": "Geographic bounding box [[minLon, minLat], [maxLon, maxLat]], with longitudes in [-180, 180]; a box whose minLon exceeds maxLon crosses the antimeridian and holds the longitudes from minLon to 180 and from -180 to maxLon",
+      "description": "Geographic bounding box [[minLon, minLat], [maxLon, maxLat]], with longitudes in [-180, 180] and latitudes in [-90, 90]; a box whose minLon exceeds maxLon crosses the antimeridian and holds the longitudes from minLon to 180 and from -180 to maxLon",
       "items": {
         "type": "array",
-        "items": { "type": "number" },
+        "items": [
+          { "type": "number", "minimum": -180, "maximum": 180 },
+          { "type": "number", "minimum": -90, "maximum": 90 }
+        ],
         "minItems": 2,
         "maxItems": 2
       },

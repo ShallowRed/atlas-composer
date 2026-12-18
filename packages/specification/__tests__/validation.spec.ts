@@ -62,6 +62,25 @@ describe('validateConfig', () => {
     })
   })
 
+  it.each([
+    [[[-1000000, -60], [10, 60]], 'territories[0].bounds[0][0]'],
+    [[[-10, -10], [10, 91]], 'territories[0].bounds[1][1]'],
+  ])('reports bounds off the globe %j', (bounds, path) => {
+    const config = structuredClone(minimal)
+    config.territories[0].bounds = bounds
+
+    expect(validateConfig(config).errors).toEqual([
+      expect.objectContaining({ path, code: 'INVALID_VALUE' }),
+    ])
+  })
+
+  it('accepts bounds across the antimeridian and on the edges of the globe', () => {
+    const config = structuredClone(minimal)
+    config.territories.push({ ...structuredClone(config.territories[0]), code: 'FR-MQ', bounds: [[170, -90], [-170, 90]] })
+
+    expect(validateConfig(config).valid).toBe(true)
+  })
+
   it('accepts the format version it writes', () => {
     expect(validateConfig({ ...minimal, version: SPECIFICATION_VERSION }).valid).toBe(true)
   })
