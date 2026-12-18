@@ -11,7 +11,7 @@ describe('appHeader', () => {
     const wrapper = mount(AppHeader, {
       global: {
         plugins: [i18n, router],
-        stubs: { LanguageSelector: true, ThemeSelector: true },
+        stubs: { LanguageSelector: true },
       },
     })
 

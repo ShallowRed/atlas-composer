@@ -22,8 +22,6 @@ useTitle(computed(() => {
   return titleKey ? `${t(titleKey)} - ${t('app.title')}` : t('app.title')
 }))
 
-uiStore.initializeTheme()
-
 const fillsViewport = computed(() => route.meta.fillViewport === true)
 
 const GEO_DATA_TOAST_ID = 'geo-data-error'

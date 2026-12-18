@@ -24,17 +24,15 @@ describe('useMapWatchers', () => {
     await startApplication('france' as AtlasId)
   })
 
-  it('redraws the basemap only for another basemap or another theme', async () => {
+  it('redraws the basemap only for another basemap', async () => {
     const uiStore = useUIStore()
     uiStore.basemap = 'relief'
     const callbacks = watchMap()
 
     uiStore.basemap = 'imagery'
     await nextTick()
-    uiStore.theme = 'dark'
-    await nextTick()
 
-    expect(callbacks.onBasemapChange).toHaveBeenCalledTimes(2)
+    expect(callbacks.onBasemapChange).toHaveBeenCalledOnce()
     expect(callbacks.onDependenciesChange).not.toHaveBeenCalled()
   })
 

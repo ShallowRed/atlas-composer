@@ -1,4 +1,4 @@
-import type { BasemapSource, VectorPalette } from '@/core/basemap'
+import type { BasemapSource } from '@/core/basemap'
 import type { ProjectionFrame } from '@/core/frames'
 import type { BasemapError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
@@ -6,7 +6,7 @@ import type { BasemapImage } from '@/services/rendering/basemap-renderer'
 import { computed, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTerritoryNames } from '@/composables/useTerritoryNames'
-import { BASEMAP_SOURCE_DEFINITIONS, basemapFingerprint, CACHED_PIXEL_RATIOS, VECTOR_PALETTES } from '@/core/basemap'
+import { BASEMAP_SOURCE_DEFINITIONS, basemapFingerprint, CACHED_PIXEL_RATIOS, VECTOR_PALETTE } from '@/core/basemap'
 import { provisionalPlacements } from '@/core/frames'
 import { ok } from '@/core/types/result'
 import { cachedBasemap, renderBasemap } from '@/services/rendering/basemap-renderer'
@@ -88,11 +88,6 @@ export function useMapRender() {
   // True from the scheduling of a basemap until its last pass or its cancellation
   const basemapLoading = shallowRef(false)
 
-  // daisyUI sets the color-scheme of each theme
-  function basemapPalette(): VectorPalette {
-    return getComputedStyle(document.documentElement).colorScheme.includes('dark') ? VECTOR_PALETTES.dark : VECTOR_PALETTES.light
-  }
-
   function cancelBasemap() {
     if (basemapTimer) {
       clearTimeout(basemapTimer)
@@ -113,8 +108,8 @@ export function useMapRender() {
     shown = next
   }
 
-  function basemapKey(basemap: Exclude<BasemapSource, 'none'>, palette: VectorPalette): string {
-    return BASEMAP_SOURCE_DEFINITIONS[basemap].kind === 'raster' ? basemap : `${basemap} ${palette.land} ${locale.value}`
+  function basemapKey(basemap: Exclude<BasemapSource, 'none'>): string {
+    return BASEMAP_SOURCE_DEFINITIONS[basemap].kind === 'raster' ? basemap : `${basemap} ${locale.value}`
   }
 
   // Draws the basemap 200 ms after the last render of the map, at the resolution of the screen; until then, the previous image stays on the frames that only moved or scaled.
@@ -131,8 +126,7 @@ export function useMapRender() {
     const renderedFrames = frames
     const { x, y, width: viewWidth, height: viewHeight } = svg.viewBox.baseVal
     const view = [x, y, viewWidth, viewHeight]
-    const palette = basemapPalette()
-    const key = basemapKey(basemap, palette)
+    const key = basemapKey(basemap)
     const { width, height } = size.value
     const pixelRatio = window.devicePixelRatio || 1
     // An image of the next whole ratio, scaled by the image element, serves a screen at 1.5
@@ -140,7 +134,7 @@ export function useMapRender() {
     const fingerprint = BASEMAP_SOURCE_DEFINITIONS[basemap].kind === 'raster'
       ? basemapFingerprint(basemap, renderedFrames, { width, height, pixelRatio: cachedRatio })
       : null
-    // A new theme, the graticule or the borders draw the map again without changing its basemap
+    // The graticule or the borders draw the map again without changing its basemap
     if (fingerprint && shown?.fingerprint === fingerprint) {
       MapRenderCoordinator.insertBasemap(svg, shown.url, { fingerprint })
       return
@@ -182,7 +176,7 @@ export function useMapRender() {
             return
           }
         }
-        const options = { width, height, palette, locale: locale.value, signal: controller.signal, zoomPixelRatio: pixelRatio }
+        const options = { width, height, palette: VECTOR_PALETTE, locale: locale.value, signal: controller.signal, zoomPixelRatio: pixelRatio }
         // Without a provisional image, a raster basemap draws a coarse first pass, then the pass at the resolution of the screen; a coarse pass would blur the provisional image of every frame, and a vector basemap costs the same at any resolution
         const passes = BASEMAP_SOURCE_DEFINITIONS[basemap].kind === 'raster' && placements.length === 0 ? [0.5, pixelRatio] : [pixelRatio]
         for (const passRatio of passes) {
