@@ -59,10 +59,10 @@ const id = useId()
 const anchor = `--dropdown-${id}`
 const labelId = `dropdown-label-${id}`
 const optionIdPrefix = `dropdown-option-${id}`
+const menuId = `dropdown-menu-${id}`
 const buttonComponentRef = ref<InstanceType<typeof DropdownButton> | null>(null)
 const dropdownRef = ref<HTMLElement | null>(null)
 const focusedIndex = ref(-1)
-const isNavigating = ref(false)
 
 const localValue = computed({
   get: () => props.modelValue,
@@ -105,29 +105,21 @@ const allOptions = computed<Option[]>(() => {
   return []
 })
 
-function selectOption(value: string, keepOpen = false) {
+function selectOption(value: string) {
   // The button has the focus before the choice, so that a window that the choice opens gives it back there
-  if (!keepOpen) {
-    closeDropdown()
-  }
+  closeDropdown()
   localValue.value = value
 }
 
 function handleBlur(event: FocusEvent) {
-  if (isNavigating.value) {
-    return
-  }
-
   const relatedTarget = event.relatedTarget as Node | null
   if (dropdownRef.value && relatedTarget && dropdownRef.value.contains(relatedTarget)) {
     return
   }
 
   setTimeout(() => {
-    if (!isNavigating.value) {
-      isOpen.value = false
-      focusedIndex.value = -1
-    }
+    isOpen.value = false
+    focusedIndex.value = -1
   }, 150)
 }
 
@@ -158,65 +150,24 @@ function handleKeyDown(event: KeyboardEvent) {
       }
       break
 
+    // The arrows move the focus in the open menu, and Enter or Space chooses: https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/
     case 'ArrowDown':
       event.preventDefault()
       if (isOpen.value) {
-        isNavigating.value = true
-        const nextIndex = Math.min(focusedIndex.value + 1, allOptions.value.length - 1)
-        focusedIndex.value = nextIndex
-        const nextOption = allOptions.value[nextIndex]
-        if (nextOption) {
-          selectOption(nextOption.value, true) // Keep dropdown open
-        }
-        setTimeout(() => {
-          isNavigating.value = false
-        }, 50)
+        focusedIndex.value = Math.min(focusedIndex.value + 1, allOptions.value.length - 1)
+      }
+      else {
+        openDropdown()
       }
       break
 
     case 'ArrowUp':
       event.preventDefault()
       if (isOpen.value) {
-        isNavigating.value = true
-        const prevIndex = Math.max(focusedIndex.value - 1, 0)
-        focusedIndex.value = prevIndex
-        const prevOption = allOptions.value[prevIndex]
-        if (prevOption) {
-          selectOption(prevOption.value, true) // Keep dropdown open
-        }
-        setTimeout(() => {
-          isNavigating.value = false
-        }, 50)
-      }
-      break
-
-    case 'ArrowRight':
-      event.preventDefault()
-      if (!isOpen.value) {
-        const currentIndex = allOptions.value.findIndex(opt => opt.value === localValue.value)
-        const nextIndex = currentIndex >= allOptions.value.length - 1 ? 0 : currentIndex + 1
-        const nextOption = allOptions.value[nextIndex]
-        if (nextOption) {
-          selectOption(nextOption.value)
-        }
-      }
-      else {
-        focusedIndex.value = Math.min(focusedIndex.value + 1, allOptions.value.length - 1)
-      }
-      break
-
-    case 'ArrowLeft':
-      event.preventDefault()
-      if (!isOpen.value) {
-        const currentIndex = allOptions.value.findIndex(opt => opt.value === localValue.value)
-        const prevIndex = currentIndex <= 0 ? allOptions.value.length - 1 : currentIndex - 1
-        const prevOption = allOptions.value[prevIndex]
-        if (prevOption) {
-          selectOption(prevOption.value)
-        }
-      }
-      else {
         focusedIndex.value = Math.max(focusedIndex.value - 1, 0)
+      }
+      else {
+        openDropdown()
       }
       break
 
@@ -234,9 +185,16 @@ function handleKeyDown(event: KeyboardEvent) {
       }
       break
 
+    // Tab chooses the option that the arrows reach, then moves the focus as usual
     case 'Tab':
       if (isOpen.value) {
-        closeDropdown()
+        const option = allOptions.value[focusedIndex.value]
+        if (option && option.value !== localValue.value) {
+          selectOption(option.value)
+        }
+        else {
+          closeDropdown()
+        }
       }
       break
   }
@@ -296,6 +254,7 @@ watch(focusedIndex, (newIndex) => {
       :disabled="disabled"
       :selected-option="selectedOption ?? null"
       :aria-expanded="isOpen"
+      :aria-controls="isOpen ? menuId : undefined"
       :aria-label="label"
       :aria-activedescendant="focusedIndex >= 0 ? getOptionId(focusedIndex) : undefined"
       :inline="true"
@@ -319,6 +278,7 @@ watch(focusedIndex, (newIndex) => {
       :inline="true"
       :anchor="anchor"
       :option-id-prefix="optionIdPrefix"
+      :menu-id="menuId"
       :focused-index="focusedIndex"
       :size="size"
       @select="selectOption"
@@ -354,6 +314,7 @@ watch(focusedIndex, (newIndex) => {
         :disabled="disabled"
         :selected-option="selectedOption ?? null"
         :aria-expanded="isOpen"
+        :aria-controls="isOpen ? menuId : undefined"
         :aria-labelledby="labelId"
         :aria-activedescendant="focusedIndex >= 0 ? getOptionId(focusedIndex) : undefined"
         @click="isOpen ? closeDropdown() : openDropdown()"
@@ -369,6 +330,7 @@ watch(focusedIndex, (newIndex) => {
         :aria-labelledby="labelId"
         :anchor="anchor"
         :option-id-prefix="optionIdPrefix"
+        :menu-id="menuId"
         :focused-index="focusedIndex"
         @select="selectOption"
         @keydown="handleOptionKeyDown"

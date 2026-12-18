@@ -16,6 +16,8 @@ interface Props {
   anchor: string
   // The identifier of an option is this prefix and its index, which aria-activedescendant of the button reads
   optionIdPrefix: string
+  // The identifier of the menu, which aria-controls of the button reads
+  menuId: string
 }
 
 const props = defineProps<Props>()
@@ -75,6 +77,7 @@ function handleKeydown(event: KeyboardEvent, value: string) {
   <!-- Inline dropdown menu with simple options -->
   <ul
     v-if="inline && options && isOpen"
+    :id="menuId"
     :ref="showPopover"
     role="listbox"
     :aria-label="ariaLabel"
@@ -91,6 +94,7 @@ function handleKeydown(event: KeyboardEvent, value: string) {
         :option="option"
         :option-id="getOptionId(index)"
         :is-selected="localValue === option.value"
+        :is-focused="isOptionFocused(option, index)"
         @select="handleSelect"
         @keydown="handleKeydown"
       />
@@ -100,6 +104,7 @@ function handleKeydown(event: KeyboardEvent, value: string) {
   <!-- Inline dropdown menu with option groups -->
   <ul
     v-if="inline && optionGroups && isOpen"
+    :id="menuId"
     :ref="showPopover"
     role="listbox"
     :aria-label="ariaLabel"
@@ -130,6 +135,7 @@ function handleKeydown(event: KeyboardEvent, value: string) {
             :option="option"
             :option-id="getOptionId(getOptionIndex(option))"
             :is-selected="localValue === option.value"
+            :is-focused="isOptionFocused(option)"
             :show-badge-inline="true"
             @select="handleSelect"
             @keydown="handleKeydown"
@@ -142,6 +148,7 @@ function handleKeydown(event: KeyboardEvent, value: string) {
   <!-- Standard dropdown with option groups -->
   <ul
     v-if="!inline && optionGroups && isOpen"
+    :id="menuId"
     :ref="showPopover"
     role="listbox"
     :aria-labelledby="ariaLabelledby"
@@ -172,6 +179,7 @@ function handleKeydown(event: KeyboardEvent, value: string) {
               :option="option"
               :option-id="getOptionId(getOptionIndex(option))"
               :is-selected="localValue === option.value"
+              :is-focused="isOptionFocused(option)"
               :show-badge-inline="true"
               @select="handleSelect"
               @keydown="handleKeydown"
@@ -185,6 +193,7 @@ function handleKeydown(event: KeyboardEvent, value: string) {
   <!-- Standard dropdown with simple options -->
   <ul
     v-if="!inline && options && isOpen"
+    :id="menuId"
     :ref="showPopover"
     role="listbox"
     :aria-labelledby="ariaLabelledby"

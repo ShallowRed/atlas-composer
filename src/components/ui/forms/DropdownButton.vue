@@ -7,8 +7,8 @@ import DropdownSelectedOption from './DropdownSelectedOption.vue'
 interface Props {
   disabled: boolean
   selectedOption: DropdownOption | null
-  ariaHaspopup?: boolean
   ariaExpanded?: boolean
+  ariaControls?: string
   ariaLabel?: string
   ariaLabelledby?: string
   ariaActivedescendant?: string
@@ -21,8 +21,8 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  ariaHaspopup: true,
   ariaExpanded: false,
+  ariaControls: undefined,
   ariaLabel: undefined,
   ariaLabelledby: undefined,
   ariaActivedescendant: undefined,
@@ -71,8 +71,10 @@ defineExpose({
       { 'btn-disabled': disabled },
     ]"
     :disabled="disabled"
-    :aria-haspopup="ariaHaspopup"
+    role="combobox"
+    aria-haspopup="listbox"
     :aria-expanded="ariaExpanded"
+    :aria-controls="ariaControls"
     :aria-label="ariaLabel"
     :aria-activedescendant="ariaActivedescendant"
     @click="emit('click')"
@@ -103,8 +105,10 @@ defineExpose({
     type="button"
     class="select select-sm w-full"
     :disabled="disabled"
-    :aria-haspopup="ariaHaspopup"
+    role="combobox"
+    aria-haspopup="listbox"
     :aria-expanded="ariaExpanded"
+    :aria-controls="ariaControls"
     :aria-labelledby="ariaLabelledby"
     :aria-activedescendant="ariaActivedescendant"
     @click="emit('click')"
