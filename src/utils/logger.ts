@@ -18,6 +18,7 @@ export const logger = {
     cartographer: debug('ac:render:cartographer'),
     overlay: debug('ac:render:overlay'),
     settings: debug('ac:render:settings'),
+    export: debug('ac:render:export'),
   },
   data: {
     loader: debug('ac:data:loader'),

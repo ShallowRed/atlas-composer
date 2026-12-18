@@ -18,6 +18,8 @@ The territories of the file are in the order of the entries, which decides where
 
 `referenceScale` and `canvasDimensions` are the values of the projection store, or `DEFAULT_REFERENCE_SCALE` and `DEFAULT_CANVAS_DIMENSIONS` when the store has none. `metadata.atlasName` is the name of the atlas in its configuration, with each language that it gives, and the import dialog shows it in the language of the interface. `version` is `SPECIFICATION_VERSION`. The downloaded file is named after the atlas, such as `france-projection.json`.
 
+The section Image of the step Export downloads the map as `<atlas>-map.svg` or `<atlas>-map.png`, through `useMapImageExport`. `ImageExportService`, in `src/services/rendering/image-export-service.ts`, finds the map by the selector `.map-plot svg` of `MapRenderer`, of which the editor mounts one at the steps Composition and Export. It copies the computed colors into the style of each element, writes each image of the basemap, a blob URL of the page, in a data URL, and gives the image the size of the canvas, from the viewBox; the PNG has twice this size and a transparent background.
+
 [presets.md](presets.md) describes how to turn an exported file into a preset, and [development.md](development.md) describes the tests of the exported files.
 
 ## Import

@@ -8,6 +8,7 @@ import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useAtlasStore } from '@/stores/atlas'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useUIStore } from '@/stores/ui'
+import { downloadBlob } from '@/utils/download'
 import { logger } from '@/utils/logger'
 
 defineProps<Props>()
@@ -56,15 +57,7 @@ function downloadFile() {
 
   try {
     const content = exportContent.value
-    const blob = new Blob([content], { type: 'application/json;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = fileName.value
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+    downloadBlob(new Blob([content], { type: 'application/json;charset=utf-8' }), fileName.value)
     downloadSuccess()
   }
   catch (error) {
