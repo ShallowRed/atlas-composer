@@ -20,10 +20,15 @@
   }
 }
 
-/* The current entry of a menu takes a fill drawn from the text color of the theme, twice as strong as the fill daisyUI gives a hovered entry */
+/* The current entry of a menu, nested lists included, takes the fill of a hovered entry and an inner line in the text color of the theme,
+   with a contrast of 3:1 with the surface in every theme of daisyUI */
 @utility menu {
-  --menu-active-bg: color-mix(in oklab, var(--color-base-content) 20%, transparent);
+  --menu-active-bg: color-mix(in oklab, var(--color-base-content) 10%, transparent);
   --menu-active-fg: var(--color-base-content);
+
+  & :where(li) > :where(.menu-active, [aria-current]:not([aria-current='false'], [aria-current=''])) {
+    box-shadow: inset 0 0 0 var(--border) color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  }
 }
 
 /* The page is base-200, the default border color of a card: a card takes base-300 so that its edge shows on the page */
