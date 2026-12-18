@@ -192,6 +192,19 @@ describe('arrangeZones', () => {
     expect(insets.every(zone => zone.top > main.bottom && zone.bottom <= canvas.height)).toBe(true)
   })
 
+  it.each(['insets-right', 'insets-bottom'] as const)('adds lines of insets when the cells of two lines are too small, %s', (arrangement) => {
+    const { insets } = arrangeZones(53, canvas, arrangement)
+
+    expect(Math.min(...insets.map(zone => Math.min(zone.right - zone.left, zone.bottom - zone.top)))).toBeGreaterThanOrEqual(32)
+    expect(insets.every(zone => zone.left >= 0 && zone.top >= 0 && zone.right <= canvas.width && zone.bottom <= canvas.height)).toBe(true)
+  })
+
+  it('leaves half of a small canvas to the main map', () => {
+    const { main } = arrangeZones(53, { width: 400, height: 200 }, 'insets-right')
+
+    expect(main.right).toBeGreaterThanOrEqual(400 / 2 - 8)
+  })
+
   it('gives the whole canvas to a single territory', () => {
     expect(arrangeZones(0, canvas, 'insets-right')).toEqual({ main: { left: 0, top: 0, right: 960, bottom: 500 }, insets: [] })
   })
