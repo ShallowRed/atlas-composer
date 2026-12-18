@@ -241,6 +241,7 @@ function handleKeydown(event: KeyboardEvent) {
     class="map-renderer map-renderer--fill relative h-full"
     :style="{ '--map-ratio': size.width / size.height }"
   >
+    <!-- src/services/rendering/image-export-service.ts finds the map to export by the class map-plot -->
     <div
       ref="mapContainer"
       class="map-plot map-plot--editable w-full"

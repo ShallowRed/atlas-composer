@@ -541,11 +541,16 @@
     },
     "export": {
       "title": "Export",
-      "hint": "File · link",
+      "hint": "File · image · link",
       "file": "File",
       "fileHint": "The composition as JSON or code, to load with the loader.",
       "link": "Link",
-      "linkHint": "A link that opens this map in the editor again."
+      "linkHint": "A link that opens this map in the editor again.",
+      "image": "Image",
+      "imageHint": "The map as it appears on screen, basemap included, as a vector (SVG) or raster (PNG) image.",
+      "downloadSvg": "Download SVG",
+      "downloadPng": "Download PNG",
+      "imageMissing": "The map is still drawing. Try again once it appears."
     }
   }
 }

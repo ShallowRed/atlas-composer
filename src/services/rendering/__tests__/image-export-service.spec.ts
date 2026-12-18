@@ -1,0 +1,95 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ImageExportService } from '../image-export-service'
+
+function createTestSvg(): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 960 500')
+
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  path.setAttribute('d', 'M0,0L10,10')
+  path.setAttribute('stroke', 'currentColor')
+  svg.appendChild(path)
+
+  document.body.appendChild(svg)
+  return svg
+}
+
+describe('imageExportService', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    document.body.replaceChildren()
+    document.head.querySelectorAll('style').forEach(sheet => sheet.remove())
+  })
+
+  it('serializes to a standalone SVG document of the size of the canvas, whatever the box of the map on screen', async () => {
+    const svg = createTestSvg()
+    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 981, 628.5))
+
+    const result = await ImageExportService.toSvgString(svg)
+
+    expect(result).toContain('xmlns="http://www.w3.org/2000/svg"')
+    expect(result).toContain('<path')
+    expect(result).toContain('width="960"')
+    expect(result).toContain('height="500"')
+  })
+
+  it('writes the computed colors in the style of each element, readable outside the page', async () => {
+    // A rule of the page that a file opened alone would not have
+    const sheet = document.createElement('style')
+    sheet.textContent = 'path { fill: rgb(10, 20, 30) }'
+    document.head.appendChild(sheet)
+    const svg = createTestSvg()
+
+    const result = await ImageExportService.toSvgString(svg)
+
+    expect(result).toMatch(/<path[^>]*style="[^"]*fill: rgb\(10, 20, 30\)/)
+  })
+
+  it('does not mutate the source SVG', async () => {
+    const svg = createTestSvg()
+    await ImageExportService.toSvgString(svg)
+
+    expect(svg.hasAttribute('width')).toBe(false)
+    expect(svg.querySelector('path')?.getAttribute('style')).toBeNull()
+  })
+
+  it('produces an SVG blob with the right MIME type', async () => {
+    const svg = createTestSvg()
+    const blob = await ImageExportService.svgToBlob(svg)
+
+    expect(blob.type).toContain('image/svg+xml')
+    expect(blob.size).toBeGreaterThan(0)
+  })
+
+  it('writes the basemap image of a blob URL in a data URL, readable outside the page', async () => {
+    const svg = createTestSvg()
+    const image = document.createElementNS('http://www.w3.org/2000/svg', 'image')
+    image.setAttribute('href', 'blob:http://localhost/basemap')
+    svg.appendChild(image)
+    // The image of the blob URL loads, and the canvas encodes it
+    vi.spyOn(HTMLImageElement.prototype, 'src', 'set').mockImplementation(function (this: HTMLImageElement) {
+      queueMicrotask(() => this.onload?.(new Event('load')))
+    })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,cG5n')
+
+    const result = await ImageExportService.toSvgString(svg)
+
+    expect(result).toContain('href="data:image/png;base64,cG5n"')
+    expect(image.getAttribute('href')).toBe('blob:http://localhost/basemap')
+  })
+
+  it('returns null when no map SVG is in the document', () => {
+    expect(ImageExportService.findMapSvg()).toBeNull()
+  })
+
+  it('finds the map SVG inside a map-plot container', () => {
+    const container = document.createElement('div')
+    container.className = 'map-plot'
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    container.appendChild(svg)
+    document.body.appendChild(container)
+
+    expect(ImageExportService.findMapSvg()).toBe(svg)
+  })
+})

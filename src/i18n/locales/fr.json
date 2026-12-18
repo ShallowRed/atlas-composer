@@ -541,11 +541,16 @@
     },
     "export": {
       "title": "Export",
-      "hint": "Fichier · lien",
+      "hint": "Fichier · image · lien",
       "file": "Fichier",
       "fileHint": "La composition en JSON ou en code, à charger avec le loader.",
       "link": "Lien",
-      "linkHint": "Un lien qui rouvre cette carte dans l'éditeur."
+      "linkHint": "Un lien qui rouvre cette carte dans l'éditeur.",
+      "image": "Image",
+      "imageHint": "La carte telle qu'elle s'affiche, fond de carte compris, en image vectorielle (SVG) ou matricielle (PNG).",
+      "downloadSvg": "Télécharger le SVG",
+      "downloadPng": "Télécharger le PNG",
+      "imageMissing": "La carte est en cours de dessin. Réessayez quand elle s'affiche."
     }
   }
 }

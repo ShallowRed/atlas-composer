@@ -4,6 +4,7 @@ import { ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ProposalControls from '@/components/configuration/ProposalControls.vue'
 import CompositeExportDialog from '@/components/ui/export/CompositeExportDialog.vue'
+import ImageExportButtons from '@/components/ui/export/ImageExportButtons.vue'
 import GlobalProjectionControls from '@/components/ui/parameters/GlobalProjectionControls.vue'
 import TerritoriesControl from '@/components/ui/parameters/TerritoriesControl.vue'
 import TerritorySetManager from '@/components/ui/parameters/TerritorySetManager.vue'
@@ -85,6 +86,12 @@ defineExpose({ focusTitle: () => card.value?.focusTitle() })
             {{ t('actions.export') }}
           </button>
           <CompositeExportDialog v-model="showExport" />
+        </PanelSection>
+        <PanelSection :title="t('steps.export.image')">
+          <p class="text-xs text-base-content/70">
+            {{ t('steps.export.imageHint') }}
+          </p>
+          <ImageExportButtons />
         </PanelSection>
         <PanelSection :title="t('steps.export.link')">
           <p class="text-xs text-base-content/70">
