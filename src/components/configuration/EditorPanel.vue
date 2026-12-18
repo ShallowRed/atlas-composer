@@ -62,7 +62,7 @@ defineExpose({ focusTitle: () => card.value?.focusTitle() })
           v-if="shouldShowEmptyState"
           type="info"
         >
-          {{ isFreeWorldMode ? t('zones.empty') : t('territory.noOverseas') }}
+          {{ isFreeWorldMode ? t('zones.empty') : t('territory.empty') }}
         </Alert>
         <div v-else>
           <TerritoriesControl />
