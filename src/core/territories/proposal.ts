@@ -66,6 +66,9 @@ const ZONE_GAP = 8
 const ONE_COLUMN_MAX = 6
 const ONE_ROW_MAX = 8
 
+// Below this side of a cell, the strip takes one more line of insets, up to half of the canvas
+const INSET_MIN_SIZE = 40
+
 // The mean latitude and the extents of a geometry, from geoBounds, whose west edge is east of its east edge across the antimeridian
 function extentOf(geometry: GeoPermissibleObjects) {
   const [[west, south], [east, north]] = geoBounds(geometry)
@@ -106,10 +109,14 @@ function proposedParameters({ center, band }: ProposedTerritory, projectionId: P
 // The strip of the insets along the edge of an arrangement: the side of a cell, the number of lines of cells and of cells in a line, and where the cells of a line start, centered along the edge
 function stripOf(insetCount: number, { width, height }: CanvasDimensions, arrangement: Arrangement) {
   const count = Math.max(insetCount, 1)
-  const lineCount = count > (arrangement === 'insets-right' ? ONE_COLUMN_MAX : ONE_ROW_MAX) ? 2 : 1
+  const [edge, depth] = arrangement === 'insets-right' ? [height, width] : [width, height]
+  const cellSize = (lines: number) => Math.min(INSET_MAX_SIZE, edge / Math.ceil(count / lines))
+  let lineCount = count > (arrangement === 'insets-right' ? ONE_COLUMN_MAX : ONE_ROW_MAX) ? 2 : 1
+  while (cellSize(lineCount) < INSET_MIN_SIZE && (lineCount + 1) * cellSize(lineCount + 1) <= depth / 2) {
+    lineCount++
+  }
   const perLine = Math.ceil(count / lineCount)
-  const edge = arrangement === 'insets-right' ? height : width
-  const size = Math.min(INSET_MAX_SIZE, edge / perLine)
+  const size = cellSize(lineCount)
   return { size, lineCount, perLine, start: (edge - perLine * size) / 2 }
 }
 
