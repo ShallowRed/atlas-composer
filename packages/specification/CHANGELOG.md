@@ -1,5 +1,11 @@
 # @atlas-composer/specification
 
+## 3.0.0
+
+### Major Changes
+
+- 94a8afd: The schema bounds the numbers of `geoBounds`: longitudes in [-180, 180], latitudes in [-90, 90]. `validateConfig` refuses a territory whose `bounds` leave the globe; a box across the antimeridian stays valid.
+
 ## 2.3.0
 
 ### Minor Changes
