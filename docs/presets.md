@@ -39,4 +39,6 @@ The stores apply a loaded preset. `initializeAtlas` of `src/stores/composition.t
 
 `@atlas-composer/preset-library` publishes the presets and a catalog of them. `packages/preset-library/src/index.ts` imports `configs/atlas-registry.json` and builds `catalog` from its entries, with the English name of each preset and the tag `default` for the entry with `isDefault`.
 
+The editor and the package each choose the default preset of an atlas with the same rule: the preset with `isDefault`, otherwise the first preset of the atlas. `getDefaultPreset` of `src/core/atlases/registry.ts` applies it for the editor, `getDefaultPreset` of `packages/preset-library/src/index.ts` for the package, and `src/__tests__/default-preset.spec.ts` compares the two on each atlas of the registry.
+
 The public directory option in `packages/preset-library/tsup.config.ts` copies `configs/presets/` into the `dist` folder of the package, and the `exports` field of `packages/preset-library/package.json` gives access to each file, such as `@atlas-composer/preset-library/france/france-standard`. `getPreset` returns the content of a preset. [packages/preset-library/README.md](../packages/preset-library/README.md) describes the use of the package.
