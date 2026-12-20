@@ -2,7 +2,7 @@
 
 > Runtime loader for Atlas Composer composite projections.
 
-This package loads composite projection configurations exported from Atlas Composer and returns a d3 projection. It has no runtime dependency besides the `d3-geo` peer dependency, ships with TypeScript types, and registers only the projection factories you pass to it.
+This package turns exported Atlas Composer configurations into d3 projections. It ships TypeScript types and has no runtime dependency beyond its `d3-geo` peer dependency. You register the projection factories your composite uses.
 
 ## Installation
 
@@ -17,20 +17,15 @@ import { ProjectionLoader } from '@atlas-composer/projection-loader'
 import * as d3 from 'd3-geo'
 import config from './my-exported-config.json'
 
-// Create a loader instance
 const loader = new ProjectionLoader()
-
-// Register the projections required by your composite projection
 loader.register('mercator', () => d3.geoMercator())
 loader.register('conic-conformal', () => d3.geoConicConformal())
 
-// Load the composite projection
 const projection = loader.load(config, {
   width: 800,
   height: 600,
 })
 
-// Use with D3
 const path = d3.geoPath(projection)
 
 d3.select('svg')
@@ -40,7 +35,7 @@ d3.select('svg')
   .attr('d', path)
 ```
 
-`@atlas-composer/projection-loader/helpers` exports `d3ProjectionFactories`, the factories of `d3-geo` under the projection identifiers of `@atlas-composer/specification`, to register them all with `loader.registerAll(d3ProjectionFactories)`. An alias of the catalog, such as `albers` for `conic-equal-area` or `natural-earth-1` for `natural-earth`, takes the factory registered under it, else the factory of its identifier. To build `albers` with `geoAlbers`, register it under the alias:
+`@atlas-composer/projection-loader/helpers` exports `d3ProjectionFactories`, mapping `@atlas-composer/specification` identifiers to `d3-geo` factories for bulk registration with `loader.registerAll(d3ProjectionFactories)`. A catalog alias (`albers` for `conic-equal-area`, `natural-earth-1` for `natural-earth`) uses a factory registered under the alias first, then the canonical identifier's factory. To use `geoAlbers` for `albers`:
 
 ```typescript
 import { albers } from '@atlas-composer/projection-loader/helpers'
@@ -50,7 +45,7 @@ loader.register('albers', albers)
 
 ## Validation
 
-`load` and `loadFromJSON` validate the configuration with `validateConfig` of `@atlas-composer/specification`, and throw a `ConfigValidationError` for a configuration that the format refuses. Its `errors` list the path and the message of each error:
+`load` and `loadFromJSON` validate input with `validateConfig` from `@atlas-composer/specification` and throw `ConfigValidationError` on invalid configurations. `error.errors` lists the path and message of each error:
 
 ```typescript
 import { ConfigValidationError } from '@atlas-composer/projection-loader'
@@ -70,55 +65,27 @@ The package also exports `validateConfig`, which returns `{ valid, errors, warni
 
 ## Projection parameters
 
-The loader applies `center`, `rotate`, `parallels`, `clipAngle` and `precision` when present, keeping the d3 factory defaults otherwise. Territory scale is `referenceScale` × `scaleMultiplier` (defaulting to `1`), scaled to fit the requested `{ width, height }` relative to `canvasDimensions`. The loader ignores `scale`, `distance` and `tilt`.
+The loader applies `center`, `rotate`, `parallels`, `clipAngle` and `precision` when present, keeping `d3-geo` defaults otherwise. Territory scale is `referenceScale` × `scaleMultiplier` (default `1`), scaled to fit `{ width, height }` relative to `canvasDimensions`. The loader ignores `scale`, `distance` and `tilt`.
 
-Center-placed `mercator` and `equirectangular` sub-projections have their cut on the opposite meridian, boxes with `minLon > maxLon` cross the antimeridian, and clipping falls back from `pixelClipExtent` to `bounds`. The [specification README](https://github.com/ShallowRed/atlas-composer/tree/main/packages/specification#format) defines these rules in full.
+Center-placed `mercator` and `equirectangular` sub-projections cut along the opposite meridian, boxes with `minLon > maxLon` cross the antimeridian, and clipping falls back from `pixelClipExtent` to `bounds`. The [specification README](https://github.com/ShallowRed/atlas-composer/tree/main/packages/specification#format) defines these rules in full.
 
-## API
+## Dynamic scaling
 
-### ProjectionLoader
-
-- `new ProjectionLoader()` - Create a loader instance
-- `loader.register(id, factory)` - Register a projection factory
-- `loader.registerAll(factories)` - Register multiple projections from an object
-- `loader.load(config, options)` - Load a composite projection from configuration
-- `loader.loadFromJSON(jsonString, options)` - Load from a JSON string
-- `loader.createSubProjections(config, { scale, translate })` - Build a `Map` from the code of each territory to its sub-projection, with its clipping
-- `loader.isRegistered(id)` - Check if a projection is registered
-- `loader.getRegistered()` - Get all registered projection IDs
-- `loader.unregister(id)` - Remove a registered projection
-- `loader.clear()` - Clear all registered projections
-
-### CompositeProjectionLike
-
-The projection returned by `loader.load()` supports dynamic scaling:
+The projection returned by `loader.load` supports dynamic `scale`, `translate`, `fitSize`, `fitExtent` and `invert`, matching Observable Plot's auto-sizing:
 
 ```typescript
 const projection = loader.load(config, { width: 960, height: 500 })
 
-// Get/set scale dynamically (recalculates all sub-projections)
-projection.scale() // Get current scale
-projection.scale(5000) // Set new scale
-
-// Get/set translate dynamically
-projection.translate() // Get current translate [x, y]
-projection.translate([480, 250]) // Set new translate
-
-// Fit to new dimensions (compatible with Observable Plot)
+projection.scale(5000)
+projection.translate([480, 250])
 projection.fitSize([800, 600], {})
-
-// Fit to extent with margins
 projection.fitExtent([[20, 20], [780, 580]], {})
-
-// Inversion works with dynamic scaling
-projection.invert([400, 300]) // Returns [lon, lat] or null
+projection.invert([400, 300])
 ```
 
-This makes the projection compatible with Observable Plot's auto-sizing behavior.
+## Sub-projections
 
-### Sub-projections
-
-`createSubProjections` returns the projection of each territory, to project a geometry through the projection of its own territory. A `scale` equal to `referenceScale` and a `translate` at the center of `canvasDimensions` place the territories as the configuration draws them:
+`createSubProjections(config, { scale, translate })` returns a `Map` from territory code to clipped sub-projection, useful when projecting each geometry through its own territory projection. Passing `referenceScale` and the center of `canvasDimensions` reproduces the configured layout:
 
 ```typescript
 const { referenceScale, canvasDimensions: { width, height } } = config
@@ -130,9 +97,9 @@ const subProjections = loader.createSubProjections(config, {
 const path = geoPath(subProjections.get('FR-GP'))
 ```
 
-### Neutral description
+## Neutral description
 
-`@atlas-composer/projection-loader/neutral` exports `describeComposite(config)`, which describes a composite for tools outside d3: PROJ, pyproj, GDAL. It returns a `NeutralComposite` of `@atlas-composer/specification`, with one PROJ pipeline and one `clip` ring per territory:
+`@atlas-composer/projection-loader/neutral` exports `describeComposite(config)` for non-d3 tools (PROJ, pyproj, GDAL). It returns a `NeutralComposite` from `@atlas-composer/specification`, with one PROJ pipeline and one `clip` ring per territory:
 
 ```typescript
 import { describeComposite } from '@atlas-composer/projection-loader/neutral'
@@ -140,7 +107,7 @@ import { describeComposite } from '@atlas-composer/projection-loader/neutral'
 const { territories, unsupported, emptyClipCodes } = describeComposite(config)
 ```
 
-A pipeline takes a longitude and a latitude in degrees and gives the pixels of the canvas, y axis down, at `referenceScale`. It describes the sub-projection that `createSubProjections` builds with `d3ProjectionFactories`, on a sphere of radius 1:
+Each pipeline maps `(longitude, latitude)` in degrees to canvas pixels (y axis pointing down) at `referenceScale` on a unit sphere (`+R=1`), matching the sub-projections built by `createSubProjections` with `d3ProjectionFactories`:
 
 ```
 +proj=pipeline
@@ -149,22 +116,22 @@ A pipeline takes a longitude and a latitude in degrees and gives the pixels of t
   +step +proj=affine +s11=4200 +s22=-4200 +xoff=480 +yoff=250
 ```
 
-`cct` and `pyproj.Transformer.from_pipeline` read the pipeline as written:
+`cct` and `pyproj.Transformer.from_pipeline` accept the pipeline directly:
 
 ```bash
 echo "-8 39.5 0 0" | cct -d 9 +proj=pipeline +step +proj=unitconvert +xy_in=deg +xy_out=rad +step +proj=ob_tran +o_proj=lcc +o_lon_p=0 +o_lat_p=50.7 +lon_0=-10 +lat_1=0 +lat_2=60 +R=1 +step +proj=affine +s11=4200 +s22=-4200 +xoff=480 +yoff=250
 ```
 
-`ogr2ogr -ct` passes the coordinates of a GeoJSON file as latitude then longitude, and swaps the axes of the output too: add the step `+step +proj=axisswap +order=2,1` after `+proj=pipeline` and at the end of the pipeline.
+`ogr2ogr -ct` expects `(latitude, longitude)` input and swaps output axes, so insert `+step +proj=axisswap +order=2,1` right after `+proj=pipeline` and at the end of the pipeline.
 
-`clip` is the closed ring, in the pixels of the canvas, of the frame of the territory cut to the canvas, or the canvas for a territory without frame. `bounds` is the geographic bounding box of the territory, copied from the configuration when the territory has one. The pipeline and `clip` have these limits:
+`clip` is the closed pixel ring of the territory frame intersected with the canvas (or the full canvas for an unframed territory). `bounds` copies the territory's geographic bounding box when present. Known limits:
 
-- a point outside `clip` gets pixels too, that the composite does not draw;
-- the `clipAngle` of a sub-projection and the resampling of d3 are left out;
-- `orthographic` and `gnomonic` pipelines accept the points within 90° of the center of the projection;
-- d3 also cuts `mercator` and `transverse-mercator` to the square of the world, which `clip` leaves out.
+- points outside `clip` also project to canvas coordinates, which the composite omits;
+- pipelines omit `clipAngle` and d3 adaptive resampling;
+- `orthographic` and `gnomonic` pipelines accept points within 90° of the projection center;
+- `clip` omits d3's world-square clipping on `mercator` and `transverse-mercator`.
 
-`unsupported` names each territory whose conic projection has standard parallels symmetric about the equator: d3 draws it with a cylindrical projection, and PROJ refuses these parallels. `emptyClipCodes` names each territory whose frame is outside the canvas or has a zero area. `describeComposite` throws the error of the loader for a projection identifier outside `d3ProjectionFactories`.
+`unsupported` lists territories whose conic standard parallels are symmetric about the equator (d3 draws them as cylindrical, while PROJ rejects those parallels). `emptyClipCodes` lists territories whose frame falls outside the canvas or has zero area. `describeComposite` throws a loader error for any projection identifier outside `d3ProjectionFactories`.
 
 ## Acknowledgments
 

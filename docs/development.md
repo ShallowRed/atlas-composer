@@ -1,69 +1,54 @@
 # Development
 
-[AGENTS.md](../AGENTS.md) describes the toolchain, `pnpm check` and code boundaries.
+## Toolchain and checks
+
+Node is pinned in `.node-version` (used by mise and CI) and pnpm in `package.json` (`packageManager`, via corepack).
+
+`pnpm-workspace.yaml` sets `trustPolicy: no-downgrade`: installs fail with `ERR_PNPM_TRUST_DOWNGRADE` when a package version has weaker publication provenance than a prior release. Compare releases before adding an exception to `trustPolicyExclude`.
+
+`.github/workflows/check.yml` runs `pnpm check` (defined in `package.json`, including `knip.jsonc` for dead code and import cycles) and `pnpm audit --prod --audit-level=moderate`. Deploy and release workflows call `check.yml` first, so moderate or higher production advisories block both.
 
 ## Tests and references
 
-Unit tests are in `__tests__/` folders beside their modules, and `pnpm test` runs without `pnpm geodata:prepare`. Run a single spec with:
+`pnpm test` stubs geographic data loading, so it runs without `pnpm geodata:prepare`.
 
-```bash
-pnpm exec vitest run src/__tests__/format-verdicts.spec.ts
-```
-
-To regenerate the default layout rendering references in `src/__tests__/fixtures/view-rendering.json`:
+To regenerate layout rendering references in `src/__tests__/fixtures/view-rendering.json`:
 
 ```bash
 UPDATE_VIEW_RENDERING=1 pnpm exec vitest run src/__tests__/view-rendering.spec.ts
 ```
 
-The command starts from an empty reference, so it writes the cases of that run only. After adding an atlas, keep the new atlas keys and restore the others.
+This starts from an empty reference file and writes only the cases from that run. After adding an atlas, keep the new atlas keys and restore the others.
 
-After an intentional change to geodata preparation, update the snapshots of `scripts/__tests__/prepare-geodata.spec.ts` with `pnpm exec vitest run scripts -u`.
-
-`src/__tests__/documentation.spec.ts` checks relative links, repository paths, code identifiers and `pnpm` scripts in `AGENTS.md`, `README.md` and `docs/*.md`.
+After an intentional change to geodata preparation, update snapshots with `pnpm exec vitest run scripts -u`.
 
 ## GIS and PROJ checks
 
-`.github/workflows/gis.yml` checks `@atlas-composer/cli` GeoJSON outputs (world territories and every composite preset at 50m) with `scripts/check-gis.sh` (`ogrinfo` / GEOS validity and `tippecanoe` warnings). To run it locally with `gdal-bin` and `tippecanoe` installed:
+`.github/workflows/gis.yml` validates `@atlas-composer/cli` GeoJSON outputs (world territories and every composite preset at 50m) using `scripts/check-gis.sh` (`ogrinfo` / GEOS validity and `tippecanoe` warnings). Locally, with `gdal-bin` and `tippecanoe` installed:
 
 ```bash
 node packages/cli/dist/cli.js territories world > world.geojson
 scripts/check-gis.sh world.geojson
 ```
 
-The same workflow installs `proj-bin` and runs `packages/projection-loader/__tests__/neutral.spec.ts` with `REQUIRE_GIS_TOOLS=1`, comparing each `describeComposite` PROJ pipeline through `cct` against d3 (1e-6 pixel tolerance). Without `REQUIRE_GIS_TOOLS=1`, `pnpm test` skips the `cct` comparison when `cct` is absent.
+The workflow also installs `proj-bin` and runs `packages/projection-loader/__tests__/neutral.spec.ts` with `REQUIRE_GIS_TOOLS=1`, checking each `describeComposite` PROJ pipeline via `cct` against d3 (1e-6 pixel tolerance; skipped locally when `cct` is absent).
 
 ## Publishing packages
 
-Packages in `packages/` are published to npm with [changesets](https://github.com/changesets/changesets). For any pull request that modifies a published package, run `pnpm changeset` and commit the generated file in `.changeset/`. `.changeset/config.json` ignores the private root package `atlas-composer`.
+Packages in `packages/` are published with [changesets](https://github.com/changesets/changesets). Run `pnpm changeset` for any PR modifying a published package and commit the generated file in `.changeset/`.
 
-Because packages can bundle `@atlas-composer/projection-core` as a devDependency into their `dist`, a change to `projection-core` needs a changeset for `projection-core` and for every package whose `dist` bundles the changed code.
+Packages can bundle `@atlas-composer/projection-core` (a devDependency) into `dist/`. A change to `projection-core` requires a changeset for `projection-core` and for every package that bundles it.
 
-On push to `main`, `.github/workflows/release.yml` runs `check.yml`, then opens or updates the `chore: release packages` pull request (via `pnpm run version`). Merge it by rebase or squash so its title remains at the head of `main`: the `build` job then builds the `dist` folder of each package and `publish` waits for approval in the GitHub `npm` environment before running `pnpm run release` with npm OIDC trusted publishing (`id-token: write`).
+On push to `main`, `.github/workflows/release.yml` runs `check.yml` and opens or updates the `chore: release packages` PR (`pnpm run version`). Merge it by rebase or squash so that title stays at `main`'s head: `build` then builds packages and `publish` requires approval in the GitHub `npm` environment before running `pnpm run release` with npm OIDC trusted publishing (`id-token: write`).
 
 ## Deployment
 
-`.github/workflows/deploy.yml` deploys the site to GitHub Pages on push to `main`. After `check.yml`, it builds the packages, prepares geodata for every atlas in `configs/atlas-registry.json`, builds the site, runs `pnpm basemaps:render` and publishes `dist`.
+`.github/workflows/deploy.yml` builds and deploys `dist` to GitHub Pages on push to `main` after `check.yml`.
 
-`pnpm basemaps:render` serves `dist` and pre-renders WebP relief images for the initial view of each atlas that has a preset, omitting views that fail so caching never blocks deployment. Locally, `pnpm build` followed by `pnpm basemaps:render` writes build `dev`, served by `pnpm preview`.
+`pnpm basemaps:render` serves `dist` and pre-renders WebP relief images for the initial view of each atlas with a preset (failures warn and never block deployment). Locally, `pnpm build` then `pnpm basemaps:render` writes the `dev` cache for `pnpm preview`.
 
-`pnpm build` injects a Content Security Policy `<meta>` tag through `scripts/vite-plugins.ts`, hashing inline scripts and allowing in `connect-src` the tile URL prefixes of raster basemaps and the origins of vector basemaps and other declared feeds. To fetch from a new external host, declare its URL in an import-free module of `src/core/`, add it to `scripts/vite-plugins.ts`, and verify with `pnpm preview`.
+`pnpm build` injects a Content Security Policy `<meta>` tag via `scripts/vite-plugins.ts`, hashing inline scripts and allowing raster tile URL prefixes and origins of vector basemaps and other declared feeds in `connect-src`. Declare any new external host in an import-free `src/core/` module, add it to `scripts/vite-plugins.ts` and verify with `pnpm preview`.
 
 ## Debug logs
 
-`src/utils/logger.ts` declares namespaced [debug](https://www.npmjs.com/package/debug) loggers (`ac:*`):
-
-```typescript
-import { logger } from '@/utils/logger'
-
-const debug = logger.parameters.manager
-
-debug('Skipping territory %s', territoryCode)
-```
-
-`pnpm dev:debug` starts Vite with `VITE_DEBUG=ac:*`, and the `dev:debug:*` scripts in `package.json` narrow the namespace. `src/main.ts` copies `VITE_DEBUG` into `localStorage.debug`; reload the page once so `debug` picks it up, and enable Chrome's Verbose console level. To change or clear the filter in the browser console and reload:
-
-```javascript
-localStorage.debug = 'ac:*,-ac:data:*'
-localStorage.removeItem('debug')
-```
+`src/utils/logger.ts` defines namespaced [debug](https://www.npmjs.com/package/debug) loggers (`ac:*`). `pnpm dev:debug` and the `dev:debug:*` scripts in `package.json` pass `VITE_DEBUG`, which `src/main.ts` copies into `localStorage.debug`. Reload once for `debug` to read the change, enable Chrome's Verbose console level, and adjust or clear it via `localStorage.debug` / `localStorage.removeItem('debug')`.

@@ -1,16 +1,14 @@
 # @atlas-composer/specification
 
-> The data contract of the Atlas Composer ecosystem.
+> Configuration format and JSON Schemas for Atlas Composer composite projections.
 
-This package defines the composite projection configuration, format 1.1, that the editor exports, the loader reads and the presets follow. The JSON Schema of `schemas/` is the definition of the format: the build generates the validation code and the TypeScript types from it.
+This package defines format 1.1 for composite projection configurations shared by Atlas Composer, `@atlas-composer/projection-loader` and `@atlas-composer/preset-library`. Validation code and TypeScript types are generated at build time from the JSON Schemas in `schemas/`.
 
-## Contents
+## Exports
 
-- The JSON Schemas, draft-07, exported as `@atlas-composer/specification/schemas/composite-projection` and `@atlas-composer/specification/schemas/definitions`.
-- The JSON Schema of the neutral description, exported as `@atlas-composer/specification/schemas/neutral-composite`, with the type `NeutralComposite`: one PROJ pipeline per territory, which `describeComposite` of `@atlas-composer/projection-loader/neutral` computes from a configuration.
-- `validateConfig`, which applies the schema, and the types `CompositeProjectionConfig`, `TerritoryConfig` and the others of the schema.
-- `PROJECTION_CATALOG`, the projection identifiers with their family and aliases, and `resolveProjectionAlias`.
-- The values of the format: `SPECIFICATION_VERSION`, `PROJECTION_FAMILIES`, `PROJECTION_PARAMETER_KEYS`, `DEFAULT_REFERENCE_SCALE` and `DEFAULT_SCALE_MULTIPLIER`.
+- Draft-07 JSON Schemas: `@atlas-composer/specification/schemas/composite-projection`, `@atlas-composer/specification/schemas/definitions` and `@atlas-composer/specification/schemas/neutral-composite` (paired with `NeutralComposite` for per-territory PROJ pipelines).
+- Runtime validation: `validateConfig`, `isCompositeProjectionConfig`, `validateVersion` and schema TypeScript types (`CompositeProjectionConfig`, `TerritoryConfig` and related interfaces).
+- Projection catalog: `PROJECTION_CATALOG` (identifiers, families and aliases), `resolveProjectionAlias` and format constants (`SPECIFICATION_VERSION`, `PROJECTION_FAMILIES`, `PROJECTION_PARAMETER_KEYS`, `DEFAULT_REFERENCE_SCALE`, `DEFAULT_SCALE_MULTIPLIER`).
 
 ## Usage
 
@@ -24,19 +22,17 @@ if (!valid) {
 }
 ```
 
-Each error has a `path` such as `territories[0].code`, the message of the schema and a `code`: `MISSING_FIELD`, `INVALID_TYPE`, `VERSION_UNSUPPORTED` or `INVALID_VALUE`. `isCompositeProjectionConfig(value)` narrows a value that `validateConfig` accepts.
+Each error has a `path` (for example `territories[0].code`), a schema `message` and a `code` (`MISSING_FIELD`, `INVALID_TYPE`, `VERSION_UNSUPPORTED` or `INVALID_VALUE`). `isCompositeProjectionConfig(value)` narrows values accepted by `validateConfig`.
 
 ## Format
 
-A configuration declares a `version` of major 1, such as `"1.1"`. Beyond the schema, `validateConfig` refuses two territories with the same `code`, a rule that JSON Schema cannot express.
+Configurations declare a `version` with major 1 (for example `"1.1"`) and contain at most 1000 territories. Beyond JSON Schema, `validateConfig` rejects duplicate territory `code` values.
 
-A `mercator` or an `equirectangular` placed by `center: [λ, φ]`, with a missing `rotate` or a `rotate` whose values are all zero, and without `clipAngle`, has its cut on the meridian λ + 180, opposite its center: the loader applies `rotate([-λ, 0, 0])` and `center([0, φ])`, which give each point the image of `center([λ, φ])` alone, a turn of the world apart beyond the cut.
+A `mercator` or `equirectangular` territory placed with `center: [λ, φ]`, no non-zero `rotate` and no `clipAngle` is cut along the opposite meridian λ + 180°. The loader applies `rotate([-λ, 0, 0])` and `center([0, φ])` so coordinates stay continuous around the center and match `center([λ, φ])` modulo one world width.
 
-`bounds` holds longitudes in `[−180, 180]` and latitudes in `[−90, 90]`. A box whose `minLon` exceeds `maxLon` crosses the antimeridian: it holds the longitudes from `minLon` to 180 and from −180 to `maxLon`, as `geoBounds` of d3-geo writes it (loaders older than `@atlas-composer/projection-loader` 3.5.0 read it as empty). A territory without `pixelClipExtent` is clipped at its `bounds`, and a territory with neither is unclipped. A territory without `bounds` is drawn, and the composite projection of `@atlas-composer/projection-loader` returns `null` for its points.
+`bounds` stores longitudes in `[−180, 180]` and latitudes in `[−90, 90]`. A box where `minLon` exceeds `maxLon` crosses the antimeridian, spanning `[minLon, 180]` and `[−180, maxLon]` as `d3-geo`'s `geoBounds` writes it (versions of `@atlas-composer/projection-loader` older than 3.5.0 treat it as empty). A territory without `pixelClipExtent` clips to its `bounds`; one with neither is unclipped. A territory without `bounds` is drawn, and the composite projection returns `null` for its points.
 
-The scale of a territory is `referenceScale` × `scaleMultiplier`, and `scaleMultiplier` defaults to `DEFAULT_SCALE_MULTIPLIER`. A configuration has at most 1000 territories. The schema accepts the parameters `scale`, `distance` and `tilt`, which the loader ignores.
-
-`resolveProjectionAlias` gives the catalog identifier of an alias: `albers` is `conic-equal-area`, and `natural-earth-1` is `natural-earth`.
+Territory scale equals `referenceScale` × `scaleMultiplier`, with `scaleMultiplier` defaulting to `DEFAULT_SCALE_MULTIPLIER`. The schema permits `scale`, `distance` and `tilt`, which the loader ignores. `resolveProjectionAlias` maps aliases to catalog identifiers (`albers` to `conic-equal-area`, `natural-earth-1` to `natural-earth`).
 
 ## License
 

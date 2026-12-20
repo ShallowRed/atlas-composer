@@ -1,6 +1,6 @@
 import antfu from '@antfu/eslint-config'
 
-// Architecture boundaries (AGENTS.md). A later block replaces the options of an
+// Architecture boundaries (docs/architecture.md). A later block replaces the options of an
 // earlier one for the same rule, so each folder lists all its restrictions.
 // A `**/` pattern matches the alias `@/` and the relative paths alike.
 function folders(...names) {
