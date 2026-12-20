@@ -34,7 +34,7 @@ A `mercator` or an `equirectangular` placed by `center: [λ, φ]`, with a missin
 
 `bounds` holds longitudes in `[−180, 180]` and latitudes in `[−90, 90]`. A box whose `minLon` exceeds `maxLon` crosses the antimeridian: it holds the longitudes from `minLon` to 180 and from −180 to `maxLon`, as `geoBounds` of d3-geo writes it (loaders older than `@atlas-composer/projection-loader` 3.5.0 read it as empty). A territory without `pixelClipExtent` is clipped at its `bounds`, and a territory with neither is unclipped. A territory without `bounds` is drawn, and the composite projection of `@atlas-composer/projection-loader` returns `null` for its points.
 
-The scale of a territory is `referenceScale` × `scaleMultiplier`, and `scaleMultiplier` defaults to `DEFAULT_SCALE_MULTIPLIER`. The schema accepts the parameters `scale`, `distance` and `tilt`, which the loader ignores.
+The scale of a territory is `referenceScale` × `scaleMultiplier`, and `scaleMultiplier` defaults to `DEFAULT_SCALE_MULTIPLIER`. A configuration has at most 1000 territories. The schema accepts the parameters `scale`, `distance` and `tilt`, which the loader ignores.
 
 `resolveProjectionAlias` gives the catalog identifier of an alias: `albers` is `conic-equal-area`, and `natural-earth-1` is `natural-earth`.
 
