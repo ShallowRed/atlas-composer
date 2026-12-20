@@ -1,5 +1,5 @@
 import type { Selection } from 'd3'
-import type { CompositeProjection } from '@/services/projection/composite-projection'
+import type { CompositeView } from '@/services/projection/composite-projection'
 import { geoPath, select } from 'd3'
 import { boxOutline, coversWorld } from '@/core/zones'
 
@@ -15,7 +15,7 @@ export interface OverlayConfig {
   showLimits: boolean
   width: number
   height: number
-  customComposite?: CompositeProjection | null
+  customComposite?: CompositeView | null
 }
 
 export class MapOverlayService {
@@ -83,7 +83,7 @@ export class MapOverlayService {
       return
     }
 
-    const validBorders = composite.getCompositionBorders(config.width, config.height)
+    const validBorders = composite.getCompositionBorders()
       .map(border => this.boundsToRect(border.bounds))
       .filter(rect => rect.width > 0 && rect.height > 0)
 
@@ -102,7 +102,7 @@ export class MapOverlayService {
   }
 
   // On the main map, whose bounds are the whole world, a dotted outline shows the place of each other entry
-  private static renderInsetOutlines(overlayGroup: Selection<any, any, any, any>, composite: CompositeProjection): void {
+  private static renderInsetOutlines(overlayGroup: Selection<any, any, any, any>, composite: CompositeView): void {
     const entries = composite.getAllSubProjectionData()
     const mainMap = entries.find(({ bounds }) => coversWorld(bounds))
     if (!mainMap) {

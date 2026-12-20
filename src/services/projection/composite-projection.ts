@@ -110,7 +110,7 @@ export class CompositeProjection {
   }
 
   // Null without an active territory; while the parameters of the active territories load, the sub-projections of the previous build stay
-  build(width = 800, height = 600): GeoProjection | null {
+  build(width: number, height: number): GeoProjection | null {
     const subProjections = this.readSubProjections()
 
     if (subProjections.length > 0) {
@@ -152,7 +152,7 @@ export class CompositeProjection {
   }
 
   // In the order of the drawing
-  getCompositionBorders(_width = 800, _height = 600): CompositionBorder[] {
+  getCompositionBorders(): CompositionBorder[] {
     return this.drawnSubProjections()
       .filter(sp => sp.bounds)
       .map((subProj) => {
@@ -246,3 +246,6 @@ export class CompositeProjection {
     }))
   }
 }
+
+// A store gives the composite without its private members
+export type CompositeView = Pick<CompositeProjection, 'getCompositionBorders' | 'getAllSubProjectionData'>

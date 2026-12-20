@@ -7,25 +7,18 @@ import PanelSection from '@/components/ui/primitives/PanelSection.vue'
 import ProjectionDropdown from '@/components/ui/projections/ProjectionDropdown.vue'
 import { useProjectionConfig } from '@/composables/useProjectionConfig'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
-import { useTerritoryTransforms } from '@/composables/useTerritoryTransforms'
+import { useTerritoryData } from '@/composables/useTerritoryData'
 import { DEFAULT_TERRITORY_PROJECTION_ID, PROPOSED_PROJECTION_IDS } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
 import { isZoneCode } from '@/core/zones'
 import { useCompositionStore } from '@/stores/composition'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
+import { useViewStore } from '@/stores/view'
 
 const { t } = useI18n()
 
-const {
-  territories,
-  projectionRecommendations,
-  projectionGroups,
-  differsFromReference,
-  resetTransforms,
-  resetTerritoryToDefaults,
-  changeTerritoryProjection,
-} = useTerritoryTransforms()
+const { territories } = useTerritoryData()
 
 const { selectedTerritory, selectTerritory, clearSelection } = useSelectedTerritory()
 
@@ -36,6 +29,8 @@ const parameterStore = useParameterStore()
 const presetDefaults = usePresetDefaultsStore()
 
 const compositionStore = useCompositionStore()
+
+const viewStore = useViewStore()
 
 const backButton = ref<HTMLButtonElement>()
 const rowButtons = ref<HTMLButtonElement[]>([])
@@ -97,7 +92,7 @@ function getProjectionLabel(territoryCode: TerritoryCode) {
 
 function changeSelectedTerritoryProjection(projectionId: ProjectionId) {
   if (selectedTerritory.value) {
-    changeTerritoryProjection(selectedTerritory.value.code, projectionId)
+    parameterStore.changeTerritoryProjection(selectedTerritory.value.code, projectionId)
   }
 }
 
@@ -133,8 +128,8 @@ onUnmounted(clearSelection)
       <button
         type="button"
         class="btn btn-ghost btn-xs"
-        :disabled="!differsFromReference"
-        @click="resetTransforms"
+        :disabled="!compositionStore.differsFromReference"
+        @click="compositionStore.resetTransforms"
       >
         <i class="ri-restart-line" />
         {{ t('territory.reset') }}
@@ -185,7 +180,7 @@ onUnmounted(clearSelection)
           :title="t('territory.resetOne')"
           :aria-label="t('territory.resetOne')"
           :disabled="!selectedTerritoryDiffers"
-          @click="resetTerritoryToDefaults(selectedTerritory.code)"
+          @click="compositionStore.resetTerritoryToDefaults(selectedTerritory.code)"
         >
           <i class="ri-restart-line text-base" />
         </button>
@@ -221,8 +216,8 @@ onUnmounted(clearSelection)
         <ProjectionDropdown
           :model-value="getTerritoryProjection(selectedTerritory.code)"
           :label="t('projection.cartographic')"
-          :projection-groups="projectionGroups"
-          :recommendations="projectionRecommendations"
+          :projection-groups="viewStore.projectionGroups"
+          :recommendations="viewStore.projectionRecommendations"
           @update:model-value="changeSelectedTerritoryProjection"
         />
         <p

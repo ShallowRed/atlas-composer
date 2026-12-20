@@ -1,4 +1,5 @@
-import type { CanvasRect, CompositionBorder, EdgesBeyond, FrameHandle, HandleIndex, TerritoryShape } from '@/core/positioning'
+import type { CanvasRect, EdgesBeyond, FrameHandle, HandleIndex, TerritoryShape } from '@/core/positioning'
+import type { CompositeView } from '@/services/projection/composite-projection'
 import { select } from 'd3'
 import { rectFromCorners } from '@/core/positioning'
 
@@ -37,9 +38,7 @@ export interface SelectionDrawing {
   onHandlePointerDown: (event: PointerEvent, handle: HandleIndex) => void
 }
 
-export interface CompositionFrames {
-  getCompositionBorders: () => CompositionBorder[]
-}
+export type CompositionFrames = Pick<CompositeView, 'getCompositionBorders'>
 
 export interface TerritoryFrame {
   rect: CanvasRect
