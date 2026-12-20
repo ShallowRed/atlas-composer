@@ -2,7 +2,7 @@
   "name": "@atlas-composer/projection-loader",
   "type": "module",
   "version": "3.5.1",
-  "description": "Zero-dependency loader for the composite map projections of Atlas Composer, which validates each configuration against @atlas-composer/specification.",
+  "description": "Runtime loader for Atlas Composer composite map projections, with schema validation and PROJ pipeline export",
   "author": "Lucas Poulain (ShallowRed)",
   "license": "MIT",
   "homepage": "https://github.com/ShallowRed/atlas-composer/tree/main/packages/projection-loader#readme",
@@ -15,15 +15,20 @@
     "url": "https://github.com/ShallowRed/atlas-composer/issues"
   },
   "keywords": [
+    "atlas-composer",
     "cartography",
     "composite",
+    "composite-projection",
     "d3",
     "d3-geo",
+    "gdal",
     "geography",
     "gis",
     "map",
     "observable-plot",
+    "proj",
     "projection",
+    "pyproj",
     "tree-shakeable",
     "zero-dependencies"
   ],
@@ -54,6 +59,9 @@
     "README.md",
     "dist"
   ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",

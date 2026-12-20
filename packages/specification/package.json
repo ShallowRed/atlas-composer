@@ -22,6 +22,7 @@
     "geojson",
     "json-schema",
     "map-projection",
+    "proj",
     "specification",
     "typescript"
   ],
@@ -53,6 +54,9 @@
     "dist",
     "schemas"
   ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "generate": "node scripts/generate.mjs && json2ts -i schemas/composite-projection.schema.json -o src/generated/types.ts && json2ts -i schemas/neutral-composite.schema.json -o src/generated/neutral-types.ts",
     "build": "pnpm run generate && tsup",

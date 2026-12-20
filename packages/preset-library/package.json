@@ -22,20 +22,24 @@
     "composite-projection",
     "d3-geo",
     "ecuador",
+    "europe",
     "fiji",
     "france",
+    "geojson",
     "indian-ocean",
     "japan",
     "macaronesia",
     "malaysia",
     "map-projection",
+    "natural-earth",
     "new-zealand",
     "norway",
     "portugal",
     "presets",
     "south-africa",
     "spain",
-    "usa"
+    "usa",
+    "world"
   ],
   "sideEffects": false,
   "publishConfig": {
@@ -56,6 +60,9 @@
     "README.md",
     "dist"
   ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
