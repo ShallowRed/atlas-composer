@@ -15,8 +15,10 @@
     "url": "https://github.com/ShallowRed/atlas-composer/issues"
   },
   "keywords": [
+    "atlas-composer",
     "cartography",
     "composite",
+    "composite-projection",
     "d3",
     "d3-geo",
     "geography",
@@ -44,6 +46,9 @@
     "README.md",
     "dist"
   ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
