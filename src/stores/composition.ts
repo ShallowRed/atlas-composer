@@ -67,14 +67,14 @@ export const useCompositionStore = defineStore('composition', () => {
   // A zone traced during the initialization of an atlas or the load of a layout would be cleared
   const zoneTracingDisabled = computed(() => isInitializing.value || appStore.showSkeleton)
 
-  // The codes of the list of the panel: the active entries in their order, zones included
-  const listedCodes = computed<TerritoryCode[]>(() =>
-    entriesStore.entries.map(({ code }) => code).filter(code => viewStore.activeTerritoryCodes.has(code)))
+  // The list of the panel: the active entries in their order, zones included
+  const listedEntries = computed<CompositionEntry[]>(() =>
+    entriesStore.entries.filter(({ code }) => viewStore.activeTerritoryCodes.has(code)))
 
   // The territories of the list, or their parameters, differ from the reference: the preset, the imported file or the proposal
   const differsFromReference = computed(() => {
     return presetDefaults.territoriesDifferFromPreset(
-      Object.fromEntries(listedCodes.value.map(code => [code, parameterStore.getTerritoryParameters(code)])),
+      Object.fromEntries(listedEntries.value.map(({ code }) => [code, parameterStore.getTerritoryParameters(code)])),
       viewStore.activeTerritoryCodes,
     )
   })
@@ -630,7 +630,7 @@ export const useCompositionStore = defineStore('composition', () => {
   return {
     isInitializing,
     zoneTracingDisabled,
-    listedCodes,
+    listedEntries,
     differsFromReference,
     startMapView,
     initializeAtlas,

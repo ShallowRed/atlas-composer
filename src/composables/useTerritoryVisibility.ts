@@ -14,7 +14,7 @@ export function useTerritoryVisibility() {
     if (!atlasStore.currentAtlasConfig)
       return true
 
-    return compositionStore.listedCodes.length === 0
+    return compositionStore.listedEntries.length === 0
   })
 
   return {
