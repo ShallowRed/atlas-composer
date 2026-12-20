@@ -10,69 +10,30 @@
     "atlases": "Atlas",
     "examples": "Exemples"
   },
-  "atlas": {
-    "select": "Sélectionner un atlas",
-    "categories": {
-      "country": "Pays",
-      "region": "Région & Union",
-      "world": "Monde"
-    },
-    "france": "France",
-    "portugal": "Portugal",
-    "spain": "Espagne",
-    "europe": "Union Européenne",
-    "usa": "États-Unis"
-  },
   "projection": {
-    "select": "Sélectionner une projection",
-    "type": "Type de projection",
-    "cartographic": "Projection cartographique",
-    "mercator": "Mercator",
-    "naturalEarth": "Natural Earth",
-    "equalEarth": "Equal Earth",
-    "composite": "Projection composite",
-    "custom": "Personnalisée"
+    "cartographic": "Projection cartographique"
   },
   "mode": {
     "select": "Territoires à inclure",
     "compositeCustom": "Projection composite personnalisée"
   },
   "territory": {
-    "controls": "Contrôles des territoires",
-    "byTerritory": "Par territoire",
-    "groupBy": "Regrouper par",
-    "position": "Position",
-    "scale": "Facteur d'échelle",
     "reset": "Réinitialiser tout",
-    "mainland": "Métropole",
-    "overseas": "Territoires d'outre-mer",
     "territories": "Territoires",
     "empty": "Aucun territoire dans la composition. À l'étape Zones, ajoutez un territoire dans « Territoires à inclure » ou tracez une zone.",
-    "noTerritories": "Aucun territoire disponible.",
-    "checkData": "Vérifiez les données ou changez de région.",
-    "adjustPosition": "Ajustez la position et l'échelle des territoires à l'aide des curseurs ci-dessous",
-    "dragToMove": "Glisser pour déplacer",
-    "dragHint": "Faites glisser les territoires sur la carte pour les repositionner, ou utilisez les contrôles ci-dessous pour des ajustements précis",
-    "grabToMove": "Cliquer et glisser pour déplacer le territoire",
     "parameters": {
       "position": "Position",
       "layout": "Mise en page",
-      "view": "Paramètres de la vue",
       "noRelevantParameters": "Aucun paramètre ajustable",
       "noRelevantParametersMessage": "Cette famille de projections ({family}) n'a pas de paramètres ajustables pour les territoires individuels.",
       "projectionShort": "Projection",
       "advancedShort": "Avancés"
     },
     "setManager": {
-      "title": "Gestionnaire de territoires",
-      "active": "Territoires actif",
       "remove": "Supprimer le territoire",
-      "noActive": "Aucun jeu de territoires actif",
-      "available": "Territoires disponibles",
       "add": "Cliquer pour ajouter",
       "noCollections": "Aucune collection de territoires disponible",
-      "groupingLogic": "Logique de regroupement",
-      "switchGrouping": "Changer le regroupement"
+      "groupingLogic": "Logique de regroupement"
     },
     "resetOne": "Réinitialiser ce territoire"
   },
@@ -80,21 +41,12 @@
     "select": "Sélectionner…",
     "close": "Fermer",
     "cancel": "Annuler",
-    "search": "Rechercher",
     "showProjectionInformation": "Afficher les informations sur la projection",
-    "projectionInformation": "Informations sur la projection",
-    "searchProjections": "Rechercher des projections..."
+    "projectionInformation": "Informations sur la projection"
   },
   "settings": {
-    "title": "Configuration",
-    "viewConfigTitle": "Configuration de la vue",
-    "territoryConfigTitle": "Configuration de la projection",
-    "projectionTitle": "Sélecteur de projection",
     "language": "Langue",
-    "resolution": "Résolution des données",
-    "region": "Atlas",
     "graticule": "Graticule",
-    "sphere": "Afficher le contour du globe",
     "compositionBorders": "Bordures",
     "mapLimits": "Limites",
     "renderingOptions": "Options de rendu"
@@ -121,13 +73,11 @@
   "projectionControls": {
     "global": {
       "title": "Canevas",
-      "description": "Ces paramètres contrôlent la taille d'affichage idéale et l'échelle de base de votre projection composite. Les dimensions du canevas définissent la taille de la zone de visualisation SVG, tandis que l'échelle de référence contrôle le niveau de zoom de tous les territoires.",
       "canvasDimensions": "Dimensions du canevas",
       "canvasWidth": "Largeur du canevas",
       "canvasHeight": "Hauteur du canevas",
       "lockAspectRatio": "Verrouiller les proportions",
       "referenceScale": "Échelle de référence",
-      "scaleWarning": "Modifier l'échelle de référence affectera tous les territoires. Les multiplicateurs d'échelle individuels sont préservés.",
       "resetToDefaults": "Réinitialiser"
     }
   },
@@ -139,21 +89,8 @@
   },
   "actions": {
     "loading": "Chargement...",
-    "loadingData": "Chargement des données...",
-    "preparingMaps": "Préparation des cartes géographiques",
-    "error": "Erreur",
     "close": "Fermer",
-    "save": "Enregistrer",
-    "cancel": "Annuler",
-    "apply": "Appliquer",
-    "export": "Exporter",
-    "search": "Rechercher",
-    "closeSearch": "Fermer la recherche",
-    "searchProjections": "Rechercher des projections...",
-    "clear": "Effacer",
-    "noProjectionsFound": "Aucune projection trouvée correspondant à votre recherche",
-    "showProjectionInformation": "Afficher les informations de projection",
-    "projectionInformation": "Informations de Projection"
+    "export": "Exporter"
   },
   "share": {
     "button": "Partager",
@@ -164,13 +101,7 @@
   },
   "presets": {
     "label": "Mise en page prédéfinie",
-    "loading": "Chargement de la mise en page...",
-    "names": {
-      "default": "Par défaut",
-      "test": "Test",
-      "compact": "Compact",
-      "spread": "Étendu"
-    }
+    "loading": "Chargement de la mise en page..."
   },
   "proposal": {
     "newComposition": "Nouvelle composition",
@@ -316,9 +247,7 @@
     },
     "info": {
       "preserves": "Préserve",
-      "distorts": "Déforme",
-      "creator": "Créateur",
-      "year": "Année"
+      "distorts": "Déforme"
     }
   },
   "validation": {
