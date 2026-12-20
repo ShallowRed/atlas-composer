@@ -10,8 +10,6 @@ function graticulePaths(customComposite?: CompositeProjection) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   GraticuleOverlayService.applyGraticuleOverlays(svg, {
     showGraticule: true,
-    width: 800,
-    height: 600,
     customComposite,
   })
   return svg.querySelectorAll('.graticule-overlays path').length

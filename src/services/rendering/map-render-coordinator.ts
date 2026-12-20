@@ -1,8 +1,5 @@
 import type { FramePlacement } from '@/core/frames'
-import type { CompositeProjection } from '@/services/projection/composite-projection'
 import { FINGERPRINT_ATTRIBUTE } from '@/core/basemap'
-import { GraticuleOverlayService } from '@/services/rendering/graticule-overlay-service'
-import { MapOverlayService } from '@/services/rendering/map-overlay-service'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -61,45 +58,5 @@ export class MapRenderCoordinator {
 
   static removeBasemap(svg: SVGSVGElement): void {
     svg.querySelector(':scope > g.basemap')?.replaceChildren()
-  }
-
-  static applyOverlays(
-    svg: SVGSVGElement,
-    config: {
-      showBorders: boolean
-      showLimits: boolean
-      width: number
-      height: number
-      customComposite?: any
-    },
-  ): void {
-    MapOverlayService.applyOverlays(svg, {
-      showBorders: config.showBorders,
-      showLimits: config.showLimits,
-      width: config.width,
-      height: config.height,
-      customComposite: config.customComposite,
-    })
-  }
-
-  static applyGraticuleOverlay(
-    svg: SVGSVGElement,
-    config: {
-      showGraticule: boolean
-      width: number
-      height: number
-      customComposite?: CompositeProjection | null
-    },
-  ): void {
-    if (!config.showGraticule) {
-      return
-    }
-
-    GraticuleOverlayService.applyGraticuleOverlays(svg, {
-      showGraticule: config.showGraticule,
-      width: config.width,
-      height: config.height,
-      customComposite: config.customComposite,
-    })
   }
 }

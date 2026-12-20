@@ -16,8 +16,6 @@ export interface GraticuleConfig {
 
 export interface GraticuleOverlayConfig {
   showGraticule: boolean
-  width: number
-  height: number
   territoryScales?: Map<string, number>
   territoryBounds?: Map<string, [[number, number], [number, number]]>
   opacity?: number

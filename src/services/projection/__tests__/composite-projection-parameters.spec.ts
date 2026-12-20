@@ -99,12 +99,12 @@ describe('clipping of a territory without pixelClipExtent', () => {
   it('keeps the frame of the map when the first crop starts from it', () => {
     const { state, composite, build } = setup(withoutClip)
     build()
-    const [shown] = composite.getCompositionBorders(WIDTH, HEIGHT)
+    const [shown] = composite.getCompositionBorders()
     expect(shown!.point).toEqual([WIDTH / 2 + 10, HEIGHT / 2 + 20])
 
     state.parameters = { ...withoutClip, pixelClipExtent: frameFromRect(rectFromCorners(shown!.bounds), shown!.point) }
     build()
-    expect(composite.getCompositionBorders(WIDTH, HEIGHT)[0]!.bounds.flat()).toEqual(shown!.bounds.flat().map(value => expect.closeTo(value, 5)))
+    expect(composite.getCompositionBorders()[0]!.bounds.flat()).toEqual(shown!.bounds.flat().map(value => expect.closeTo(value, 5)))
   })
 })
 
@@ -156,7 +156,7 @@ describe('active territories', () => {
     const composite = new CompositeProjection(threeEntries, provider, { getActiveTerritoryCodes: () => state.active }, 1000)
     const codesOf = () => ({
       subProjections: composite.getAllSubProjectionData().map(sub => sub.territoryCode),
-      borders: composite.getCompositionBorders(WIDTH, HEIGHT).map(border => border.territoryCode),
+      borders: composite.getCompositionBorders().map(border => border.territoryCode),
       exported: composite.exportConfig().subProjections.map(sub => sub.territoryCode),
       found: CODES.filter(code => composite.getSubProjectionData(code)),
     })

@@ -1,5 +1,5 @@
 import type { Selection } from 'd3'
-import type { CompositeProjection } from '@/services/projection/composite-projection'
+import type { CompositeView } from '@/services/projection/composite-projection'
 import type {
   GraticuleLevel,
   GraticuleOverlayConfig,
@@ -11,7 +11,7 @@ import { logger } from '@/utils/logger'
 const debug = logger.render.overlay
 
 interface InternalGraticuleConfig extends GraticuleOverlayConfig {
-  customComposite?: CompositeProjection | null
+  customComposite?: CompositeView | null
 }
 
 export class GraticuleOverlayService {
@@ -49,18 +49,16 @@ export class GraticuleOverlayService {
 
   private static renderCompositeGraticule(
     group: Selection<SVGGElement, unknown, null, undefined>,
-    customComposite: CompositeProjection,
+    customComposite: CompositeView,
     config: InternalGraticuleConfig,
   ): void {
-    const { width, height } = config
-
     const subProjections = customComposite.getAllSubProjectionData()
 
     if (subProjections.length === 0) {
       return
     }
 
-    const territoryBorders = customComposite.getCompositionBorders(width, height)
+    const territoryBorders = customComposite.getCompositionBorders()
     const screenBoundsMap = new Map<string, [[number, number], [number, number]]>()
     for (const border of territoryBorders) {
       screenBoundsMap.set(border.territoryCode, border.bounds)

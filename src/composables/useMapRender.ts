@@ -8,10 +8,12 @@ import { useI18n } from 'vue-i18n'
 import { useTerritoryNames } from '@/composables/useTerritoryNames'
 import { BASEMAP_SOURCE_DEFINITIONS, basemapFingerprint, CACHED_PIXEL_RATIOS, VECTOR_PALETTE } from '@/core/basemap'
 import { provisionalPlacements } from '@/core/frames'
+import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { ok } from '@/core/types/result'
 import { cachedBasemap, renderBasemap } from '@/services/rendering/basemap-renderer'
+import { GraticuleOverlayService } from '@/services/rendering/graticule-overlay-service'
+import { MapOverlayService } from '@/services/rendering/map-overlay-service'
 import { MapRenderCoordinator } from '@/services/rendering/map-render-coordinator'
-import { MapSizeCalculator } from '@/services/rendering/map-size-calculator'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useProjectionStore } from '@/stores/projection'
 import { useUIStore } from '@/stores/ui'
@@ -32,16 +34,7 @@ export function useMapRender() {
   // The frames of the last render of this map, for its basemap
   let frames: ProjectionFrame[] = []
 
-  const size = computed(() => {
-    const config = projectionStore.canvasDimensions
-      ? {
-          compositeWidth: projectionStore.canvasDimensions.width,
-          compositeHeight: projectionStore.canvasDimensions.height,
-        }
-      : undefined
-
-    return MapSizeCalculator.calculateSize({ config })
-  })
+  const size = computed(() => projectionStore.canvasDimensions ?? DEFAULT_CANVAS_DIMENSIONS)
 
   async function renderSvg(): Promise<SVGSVGElement | null> {
     const cartographer = geoDataStore.cartographer
@@ -66,7 +59,7 @@ export function useMapRender() {
     const { width, height } = size.value
     const cartographer = geoDataStore.cartographer
 
-    MapRenderCoordinator.applyOverlays(svg, {
+    MapOverlayService.applyOverlays(svg, {
       showBorders: uiStore.showCompositionBorders,
       showLimits: uiStore.showMapLimits,
       width,
@@ -74,11 +67,9 @@ export function useMapRender() {
       customComposite: cartographer?.customComposite,
     })
 
-    MapRenderCoordinator.applyGraticuleOverlay(svg, {
+    GraticuleOverlayService.applyGraticuleOverlays(svg, {
       showGraticule: uiStore.showGraticule,
-      width,
-      height,
-      customComposite: cartographer?.customComposite as any,
+      customComposite: cartographer?.customComposite,
     })
   }
 
