@@ -1,54 +1,71 @@
 # Architecture
 
-Atlas Composer combines a Vue application (Pinia stores and d3 rendering) with five npm packages in `packages/`. [adrs.md](adrs.md) records the decisions behind this structure.
+Atlas Composer combines a Vue 3, Pinia and d3 editor with five npm packages in `packages/`. See [adrs.md](adrs.md) for the rationale behind structural decisions.
 
 ## Framing
 
-The maintainer set this framing on 2026-11-27, as a working hypothesis to revise when one of its signs appears or at the next architecture audit, including the split into four parts.
+The maintainer set this framing on 2026-11-27 as a working hypothesis, to revisit when one of the triggers below appears or at the next architecture audit (including the split into four parts).
 
-The project holds seven architecture characteristics: geometric accuracy, compatibility of the formats, safety of the dependencies, boundaries between modules, maintainability and rendering speed, which are critical, and a bilingual interface, which is kept. Accessibility is a horizon, the weight of the loader is secondary, and privacy is not critical.
+The critical characteristics are geometric accuracy, format compatibility, dependency safety, module boundaries, maintainability and rendering speed. A bilingual interface is maintained; accessibility is a target; loader bundle weight is secondary; privacy is not critical.
 
-The compatibility of the formats goes in two stages. While few projects reuse the packages, a breaking change is allowed and announced in the changelog. Each file carries the version of its format (`version`, `1.x` in `packages/specification/schemas/composite-projection.schema.json`), distinct from the npm version of `@atlas-composer/specification`: a change that makes the new schema refuse a valid file, or the old schema accept a file whose meaning changes, moves both to their next major version; an optional addition moves both to their next minor version. A use in production, a project that depends on the format or time spent on compatibility questions moves the project to the stable stage, with a deprecation period.
+Format compatibility has two stages. While adoption is low, breaking changes are allowed and announced in the changelog. Each file carries its format `version` (`1.x` in `packages/specification/schemas/composite-projection.schema.json`), separate from `@atlas-composer/specification`'s npm version: a change that makes the new schema reject a valid file, or changes the meaning of an accepted file, bumps both major versions; an optional addition bumps both minor versions. Production use, downstream dependence on the format or recurring compatibility work moves the project to a stable stage with a deprecation window.
 
-Each part has its own three priorities:
+Priorities by part:
 
-- The site, the editor and the examples: geometric accuracy, rendering speed and maintainability. The editor shows what the loader draws, which `src/__tests__/roundtrip-loader.spec.ts` checks to 1e-6 pixel; the accuracy concerns the projection, and the drawing may approximate (simplification to the pixel, reused relief image) without any approximation reaching an exported file. The rendering speed has no measure and is judged at acceptance; a slowness noticed there adds one. A shared link or an exported file may stop opening after a change of the format, while few projects use them.
-- The format, `@atlas-composer/specification`: compatibility, accuracy (each parameter has a single meaning) and interoperability, since the neutral description of `describeComposite` targets PROJ.
-- The libraries that applications load, `@atlas-composer/projection-core` and `@atlas-composer/projection-loader`: accuracy, compatibility and safety of the dependencies. They have no production dependency besides `d3-geo` as a peer of the loader, and adding one is the maintainer's decision. `size-limit` stays an error in `pnpm check`; raising the limit for a justified feature is allowed and written in the changeset.
-- The data and the tool, `@atlas-composer/preset-library` and `@atlas-composer/cli`: accuracy, checked by `.github/workflows/gis.yml`, compatibility of the public preset ids and of the options of the CLI, and safety of the dependencies of the CLI.
+- Site, editor and examples: geometric accuracy, rendering speed and maintainability. Editor projections match the loader within 1e-6 pixel (`src/__tests__/roundtrip-loader.spec.ts`); drawing may approximate (pixel simplification, cached relief images) without affecting exported files. Rendering speed is judged at acceptance and measured if slowness appears. Shared links and exports may break across format changes while adoption stays low.
+- Format (`@atlas-composer/specification`): compatibility, accuracy (one unambiguous meaning per parameter) and interoperability (neutral PROJ output from `describeComposite`).
+- Runtime libraries (`@atlas-composer/projection-core`, `@atlas-composer/projection-loader`): accuracy, compatibility and dependency safety. They have no production dependencies beyond `d3-geo` as a loader peer dependency; adding one requires maintainer approval. `size-limit` stays an error in `pnpm check`; raising the limit for a justified feature is allowed and documented in its changeset.
+- Data and CLI (`@atlas-composer/preset-library`, `@atlas-composer/cli`): accuracy (verified by `.github/workflows/gis.yml`), compatibility of public preset IDs and CLI options, and CLI dependency safety.
 
-The application is layered by technical role, as [Layers and rendering flow](#layers-and-rendering-flow) describes. A feature that touches every layer is the sign to revisit this first level, measured at the next audit. The loader is a microkernel: its core validates a file against the schema and composes the sub-projections, and the application that reuses it registers the projection factories. The preparation of the data is a pipeline from `configs/atlases/` and `world-atlas` to the topologies of the site and the geometries of the CLI, and a defect is fixed in the step that produces it.
+The app is layered by technical role ([Layers and boundaries](#layers-and-boundaries)); a feature touching every layer is the signal to revisit that split at the next audit. The loader is a microkernel: its core validates configs and composes sub-projections while callers register projection factories. Data preparation is a pipeline from `configs/atlases/` and `world-atlas` to site topologies and CLI GeoJSON; defects are fixed in the step that produces them.
 
-## Layers and rendering flow
+## Layers and boundaries
 
-[AGENTS.md](../AGENTS.md) defines the boundaries of `src/core/`, `src/services/`, `src/stores/`, `src/composables/`, `src/components/` and `src/views/`, enforced by `eslint.config.js`, along with the `Result` error convention.
+`eslint.config.js` enforces one-way dependencies from UI down to domain:
 
-Each Pinia store in `src/stores/` holds one concept, and `src/stores/composition.ts` orchestrates actions that update several stores together. Because services import no store, store actions pass values and state providers to rendering services at call or creation time.
+- `src/core/`: framework-free domain logic without I/O (registries, projections, positioning, preset conversion, zones, geometry, basemap math). No Vue, vue-i18n, Pinia, stores, services, `fetch` or `localStorage`.
+- `src/services/`: I/O and rendering (configs, geodata, d3 rendering, files). No Pinia, stores, `src/i18n/`, vue-i18n or UI imports; actions pass the locale as an argument. `JsonFileLoader` reads the site's JSON files.
+- `src/stores/`: Pinia state and use cases (one concept per store), reading locale from `src/i18n/`. Cross-store actions are in `src/stores/composition.ts`, which imports the other stores; cycles fail `pnpm check:dead-code`.
+- `src/composables/`: UI logic; may call `src/services/rendering/` only.
+- `src/components/` and `src/views/`: DOM rendering; no service imports.
 
-The editor follows four steps: Atlas, Zones, Composition and Export. An atlas opens on its default preset; the `world` atlas has no preset and opens the free world, where compositions come from zones traced on a plate carrée map. Rendering draws all active territories through every entry's sub-projection, matching `@atlas-composer/projection-loader`, over neighbor countries clipped to each frame. Geometries are simplified to pixel scale during rendering without altering exported files, and shared borders are drawn once from the TopoJSON mesh without Natural Earth antimeridian seams.
+Tests under `__tests__/` combine layers freely. Store actions pass values and state providers to rendering services.
 
-## Application and packages
+Expected failures (files, network, imports) return `Result<T, E>` (`src/core/types/result.ts`) with typed errors (`src/core/types/errors.ts`), translated in the UI by `useErrorMessage`. Programming errors throw `Error`. A `catch` converts browser or library exceptions, ignores unreadable URL params or bounds a use case. `eslint.config.js` rejects `success` and `isValid` fields.
 
-The application depends on three workspace packages at runtime: `@atlas-composer/specification` provides the format schema, types and `validateConfig`; `@atlas-composer/projection-core` composes d3 sub-projections; and the examples page draws presets with `@atlas-composer/projection-loader`, whose bundle includes the first two packages. `@atlas-composer/preset-library` publishes a catalog built from `configs/atlas-registry.json`, along with the atlas configurations, their schema, the presets and `buildTerritories`. `@atlas-composer/cli` writes GeoJSON and PROJ pipelines from them.
+The editor has four steps: Atlas, Zones, Composition and Export. Built-in atlases open on their default preset; `world` has no preset and opens the free world, where compositions come from zones traced on a plate carrée map. Rendering draws active territories through every entry's sub-projection over clipped neighbor countries, and draws shared borders once from the TopoJSON mesh without Natural Earth antimeridian seams.
 
-The application and its tests resolve workspace packages through the `exports` field of each `package.json`, which points to `dist/`. After editing a package, run `pnpm build:packages` so the application picks up the change.
+## Interface
+
+The app uses daisyUI 5 components first, then Tailwind utilities with daisyUI color tokens. `src/styles.css` loads the `light` theme, which defines `--border`, `--depth`, `--radius-box` and `--radius-field`. Borders, radii and shadows come from daisyUI components or theme utilities (`border-(length:--border)`, `rounded-box`, `rounded-field`), because fixed utilities (`border`, `border-2`, `rounded-lg`, `shadow-md`) ignore the theme.
+
+- Page background is `bg-base-200`, and page blocks are `card card-border bg-base-100` (border colors set in `src/styles.css`). Header and footer are `bg-base-100` with a bottom or top border. In the editor, map and panel share one surface under the step tabs.
+- Inside a surface, blocks have no border or shadow except drop zones (`card card-dash`): field groups use `fieldset` with `fieldset-legend`, rows use `list` with `list-row`, and asides use `bg-base-200 rounded-box`. Overlays use `modal-box`, or `dropdown-content` with `shadow-sm`.
+- Editor steps use `tabs tabs-lift`; compact choices inside a surface use `tabs tabs-box tabs-sm`. Active navigation or list items are `menu` items with `aria-current` (styled in `src/styles.css`).
+- On/off settings use `toggle`, multi-select inputs use `checkbox`, default actions use `btn`, primary screen or dialog actions use `btn-primary`, stateful buttons use `btn` with `aria-pressed`, and cancellations or row actions use `btn-ghost`.
+
+## Workspace packages
+
+The app depends at runtime on `@atlas-composer/specification` (schema, types, `validateConfig`), `@atlas-composer/projection-core` (sub-projection composition) and `@atlas-composer/projection-loader` (examples page; its bundle includes the first two). `@atlas-composer/preset-library` publishes a catalog built from `configs/atlas-registry.json`, the atlas configs and schema, the presets and `buildTerritories`. `@atlas-composer/cli` writes GeoJSON and PROJ pipelines from them.
+
+Workspace imports resolve through each package's `exports` field (`dist/`). Run `pnpm build:packages` after editing a package.
 
 ## Domain invariants
 
 ### Positioning parameters
 
-Presets, application state, exported files and the loader all store d3 parameters (`rotate`, `center`, `parallels`) directly. Because `center` and `rotate` jointly define one position, updating either key replaces both together.
+Presets, app state, exports and the loader store d3 parameters (`rotate`, `center`, `parallels`) directly. Because `center` and `rotate` jointly define one position, updating either key replaces both together.
 
-Cylindrical projections placed by `center` go through `placeCylindrical` of `@atlas-composer/projection-core`, matching the loader. Conic projections placed without a roll or by an automatic proposal sit on an upright globe (longitude in `rotate`, latitude in `center`) with standard parallels derived around the target latitude.
+Center-placed cylindrical projections go through `placeCylindrical` in `@atlas-composer/projection-core`, matching the loader. Conic projections placed without a roll or by an automatic proposal sit on an upright globe (longitude in `rotate`, latitude in `center`) with standard parallels derived around the target latitude.
 
 ### Entry order and drawing order
 
-A composition is an ordered list of atlas territories and traced zones. In an exported file, entry order determines which territory claims a coordinate first: nested zones precede the zones that contain them, and the free world's main map follows its insets so insets take priority over whole-world bounds.
+A composition is an ordered list of atlas territories and traced zones. In an exported file, entry order determines which territory matches a coordinate first: nested zones precede containing zones, and the free world's main map follows its insets so insets take priority over whole-world bounds.
 
-In `@atlas-composer/projection-loader`, `invert` assigns a pixel to the last frame that contains it. The editor paints frames from back to front (main world map first, then containing zones before inner zones, then territories) so smaller insets render on top.
+In `@atlas-composer/projection-loader`, `invert` picks the last frame covering a pixel. The editor paints frames from back to front (main world map first, then containing zones before inner zones, then territories) so smaller insets stay on top.
 
 ### Import, export and shared links
 
-Shared URLs record the atlas, proposal inputs when active, and per-territory scale and translation overrides. Compositions with traced zones cannot be replayed from a URL alone, so the editor warns before replacing them.
+Shared URLs encode the atlas, active proposal inputs and per-territory scale and translation overrides. Compositions with traced zones cannot be replayed from a URL alone, so the editor warns before replacing them.
 
-On import, `readCompositeConfig` rewrites deprecated pre-1.1 export fields (`focusLongitude`, `focusLatitude`, `rotateGamma`, `projectionId`, `zoomLevel`, missing `referenceScale` or `canvasDimensions`) before calling `validateConfig`. `@atlas-composer/projection-loader` validates against the schema alone. Export writes either a JSON configuration or an image of the composed map (SVG at canvas size, or 2x PNG with a transparent background).
+On import, `readCompositeConfig` upgrades deprecated pre-1.1 fields (`focusLongitude`, `focusLatitude`, `rotateGamma`, `projectionId`, `zoomLevel`, missing `referenceScale` or `canvasDimensions`) before calling `validateConfig`. `@atlas-composer/projection-loader` validates against the schema alone. Export outputs JSON, SVG at canvas size or 2x PNG with a transparent background.

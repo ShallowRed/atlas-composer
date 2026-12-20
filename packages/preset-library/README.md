@@ -1,8 +1,8 @@
 # @atlas-composer/preset-library
 
-> Composite map presets of Atlas Composer.
+> Composite map presets and atlas definitions for Atlas Composer.
 
-This package publishes the presets of the Atlas Composer app, such as France with its overseas territories or the USA with Alaska and Hawaii, and a catalog that describes them. A `composite-custom` preset is a configuration of `@atlas-composer/specification`, which `@atlas-composer/projection-loader` turns into a d3 projection.
+This package publishes the Atlas Composer `composite-custom` presets (valid `@atlas-composer/specification` configurations for `@atlas-composer/projection-loader`), their catalog metadata and the atlas definitions for building territory geometries.
 
 ## Installation
 
@@ -29,9 +29,7 @@ if (config) {
 }
 ```
 
-`loader.load` validates the configuration and throws a `ConfigValidationError` for a configuration that the format refuses. `validateConfig` of the loader returns `{ valid, errors, warnings }` without throwing.
-
-`listPresets()` returns every preset, and its options filter them:
+`listPresets(options)` filters presets by `atlasId`, `type`, `region` and `tags`, and `getDefaultPreset(atlasId)` returns the preset tagged `default` (or the first preset of that atlas):
 
 ```typescript
 import { listPresets } from '@atlas-composer/preset-library'
@@ -40,7 +38,7 @@ for (const preset of listPresets({ atlasId: 'france' }))
   console.log(preset.id, preset.name)
 ```
 
-Each preset file is also published by its path, `@atlas-composer/preset-library/<atlas>/<identifier>`:
+Each preset is also importable directly at `@atlas-composer/preset-library/<atlas>/<id>`:
 
 ```typescript
 import config from '@atlas-composer/preset-library/france/france-standard' with { type: 'json' }
@@ -48,21 +46,13 @@ import config from '@atlas-composer/preset-library/france/france-standard' with 
 
 ## Catalog
 
-`catalog.presets` has an entry for each preset, keyed by its identifier. An entry has:
-
-- `id`, the identifier of the preset, such as `france-standard`;
-- `name` and `description`, in English;
-- `atlasId` and `region`, the identifier of the atlas, such as `france`;
-- `type`: `composite-custom`;
-- `tags`: `['default']` for the default preset of the atlas, `[]` for the others.
-
-`catalog.version` is the version of the package.
+`catalog` exposes `version` (package version), `atlases` and `presets` (keyed by preset ID). Each preset entry includes `id`, English `name` and `description`, `atlasId`, `region`, `type` (`composite-custom`) and `tags` (`['default']` for the atlas default, `[]` otherwise). `listAtlases()` returns atlas IDs sorted alphabetically, while `listRegions()` preserves the order of [`configs/atlas-registry.json`](https://github.com/ShallowRed/atlas-composer/blob/main/configs/atlas-registry.json).
 
 ## Atlases
 
-The package serves the configuration of each atlas at `@atlas-composer/preset-library/atlases/<atlas>`, and its schema at `@atlas-composer/preset-library/schemas/atlas.schema`. An atlas configuration names the territories, their codes, bounds and centers, the rules that cut them out of Natural Earth, and the territory collections. `dataSources` names the files that the app loads.
+Atlas definitions are exported at `@atlas-composer/preset-library/atlases/<atlas>`, alongside their JSON Schema at `@atlas-composer/preset-library/schemas/atlas.schema`. Each definition declares territories (codes, bounds, centers), Natural Earth extraction rules, territory collections and `dataSources` paths for Atlas Composer.
 
-`buildTerritories(config, source)` builds one GeoJSON feature per territory of an atlas. The example reads `world-atlas` with `topojson-client`, `@types/topojson-client` and `@types/topojson-specification`:
+`buildTerritories(config, source)` builds one GeoJSON feature per territory. Reading `world-atlas` requires `topojson-client` (plus `@types/topojson-client` and `@types/topojson-specification` in TypeScript):
 
 ```typescript
 import type { Topology } from 'topojson-specification'
@@ -79,28 +69,14 @@ const source = createNaturalEarthSource(feature(topology, topology.objects.count
 const { collection } = buildTerritories(config, source)
 ```
 
-- A Natural Earth source goes through the extraction rules of the atlas. The polygon indices of these rules count the polygons of `countries-50m.json` of `world-atlas` 2.0.2, and another version of `world-atlas` cuts the territories at the wrong polygons. An atlas of every country, such as `world`, reads any resolution, and the code of each territory is `WD-<id>`.
-- At `10m` or `110m`, `createNaturalEarthSource(features, resolution, features50m)` also takes the features of `countries-50m.json`, which `buildTerritories` requires for any atlas with extraction rules. Each polygon goes to the territory of the `50m` polygon of the same id containing its centroid, else to the first territory without `polygonIndices` whose `bounds` contain the polygon, else to the territory of the `50m` polygon with the nearest vertex.
-- In that last fallback, a polygon farther than 50 km from its nearest `50m` polygon and outside its territory's `bounds` (such as a 10m-only islet) is dropped and reported in `leftOutPolygons`. A territory without `polygonIndices` whose islands exist at `10m` only is omitted at `50m` and `110m` and listed in `emptyTerritories`.
-- A source `{ kind: 'by-code', features }` takes features carrying a territory code in `properties.code`, such as `FR-GF`, and gathers them by code.
-- Rings are oriented for d3-geo (exterior rings clockwise); `rewindToRfc7946` converts planar geometries to RFC 7946 orientation.
-- `buildTerritories` throws a `TerritoryBuildError` whose `issues` name missing or unknown codes, out-of-range indices, duplicated territories without source, rings crossing the antimeridian, a `by-code` source on an all-countries atlas, or a refused resolution.
+Extraction and matching rules:
 
-## API
-
-- `getPreset(id)` - Load the configuration of a `composite-custom` preset
-- `getPresetMetadata(id)` - Get the catalog entry of a preset
-- `getPresetPath(id)` - Get the path of the preset file, such as `france/france-standard.json`
-- `getAllPresets()` - Get every catalog entry
-- `listPresets(options)` - Filter the presets by `atlasId`, `type`, `region` and `tags`
-- `getPresetsForAtlas(atlasId)` - List the presets of an atlas
-- `getDefaultPreset(atlasId)` - Get the preset tagged `default` of an atlas, else its first preset
-- `buildTerritories(config, source)` - Build one feature per territory of an atlas
-- `createNaturalEarthSource(features, resolution, ruleFeatures?)` - Build a source from the features of a Natural Earth topology, with the features of the 50m topology for another resolution
-- `RULES_RESOLUTION` - The resolution whose polygons the indices of the extraction rules count, `50m`
-- `listAtlases()` - List the atlas identifiers, in alphabetical order
-- `listRegions()` - List the atlas identifiers, in the order of the registry of the Atlas Composer app, [`configs/atlas-registry.json`](https://github.com/ShallowRed/atlas-composer/blob/main/configs/atlas-registry.json)
-- `listTypes()` - List the preset types
+- Natural Earth sources run through the atlas extraction rules. `polygonIndices` index into `countries-50m.json` from `world-atlas` 2.0.2 (`RULES_RESOLUTION = '50m'`); other `world-atlas` versions assign different polygon indices. All-country atlases (like `world`) accept any resolution and assign codes `WD-<id>`.
+- At `10m` or `110m`, `createNaturalEarthSource(features, resolution, features50m)` also takes the `50m` features whenever the atlas has extraction rules. Each polygon matches the `50m` polygon of the same ID containing its centroid, falling back to the first territory without `polygonIndices` whose `bounds` contain the polygon, then to the nearest vertex of a `50m` polygon.
+- In that nearest-vertex fallback, any polygon farther than 50 km from its nearest `50m` polygon and outside its territory's `bounds` (for example a `10m`-only islet) is dropped and listed in `leftOutPolygons`. Territories without `polygonIndices` whose islands exist at `10m` only are omitted at `50m` and `110m` and listed in `emptyTerritories`.
+- A `{ kind: 'by-code', features }` source groups features by their `properties.code` (for example `FR-GF`).
+- Output rings use d3-geo winding (clockwise exterior rings); `rewindToRfc7946` converts planar geometries to RFC 7946 winding.
+- `buildTerritories` throws `TerritoryBuildError` with `issues` covering missing or unknown codes, out-of-range indices, duplicated territories without source, antimeridian-crossing rings, `by-code` sources on all-country atlases and unsupported resolutions.
 
 ## License
 

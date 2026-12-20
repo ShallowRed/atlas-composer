@@ -2,14 +2,14 @@
 
 > Low-level projection and stream utilities for composite maps.
 
-This package holds the pure, zero-dependency projection and stream primitives shared by `@atlas-composer/projection-loader` and the Atlas Composer application. Application code loads exported configurations through `@atlas-composer/projection-loader`.
+This package contains pure, zero-dependency projection and stream primitives shared by `@atlas-composer/projection-loader` and the Atlas Composer app. Application code loads exported configurations through `@atlas-composer/projection-loader`.
 
 ## Exports
 
-- `buildCompositeProjection` and `createStreamMultiplexer` combine several d3 sub-projections into one composite projection and multiplex a geo stream across them.
-- `placeCylindrical` and `CENTER_PLACED_CYLINDRICAL_IDS` convert `center` and `rotate` for a `mercator` or `equirectangular` sub-projection so its cut falls on the meridian opposite its center.
+- `buildCompositeProjection` and `createStreamMultiplexer` combine d3 sub-projections into a composite projection and multiplex a geo stream across them.
+- `placeCylindrical` and `CENTER_PLACED_CYLINDRICAL_IDS` convert `center` and `rotate` for `mercator` and `equirectangular` sub-projections so the cut falls on the opposite meridian.
 - `calculateClipExtentFromPixelOffset`, `calculateClipExtentFromBounds`, `inExtent` and `applyRenderingParameters` compute and apply `clipExtent`, `clipAngle` and `precision`.
-- `isPointInBounds`, `boundsFromArray`, `boundsToArray` and `invertWithBoundsValidation` test geographic bounding boxes (including boxes across the antimeridian where `minLon` exceeds `maxLon`) and invert points of a composite projection.
+- `isPointInBounds`, `boundsFromArray`, `boundsToArray` and `invertWithBoundsValidation` test geographic bounding boxes (including antimeridian boxes where `minLon` exceeds `maxLon`) and invert composite projection points.
 
 ## Acknowledgments
 
