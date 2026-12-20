@@ -16,9 +16,9 @@ npm install @atlas-composer/cli
 npx atlas-composer territories france > france.geojson
 ```
 
-`territories <atlas>` writes to the standard output a GeoJSON `FeatureCollection` with one feature per territory of the atlas, in longitudes and latitudes. At `50m` and `110m`, a territory without `polygonIndices` whose islands Natural Earth draws at `10m` only has no feature, and the command names it on the standard error: BR-FN, BR-SPP and BR-TMV of `brazil`. Each feature has the `id`, the `code`, the `name` and the `iso` of its territory in `properties`. The rings follow RFC 7946: exterior rings counterclockwise, and a ring that crosses the antimeridian cut in two. At `50m`, GEOS reads each geometry as valid; at `10m` and `110m`, some rings of Natural Earth cross themselves and GEOS reads their geometries as invalid: `ogr2ogr -makevalid` repairs them.
+`territories <atlas>` writes to the standard output a GeoJSON `FeatureCollection` with one feature per territory of the atlas, in longitudes and latitudes. At `50m` and `110m`, a territory without `polygonIndices` whose islands Natural Earth draws at `10m` only has no feature, and the command names it on the standard error (`BR-FN`, `BR-SPP` and `BR-TMV` of `brazil`). Each feature has the `id`, the `code`, the `name` and the `iso` of its territory in `properties`. Rings follow RFC 7946: exterior rings counterclockwise, and rings crossing the antimeridian split in two. At `50m`, GEOS reads each geometry as valid; at `10m` and `110m`, some Natural Earth rings self-intersect and `ogr2ogr -makevalid` repairs them.
 
-- `--resolution 10m|50m|110m` chooses the Natural Earth resolution, `50m` by default. The extraction rules of the atlases count the polygons of a country in the `50m` topology: at `10m` and `110m`, each polygon goes to the territory of the `50m` polygon that contains its centroid or, without one, to the first territory without `polygonIndices` whose bounds contain the polygon, or else to the territory of the `50m` polygon with the nearest vertex. A polygon of the last case farther than 50 km from the nearest `50m` polygon and outside the bounds of its territory is left out.
+- `--resolution 10m|50m|110m` chooses the Natural Earth resolution, `50m` by default. Multi-resolution matching against the `50m` extraction rules follows `buildTerritories` of [`@atlas-composer/preset-library`](https://github.com/ShallowRed/atlas-composer/tree/main/packages/preset-library#atlases).
 - `--data <file>` reads the geometries from a JSON file of GeoJSON features, each with the code of a territory of the atlas in `properties.code`, in place of Natural Earth.
 
 ## Territories placed in a composite projection
@@ -42,7 +42,7 @@ The file is for GIS and tile tools, such as QGIS, GDAL, tippecanoe or MapLibre. 
 
 ### One territory per code
 
-`compose` projects each territory through the sub-projection of its code, with the pieces that Natural Earth cuts at the antimeridian joined, clipped to its frame and to the canvas, as the editor of the Atlas Composer app draws it. A territory that the preset leaves out has no sub-projection, and is missing from the composed file: US-ALEU, US-VI and US-MP in `usa-pseudo-d3cp`. The editor draws such a territory once it is checked, with default parameters. A territory whose geometry falls in the frame of another one is drawn once, in its own frame: FR-MF and FR-BL in `france-proportional`.
+`compose` projects each territory through the sub-projection of its code, with the pieces that Natural Earth cuts at the antimeridian joined, clipped to its frame and to the canvas. Each territory appears once, in its own frame (`FR-MF` and `FR-BL` in `france-proportional`). A territory that the preset leaves out has no sub-projection and is omitted from the composed file (`US-ALEU`, `US-VI` and `US-MP` in `usa-pseudo-d3cp`).
 
 ## PROJ pipelines of a composite projection
 
@@ -76,4 +76,4 @@ const { collection, skippedCodes, emptyCodes } = composeTerritories(loader, conf
 
 ## License
 
-MIT
+MIT © [ShallowRed](https://github.com/ShallowRed)

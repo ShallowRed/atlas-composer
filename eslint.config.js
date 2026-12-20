@@ -47,7 +47,7 @@ const PROJECTION_LIBRARIES = {
 
 const COMPOSITE_PROJECTIONS_LIBRARY = {
   group: ['d3-composite-projections', 'd3-composite-projections/*'],
-  message: 'The site draws each composite from the territories of its preset with CompositeProjection, and the composite-custom presets carry the layouts of d3-composite-projections (docs/d3-to-atlas-parameter-mapping.md): the library is no dependency of the site.',
+  message: 'The site draws each composite from the territories of its preset with CompositeProjection, and the composite-custom presets carry the layouts of d3-composite-projections (docs/contributing.md): the library is no dependency of the site.',
 }
 
 const ATLASES_FROM_PROJECTIONS = {
