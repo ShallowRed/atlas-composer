@@ -284,9 +284,9 @@ function handleKeydown(event: KeyboardEvent) {
 </template>
 
 <style lang="css" scoped>
-@reference 'tailwindcss';
+@reference '../styles.css';
 .map-plot {
-  @apply h-full w-full rounded-sm flex-col items-center justify-center;
+  @apply h-full w-full rounded-field flex-col items-center justify-center;
   padding: var(--plot-padding);
   transition: opacity var(--transition-fade) ease;
 }
