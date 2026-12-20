@@ -50,7 +50,7 @@
 
 /* A short text laid over a map: the loading of the basemap, its missing tiles, its full attribution */
 @utility map-note {
-  @apply pointer-events-none absolute rounded-sm bg-base-100/80 px-1.5 text-xs;
+  @apply pointer-events-none absolute rounded-field bg-base-100/80 px-1.5 text-xs;
 }
 
 /* A loading marker shows only when the loading lasts, so that a quick one does not blink */

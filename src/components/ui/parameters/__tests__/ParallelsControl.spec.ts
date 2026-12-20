@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import NumberField from '@/components/ui/forms/NumberField.vue'
+import NumberField from '@/components/ui/parameters/NumberField.vue'
 import { parameterRegistry } from '@/core/parameters'
 import i18n from '@/i18n'
 import ParallelsControl from '../ParallelsControl.vue'

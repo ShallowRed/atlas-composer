@@ -2,8 +2,8 @@
 import type { AxisControl, LatitudeBand } from '@/core/parameters'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import LatitudeBandSlider from '@/components/ui/forms/LatitudeBandSlider.vue'
-import NumberField from '@/components/ui/forms/NumberField.vue'
+import LatitudeBandSlider from '@/components/ui/parameters/LatitudeBandSlider.vue'
+import NumberField from '@/components/ui/parameters/NumberField.vue'
 import { orderedPairLimits, parallelsForBand } from '@/core/parameters'
 
 const props = defineProps<{

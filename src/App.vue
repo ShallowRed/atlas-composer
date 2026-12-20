@@ -64,7 +64,7 @@ function closeToast(id: string) {
 </template>
 
 <style scoped>
-@reference "tailwindcss";
+@reference "./styles.css";
 .body__inner main {
   @apply min-h-[calc(100vh-4rem)] py-8 flex flex-col;
 }
