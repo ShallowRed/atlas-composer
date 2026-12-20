@@ -74,6 +74,15 @@ describe('validateConfig', () => {
     ])
   })
 
+  it('accepts 1000 territories and reports one more', () => {
+    const config = structuredClone(minimal)
+    config.territories = Array.from({ length: 1000 }, (_, index) => ({ ...structuredClone(minimal.territories[0]), code: `ZZ-${index + 1}` }))
+    expect(validateConfig(config).valid).toBe(true)
+
+    config.territories.push({ ...structuredClone(minimal.territories[0]), code: 'ZZ-1001' })
+    expect(validateConfig(config).valid).toBe(false)
+  })
+
   it('accepts bounds across the antimeridian and on the edges of the globe', () => {
     const config = structuredClone(minimal)
     config.territories.push({ ...structuredClone(config.territories[0]), code: 'FR-MQ', bounds: [[170, -90], [-170, 90]] })
