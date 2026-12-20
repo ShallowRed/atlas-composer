@@ -1,5 +1,11 @@
 # @atlas-composer/specification
 
+## 4.0.0
+
+### Major Changes
+
+- 7f87890: The schema bounds a configuration to 1000 territories, and `validateConfig` refuses a configuration with more.
+
 ## 3.0.0
 
 ### Major Changes
