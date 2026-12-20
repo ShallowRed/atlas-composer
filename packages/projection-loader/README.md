@@ -1,14 +1,8 @@
 # @atlas-composer/projection-loader
 
-> A simple runtime engine for composite projections.
+> Runtime loader for Atlas Composer composite projections.
 
-This package allows you to render composite projections exported from **Atlas Composer** in your own applications. It is lightweight, and works seamlessly with D3.js.
-
-## Features
-
-- **Zero runtime dependencies** (excluding your choice of projection library).
-- **plugin architecture**: Only import the projection definitions you need.
-- **Type-Safe**: Written in TypeScript with full type definitions.
+This package loads composite projection configurations exported from Atlas Composer and returns a d3 projection. It has no runtime dependency besides the `d3-geo` peer dependency, ships with TypeScript types, and registers only the projection factories you pass to it.
 
 ## Installation
 
@@ -33,7 +27,7 @@ loader.register('conic-conformal', () => d3.geoConicConformal())
 // Load the composite projection
 const projection = loader.load(config, {
   width: 800,
-  height: 600
+  height: 600,
 })
 
 // Use with D3
@@ -76,9 +70,9 @@ The package also exports `validateConfig`, which returns `{ valid, errors, warni
 
 ## Projection parameters
 
-The loader applies `center`, `rotate`, `parallels`, `clipAngle` and `precision` when the configuration gives them, and keeps the value of the d3 factory otherwise. A `mercator` or an `equirectangular` placed by `center: [λ, φ]`, with a missing `rotate` or a `rotate` whose values are all zero, and without `clipAngle`, has its cut on the meridian λ + 180, opposite its center: the loader applies `rotate([-λ, 0, 0])` and `center([0, φ])`, which give each point the image of `center([λ, φ])` alone, a turn of the world apart beyond the cut. The scale of a territory is `referenceScale` × `scaleMultiplier`, and `scaleMultiplier` defaults to `DEFAULT_SCALE_MULTIPLIER` of the specification, 1. The loader ignores `scale`, `distance` and `tilt`, which the format accepts.
+The loader applies `center`, `rotate`, `parallels`, `clipAngle` and `precision` when present, keeping the d3 factory defaults otherwise. Territory scale is `referenceScale` × `scaleMultiplier` (defaulting to `1`), scaled to fit the requested `{ width, height }` relative to `canvasDimensions`. The loader ignores `scale`, `distance` and `tilt`.
 
-A box whose `minLon` exceeds `maxLon` crosses the antimeridian: it holds the longitudes from `minLon` to 180 and from −180 to `maxLon`, as `geoBounds` of d3-geo writes it; a loader older than projection-loader 3.5.0 reads it as empty. A territory without `pixelClipExtent` is clipped at its `bounds`, and a territory with neither is not clipped. A territory without `bounds` is drawn, and the composite projection returns `null` for its points.
+Center-placed `mercator` and `equirectangular` sub-projections have their cut on the opposite meridian, boxes with `minLon > maxLon` cross the antimeridian, and clipping falls back from `pixelClipExtent` to `bounds`. The [specification README](https://github.com/ShallowRed/atlas-composer/tree/main/packages/specification#format) defines these rules in full.
 
 ## API
 
@@ -120,7 +114,7 @@ projection.fitExtent([[20, 20], [780, 580]], {})
 projection.invert([400, 300]) // Returns [lon, lat] or null
 ```
 
-This makes the projection fully compatible with Observable Plot's auto-sizing behavior.
+This makes the projection compatible with Observable Plot's auto-sizing behavior.
 
 ### Sub-projections
 

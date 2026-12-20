@@ -1,19 +1,15 @@
 # @atlas-composer/projection-core
 
-> Low-level projection and stream utilities.
+> Low-level projection and stream utilities for composite maps.
 
-This package contains the mathematical core and stream manipulation logic used by `@atlas-composer/projection-loader` and the main application. It provides pure, zero-dependency tools for building complex map projections.
+This package holds the pure, zero-dependency projection and stream primitives shared by `@atlas-composer/projection-loader` and the Atlas Composer application. Application code loads exported configurations through `@atlas-composer/projection-loader`.
 
-## Core Functions
+## Exports
 
-- **Stream Multiplexing**: Splits a D3 geo stream into multiple branches (for creating composite views).
-- **Bounds Calculation**: Utilities for measuring projected geometry.
-- `placeCylindrical` gives the `center` and `rotate` of a sub-projection in a composite: a `mercator` or an `equirectangular` placed by its center has its cut on the meridian opposite this center. `CENTER_PLACED_CYLINDRICAL_IDS` lists these projections.
-- `isPointInBounds` tells whether a point is in a geographic box; a box whose `minLon` exceeds `maxLon` crosses the antimeridian.
-- `applyRenderingParameters` applies `clipAngle`, `precision` and the clip extent of a sub-projection.
-- **Coordinate Transformation**: Helpers for managing complex projection pipelines.
-
-> **Note:** Most users should use `@atlas-composer/projection-loader` instead of this package directly.
+- `buildCompositeProjection` and `createStreamMultiplexer` combine several d3 sub-projections into one composite projection and multiplex a geo stream across them.
+- `placeCylindrical` and `CENTER_PLACED_CYLINDRICAL_IDS` convert `center` and `rotate` for a `mercator` or `equirectangular` sub-projection so its cut falls on the meridian opposite its center.
+- `calculateClipExtentFromPixelOffset`, `calculateClipExtentFromBounds`, `inExtent` and `applyRenderingParameters` compute and apply `clipExtent`, `clipAngle` and `precision`.
+- `isPointInBounds`, `boundsFromArray`, `boundsToArray` and `invertWithBoundsValidation` test geographic bounding boxes (including boxes across the antimeridian where `minLon` exceeds `maxLon`) and invert points of a composite projection.
 
 ## Acknowledgments
 

@@ -14,14 +14,14 @@ A composite map brings distant territories together on one map, each with its ow
 
 The [Atlas Composer editor](https://shallowred.github.io/atlas-composer) runs in the browser. In the editor, a person can:
 
-- start from an atlas, chosen in the window of the atlases, such as France with its overseas territories, or from the free world, where zones traced on the world become the insets of the composite;
+- start from an atlas, such as France with its overseas territories, or from the free world, where zones traced on the world become the insets of the composite;
 - change the projections of the territories and their parameters and see the map update;
-- move the territories of a custom composite on the map;
-- export a custom composite as a JSON file, which another application draws with `@atlas-composer/projection-loader`.
+- move and resize the frames of the territories on the map;
+- export a composite as JSON for `@atlas-composer/projection-loader`, or download the map as SVG or PNG.
 
 ## Running the editor locally
 
-[AGENTS.md](AGENTS.md) describes the Node and pnpm versions. The editor reads the built files of the packages and the geographic data of an atlas, so these two steps come before the server:
+[AGENTS.md](AGENTS.md) describes the Node and pnpm versions. Build the workspace packages and prepare at least one atlas before starting the dev server:
 
 ```bash
 pnpm install
@@ -30,11 +30,11 @@ pnpm geodata:prepare france
 pnpm dev
 ```
 
-The server listens on http://localhost:5173. France is the default atlas. The command `pnpm geodata:prepare` takes one atlas of `configs/atlas-registry.json` at a time, and [docs/scripts.md](docs/scripts.md) describes its arguments.
+The server listens on http://localhost:5173. France is the default atlas. `pnpm geodata:prepare` prepares one atlas of `configs/atlas-registry.json` at a time ([docs/contributing.md](docs/contributing.md#geographic-data-scripts)).
 
 ## Packages
 
-The packages of `packages/` are published on npm:
+The packages in `packages/` are published on npm:
 
 - [`@atlas-composer/projection-loader`](packages/projection-loader/) reads an exported file and returns a d3 projection.
 - [`@atlas-composer/preset-library`](packages/preset-library/) publishes the presets of the editor, such as `france-standard`, and a catalog that describes them.
@@ -44,15 +44,10 @@ The packages of `packages/` are published on npm:
 
 ## Documentation
 
-- [Architecture](docs/architecture.md): the layers of the code and the steps from an action to the rendering.
-- [Atlases](docs/atlases.md): the registry, the configuration of an atlas and the procedure to add one.
-- [Projections](docs/projections.md): the projection definitions and the positioning of a territory.
-- [Presets](docs/presets.md): the preset types and the preset library.
-- [Export and import](docs/export.md): the exported file and its import.
-- [Mapping of the d3 composite parameters](docs/d3-to-atlas-parameter-mapping.md): the parameters of `d3-composite-projections` and those of a preset.
-- [Geographic data scripts](docs/scripts.md): the preparation and the validation of the data.
-- [Development](docs/development.md): the tests of the format and the rendering, the release and the debug logs.
-- [Architecture decisions](docs/adrs.md): each decision and its reasons.
+- [Architecture](docs/architecture.md): framing, workspace packages, layers and domain invariants.
+- [Architecture decisions](docs/adrs.md): recorded decisions and their reasons.
+- [Contributing](docs/contributing.md): adding an atlas, a preset or a projection, converting layouts from `d3-composite-projections`, and running geographic data scripts.
+- [Development](docs/development.md): tests and references, GIS and PROJ checks, package releases, deployment and debug logs.
 
 ## Acknowledgments
 
