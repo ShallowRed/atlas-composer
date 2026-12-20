@@ -10,82 +10,36 @@
     "atlases": "Atlases",
     "examples": "Examples"
   },
-  "atlas": {
-    "select": "Select Atlas",
-    "categories": {
-      "country": "Country",
-      "region": "Region & union",
-      "world": "World"
-    },
-    "france": "France",
-    "portugal": "Portugal",
-    "spain": "Spain",
-    "europe": "European Union",
-    "usa": "United States"
-  },
   "projection": {
-    "select": "Select projection",
-    "type": "Projection type",
-    "cartographic": "Cartographic projection",
-    "mercator": "Mercator",
-    "naturalEarth": "Natural Earth",
-    "equalEarth": "Equal Earth",
-    "composite": "Composite projection",
-    "custom": "Custom"
+    "cartographic": "Cartographic projection"
   },
   "mode": {
     "select": "Territories to include",
     "compositeCustom": "Custom composite projection"
   },
   "territory": {
-    "controls": "Territory controls",
-    "byTerritory": "By territory",
-    "groupBy": "Group by",
-    "position": "Position",
-    "scale": "Scale factor",
     "reset": "Reset all",
-    "mainland": "Mainland",
-    "overseas": "Overseas territories",
     "territories": "Territories",
     "empty": "No territory in the composition. In the Zones step, add a territory in \"Territories to include\" or trace a zone.",
-    "noTerritories": "No territories available.",
-    "checkData": "Check the data or change region.",
-    "adjustPosition": "Adjust territory positions and scale using the sliders below",
-    "dragToMove": "Drag to move",
-    "dragHint": "Drag territories on the map to reposition them, or use the controls below for precise adjustments",
-    "grabToMove": "Click and drag to move territory",
     "parameters": {
       "position": "Position",
       "layout": "Layout",
-      "view": "View & scale",
       "noRelevantParameters": "No adjustable parameters",
       "noRelevantParametersMessage": "This projection family ({family}) has no adjustable parameters for individual territories.",
       "projectionShort": "Projection",
       "advancedShort": "Advanced"
     },
     "setManager": {
-      "title": "Territory manager",
-      "active": "Active territories",
       "remove": "Remove territory",
-      "noActive": "No active territory set",
-      "available": "Available territories",
       "add": "Click to add",
       "noCollections": "No territory collections available",
-      "groupingLogic": "Grouping logic",
-      "switchGrouping": "Switch grouping"
+      "groupingLogic": "Grouping logic"
     },
     "resetOne": "Reset this territory"
   },
   "settings": {
-    "title": "Configuration",
-    "viewConfigTitle": "View configuration",
-    "territoryConfigTitle": "Projection configuration",
-    "projectionTitle": "Projection selector",
     "language": "Language",
-    "resolution": "Data resolution",
-    "region": "Atlas",
     "graticule": "Graticule",
-    "sphere": "Show sphere outline",
     "compositionBorders": "Borders",
     "mapLimits": "Limits",
     "renderingOptions": "Rendering options"
@@ -94,10 +48,8 @@
     "select": "Select…",
     "close": "Close",
     "cancel": "Cancel",
-    "search": "Search",
     "showProjectionInformation": "Show projection information",
-    "projectionInformation": "Projection information",
-    "searchProjections": "Search projections..."
+    "projectionInformation": "Projection information"
   },
   "projectionParams": {
     "rotateLongitude": "Longitude",
@@ -121,13 +73,11 @@
   "projectionControls": {
     "global": {
       "title": "Canvas",
-      "description": "These settings control the ideal display size and base scale for your composite projection. Canvas dimensions set the SVG viewport size, while reference scale controls the zoom level of all territories.",
       "canvasDimensions": "Canvas dimensions",
       "canvasWidth": "Canvas Width",
       "canvasHeight": "Canvas Height",
       "lockAspectRatio": "Lock the aspect ratio",
       "referenceScale": "Reference Scale",
-      "scaleWarning": "Changing the reference scale will affect all territories. Individual territory scale multipliers are preserved.",
       "resetToDefaults": "Reset"
     }
   },
@@ -139,21 +89,8 @@
   },
   "actions": {
     "loading": "Loading...",
-    "loadingData": "Loading data...",
-    "preparingMaps": "Preparing geographic maps",
-    "error": "Error",
     "close": "Close",
-    "save": "Save",
-    "cancel": "Cancel",
-    "apply": "Apply",
-    "export": "Export",
-    "search": "Search",
-    "closeSearch": "Close search",
-    "searchProjections": "Search projections...",
-    "clear": "Clear",
-    "noProjectionsFound": "No projections found matching your search",
-    "showProjectionInformation": "Show projection information",
-    "projectionInformation": "Projection information"
+    "export": "Export"
   },
   "share": {
     "button": "Share",
@@ -164,13 +101,7 @@
   },
   "presets": {
     "label": "Preset layout",
-    "loading": "Loading preset...",
-    "names": {
-      "default": "Default",
-      "test": "Test",
-      "compact": "Compact",
-      "spread": "Spread"
-    }
+    "loading": "Loading preset..."
   },
   "proposal": {
     "newComposition": "New composition",
@@ -316,9 +247,7 @@
     },
     "info": {
       "preserves": "Preserves",
-      "distorts": "Distorts",
-      "creator": "Creator",
-      "year": "Year"
+      "distorts": "Distorts"
     }
   },
   "errors": {

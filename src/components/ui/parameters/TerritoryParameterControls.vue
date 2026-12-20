@@ -8,9 +8,9 @@ import type {
 
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import NumberField from '@/components/ui/forms/NumberField.vue'
-import ParameterInput from '@/components/ui/forms/ParameterInput.vue'
+import NumberField from '@/components/ui/parameters/NumberField.vue'
 import ParallelsControl from '@/components/ui/parameters/ParallelsControl.vue'
+import ParameterInput from '@/components/ui/parameters/ParameterInput.vue'
 
 import ParameterValidationFeedback from '@/components/ui/parameters/ParameterValidationFeedback.vue'
 import Alert from '@/components/ui/primitives/Alert.vue'

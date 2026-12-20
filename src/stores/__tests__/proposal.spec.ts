@@ -2,8 +2,7 @@ import type { AtlasId, TerritoryCode } from '@/types/branded'
 import { readFile } from 'node:fs/promises'
 import { describe, expect, it, vi } from 'vitest'
 import { buildApplicationComposite, importIntoApplication, openCompositeWithContours, openFreeWorldWithCartographer, startApplication, territoriesWithContours } from '@/__tests__/composite-utils'
-import { readPresetFiles, withSetup } from '@/__tests__/test-utils'
-import { useTerritoryTransforms } from '@/composables/useTerritoryTransforms'
+import { readPresetFiles } from '@/__tests__/test-utils'
 import { useUrlState } from '@/composables/useUrlState'
 import { rectFromFrame, subProjectionAnchor } from '@/core/positioning'
 import { shapeFrame } from '@/core/positioning/fit'
@@ -35,7 +34,7 @@ async function propose(codes: TerritoryCode[] = [MAIN, RYUKYU]) {
   useCompositionStore().startProposal(codes, OPTIONS)
 }
 
-const differsFromReference = () => withSetup(useTerritoryTransforms).differsFromReference.value
+const differsFromReference = () => useCompositionStore().differsFromReference
 const parametersOf = (code: TerritoryCode) => useParameterStore().getTerritoryParameters(code)
 // The rectangle of the canvas that the frame of a territory covers, at some parameters
 function rectOf(parameters: { pixelClipExtent?: [number, number, number, number], translateOffset?: [number, number] }) {

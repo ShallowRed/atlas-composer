@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ProposalOptionsControls from '@/components/configuration/ProposalOptionsControls.vue'
 import DropdownControl from '@/components/ui/forms/DropdownControl.vue'
-import { useTerritoryTransforms } from '@/composables/useTerritoryTransforms'
+import { useTerritoryData } from '@/composables/useTerritoryData'
 import { useViewState } from '@/composables/useViewState'
 import { zoneNumber } from '@/core/zones'
 import { useCompositionStore } from '@/stores/composition'
@@ -12,7 +12,7 @@ import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 
 const { t } = useI18n()
-const { territories, differsFromReference } = useTerritoryTransforms()
+const { territories } = useTerritoryData()
 const { isFreeWorldMode } = useViewState()
 const compositionStore = useCompositionStore()
 const entriesStore = useCompositionEntriesStore()
@@ -46,18 +46,18 @@ function chooseMainMap(value: string) {
       :label="t('zones.mainMap.label')"
       :options="mainMapOptions"
       icon="ri-map-2-line"
-      :disabled="differsFromReference"
+      :disabled="compositionStore.differsFromReference"
       @update:model-value="chooseMainMap"
     />
     <ProposalOptionsControls
       :arrangement="presetDefaults.proposal.arrangement"
       :scale-mode="presetDefaults.proposal.scaleMode"
-      :disabled="differsFromReference"
+      :disabled="compositionStore.differsFromReference"
       @update:arrangement="compositionStore.recomposeProposal({ arrangement: $event })"
       @update:scale-mode="compositionStore.recomposeProposal({ scaleMode: $event })"
     />
     <p
-      v-if="differsFromReference"
+      v-if="compositionStore.differsFromReference"
       class="text-xs text-base-content/70"
     >
       {{ t('proposal.adjusted') }}

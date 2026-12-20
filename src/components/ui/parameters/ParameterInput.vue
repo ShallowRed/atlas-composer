@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { AxisControl } from '@/core/parameters'
 import { computed } from 'vue'
-import NumberField from '@/components/ui/forms/NumberField.vue'
-import ParameterTrack from '@/components/ui/forms/ParameterTrack.vue'
+import NumberField from '@/components/ui/parameters/NumberField.vue'
+import ParameterTrack from '@/components/ui/parameters/ParameterTrack.vue'
 
 interface Props {
   label: string

@@ -15,7 +15,7 @@ import ShareButton from '@/components/ui/settings/ShareButton.vue'
 import ZoneBoundsForm from '@/components/zones/ZoneBoundsForm.vue'
 import ZoneList from '@/components/zones/ZoneList.vue'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
-import { useTerritoryTransforms } from '@/composables/useTerritoryTransforms'
+import { useTerritoryVisibility } from '@/composables/useTerritoryVisibility'
 import { useViewState } from '@/composables/useViewState'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
@@ -27,7 +27,7 @@ const atlasStore = useAtlasStore()
 const compositionStore = useCompositionStore()
 const { isFreeWorldMode } = useViewState()
 const { hasSelectedTerritory } = useSelectedTerritory()
-const { shouldShowEmptyState } = useTerritoryTransforms()
+const { shouldShowEmptyState } = useTerritoryVisibility()
 
 const showExport = ref(false)
 
