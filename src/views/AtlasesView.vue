@@ -20,13 +20,18 @@ const chosenAtlas = computed(() =>
 
 <template>
   <div class="flex flex-col gap-8">
-    <h1 class="text-3xl font-bold">
-      {{ t('nav.atlases') }}
-    </h1>
+    <header class="flex max-w-2xl flex-col gap-3">
+      <h1 class="text-3xl font-bold">
+        {{ t('nav.atlases') }}
+      </h1>
+      <p class="text-lg text-base-content/80">
+        {{ t('atlases.intro', { count: atlases.length }) }}
+      </p>
+    </header>
 
     <FreeWorldEntry />
 
-    <div class="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
+    <div class="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
       <nav
         class="card card-border self-start bg-base-100"
         :aria-label="t('nav.atlases')"
@@ -73,7 +78,10 @@ const chosenAtlas = computed(() =>
             class="btn btn-primary"
           >
             {{ t('atlases.open') }}
-            <i class="ri-arrow-right-line" />
+            <i
+              class="ri-arrow-right-line"
+              aria-hidden="true"
+            />
           </RouterLink>
         </div>
         <ul class="list px-2 pb-2">
@@ -82,13 +90,16 @@ const chosenAtlas = computed(() =>
             :key="layout.id"
             class="list-row"
           >
-            <div class="list-col-grow">
-              <p class="font-medium">
-                {{ layout.name }}
-              </p>
+            <div class="list-col-grow flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="font-medium">
+                  {{ layout.name }}
+                </p>
+                <code class="badge badge-sm badge-ghost font-mono">{{ layout.id }}</code>
+              </div>
               <p
                 v-if="layout.description"
-                class="text-base-content/70"
+                class="text-sm text-base-content/70"
               >
                 {{ layout.description }}
               </p>

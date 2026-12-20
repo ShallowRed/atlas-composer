@@ -39,7 +39,7 @@
 }
 
 @utility page-column {
-  @apply mx-auto w-full max-w-3xl px-2;
+  @apply mx-auto w-full max-w-5xl px-4 sm:px-6;
 }
 
 /* The editor on a very wide screen: the map keeps its proportion to the panel */

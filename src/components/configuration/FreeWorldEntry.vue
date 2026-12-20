@@ -3,12 +3,6 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { FREE_WORLD_ATLAS_ID } from '@/core/atlases/utils'
 
-withDefaults(defineProps<{
-  headingTag?: 'h2' | 'h3'
-}>(), {
-  headingTag: 'h2',
-})
-
 const { t } = useI18n()
 </script>
 
@@ -20,12 +14,9 @@ const { t } = useI18n()
         aria-hidden="true"
       />
       <div class="flex min-w-0 flex-1 basis-48 flex-col gap-1">
-        <component
-          :is="headingTag"
-          class="font-semibold"
-        >
+        <h2 class="font-semibold">
           {{ t('start.world') }}
-        </component>
+        </h2>
         <p class="text-sm text-base-content/70">
           {{ t('freeWorld.description') }}
         </p>

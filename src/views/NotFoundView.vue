@@ -6,19 +6,43 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="flex flex-col items-start gap-4">
-    <h1 class="text-3xl font-bold">
-      {{ t('notFound.title') }}
-    </h1>
-    <p class="text-lg text-base-content/80">
-      {{ t('notFound.description') }}
-    </p>
-    <RouterLink
-      to="/"
-      class="btn btn-primary"
-    >
-      {{ t('nav.openApp') }}
-      <i class="ri-arrow-right-line" />
-    </RouterLink>
+  <div class="flex flex-col">
+    <section class="card card-border max-w-xl bg-base-100">
+      <div class="card-body gap-4">
+        <p class="font-mono text-xs text-base-content/60">
+          404
+        </p>
+        <h1 class="text-3xl font-bold">
+          {{ t('notFound.title') }}
+        </h1>
+        <p class="text-base-content/80">
+          {{ t('notFound.description') }}
+        </p>
+        <div class="flex flex-wrap gap-2 pt-2">
+          <RouterLink
+            to="/"
+            class="btn btn-primary"
+          >
+            {{ t('nav.openApp') }}
+            <i
+              class="ri-arrow-right-line"
+              aria-hidden="true"
+            />
+          </RouterLink>
+          <RouterLink
+            to="/atlas"
+            class="btn"
+          >
+            {{ t('nav.atlases') }}
+          </RouterLink>
+          <RouterLink
+            to="/examples"
+            class="btn"
+          >
+            {{ t('nav.examples') }}
+          </RouterLink>
+        </div>
+      </div>
+    </section>
   </div>
 </template>
