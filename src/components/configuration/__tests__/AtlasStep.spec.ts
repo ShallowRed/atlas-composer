@@ -10,8 +10,9 @@ import PresetSelector from '@/components/ui/presets/PresetSelector.vue'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { getAtlasPresets } from '@/core/atlases/registry'
 import { FREE_WORLD_ATLAS_ID } from '@/core/atlases/utils'
-import { ok } from '@/core/types/result'
+import { err, ok } from '@/core/types/result'
 import i18n from '@/i18n'
+import { PresetLoader } from '@/services/presets/preset-loader'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
@@ -151,7 +152,7 @@ describe('atlas step', () => {
 
     await choice(wrapper, 'An atlas').trigger('click')
     await chooseInPicker('France')
-    expect(useCompositionLossGuard().pendingAction.value).toBe('Opening this atlas')
+    expect(useCompositionLossGuard().pendingMessage.value).toBe('Opening this atlas replaces the composition and its traced zones.')
     expect(selectAtlas).not.toHaveBeenCalled()
 
     useCompositionLossGuard().answer(true)
@@ -167,7 +168,7 @@ describe('atlas step', () => {
 
     await choice(wrapper, 'Free world').trigger('click')
     await flushPromises()
-    expect(useCompositionLossGuard().pendingAction.value).toBe('Opening the free world')
+    expect(useCompositionLossGuard().pendingMessage.value).toBe('Opening the free world replaces the composition and its traced zones.')
     expect(openFreeWorld).not.toHaveBeenCalled()
 
     useCompositionLossGuard().answer(true)
@@ -182,7 +183,7 @@ describe('atlas step', () => {
 
     await choice(wrapper, 'Free world').trigger('click')
     await flushPromises()
-    expect(useCompositionLossGuard().pendingAction.value).toBeNull()
+    expect(useCompositionLossGuard().pendingMessage.value).toBeNull()
     wrapper.unmount()
 
     await openCompositeWithContours(FRANCE)
@@ -191,7 +192,7 @@ describe('atlas step', () => {
 
     await choice(atlas, 'An atlas').trigger('click')
     await chooseInPicker('France')
-    expect(useCompositionLossGuard().pendingAction.value).toBeNull()
+    expect(useCompositionLossGuard().pendingMessage.value).toBeNull()
   })
 
   it('stays on the step after a chosen layout', async () => {
@@ -237,5 +238,17 @@ describe('atlas step', () => {
     expect(wrapper.get('fieldset').attributes('disabled')).toBeDefined()
     expect(buttonNamed(wrapper, 'New composition')!.element.closest('fieldset[disabled]')).not.toBeNull()
     expect(choice(wrapper, 'An atlas').find('.loading').exists()).toBe(true)
+  })
+
+  it('turns off the layouts and the new composition after a failed opening, and keeps the choice of an atlas', async () => {
+    await startApplication(FRANCE)
+    vi.spyOn(PresetLoader, 'loadPreset').mockResolvedValueOnce(err({ code: 'PRESET_UNKNOWN', presetId: 'none' }))
+    await useCompositionStore().startMapView()
+    const wrapper = mountStep()
+
+    expect(useAppStore().showSkeleton).toBe(false)
+    expect(wrapper.get('fieldset').attributes('disabled')).toBeDefined()
+    expect(choice(wrapper, 'An atlas').attributes('disabled')).toBeUndefined()
+    expect(choice(wrapper, 'Free world').attributes('disabled')).toBeUndefined()
   })
 })

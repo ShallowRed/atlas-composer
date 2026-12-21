@@ -1,21 +1,25 @@
 <script setup lang="ts">
 import type { Toast } from '@/components/ui/export/ToastNotification.vue'
 import { useTitle } from '@vueuse/core'
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute } from 'vue-router'
 import ToastNotification from '@/components/ui/export/ToastNotification.vue'
 import AppFooter from '@/components/ui/layout/AppFooter.vue'
 import AppHeader from '@/components/ui/layout/AppHeader.vue'
 import { useErrorMessage } from '@/composables/useErrorMessage'
+import { useUrlState } from '@/composables/useUrlState'
+import { useCompositionStore } from '@/stores/composition'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useUIStore } from '@/stores/ui'
 
 const route = useRoute()
+const compositionStore = useCompositionStore()
 const geoDataStore = useGeoDataStore()
 const uiStore = useUIStore()
 const { errorMessage } = useErrorMessage()
 const { t } = useI18n()
+const { openFromAddress } = useUrlState()
 
 useTitle(computed(() => {
   const { titleKey } = route.meta
@@ -26,14 +30,32 @@ const fillsViewport = computed(() => route.meta.fillViewport === true)
 
 const GEO_DATA_TOAST_ID = 'geo-data-error'
 
+// Another page of the site opens the editor again on the return to it
+const canRetryOpening = computed(() => compositionStore.hasOpeningFailed && route.name === 'map')
+
 const toasts = computed<Toast[]>(() => [
-  ...(geoDataStore.error ? [{ id: GEO_DATA_TOAST_ID, message: errorMessage(geoDataStore.error), type: 'error' as const }] : []),
+  ...(geoDataStore.error
+    ? [{
+        id: GEO_DATA_TOAST_ID,
+        message: errorMessage(geoDataStore.error),
+        type: 'error' as const,
+        action: canRetryOpening.value ? t('actions.retry') : undefined,
+      }]
+    : []),
   ...uiStore.toasts.map(toast => ({
     id: toast.id,
     type: toast.type,
     message: 'error' in toast ? errorMessage(toast.error) : toast.message,
   })),
 ])
+
+const main = useTemplateRef<HTMLElement>('main')
+
+// The message leaves with its button, which had the focus: the page takes it
+function retryOpening() {
+  main.value?.focus({ preventScroll: true })
+  void openFromAddress()
+}
 
 function closeToast(id: string) {
   if (id === GEO_DATA_TOAST_ID) {
@@ -51,7 +73,12 @@ function closeToast(id: string) {
     :class="{ 'app-shell': fillsViewport }"
   >
     <AppHeader class="h-[4.5rem]" />
-    <main :class="{ 'page-column': !fillsViewport }">
+    <main
+      ref="main"
+      tabindex="-1"
+      class="outline-none"
+      :class="{ 'page-column': !fillsViewport }"
+    >
       <RouterView class="flex-1" />
     </main>
     <AppFooter v-if="!fillsViewport" />
@@ -59,6 +86,7 @@ function closeToast(id: string) {
     <ToastNotification
       :toasts="toasts"
       @close="closeToast"
+      @action="retryOpening"
     />
   </div>
 </template>

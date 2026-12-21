@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { importIntoApplication, openAtlasWithCartographer, openFreeWorldWithCartographer, resumeIntoApplication } from '@/__tests__/composite-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
-import { readCompositeConfig } from '@/core/presets'
+import { readCompositionFile } from '@/core/presets'
 import { exportedFile } from '@/core/presets/composition-state'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { useCompositionStore } from '@/stores/composition'
@@ -58,6 +58,7 @@ function lastActive(): TerritoryCode {
 
 describe('the state of the editor through the saved composition', () => {
   afterEach(() => {
+    localStorage.clear()
     vi.restoreAllMocks()
   })
 
@@ -66,7 +67,7 @@ describe('the state of the editor through the saved composition', () => {
 
     const { saved, resumed, before, after } = await resumeCurrent()
 
-    expect(readCompositeConfig(saved, { atlasConfig: getAtlasConfig(atlasId), canvasDimensions: DEFAULT_CANVAS_DIMENSIONS }).ok).toBe(true)
+    expect(readCompositionFile(saved, { atlasConfig: getAtlasConfig(atlasId), canvasDimensions: DEFAULT_CANVAS_DIMENSIONS }).ok).toBe(true)
     expect(withoutDate(resumed)).toEqual(withoutDate(saved))
     expect(after).toEqual(before)
   })
@@ -82,6 +83,17 @@ describe('the state of the editor through the saved composition', () => {
     expect(saved.editor?.uncheckedTerritories).toHaveLength(1)
     expect(withoutDate(resumed)).toEqual(withoutDate(saved))
     expect(after).toEqual({ ...before, differsFromReference: true })
+  })
+
+  it('keeps the place of an unchecked territory among the entries', async () => {
+    await openAtlasWithCartographer('france' as AtlasId)
+    const codes = () => useCompositionEntriesStore().entries.map(({ code }) => code)
+    const before = codes()
+    useCompositionStore().removeTerritoryFromComposite(before[0]!)
+
+    await resumeCurrent()
+
+    expect(codes()).toEqual(before)
   })
 
   it.each(ATLASES)('keeps %s with a territory adjusted by hand as differing from its preset', async (atlasId) => {

@@ -4,9 +4,10 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { getActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { effect, isRef, toRaw } from 'vue'
+import { effect, isRef, nextTick, toRaw } from 'vue'
 import { openAtlasWithCartographer, openFreeWorldWithCartographer, territoriesWithContours } from '@/__tests__/composite-utils'
-import { loadAtlasFromConfigs } from '@/__tests__/test-utils'
+import { loadAtlasFromConfigs, withSetup } from '@/__tests__/test-utils'
+import { COMPOSITION_FILE_STORES, useSavedComposition } from '@/composables/useSavedComposition'
 import { getAtlasConfig } from '@/core/atlases/registry'
 import { EXAMPLES } from '@/core/examples'
 import { TerritoryDataLoader } from '@/services/data/territory-data-loader'
@@ -19,6 +20,7 @@ import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useProjectionStore } from '@/stores/projection'
+import { useSavedCompositionStore } from '@/stores/saved-composition'
 import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
 import { createPresetId } from '@/types/branded'
@@ -217,6 +219,17 @@ const TABLE: Record<string, StoreEntry> = {
     modifies: {},
     unchanged: {},
   },
+  useSavedCompositionStore: {
+    class: 'outside',
+    modifies: {},
+    unchanged: {
+      readAtOpening: call(() => useSavedCompositionStore().readAtOpening({ withLink: false })),
+      beginOpening: call(() => useSavedCompositionStore().beginOpening()),
+      endOpening: call(() => useSavedCompositionStore().endOpening({ writes: true })),
+      markChanged: call(() => useSavedCompositionStore().markChanged()),
+      save: call(() => useSavedCompositionStore().save()),
+    },
+  },
   useUIStore: {
     class: 'outside',
     modifies: {},
@@ -339,6 +352,7 @@ function storeFile(name: string): string {
 
 describe('the stores and the actions that change the composition file', () => {
   afterEach(() => {
+    localStorage.clear()
     vi.restoreAllMocks()
   })
 
@@ -360,6 +374,28 @@ describe('the stores and the actions that change the composition file', () => {
     const { before, during, after } = await filesAround(entry)
 
     expect(during !== before || after !== before).toBe(true)
+  })
+
+  const subscribedStores = Object.entries(TABLE).filter(([, { class: storeClass }]) => storeClass === 'subscribed')
+
+  it('are subscribed to by the saved composition, for each subscribed store', () => {
+    const names = COMPOSITION_FILE_STORES.map(useStore => storeFunctions.find(([, candidate]) => candidate as unknown === useStore)![0])
+
+    expect(names.sort()).toEqual(subscribedStores.map(([name]) => name).sort())
+  })
+
+  const subscribedCalls = subscribedStores.flatMap(([name, { modifies }]) => Object.entries(modifies).map(([action, entry]) => [`${name}().${action}`, entry] as const))
+
+  it.each(subscribedCalls)('%s marks the saved composition as changed', async (_action, { opening, arrange, run }) => {
+    await open(opening)
+    await arrange?.()
+    const markChanged = vi.spyOn(useSavedCompositionStore(), 'markChanged')
+    withSetup(useSavedComposition)
+
+    await run()
+    await nextTick()
+
+    expect(markChanged).toHaveBeenCalled()
   })
 
   it.each(unchangingCalls)('%s leaves the exported file unchanged', async (_action, entry) => {

@@ -7,7 +7,7 @@ import type { GeoDataError, ImportError, InitializationError, PresetApplicationE
 import type { Result } from '@/core/types/result'
 import type { SharedLink, SharedLinkProposal } from '@/core/view'
 import type { SupportedLocale } from '@/i18n'
-import type { AtlasId, TerritoryCode } from '@/types'
+import type { AtlasConfig, AtlasId, TerritoryCode } from '@/types'
 import type { PresetId } from '@/types/branded'
 import type { AtlasInitializationOptions, PresetLoadOptions } from '@/types/initialization'
 import type { ProjectionParameters } from '@/types/projection-parameters'
@@ -19,7 +19,7 @@ import { getAtlasConfig, getDefaultPreset } from '@/core/atlases/registry'
 import { FREE_WORLD_ATLAS_ID, isFreeWorld } from '@/core/atlases/utils'
 import { parameterRegistry } from '@/core/parameters'
 import { frameRect, territoryRect } from '@/core/positioning/fit'
-import { compositionStateFromConfig, emptyCompositionState } from '@/core/presets'
+import { compositionStateFromConfig, emptyCompositionState, readCompositionFile } from '@/core/presets'
 import { DEFAULT_CANVAS_DIMENSIONS, DEFAULT_TERRITORY_PROJECTION_ID } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
 import { ARRANGEMENTS, freeCell, proposeAddition, proposeComposition, SCALE_MODES } from '@/core/territories/proposal'
@@ -36,6 +36,7 @@ import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useProjectionStore } from '@/stores/projection'
+import { useSavedCompositionStore } from '@/stores/saved-composition'
 import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
 import { logger } from '@/utils/logger'
@@ -58,14 +59,20 @@ export const useCompositionStore = defineStore('composition', () => {
   const parameterStore = useParameterStore()
   const presetDefaults = usePresetDefaultsStore()
   const projectionStore = useProjectionStore()
+  const savedComposition = useSavedCompositionStore()
   const uiStore = useUIStore()
   const viewStore = useViewStore()
 
   let initializationRun = 0
   // From the entry in initializeAtlas to its end, for the most recent initialization: a zone traced then would be cleared
   const isInitializing = ref(false)
-  // A zone traced during the initialization of an atlas or the load of a layout would be cleared
-  const zoneTracingDisabled = computed(() => isInitializing.value || appStore.showSkeleton)
+  // How the most recent initialization ended
+  const lastOpening = ref<'none' | 'succeeded' | 'failed'>('none')
+  // A change made during an opening, or after a failed one, would be neither saved nor announced as lost
+  const isEditable = computed(() => lastOpening.value === 'succeeded' && !isInitializing.value)
+  const hasOpeningFailed = computed(() => lastOpening.value === 'failed' && !isInitializing.value)
+  // A zone traced during the load of a layout would be cleared
+  const zoneTracingDisabled = computed(() => !isEditable.value || appStore.showSkeleton)
 
   // The list of the panel: the active entries in their order, zones included
   const listedEntries = computed<CompositionEntry[]>(() =>
@@ -79,31 +86,45 @@ export const useCompositionStore = defineStore('composition', () => {
     )
   })
 
-  async function startMapView(sharedLink?: SharedLink): Promise<void> {
+  // Opens the link, or else the saved composition, or else the current atlas; a link without a valid atlas is ignored.
+  // Gives whether the opening ended without failure and without another one that supersedes it
+  async function startMapView(sharedLink?: SharedLink): Promise<boolean> {
     geoDataStore.clearError()
 
-    if (sharedLink?.atlas) {
-      atlasStore.selectedAtlasId = sharedLink.atlas
+    const link = sharedLink?.atlas ? sharedLink : undefined
+    const saved = savedComposition.readAtOpening({ withLink: link !== undefined })
+    const atlasId = link?.atlas ?? saved?.atlasId
+    if (atlasId) {
+      atlasStore.selectedAtlasId = atlasId
     }
 
-    const result = await initializeAtlas({ sharedLink })
+    const pending = initializeAtlas({ sharedLink: link, saved: saved?.value, writes: false })
+    const run = initializationRun
+    const result = await pending
 
     if (!result.ok) {
       geoDataStore.failInitialization(result.error)
       debug('Initialization error: %O', result.error)
     }
+    return result.ok && run === initializationRun
   }
 
   async function initializeAtlas(options: AtlasInitializationOptions = {}): Promise<Result<void, InitializationError>> {
     isInitializing.value = true
+    savedComposition.beginOpening()
     const pending = initialize(options)
     const run = initializationRun
+    let succeeded = false
     try {
-      return await pending
+      const result = await pending
+      succeeded = result.ok
+      return result
     }
     finally {
       if (run === initializationRun) {
         isInitializing.value = false
+        lastOpening.value = succeeded ? 'succeeded' : 'failed'
+        savedComposition.endOpening({ writes: options.writes === true && succeeded })
       }
     }
   }
@@ -111,7 +132,7 @@ export const useCompositionStore = defineStore('composition', () => {
   async function initialize(
     options: AtlasInitializationOptions,
   ): Promise<Result<void, InitializationError>> {
-    const { sharedLink } = options
+    const { sharedLink, saved } = options
     const atlasId = atlasStore.selectedAtlasId
     const run = ++initializationRun
     const isSuperseded = () => run !== initializationRun
@@ -134,6 +155,18 @@ export const useCompositionStore = defineStore('composition', () => {
       return ok(compositionStateFromConfig(presetResult.value.config))
     }
 
+    const savedState = (atlasConfig: AtlasConfig): CompositionState | null => {
+      if (saved === undefined) {
+        return null
+      }
+      const read = readCompositionFile(saved, { atlasConfig, canvasDimensions: DEFAULT_CANVAS_DIMENSIONS })
+      if (!read.ok) {
+        debug('Saved composition refused: %O', read.error)
+        return null
+      }
+      return compositionStateFromConfig(read.value, { resume: true, catalogueCodes: atlasStore.territoryCodes })
+    }
+
     try {
       const loadedAtlas = await atlasStore.loadAtlas(atlasId)
       if (isSuperseded()) {
@@ -149,7 +182,8 @@ export const useCompositionStore = defineStore('composition', () => {
       geoDataStore.setReinitializing(true)
       clearAllApplicationData()
 
-      const state = isFreeWorld(atlasId) ? ok(emptyCompositionState()) : await defaultPresetState()
+      const resumed = savedState(atlasConfig)
+      const state = resumed ? ok(resumed) : isFreeWorld(atlasId) ? ok(emptyCompositionState()) : await defaultPresetState()
       if (isSuperseded()) {
         return ok(undefined)
       }
@@ -157,7 +191,7 @@ export const useCompositionStore = defineStore('composition', () => {
         return fail(state.error)
       }
 
-      applyCompositionState(state.value, { fromLayout: true })
+      applyCompositionState(state.value, { fromLayout: !resumed })
 
       // With a link of a proposal, initializeAtlas applies the territories once the geometries, which the proposal reads, are loaded
       const linkProposal = sharedLink?.proposal
@@ -270,7 +304,7 @@ export const useCompositionStore = defineStore('composition', () => {
 
   async function readConfigurationFile(file: File): Promise<Result<CompositeProjectionConfig, ImportError>> {
     const atlasConfig = atlasStore.currentAtlasConfig
-    if (!atlasConfig || atlasConfig.id !== atlasStore.selectedAtlasId) {
+    if (!isEditable.value || !atlasConfig || atlasConfig.id !== atlasStore.selectedAtlasId) {
       return err({ code: 'IMPORT_ATLAS_NOT_LOADED' })
     }
 
@@ -589,8 +623,9 @@ export const useCompositionStore = defineStore('composition', () => {
       return
     }
 
+    savedComposition.save({ leaving: true })
     atlasStore.selectedAtlasId = atlasId
-    const result = await initializeAtlas()
+    const result = await initializeAtlas({ writes: true })
 
     if (result.ok) {
       debug('Atlas changed: %s -> %s', previousAtlasId, atlasId)
@@ -602,8 +637,9 @@ export const useCompositionStore = defineStore('composition', () => {
   // The free world, empty, in the atlas world
   async function openFreeWorld(): Promise<void> {
     const previousAtlasId = atlasStore.selectedAtlasId
+    savedComposition.save({ leaving: true })
     atlasStore.selectedAtlasId = FREE_WORLD_ATLAS_ID
-    const result = await initializeAtlas()
+    const result = await initializeAtlas({ writes: true })
 
     if (result.ok) {
       debug('Free world opened from %s', previousAtlasId)
@@ -617,14 +653,17 @@ export const useCompositionStore = defineStore('composition', () => {
     debug('Atlas change failed: %O', failure)
     atlasStore.selectedAtlasId = atlasId
     uiStore.showErrorToast(failure, 5000)
-    const restored = await initializeAtlas()
+    const restored = await initializeAtlas({ writes: false })
     if (!restored.ok) {
+      geoDataStore.failInitialization(restored.error)
       debug('Atlas restore failed: %O', restored.error)
     }
   }
 
   return {
     isInitializing,
+    isEditable,
+    hasOpeningFailed,
     zoneTracingDisabled,
     listedEntries,
     differsFromReference,

@@ -10,17 +10,30 @@ import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
 import { useUrlState } from '../useUrlState'
 
-const route = vi.hoisted(() => ({ query: {} as Record<string, string> }))
+const route = vi.hoisted(() => ({ name: 'map', query: {} as Record<string, string> }))
+const replace = vi.hoisted(() => vi.fn())
 
 vi.mock('vue-router', () => ({
   useRoute: () => route,
-  useRouter: () => ({ replace: vi.fn() }),
+  useRouter: () => ({ replace }),
 }))
 
 describe('useUrlState', () => {
   beforeEach(() => {
     route.query = {}
     vi.restoreAllMocks()
+  })
+
+  it.each([['map', [[{ name: 'map' }]]], ['atlases', []]])('removes the link of the address on the route %s only when it is the editor', async (name, calls) => {
+    await startApplication('france' as AtlasId)
+    route.name = name
+    route.query = { atlas: 'france' }
+    replace.mockClear()
+
+    await useUrlState().openFromAddress()
+
+    expect(replace.mock.calls).toEqual(calls)
+    route.name = 'map'
   })
 
   describe('shared link of the France atlas', () => {

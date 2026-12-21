@@ -13,7 +13,7 @@ const STUBS = ['DisplayOptionsSection', 'MapRenderer', 'ZoneDrawingMap', 'Compos
 
 async function mountView() {
   i18n.global.locale.value = 'en'
-  vi.spyOn(useCompositionStore(), 'startMapView').mockResolvedValue()
+  vi.spyOn(useCompositionStore(), 'startMapView').mockResolvedValue(true)
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: MapView }, { path: '/about', component: defineComponent({ render: () => null }) }] })
   await router.push('/')
   const wrapper = mount(MapView, { global: { plugins: [i18n, router], stubs: Object.fromEntries(STUBS.map(name => [name, true])) }, attachTo: document.body })
@@ -66,6 +66,22 @@ describe('steps of the editor', () => {
     expect(currentStep(wrapper)).toContain('Composition')
     expect(shows(wrapper, 'MapRenderer')).toBe(true)
     expect(shows(wrapper, 'DisplayOptionsSection')).toBe(true)
+  })
+
+  it('makes the map of the composite inert during an opening, and leaves the map of the zones, the steps and the display options active', async () => {
+    await openCompositeWithContours('france' as AtlasId)
+    const wrapper = await mountView()
+    const isInert = (name: string) => wrapper.findComponent({ name }).element.closest('[inert]') !== null
+    expect(isInert('MapRenderer')).toBe(false)
+
+    useCompositionStore().isInitializing = true
+    await flushPromises()
+    expect(isInert('MapRenderer')).toBe(true)
+    expect(isInert('DisplayOptionsSection')).toBe(false)
+    expect(wrapper.get('nav').element.closest('[inert]')).toBeNull()
+
+    await wrapper.findAll('nav button')[1]!.trigger('click')
+    expect(isInert('ZoneDrawingMap')).toBe(false)
   })
 
   it('gives the focus to the title of the panel of Zones when the last zone leaves from its settings', async () => {

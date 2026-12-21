@@ -74,10 +74,16 @@ export type BasemapError
   = | { code: 'BASEMAP_TILES_FAILED', missingTiles: number }
     | { code: 'BASEMAP_SOURCE_UNREACHABLE', url: string }
 
+// quotaExceeded, for the logs: the text is larger than the room that the browser leaves to the site
+export type StorageError
+  = | { code: 'STORAGE_READ_FAILED' }
+    | { code: 'STORAGE_WRITE_FAILED', quotaExceeded: boolean }
+
 export type AppError
   = | InitializationError
     | PresetApplicationError
     | ImportError
     | ExportError
     | BasemapError
+    | StorageError
     | { code: 'ATLAS_SWITCH_FAILED', atlasId: string, cause: InitializationError }

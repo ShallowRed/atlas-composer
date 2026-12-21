@@ -7,6 +7,8 @@ export interface Toast {
   id: string
   message: string
   type: AlertType
+  // The label of the button that acts on the cause of the message
+  action?: string
 }
 
 defineProps<{
@@ -15,6 +17,7 @@ defineProps<{
 
 const emit = defineEmits<{
   close: [id: string]
+  action: [id: string]
 }>()
 
 const { topDialog } = useOpenDialogs()
@@ -39,6 +42,14 @@ const { topDialog } = useOpenDialogs()
         @dismiss="emit('close', toast.id)"
       >
         {{ toast.message }}
+        <button
+          v-if="toast.action"
+          type="button"
+          class="btn btn-sm mt-2 block"
+          @click="emit('action', toast.id)"
+        >
+          {{ toast.action }}
+        </button>
       </Alert>
     </TransitionGroup>
   </Teleport>

@@ -41,7 +41,7 @@ const displayIcon = props.icon || defaultIcons[props.type]
 
 <template>
   <div
-    class="alert items-start [&_.btn-sm]:-my-1.5"
+    class="alert items-start"
     :class="[
       { 'alert-soft': soft },
       typeClasses[type],
@@ -57,7 +57,7 @@ const displayIcon = props.icon || defaultIcons[props.type]
     </div>
     <button
       v-if="dismissible"
-      class="btn btn-sm btn-ghost btn-square"
+      class="btn btn-sm btn-ghost btn-square -my-1.5"
       :aria-label="t('actions.close')"
       @click="emit('dismiss')"
     >

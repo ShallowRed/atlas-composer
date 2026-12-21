@@ -12,7 +12,7 @@ import { useAtlasStore } from '@/stores/atlas'
 export const useCompositionEntriesStore = defineStore('compositionEntries', () => {
   const atlasStore = useAtlasStore()
   const entries = ref<CompositionEntry[]>([])
-  // The zones that a layout of the registry gives: loading the layout again gives them back, so they are not lost with the tab
+  // The zones that a layout of the registry gives, which loading the layout or resuming the saved composition gives back
   const layoutZoneCodes = ref<TerritoryCode[]>([])
 
   // fromLayout takes each zone of the entries as a zone of a layout; layoutZones gives the list of a saved composition
@@ -49,7 +49,7 @@ export const useCompositionEntriesStore = defineStore('compositionEntries', () =
   }
 
   const zoneCodes = computed(() => entries.value.map(({ code }) => code).filter(isZoneCode))
-  // The zones traced in the tab, which no link holds
+  // The zones traced by the person, which no link holds and which the saved composition gives back
   const tracedZoneCodes = computed(() => zoneCodes.value.filter(code => !layoutZoneCodes.value.includes(code)))
 
   // The entries with the translated name of the catalogue for a code that it declares, which the composite reads at each build

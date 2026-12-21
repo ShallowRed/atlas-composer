@@ -90,6 +90,7 @@
   "actions": {
     "loading": "Loading...",
     "close": "Close",
+    "retry": "Try again",
     "export": "Export"
   },
   "share": {
@@ -313,6 +314,10 @@
     "basemap": {
       "tilesFailed": "No tile of the basemap could be loaded (tiles requested: {missingTiles})",
       "sourceUnreachable": "The basemap service does not respond: {url}"
+    },
+    "storage": {
+      "readFailed": "The composition saved in this browser could not be read.",
+      "writeFailed": "The composition could not be saved in this browser."
     }
   },
   "validation": {
@@ -389,6 +394,7 @@
     "defaultName": "Zone {n}",
     "loss": {
       "title": "Replace the composition",
+      "leaveTitle": "Leave the editor",
       "message": "{action} replaces the composition and its traced zones.",
       "cancel": "Cancel",
       "confirm": "Continue",
@@ -397,7 +403,7 @@
       "applyPreset": "Applying this layout",
       "importFile": "Importing this file",
       "compose": "Composing",
-      "leavePage": "Leaving the page"
+      "unsaved": "The latest changes could not be saved in this browser. Leaving the page loses them."
     },
     "drawing": {
       "label": "Map of the world to trace a zone on",
@@ -409,8 +415,7 @@
       "reset": "See the whole world",
       "hint": "Drag on the map to trace a zone.",
       "panHint": "Drag to move the map. The wheel, + and - change the zoom, the arrows move the map.",
-      "loading": "Loading the world",
-      "retry": "Try again"
+      "loading": "Loading the world"
     },
     "form": {
       "label": "Trace a zone by its bounds",

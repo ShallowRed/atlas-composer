@@ -24,8 +24,8 @@ The app is layered by technical role ([Layers and boundaries](#layers-and-bounda
 `eslint.config.js` enforces one-way dependencies from UI down to domain:
 
 - `src/core/`: framework-free domain logic without I/O (registries, projections, positioning, preset conversion, zones, geometry, basemap math). No Vue, vue-i18n, Pinia, stores, services, `fetch`, `localStorage` or `sessionStorage`.
-- `src/services/`: I/O and rendering (configs, geodata, d3 rendering, files). No Pinia, stores, `src/i18n/`, vue-i18n or UI imports; actions pass the locale as an argument. `JsonFileLoader` reads the site's JSON files.
-- `src/stores/`: Pinia state and use cases (one concept per store), reading locale from `src/i18n/`. Cross-store actions are in `src/stores/composition.ts`, which imports the other stores; cycles fail `pnpm check:dead-code`. `exportConfiguration` in `src/stores/geoData.ts` reads the stores whose state makes up the composition file.
+- `src/services/`: I/O and rendering (configs, geodata, d3 rendering, files). No Pinia, stores, `src/i18n/`, vue-i18n or UI imports; actions pass the locale as an argument. `JsonFileLoader` reads the site's JSON files, and `src/services/storage/` reads and writes the saved composition in the browser storage.
+- `src/stores/`: Pinia state and use cases (one concept per store), reading locale from `src/i18n/`. Cross-store actions are in `src/stores/composition.ts`, which imports the other stores; cycles fail `pnpm check:dead-code`. `src/stores/saved-composition.ts` reads the `geoData` and `ui` stores to write the saved composition; `src/stores/composition.ts` imports it, and the reverse import would form a cycle. `exportConfiguration` in `src/stores/geoData.ts` reads the stores whose state makes up the composition file.
 - `src/composables/`: UI logic; may call `src/services/rendering/` only.
 - `src/components/` and `src/views/`: DOM rendering; no service imports.
 
@@ -66,7 +66,7 @@ In `@atlas-composer/projection-loader`, `invert` picks the last frame covering a
 
 ### Import, export and shared links
 
-Shared URLs encode the atlas, active proposal inputs and per-territory scale and translation overrides. Compositions with traced zones cannot be replayed from a URL alone, so the editor warns before replacing them.
+Shared URLs encode the atlas, active proposal inputs and per-territory scale and translation overrides. Compositions with traced zones cannot be replayed from a URL alone: the editor keeps its last composition in the browser storage for 30 days, as a composition file, and opens it when the address holds no link. It warns before an action replaces traced zones in the tab, and before leaving with changes that the storage does not hold. An opened link takes precedence over the saved composition, leaves the address after its opening, and replaces the saved composition at the first change. After a failed opening, the settings are disabled and the error message has a button that opens the address again.
 
 The `editor` field of a composition file holds the state of the editor beside `territories`: the unchecked territories, the box traced for the main map of the free world, the proposal, the state that the editor's Reset all returns to (`editor.reference`) and the zones that come from a preset's layout (`editor.layoutZones`). `exportConfiguration` writes all of them; the export dialog applies `exportedFile`, which leaves out `editor.reference` and `editor.layoutZones`. An import reopens the unchecked territories and the traced box, ignores the proposal, `editor.reference` and `editor.layoutZones`, and Reset all returns to the active territories and the canvas of the file.
 
