@@ -1,5 +1,11 @@
 # @atlas-composer/specification
 
+## 4.1.0
+
+### Minor Changes
+
+- [#214](https://github.com/ShallowRed/atlas-composer/pull/214) [`0cfd52d`](https://github.com/ShallowRed/atlas-composer/commit/0cfd52df947b5ea9cf52465c25b143f54adc6d18) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Format 1.2 adds the optional `editor` field (`EditorState`): the unchecked territories, the box traced for the main map of the free world, the automatic proposal, the state that the editor's Reset all returns to, the zones that come from a preset's layout and the preset. `validateConfig` rejects a territory code that appears twice in `territories` and `editor.uncheckedTerritories` together. Versions older than 4.1.0 reject a file that contains `editor`.
+
 ## 4.0.0
 
 ### Major Changes
