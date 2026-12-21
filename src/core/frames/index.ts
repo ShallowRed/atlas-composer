@@ -2,6 +2,7 @@ import type { GeoBounds } from '@atlas-composer/specification'
 import type { GeoStreamWrapper } from 'd3-geo'
 
 import { inExtent } from '@atlas-composer/projection-core'
+import { geoBounds } from 'd3-geo'
 
 type Point = [number, number]
 
@@ -83,6 +84,41 @@ export function boxesMeet([[west, south], [east, north]]: GeoBounds, [[frameWest
   }
   const spans: Point[] = west > east ? [[west, 180], [-180, east]] : [[west, east]]
   return spans.some(([spanWest, spanEast]) => spanEast >= frameWest && spanWest <= frameEast)
+}
+
+// A geometry with its box, and the box of each polygon of a multipolygon
+export interface BoxedGeometry {
+  geometry: GeoJSON.Geometry
+  box: GeoBounds
+  polygons?: { coordinates: GeoJSON.Position[][], box: GeoBounds }[]
+}
+
+export function boxedGeometry(geometry: GeoJSON.Geometry): BoxedGeometry {
+  const box = geoBounds(geometry)
+  if (geometry.type !== 'MultiPolygon') {
+    return { geometry, box }
+  }
+  const polygons = geometry.coordinates.map(coordinates => ({ coordinates, box: geoBounds({ type: 'Polygon', coordinates }) }))
+  return { geometry, box, polygons }
+}
+
+// The polygons of a geometry whose box meets the box of a frame, null when none does, and the whole geometry without a box of the frame. d3 clips
+// a polygon outside the frame whole and draws each polygon of a multipolygon apart, so these polygons give the path of the whole geometry
+export function geometryInFrame({ geometry, box, polygons }: BoxedGeometry, frame: GeoBounds | null): GeoJSON.Geometry | null {
+  if (frame === null) {
+    return geometry
+  }
+  if (!boxesMeet(box, frame)) {
+    return null
+  }
+  if (!polygons) {
+    return geometry
+  }
+  const kept = polygons.filter(polygon => boxesMeet(polygon.box, frame))
+  if (kept.length === polygons.length) {
+    return geometry
+  }
+  return kept.length === 0 ? null : { type: 'MultiPolygon', coordinates: kept.map(({ coordinates }) => coordinates) }
 }
 
 // The scale k from the origin of the view and the translation t that carry the previous projection of a frame onto the current one

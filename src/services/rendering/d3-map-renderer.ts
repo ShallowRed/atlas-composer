@@ -81,10 +81,10 @@ export class D3MapRenderer {
     debug('Rendered %d territories through %d entries', geoData.features.length, entries.length)
   }
 
-  // Each neighbor country through the sub-projection of an entry, which clips it to its frame, and an empty path for each neighbor whose value in traced is false
-  static neighborPaths(neighbors: readonly GeoJSON.Feature[], projection: GeoProjection, traced: readonly boolean[]): string[] {
+  // Each geometry of a neighbor country through the sub-projection of an entry, which clips it to its frame, and an empty path for each null geometry
+  static neighborPaths(geometries: readonly (GeoJSON.Geometry | null)[], projection: GeoProjection): string[] {
     const path = geoPath(projection)
-    return neighbors.map((feature, index) => (traced[index] && path(feature)) || '')
+    return geometries.map(geometry => (geometry && path(geometry)) || '')
   }
 
   // The neighbor countries of each entry in one group, which the pointer ignores, drawn before the groups of the entries and so under all the territories

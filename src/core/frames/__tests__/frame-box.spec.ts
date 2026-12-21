@@ -2,7 +2,7 @@ import type { GeoBounds } from '@atlas-composer/specification'
 import type { GeoProjection } from 'd3-geo'
 import { geoAzimuthalEqualArea, geoConicConformal, geoMercator } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
-import { boxesMeet, frameBox } from '@/core/frames'
+import { boxedGeometry, boxesMeet, frameBox, geometryInFrame } from '@/core/frames'
 
 // The inverse of each point of the edge of the frame of a projection, a hundred points per side
 function edgeInverses(projection: GeoProjection): [number, number][] {
@@ -59,5 +59,23 @@ describe('boxesMeet', () => {
     expect(boxesMeet(crossing, [[175, -18], [179, -12]])).toBe(true)
     expect(boxesMeet(crossing, [[-179, -18], [-175, -12]])).toBe(true)
     expect(boxesMeet(crossing, [[0, -18], [10, -12]])).toBe(false)
+  })
+})
+
+describe('geometryInFrame', () => {
+  // A polygon across the meridian 180 and a polygon far from it, each ring clockwise as d3 reads an exterior ring
+  const crossing: GeoJSON.Position[][] = [[[178, -18], [178, -14], [-178, -14], [-178, -18], [178, -18]]]
+  const far: GeoJSON.Position[][] = [[[0, 0], [0, 2], [2, 2], [2, 0], [0, 0]]]
+  const boxed = boxedGeometry({ type: 'MultiPolygon', coordinates: [crossing, far] })
+
+  it('keeps the polygons whose box meets the frame, on either side of the meridian 180', () => {
+    expect(geometryInFrame(boxed, [[-179.5, -17], [-179, -16]])).toEqual({ type: 'MultiPolygon', coordinates: [crossing] })
+    expect(geometryInFrame(boxed, [[179, -17], [179.5, -16]])).toEqual({ type: 'MultiPolygon', coordinates: [crossing] })
+  })
+
+  it('gives the whole geometry without a box of the frame or when each polygon meets it, and null when none does', () => {
+    expect(geometryInFrame(boxed, null)).toBe(boxed.geometry)
+    expect(geometryInFrame(boxed, [[-180, -20], [180, 5]])).toBe(boxed.geometry)
+    expect(geometryInFrame(boxed, [[60, 40], [70, 50]])).toBeNull()
   })
 })
