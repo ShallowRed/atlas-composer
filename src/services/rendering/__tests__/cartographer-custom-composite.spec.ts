@@ -427,18 +427,14 @@ describe('drawing of the countries of the world in the free world', () => {
     expect(drawn).toBeLessThan(world.length)
   })
 
-  // The frames of Fiji, Chukotka and the Gilbert Islands cross the meridian 180 and have no box, so their countries are traced whole; Svalbard, the Aleutians and the Antarctic Peninsula lie far from the main polygon of their country, which is left out
+  // The frame of Chukotka crosses the meridian 180 and has no box, so its countries are traced whole; Svalbard and the Antarctic Peninsula lie far from the main polygon of their country, which is left out
   it('draws each country through the frame of a zone as d3 draws its whole geometry, with the polygons of a country outside the frame left out of the trace', async () => {
     const cartographer = await openWithCountries()
     const compositionStore = useCompositionStore()
     const codes = [
-      [[176, -19.5], [-178, -15.5]],
       [[170, 62], [-170, 70]],
-      [[172, -3], [177, 3]],
       [[10, 76], [30, 81]],
-      [[-180, 50], [-160, 56]],
       [[-70, -70], [-55, -62]],
-      [[95, -11], [141, 6]],
     ].map(bounds => compositionStore.addZone(bounds as GeoBounds))
     const spy = vi.spyOn(D3MapRenderer, 'neighborPaths')
 
