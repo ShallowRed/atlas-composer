@@ -3,6 +3,7 @@ import type { TerritoryCode } from '@/types'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
+import { getDefaultPreset } from '@/core/atlases/registry'
 import { parameterRegistry } from '@/core/parameters'
 import { parseSharedLink, serializeSharedLink } from '@/core/view'
 import { isZoneCode } from '@/core/zones'
@@ -30,7 +31,7 @@ export function useUrlState() {
 
     // The preset gives values that differ from the default values of the registry: the link writes each territory
     const territories = new Map<string, SharedLinkTerritory>()
-    // The link opens the default layout of the atlas: a zone that this layout gives takes its scale and its position from the link
+    // The link opens the layout of the atlas: a zone that this layout gives takes its scale and its position from the link
     const linkedCodes = [...geoDataStore.filteredTerritories.map(territory => territory.code as TerritoryCode), ...entriesStore.layoutZoneCodes]
     for (const code of linkedCodes) {
       const scale = parameterStore.getTerritoryParameters(code).scaleMultiplier ?? defaultScale
@@ -43,12 +44,18 @@ export function useUrlState() {
     // A traced zone has no geometry that a link could reopen: the link of the free world holds no proposal
     const codes = proposal?.codes.filter(code => !isZoneCode(code)) ?? []
     const added = proposal?.additions.filter(code => !isZoneCode(code)) ?? []
+    const sharedProposal = proposal && codes.length + added.length > 0
+      ? { codes, added, arrangement: proposal.arrangement, scaleMode: proposal.scaleMode, canvas: presetDefaults.referenceCanvas().dimensions }
+      : undefined
+    const defaultPresetId = getDefaultPreset(atlasStore.selectedAtlasId)?.id
+    const preset = !sharedProposal && presetDefaults.presetId && presetDefaults.presetId !== defaultPresetId
+      ? presetDefaults.presetId
+      : undefined
     return serializeSharedLink({
       atlas: atlasStore.selectedAtlasId,
+      preset,
       territories,
-      proposal: proposal && codes.length + added.length > 0
-        ? { codes, added, arrangement: proposal.arrangement, scaleMode: proposal.scaleMode, canvas: presetDefaults.referenceCanvas().dimensions }
-        : undefined,
+      proposal: sharedProposal,
     })
   }
 

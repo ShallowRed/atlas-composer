@@ -2,7 +2,7 @@
 import type { PresetApplicationError } from '@/core/types/errors'
 import type { PresetId } from '@/types/branded'
 
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import DropdownControl from '@/components/ui/forms/DropdownControl.vue'
@@ -10,7 +10,7 @@ import Alert from '@/components/ui/primitives/Alert.vue'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useLocalizedName } from '@/composables/useLocalizedName'
-import { getAtlasPresets, getDefaultPreset } from '@/core/atlases/registry'
+import { getAtlasPresets } from '@/core/atlases/registry'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
@@ -28,7 +28,6 @@ const presetDefaults = usePresetDefaultsStore()
 
 const isLoading = ref(false)
 const loadError = ref<PresetApplicationError | null>(null)
-const selectedPreset = ref<PresetId | ''>('')
 
 const presetOptions = computed(() => getAtlasPresets(atlasStore.selectedAtlasId).map(preset => ({
   value: preset.id,
@@ -36,13 +35,7 @@ const presetOptions = computed(() => getAtlasPresets(atlasStore.selectedAtlasId)
 })))
 
 const currentPreset = computed({
-  get: () => {
-    // A proposal comes from no preset
-    if (presetDefaults.proposal) {
-      return ''
-    }
-    return selectedPreset.value || getDefaultPreset(atlasStore.selectedAtlasId)?.id || ''
-  },
+  get: () => presetDefaults.presetId ?? '',
   set: async (presetId: PresetId) => {
     if (!presetId || isLoading.value)
       return
@@ -63,11 +56,6 @@ const currentPreset = computed({
         return
       }
 
-      // The store drops a preset that arrives after a change of atlas
-      if (presetOptions.value.some(option => option.value === presetId)) {
-        selectedPreset.value = presetId
-      }
-
       debug('Successfully loaded preset: %s', presetId)
     }
     finally {
@@ -75,10 +63,6 @@ const currentPreset = computed({
     }
   },
 })
-
-watch(() => atlasStore.selectedAtlasId, () => {
-  selectedPreset.value = '' as const
-}, { immediate: true })
 </script>
 
 <template>
