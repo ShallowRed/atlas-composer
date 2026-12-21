@@ -359,6 +359,29 @@ describe('the saved composition', () => {
     })
   })
 
+  it('keeps the last file that the editor can reopen, and takes the changes that follow', async () => {
+    await openPage()
+    await useCompositionStore().openFreeWorld()
+    useCompositionStore().addZone(BOX)
+    useSavedCompositionStore().save()
+    const text = savedText()!
+    const code = useCompositionEntriesStore().zoneCodes[0]!
+    const translateOffset = useParameterStore().getTerritoryParameters(code).translateOffset!
+
+    useParameterStore().setTerritoryParameter(code, 'translateOffset', [Number.NaN, 0])
+    useSavedCompositionStore().save()
+
+    expect(savedText()).toBe(text)
+    expect(useSavedCompositionStore().isUnsaved).toBe(true)
+    expect(storageToasts()).toHaveLength(1)
+
+    useParameterStore().setTerritoryParameter(code, 'translateOffset', [translateOffset[0] + 10, translateOffset[1]])
+    useSavedCompositionStore().save()
+
+    expect(savedText()).not.toBe(text)
+    expect(useSavedCompositionStore().isUnsaved).toBe(false)
+  })
+
   describe('without a file to write', () => {
     it('stays as it is when the export is not available', async () => {
       const { text } = await saveJapan()

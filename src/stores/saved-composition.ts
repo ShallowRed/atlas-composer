@@ -1,10 +1,15 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { StorageError } from '@/core/types/errors'
+import type { Result } from '@/core/types/result'
 import type { AtlasId } from '@/types/branded'
 
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
+import { getAtlasConfig } from '@/core/atlases/registry'
+import { readCompositionFile } from '@/core/presets'
 import { parseSavedComposition } from '@/core/presets/saved-composition'
+import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
+import { err } from '@/core/types/result'
 import { readSavedComposition, removeSavedComposition, writeSavedComposition } from '@/services/storage/saved-composition'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useUIStore } from '@/stores/ui'
@@ -32,6 +37,17 @@ interface PendingReplacement extends SavedText {
 // The two exports of a same state differ by their date only
 function withoutDate({ metadata: { exportDate: _date, ...metadata }, ...file }: CompositeProjectionConfig): string {
   return JSON.stringify({ ...file, metadata })
+}
+
+// Writes the file unless the next opening would refuse it, for example when a placement gives NaN, which JSON writes as null
+function writeReadable(file: CompositeProjectionConfig): Result<void, StorageError> {
+  const text = JSON.stringify(file)
+  const read = readCompositionFile(JSON.parse(text), { atlasConfig: getAtlasConfig(file.metadata.atlasId as AtlasId), canvasDimensions: DEFAULT_CANVAS_DIMENSIONS })
+  if (!read.ok) {
+    debug('Composition that the editor would not reopen: %O', read.error)
+    return err({ code: 'STORAGE_WRITE_FAILED', quotaExceeded: false })
+  }
+  return writeSavedComposition(text)
 }
 
 // The composition of the editor in the browser storage. src/stores/composition.ts imports it for the openings,
@@ -164,7 +180,7 @@ export const useSavedCompositionStore = defineStore('savedComposition', () => {
         }
         return
       }
-      const written = exported.ok ? writeSavedComposition(JSON.stringify(exported.value)) : removeSavedComposition()
+      const written = exported.ok ? writeReadable(exported.value) : removeSavedComposition()
       if (!written.ok) {
         fail(written.error)
         return
