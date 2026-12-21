@@ -19,7 +19,7 @@ import { getAtlasConfig, getDefaultPreset } from '@/core/atlases/registry'
 import { FREE_WORLD_ATLAS_ID, isFreeWorld } from '@/core/atlases/utils'
 import { parameterRegistry } from '@/core/parameters'
 import { frameRect, territoryRect } from '@/core/positioning/fit'
-import { checkAtlasCompatibility, compositionStateFromConfig, emptyCompositionState } from '@/core/presets'
+import { compositionStateFromConfig, emptyCompositionState } from '@/core/presets'
 import { DEFAULT_CANVAS_DIMENSIONS, DEFAULT_TERRITORY_PROJECTION_ID } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
 import { ARRANGEMENTS, freeCell, proposeAddition, proposeComposition, SCALE_MODES } from '@/core/territories/proposal'
@@ -274,16 +274,10 @@ export const useCompositionStore = defineStore('composition', () => {
       return err({ code: 'IMPORT_ATLAS_NOT_LOADED' })
     }
 
-    const read = await CompositeImportService.importFromFile(file, {
+    return CompositeImportService.importFromFile(file, {
       atlasConfig,
       canvasDimensions: projectionStore.canvasDimensions ?? DEFAULT_CANVAS_DIMENSIONS,
     })
-    if (!read.ok) {
-      return read
-    }
-
-    const compatibility = checkAtlasCompatibility(read.value, atlasConfig.id)
-    return compatibility.ok ? read : compatibility
   }
 
   async function importConfiguration(config: CompositeProjectionConfig): Promise<Result<void, ImportError>> {

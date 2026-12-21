@@ -144,7 +144,7 @@ export function readCompositeConfig(raw: unknown, context: CompositeConfigContex
   })
 }
 
-export function checkAtlasCompatibility(
+function checkAtlasCompatibility(
   config: CompositeProjectionConfig,
   currentAtlasId: string,
 ): Result<void, ImportError> {
@@ -152,4 +152,17 @@ export function checkAtlasCompatibility(
   return importedAtlasId === currentAtlasId
     ? ok(undefined)
     : err({ code: 'IMPORT_ATLAS_MISMATCH', importedAtlasId, currentAtlasId })
+}
+
+/**
+ * Reads a composition file for the atlas of the context, and refuses a file of another atlas.
+ */
+export function readCompositionFile(value: unknown, context: CompositeConfigContext): Result<CompositeProjectionConfig, ImportError> {
+  const read = readCompositeConfig(value, context)
+  if (!read.ok) {
+    return err({ code: 'IMPORT_INVALID', issues: read.error })
+  }
+
+  const compatibility = checkAtlasCompatibility(read.value, context.atlasConfig.id)
+  return compatibility.ok ? read : compatibility
 }

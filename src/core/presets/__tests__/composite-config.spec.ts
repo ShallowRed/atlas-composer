@@ -1,35 +1,80 @@
-import type { CompositeProjectionConfig } from '@atlas-composer/specification'
+import type { PresetIssue } from '@/core/types/errors'
 import type { AtlasConfig } from '@/types/atlas'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { franceCompositionFile as validConfig } from '@/__tests__/test-utils'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { err, ok } from '@/core/types/result'
-import { createAtlasId } from '@/types/branded'
-import { checkAtlasCompatibility, readCompositeConfig } from '../composite-config'
+import { readCompositeConfig, readCompositionFile } from '../composite-config'
 
-const config = {
-  metadata: {
-    atlasId: 'france',
-    atlasName: 'France',
-    exportDate: '2025-10-10T12:00:00.000Z',
-    createdWith: 'Atlas composer v1.0',
-  },
-} as CompositeProjectionConfig
+const context = { atlasConfig: { id: 'france' } as AtlasConfig, canvasDimensions: DEFAULT_CANVAS_DIMENSIONS }
 
-describe('checkAtlasCompatibility', () => {
-  it('should pass when atlas IDs match', () => {
-    expect(checkAtlasCompatibility(config, createAtlasId('france'))).toEqual(ok(undefined))
+describe('readCompositionFile', () => {
+  const read = (value: unknown) => readCompositionFile(value, context)
+
+  function invalid(issue: PresetIssue) {
+    return err({ code: 'IMPORT_INVALID', issues: [issue] })
+  }
+
+  it('reads a file of the atlas', () => {
+    expect(read(validConfig)).toEqual(ok(validConfig))
   })
 
-  it('should refuse a configuration of another atlas', () => {
-    expect(checkAtlasCompatibility(config, createAtlasId('portugal')))
+  it('refuses a file without version', () => {
+    const { version: _version, ...config } = validConfig
+
+    expect(read(config)).toEqual(invalid({ code: 'PRESET_SCHEMA_MISSING_FIELD', path: 'version' }))
+  })
+
+  it('refuses a file without metadata', () => {
+    const { metadata: _metadata, ...config } = validConfig
+
+    expect(read(config)).toEqual(invalid({ code: 'PRESET_SCHEMA_MISSING_FIELD', path: 'metadata' }))
+  })
+
+  it('refuses a file without territories', () => {
+    expect(read({ ...validConfig, territories: [] })).toEqual(invalid({ code: 'PRESET_SCHEMA_INVALID_VALUE', path: 'territories' }))
+  })
+
+  it('refuses a version of another major', () => {
+    expect(read({ ...validConfig, version: '2.0' })).toEqual(invalid({ code: 'PRESET_SCHEMA_VERSION_UNSUPPORTED', path: 'version' }))
+  })
+
+  it('refuses a territory without a required field', () => {
+    const { code: _code, ...territory } = validConfig.territories[0]
+
+    expect(read({ ...validConfig, territories: [territory] })).toEqual(invalid({ code: 'PRESET_SCHEMA_MISSING_FIELD', path: 'territories[0].code' }))
+  })
+
+  it('reads a file that names equal-earth', () => {
+    const [territory] = validConfig.territories
+    const config = { ...validConfig, territories: [{ ...territory, projection: { id: 'equal-earth', family: 'PSEUDOCYLINDRICAL', parameters: { rotate: [-2.5, 0, 0], scaleMultiplier: 1.0 } } }] }
+
+    expect(read(config)).toEqual(ok(config))
+  })
+
+  it('refuses a projection unknown to the application', () => {
+    const [territory] = validConfig.territories
+    const config = { ...validConfig, territories: [{ ...territory, projection: { ...territory.projection, id: 'flat-earth' } }] }
+
+    expect(read(config)).toEqual(invalid({ code: 'PRESET_PROJECTION_UNKNOWN', territory: 'FR-MET', projectionId: 'flat-earth' }))
+  })
+
+  it('refuses a projection unknown to the application on a territory without a text code', () => {
+    const [territory] = validConfig.territories
+    const config = { ...validConfig, territories: [{ ...territory, code: 42, projection: { ...territory.projection, id: 'flat-earth' } }] }
+
+    expect(read(config)).toEqual(invalid({ code: 'PRESET_PROJECTION_UNKNOWN', territory: null, projectionId: 'flat-earth' }))
+  })
+
+  it('refuses a file of another atlas', () => {
+    expect(readCompositionFile(validConfig, { ...context, atlasConfig: { id: 'portugal' } as AtlasConfig }))
       .toEqual(err({ code: 'IMPORT_ATLAS_MISMATCH', importedAtlasId: 'france', currentAtlasId: 'portugal' }))
   })
 })
 
 describe('readCompositeConfig on the editor state', () => {
   const file = JSON.parse(readFileSync('packages/specification/__tests__/fixtures/valid/editor.json', 'utf8'))
-  const context = { atlasConfig: { id: 'france' } as AtlasConfig, canvasDimensions: DEFAULT_CANVAS_DIMENSIONS }
   const read = (raw: unknown) => readCompositeConfig(raw, context)
 
   it('reads the file of the format', () => {
