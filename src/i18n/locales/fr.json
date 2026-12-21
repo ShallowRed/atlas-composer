@@ -393,6 +393,13 @@
     "units": {
       "density": "hab./km²"
     },
+    "presetLabel": "Mise en page",
+    "noData": "Sans données",
+    "scaleRatio": {
+      "title": "Surface dessinée par rapport à la surface réelle",
+      "subtitle": "Échelle logarithmique, rapportée à {reference} (1×)",
+      "ariaLabel": "Ratio surface dessinée sur surface réelle par territoire"
+    },
     "composition": {
       "title": "Comment la composite place les données",
       "description": "Chaque ville, chaque séisme et chaque contour reste en longitude et latitude. La composite du preset place chacun dans le cadre de son territoire, par la projection de ce territoire. Le curseur fait passer la carte d'une projection équirectangulaire à la composite.",

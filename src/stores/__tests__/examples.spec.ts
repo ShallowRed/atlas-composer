@@ -17,14 +17,56 @@ describe('loadExampleMap', () => {
     vi.unstubAllGlobals()
   })
 
-  it('gives the error of a missing data file', async () => {
-    vi.stubGlobal('fetch', async (url: string) => url.includes('examples/')
+  it('gives the error of a missing data file before loading atlas contours', async () => {
+    const fetchSpy = vi.fn(async (url: string) => url.includes('examples/')
       ? new Response('', { status: 404 })
       : new Response(await readFile(`.${url}`, 'utf8')))
+    vi.stubGlobal('fetch', fetchSpy)
 
     const result = await useExamplesStore().loadExampleMap(EXAMPLES[0]!)
 
     expect(!result.ok && result.error.code).toBe('JSON_FILE_NOT_FOUND')
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('territories-10m'))).toBe(false)
+  })
+
+  it('skips atlas contours when an example defines neither presetIds nor scaleRatioReferenceCode', async () => {
+    const portugal = EXAMPLES.find(example => example.id === 'portugal-density')!
+    const fetchSpy = vi.fn(async (url: string) => new Response(await readFile(`.${url.replace(/^\/(?!configs\/)/, '/src/public/')}`, 'utf8')))
+    vi.stubGlobal('fetch', fetchSpy)
+
+    const result = await useExamplesStore().loadExampleMap(portugal)
+
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.value.territories).toBeUndefined()
+      expect(result.value.territoryNames).toBeUndefined()
+    }
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('territories-10m'))).toBe(false)
+  })
+
+  it('loads and caches topology and atlas contours across France preset switches', async () => {
+    const france = EXAMPLES.find(example => example.id === 'france-density')!
+    const fetchSpy = vi.fn(async (url: string) => {
+      if (url.endsWith('/france-territories-10m.json')) {
+        return new Response(JSON.stringify(topology({ territories: readAtlasContours('france') })))
+      }
+      return new Response(await readFile(`.${url.replace(/^\/(?!configs\/)/, '/src/public/')}`, 'utf8'))
+    })
+    vi.stubGlobal('fetch', fetchSpy)
+    const store = useExamplesStore()
+
+    const first = await store.loadExampleMap(france, createPresetId('france-standard'))
+    const second = await store.loadExampleMap(france, createPresetId('france-proportional'))
+
+    expect(first.ok).toBe(true)
+    expect(second.ok).toBe(true)
+    if (first.ok && second.ok) {
+      expect(second.value.topology).toBe(first.value.topology)
+      expect(second.value.territories).toBe(first.value.territories)
+      expect(second.value.territoryNames?.has('FR-MET')).toBe(true)
+    }
+    expect(fetchSpy.mock.calls.filter(([url]) => String(url).endsWith('/france-departements.json'))).toHaveLength(1)
+    expect(fetchSpy.mock.calls.filter(([url]) => String(url).endsWith('/france-territories-10m.json'))).toHaveLength(1)
   })
 })
 

@@ -1,28 +1,14 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { GeoStream, GeoStreamWrapper } from 'd3-geo'
 import type { ScaleRatioEntry, TerritoryContours } from '@/core/examples'
-import type { Extent } from '@/core/frames'
 import { describe, expect, it } from 'vitest'
 import { readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
 import { computeScaleRatios } from '@/core/examples'
-import { clampExtent, hasNonEmptyExtent } from '@/core/frames'
-import { projectionLoader } from '@/services/rendering/preset-frames'
+import { unclippedPresetProjections } from '@/services/rendering/preset-frames'
 
 function unclippedSubProjections(presetId: string): Map<string, GeoStreamWrapper> {
   const config: CompositeProjectionConfig = readCompositeSources().find(source => source.presetId === presetId)!.config
-  const { width, height } = config.canvasDimensions
-  const subProjections = projectionLoader().createSubProjections(config, { scale: config.referenceScale, translate: [width / 2, height / 2] })
-  const unclipped = new Map<string, GeoStreamWrapper>()
-
-  for (const [code, sub] of subProjections) {
-    const rawExtent = (sub.clipExtent?.() ?? [[0, 0], [width, height]]) as Extent
-    if (!hasNonEmptyExtent(clampExtent(rawExtent, config.canvasDimensions))) {
-      continue
-    }
-    sub.clipExtent?.(null)
-    unclipped.set(code, sub)
-  }
-  return unclipped
+  return unclippedPresetProjections(config)
 }
 
 function constantProjection(x: number, y: number): GeoStreamWrapper {

@@ -393,6 +393,13 @@
     "units": {
       "density": "inhabitants/km²"
     },
+    "presetLabel": "Preset layout",
+    "noData": "No data",
+    "scaleRatio": {
+      "title": "Drawn area relative to ground area",
+      "subtitle": "Logarithmic scale, relative to {reference} (1×)",
+      "ariaLabel": "Drawn-to-ground area ratio by territory"
+    },
     "composition": {
       "title": "How the composite places the data",
       "description": "Each city, earthquake and boundary stays in longitude and latitude. The composite of the preset places each of them in the frame of its territory, through the projection of that territory. The slider moves the map from an equirectangular projection to the composite.",
