@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useClipboardCopy } from '@/composables/useClipboardCopy'
 import { useTabList } from '@/composables/useTabList'
 
 type SnippetId = 'd3' | 'plot' | 'proj' | 'cli'
@@ -69,12 +70,11 @@ const { t } = useI18n()
 const activeId = ref<SnippetId>('d3')
 const activeCode = computed(() => SNIPPETS[activeId.value])
 
-const copyState = ref<'idle' | 'copied' | 'error'>('idle')
-let resetTimer: number | undefined
+const { state: copyState, copy, reset } = useClipboardCopy()
 
 function selectTab(id: SnippetId) {
   activeId.value = id
-  copyState.value = 'idle'
+  reset()
 }
 
 const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
@@ -84,30 +84,9 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
   selectTab,
 )
 
-async function copyCode() {
-  if (resetTimer) {
-    window.clearTimeout(resetTimer)
-  }
-  try {
-    await navigator.clipboard.writeText(activeCode.value)
-    copyState.value = 'copied'
-    resetTimer = window.setTimeout(() => {
-      copyState.value = 'idle'
-    }, 2000)
-  }
-  catch {
-    copyState.value = 'error'
-    resetTimer = window.setTimeout(() => {
-      copyState.value = 'idle'
-    }, 3000)
-  }
+function copyCode() {
+  void copy(activeCode.value)
 }
-
-onBeforeUnmount(() => {
-  if (resetTimer) {
-    window.clearTimeout(resetTimer)
-  }
-})
 </script>
 
 <template>
