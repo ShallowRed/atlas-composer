@@ -74,37 +74,45 @@ describe('compositionStateFromConfig on the editor state', () => {
     expect(compositionStateFromConfig(file).entries.find(({ code }) => code === 'ZZ-1')).toEqual({ code: 'ZZ-1', name: 'ZZ-1', bounds: world, traced: box })
   })
 
-  it('takes for an import the active territories and the canvas as the reference, without proposal and without zone of a layout', () => {
+  it('takes for an import the active territories and the canvas as the reference, without proposal, zone of a layout nor preset', () => {
     const state = compositionStateFromConfig(file)
 
     expect(state.reference).toEqual({ territoryParameters: extractTerritoryParameters(file), canvas: { referenceScale: file.referenceScale, dimensions: file.canvasDimensions } })
     expect(state).not.toHaveProperty('proposal')
     expect(state).not.toHaveProperty('layoutZones')
+    expect(state).not.toHaveProperty('presetId')
   })
 
-  it('takes for a resume the reference, the proposal and the zones of a layout that are zones of the entries', () => {
+  it('takes for a resume the reference, the proposal, the zones of a layout that are zones of the entries and the preset', () => {
     const state = compositionStateFromConfig(file, { resume: true })
     const { reference } = file.editor!
 
     expect(state.reference).toEqual({ territoryParameters: extractTerritoryParameters(reference!), canvas: { referenceScale: reference!.referenceScale, dimensions: reference!.canvasDimensions } })
     expect(state.proposal).toEqual(file.editor!.proposal)
     expect(state.layoutZones).toEqual(['ZZ-1'])
+    expect(state.presetId).toBe('france-proportional')
+  })
+
+  it.each(['france-unknown', 'japan-standard'])('ignores for a resume the preset %s, which is not one of the atlas', (presetId) => {
+    const state = compositionStateFromConfig({ ...file, editor: { ...file.editor, presetId } }, { resume: true })
+
+    expect(state).not.toHaveProperty('presetId')
   })
 })
 
 describe('exportedFile', () => {
   const format = JSON.parse(readFileSync('packages/specification/__tests__/fixtures/valid/editor.json', 'utf8')) as CompositeProjectionConfig
 
-  it('leaves out the reference and the zones of a layout and keeps the other members of the editor state', () => {
-    const { reference: _reference, layoutZones: _layoutZones, ...editor } = format.editor!
+  it('leaves out the reference, the zones of a layout and the preset, and keeps the other members of the editor state', () => {
+    const { reference: _reference, layoutZones: _layoutZones, presetId: _presetId, ...editor } = format.editor!
 
     expect(exportedFile(format)).toEqual({ ...format, editor })
   })
 
-  it('leaves out an editor state that holds only the reference and the zones of a layout', () => {
+  it('leaves out an editor state that holds only the reference, the zones of a layout and the preset', () => {
     const { editor: _editor, ...file } = format
 
-    expect(exportedFile({ ...format, editor: { reference: format.editor!.reference, layoutZones: ['ZZ-1'] } })).toEqual(file)
+    expect(exportedFile({ ...format, editor: { reference: format.editor!.reference, layoutZones: ['ZZ-1'], presetId: 'france-proportional' } })).toEqual(file)
   })
 
   it('gives a file without editor state as it is', () => {

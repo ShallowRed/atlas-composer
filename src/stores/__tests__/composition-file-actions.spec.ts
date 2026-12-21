@@ -197,7 +197,8 @@ const TABLE: Record<string, StoreEntry> = {
   usePresetDefaultsStore: {
     class: 'subscribed',
     modifies: {
-      // The file holds the reference in editor.reference and the proposal in editor.proposal
+      // The file holds the reference in editor.reference, the proposal in editor.proposal and the preset in editor.presetId
+      storePresetId: call(() => usePresetDefaultsStore().storePresetId(null)),
       storePresetDefaults: call(() => usePresetDefaultsStore().storePresetDefaults({})),
       storeProposal: call(() => usePresetDefaultsStore().storeProposal({ codes: [MAIN], additions: [], ...OPTIONS, reasons: {} })),
       addToReference: call(() => usePresetDefaultsStore().addToReference(RYUKYU, { ...usePresetDefaultsStore().presetParameters[RYUKYU], scaleMultiplier: 2 })),
@@ -209,7 +210,6 @@ const TABLE: Record<string, StoreEntry> = {
       clearAll: call(() => usePresetDefaultsStore().clearAll()),
     },
     unchanged: {
-      storePresetId: call(() => usePresetDefaultsStore().storePresetId(createPresetId('japan-standard'))),
       referenceCanvas: call(() => usePresetDefaultsStore().referenceCanvas()),
       territoryDiffersFromPreset: call(() => usePresetDefaultsStore().territoryDiffersFromPreset(MAIN, {})),
       territoriesDifferFromPreset: call(() => usePresetDefaultsStore().territoriesDifferFromPreset({}, new Set([MAIN]))),

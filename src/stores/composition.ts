@@ -560,7 +560,7 @@ export const useCompositionStore = defineStore('composition', () => {
     }
 
     presetDefaults.storePresetDefaults(reference.territoryParameters)
-    presetDefaults.storePresetId(presetId)
+    presetDefaults.storePresetId(state.presetId ?? presetId)
     presetDefaults.storeProposal(state.proposal ?? proposal)
   }
 

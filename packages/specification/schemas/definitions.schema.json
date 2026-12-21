@@ -272,6 +272,10 @@
           "items": {
             "$ref": "#/definitions/territoryCode"
           }
+        },
+        "presetId": {
+          "type": "string",
+          "description": "Identifier of the preset whose layout the editor opened; the editor ignores an unknown one"
         }
       },
       "additionalProperties": false

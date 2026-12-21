@@ -2,7 +2,7 @@ import type { CanvasDimensions, CompositeProjectionConfig, ConfigMetadata, Edito
 import type { I18nValue } from '#types'
 import type { CompositionProposal } from '@/core/territories/proposal'
 import type { CompositeProjection } from '@/services/projection/composite-projection'
-import type { AtlasId, TerritoryCode } from '@/types/branded'
+import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
 import type { ProjectionParameterProvider } from '@/types/projection-parameters'
 import { PROJECTION_PARAMETER_KEYS, SPECIFICATION_VERSION } from '@atlas-composer/specification'
 import packageJson from '#package'
@@ -55,6 +55,7 @@ export interface EditorExport {
   uncheckedCodes: ReadonlySet<TerritoryCode>
   tracedMainMap?: { code: TerritoryCode, bounds: [[number, number], [number, number]] }
   layoutZoneCodes: readonly TerritoryCode[]
+  presetId: PresetId | null
   proposal: CompositionProposal | null
   reference: {
     codes: ReadonlySet<TerritoryCode>
@@ -100,7 +101,7 @@ function territoryConfigs(subProjections: ExportedSubProjections, parameterProvi
 
 // The unchecked territories and the reference go through the writing of the active territories, by other providers on the same composite
 function editorState(compositeProjection: CompositeProjection, parameterProvider: ProjectionParameterProvider, editor: EditorExport): EditorState {
-  const { uncheckedCodes, tracedMainMap, layoutZoneCodes, proposal, reference } = editor
+  const { uncheckedCodes, tracedMainMap, layoutZoneCodes, presetId, proposal, reference } = editor
   const uncheckedTerritories = territoryConfigs(
     compositeProjection.exportConfig({ activeTerritoryProvider: { getActiveTerritoryCodes: () => uncheckedCodes }, parameterProvider }).subProjections,
     parameterProvider,
@@ -116,6 +117,7 @@ function editorState(compositeProjection: CompositeProjection, parameterProvider
     ...(proposal && { proposal: { codes: [...proposal.codes], additions: [...proposal.additions], arrangement: proposal.arrangement, scaleMode: proposal.scaleMode, reasons: Object.fromEntries(Object.entries(proposal.reasons).flatMap(([code, reason]) => reason ? [[code, reason]] : [])) } }),
     reference: { referenceScale: reference.referenceScale, canvasDimensions: { ...reference.canvasDimensions }, territories: referenceTerritories },
     ...(layoutZoneCodes.length > 0 && { layoutZones: [...layoutZoneCodes] }),
+    ...(presetId && { presetId }),
   }
 }
 

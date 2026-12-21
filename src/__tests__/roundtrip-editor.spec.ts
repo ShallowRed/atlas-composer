@@ -1,5 +1,5 @@
 import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/specification'
-import type { AtlasId, TerritoryCode } from '@/types/branded'
+import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { importIntoApplication, openAtlasWithCartographer, openFreeWorldWithCartographer, resumeIntoApplication } from '@/__tests__/composite-utils'
@@ -43,12 +43,12 @@ function withoutDate({ metadata: { exportDate: _date, ...metadata }, editor, ...
   }
 }
 
-// The saved composition of the state, then the file of the same state resumed from it, with whether each differs from its reference and its zones of a layout
+// The saved composition of the state, then the file of the same state resumed from it, with whether each differs from its reference, its zones of a layout and its preset
 async function resumeCurrent() {
   const saved = exportFile()
-  const before = { differsFromReference: useCompositionStore().differsFromReference, layoutZoneCodes: [...useCompositionEntriesStore().layoutZoneCodes] }
+  const before = { differsFromReference: useCompositionStore().differsFromReference, layoutZoneCodes: [...useCompositionEntriesStore().layoutZoneCodes], presetId: usePresetDefaultsStore().presetId }
   await resumeIntoApplication(saved)
-  const after = { differsFromReference: useCompositionStore().differsFromReference, layoutZoneCodes: [...useCompositionEntriesStore().layoutZoneCodes] }
+  const after = { differsFromReference: useCompositionStore().differsFromReference, layoutZoneCodes: [...useCompositionEntriesStore().layoutZoneCodes], presetId: usePresetDefaultsStore().presetId }
   return { saved, resumed: exportFile(), before, after }
 }
 
@@ -125,6 +125,15 @@ describe('the state of the editor through the saved composition', () => {
     expect(after).toEqual(before)
   })
 
+  it('keeps a preset other than the default one', async () => {
+    await openAtlasWithCartographer('france' as AtlasId)
+    await useCompositionStore().loadPreset({ presetId: 'france-proportional' as PresetId })
+
+    const { after } = await resumeCurrent()
+
+    expect(after.presetId).toBe('france-proportional')
+  })
+
   it('keeps ZZ-1 of the layout of europe-standard as a zone of a layout and a zone traced after it as a traced zone', async () => {
     await openAtlasWithCartographer('europe' as AtlasId)
     useCompositionStore().addZone(BOXES[1]!)
@@ -153,7 +162,7 @@ describe('the state of the editor through the exported file', () => {
     return exportedFile(exportFile())
   }
 
-  it('gives the file without its reference and its zones of a layout, then imports it as its own reference, without proposal', async () => {
+  it('gives the file without its reference, its zones of a layout and its preset, then imports it as its own reference, without proposal', async () => {
     const file = await adjustedFreeWorld(() => useParameterStore().setTerritoryParameter('ZZ-1' as TerritoryCode, 'scaleMultiplier', 1.5))
 
     expect(file.editor).not.toHaveProperty('reference')
@@ -164,6 +173,7 @@ describe('the state of the editor through the exported file', () => {
 
     expect(useCompositionStore().differsFromReference).toBe(false)
     expect(usePresetDefaultsStore().proposal).toBeNull()
+    expect(usePresetDefaultsStore().presetId).toBeNull()
     expect(useCompositionEntriesStore().layoutZoneCodes).toEqual([])
   })
 

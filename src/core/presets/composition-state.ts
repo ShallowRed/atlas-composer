@@ -1,11 +1,12 @@
 import type { CanvasDimensions, CompositeProjectionConfig, EditorState, TerritoryConfig as FileTerritory } from '@atlas-composer/specification'
 import type { I18nValue } from '#types'
 import type { CompositionProposal } from '@/core/territories/proposal'
-import type { TerritoryCode } from '@/types/branded'
+import type { PresetId, TerritoryCode } from '@/types/branded'
 import type { ProjectionParameters } from '@/types/projection-parameters'
 import type { CompositionEntry, TerritoryConfig } from '@/types/territory'
 
 import { DEFAULT_REFERENCE_SCALE } from '@atlas-composer/specification'
+import { findPresetById } from '@/core/atlases/registry'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { isZoneCode, zonePrecedes } from '@/core/zones'
 import { extractTerritoryParameters } from './converter'
@@ -14,7 +15,7 @@ interface Canvas { referenceScale: number, dimensions: CanvasDimensions }
 
 // The parameters of each entry, active or unchecked, and the codes of the active ones. For a file, the state that the editor's
 // Reset all returns to is the reference that the file carries when the editor resumes it, and its active territories and its
-// canvas otherwise. The proposal and the zones that come from a preset's layout come from a file only when the editor resumes it
+// canvas otherwise. The proposal, the zones that come from a preset's layout and the preset come from a file only when the editor resumes it
 export interface CompositionState {
   territoryParameters: Record<TerritoryCode, ProjectionParameters>
   activeTerritories: TerritoryCode[]
@@ -24,10 +25,11 @@ export interface CompositionState {
   reference?: { territoryParameters: Record<TerritoryCode, ProjectionParameters>, canvas: Canvas }
   proposal?: CompositionProposal
   layoutZones?: TerritoryCode[]
+  presetId?: PresetId
 }
 
 interface ReadOptions {
-  // The reading of a saved composition, which takes the reference, the proposal and the zones of a layout of the file
+  // The reading of a saved composition, which takes the reference, the proposal, the zones of a layout and the preset of the file
   resume?: boolean
   // The codes of the atlas, in the order where the unchecked entries take their place
   catalogueCodes?: readonly string[]
@@ -62,6 +64,7 @@ export function compositionStateFromConfig(config: CompositeProjectionConfig, { 
   const entryCodes = new Set<string>(entries.map(({ code }) => code))
   const layoutZones = resume ? editor?.layoutZones?.filter(code => isZoneCode(code) && entryCodes.has(code)) as TerritoryCode[] | undefined : undefined
   const proposal = resume ? editor?.proposal as CompositionProposal | undefined : undefined
+  const preset = resume && editor?.presetId !== undefined ? findPresetById(editor.presetId as PresetId) : undefined
 
   return {
     territoryParameters: { ...extractTerritoryParameters({ territories: unchecked }), ...activeParameters },
@@ -71,16 +74,17 @@ export function compositionStateFromConfig(config: CompositeProjectionConfig, { 
     reference,
     ...(proposal && { proposal }),
     ...(layoutZones && { layoutZones }),
+    ...(preset?.atlasId === config.metadata.atlasId && { presetId: preset.preset.id as PresetId }),
   }
 }
 
-// The file of the export dialog, without the reference and the zones of a layout, which the saved composition alone keeps
+// The file of the export dialog, without the reference, the zones of a layout and the preset, which the saved composition alone keeps
 export function exportedFile(config: CompositeProjectionConfig): CompositeProjectionConfig {
   const { editor, ...file } = config
   if (!editor) {
     return config
   }
-  const { reference: _reference, layoutZones: _layoutZones, ...kept } = editor
+  const { reference: _reference, layoutZones: _layoutZones, presetId: _presetId, ...kept } = editor
   return Object.keys(kept).length > 0 ? { ...file, editor: kept } : file
 }
 

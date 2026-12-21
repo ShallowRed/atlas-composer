@@ -246,6 +246,7 @@ export const useGeoDataStore = defineStore('geoData', () => {
       uncheckedCodes: new Set(entriesStore.entries.map(({ code }) => code).filter(code => !activeCodes.has(code))),
       ...(mainMap?.traced && { tracedMainMap: { code: mainMap.code, bounds: mainMap.traced } }),
       layoutZoneCodes: entriesStore.layoutZoneCodes,
+      presetId: presetDefaults.presetId,
       proposal: presetDefaults.proposal,
       reference: {
         codes: new Set(Object.keys(presetDefaults.presetParameters) as TerritoryCode[]),

@@ -155,6 +155,7 @@
     },
     "layoutZones": [
       "ZZ-1"
-    ]
+    ],
+    "presetId": "france-proportional"
   }
 }
