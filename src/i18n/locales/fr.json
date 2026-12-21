@@ -353,7 +353,16 @@
   },
   "atlases": {
     "intro": "{count} atlas intégrés pour des pays et régions dispersés, plus le Monde libre pour composer vos propres zones.",
-    "open": "Ouvrir l'atlas"
+    "open": "Ouvrir l'atlas",
+    "layouts": "Mises en page",
+    "preview": {
+      "modeLabel": "Mode d'aperçu",
+      "composite": "Composite",
+      "footprint": "Emprise sur le globe",
+      "compositeLabel": "Aperçu composite : {atlas} ({layout})",
+      "footprintLabel": "Emprise sur le globe : {atlas}",
+      "retry": "Réessayer"
+    }
   },
   "examples": {
     "title": "Exemples",

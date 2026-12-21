@@ -51,6 +51,8 @@ describe('renderCompositePreview', () => {
     const zoneFrame = europeScene.frames.find(frame => frame.codes.includes('ZZ-1'))
     expect(zoneFrame?.title).toBe('Europe')
     expect(zoneFrame?.contoursPath.length).toBeGreaterThan(0)
+    // Top-left of ZZ-1 is covered by the Azores inset, so its label moves to a clear corner
+    expect(zoneFrame?.labelAnchor).toBe('end')
   })
 
   it('draws the 180 meridian inside Fiji main frame and leaves non-crossing frames empty', () => {

@@ -9,6 +9,9 @@ export interface CompositePreviewFrame {
   antimeridianPath: string
   title: string
   subtitle: string
+  labelX: number
+  labelY: number
+  labelAnchor: 'start' | 'end'
 }
 
 export interface CompositePreviewScene {
@@ -23,6 +26,8 @@ export interface GlobeFootprintBox {
   label: string
   labelX: number
   labelY: number
+  labelAnchor: 'start' | 'middle' | 'end'
+  showLabel: boolean
 }
 
 export interface GlobeFootprintScene {

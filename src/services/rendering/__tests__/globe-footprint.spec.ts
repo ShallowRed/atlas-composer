@@ -39,6 +39,13 @@ describe('renderGlobeFootprint', () => {
     expect(franceScene.boxes.flatMap(box => box.codes)).not.toContain('FR-TF')
     const pfBox = franceScene.boxes.find(box => box.codes.includes('FR-PF'))
     expect(pfBox?.codes).toEqual(['FR-PF', 'FR-PF-2'])
+    expect(pfBox?.label).toBe('Polynésie française')
+    for (const box of franceScene.boxes.filter(entry => entry.showLabel)) {
+      expect(box.labelX).toBeGreaterThanOrEqual(8)
+      expect(box.labelX).toBeLessThanOrEqual(franceScene.width - 8)
+    }
+    expect(franceScene.boxes.find(box => box.codes.includes('FR-MF'))?.showLabel).toBe(false)
+    expect(franceScene.boxes.find(box => box.codes.includes('FR-BL'))?.showLabel).toBe(false)
 
     const europeScene = renderGlobeFootprint(presetConfig('europe-standard'), worldCountries, new Map([['ZZ-1', 'Europe']]))
     expect(europeScene.isGlobal).toBe(true)
