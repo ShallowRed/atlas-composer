@@ -1,0 +1,111 @@
+// @vitest-environment node
+import antfu from '@antfu/eslint-config'
+import { ESLint } from 'eslint'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+const STORAGE_MESSAGE = 'src/services/storage/saved-composition.ts keeps the composition of the editor in the browser storage, src/i18n/index.ts the locale and src/main.ts the debug flag.'
+const CORE_STORAGE_MESSAGE = 'src/core/ has no I/O: read the stored value in a store and pass it as an argument.'
+const STORAGE_FILES = ['src/services/storage/saved-composition.ts', 'src/i18n/index.ts', 'src/main.ts']
+const FETCH_FILES = ['src/services/data/json-file-loader.ts', 'src/services/rendering/basemap-renderer.ts']
+const LAYER_FILES = [
+  'src/core/zones/example.ts',
+  'src/core/projections/example.ts',
+  'src/core/projections/definitions/example.ts',
+  'src/services/export/example.ts',
+  'src/stores/example.ts',
+  'src/composables/useExample.ts',
+  'src/components/Example.vue',
+  'src/views/ExampleView.vue',
+  'src/utils/example.ts',
+]
+
+let eslint: ESLint
+
+beforeAll(() => {
+  eslint = new ESLint()
+})
+
+function source(filePath: string, code: string): string {
+  return filePath.endsWith('.vue') ? `<script setup lang="ts">\n${code}\n</script>\n` : `${code}\n`
+}
+
+async function messagesOf(filePath: string, code: string, ruleId: string) {
+  const [result] = await eslint.lintText(source(filePath, code), { filePath })
+  return result!.messages.filter(message => message.ruleId === ruleId).map(({ message }) => message)
+}
+
+// The options of a rule for a file, after the configuration of the repository
+async function optionsOf(filePath: string, ruleId: string): Promise<unknown[]> {
+  const config = await eslint.calculateConfigForFile(filePath)
+  const [, ...options] = config!.rules![ruleId] as [unknown, ...unknown[]]
+  return options
+}
+
+async function antfuOptions(ruleId: string): Promise<unknown[]> {
+  const configs = await antfu()
+  const [, ...options] = configs.find(config => config.rules?.[ruleId])!.rules![ruleId] as [unknown, ...unknown[]]
+  return options
+}
+
+describe('browser storage', () => {
+  it.each(['src/stores/example.ts', 'src/components/Example.vue', 'src/composables/useExample.ts'])('is refused in %s, with the message that names the service', async (filePath) => {
+    expect(await messagesOf(filePath, 'export const locale = localStorage.getItem(\'locale\')', 'no-restricted-globals'))
+      .toEqual([`Unexpected use of 'localStorage'. ${STORAGE_MESSAGE}`])
+    expect(await messagesOf(filePath, 'export const locale = sessionStorage.getItem(\'locale\')', 'no-restricted-globals'))
+      .toEqual([`Unexpected use of 'sessionStorage'. ${STORAGE_MESSAGE}`])
+  })
+
+  it('is refused in src/core/, with the message of the domain', async () => {
+    expect(await messagesOf('src/core/zones/example.ts', 'export const locale = localStorage.getItem(\'locale\')', 'no-restricted-globals'))
+      .toEqual([`Unexpected use of 'localStorage'. ${CORE_STORAGE_MESSAGE}`])
+    expect(await messagesOf('src/core/zones/example.ts', 'export const locale = sessionStorage.getItem(\'locale\')', 'no-restricted-globals'))
+      .toEqual([`Unexpected use of 'sessionStorage'. ${CORE_STORAGE_MESSAGE}`])
+  })
+
+  it.each(STORAGE_FILES)('is accepted in %s, which refuses fetch', async (filePath) => {
+    expect(await messagesOf(filePath, 'export const locale = localStorage.getItem(\'locale\') ?? sessionStorage.getItem(\'locale\')', 'no-restricted-globals')).toEqual([])
+    expect(await messagesOf(filePath, 'export const response = fetch(\'data.json\')', 'no-restricted-globals')).toHaveLength(1)
+  })
+
+  it.each(FETCH_FILES)('is refused in %s, which reads by fetch', async (filePath) => {
+    expect(await messagesOf(filePath, 'export const response = fetch(\'data.json\')', 'no-restricted-globals')).toEqual([])
+    expect(await messagesOf(filePath, 'export const locale = localStorage.getItem(\'locale\')', 'no-restricted-globals'))
+      .toEqual([`Unexpected use of 'localStorage'. ${STORAGE_MESSAGE}`])
+  })
+
+  it.each(['src/stores/example.ts', ...STORAGE_FILES])('is refused through window or globalThis in %s', async (filePath) => {
+    const code = [
+      'export const a = window.localStorage',
+      'export const b = window.sessionStorage',
+      'export const c = globalThis.localStorage',
+      'export const d = globalThis.sessionStorage',
+    ].join('\n')
+    expect(await messagesOf(filePath, code, 'no-restricted-properties')).toEqual([
+      `'window.localStorage' is restricted from being used. ${STORAGE_MESSAGE}`,
+      `'window.sessionStorage' is restricted from being used. ${STORAGE_MESSAGE}`,
+      `'globalThis.localStorage' is restricted from being used. ${STORAGE_MESSAGE}`,
+      `'globalThis.sessionStorage' is restricted from being used. ${STORAGE_MESSAGE}`,
+    ])
+  })
+
+  it.each(LAYER_FILES)('is refused through the storage composables of VueUse in %s', async (filePath) => {
+    const code = 'import { useLocalStorage, useSessionStorage, useStorage, useStorageAsync } from \'@vueuse/core\'\n\nexport { useLocalStorage, useSessionStorage, useStorage, useStorageAsync }'
+    const messages = await messagesOf(filePath, code, 'no-restricted-imports')
+
+    expect(messages).toHaveLength(4)
+    expect(messages.every(message => message.endsWith(STORAGE_MESSAGE))).toBe(true)
+  })
+})
+
+describe('the copies of the options of @antfu/eslint-config', () => {
+  const PROJECT_GLOBALS = new Set(['fetch', 'localStorage', 'sessionStorage'])
+  const PROJECT_OBJECTS = new Set(['window', 'globalThis'])
+
+  it.each([...LAYER_FILES, ...STORAGE_FILES, ...FETCH_FILES])('are in the restricted globals and properties of %s', async (filePath) => {
+    const globals = await optionsOf(filePath, 'no-restricted-globals')
+    const properties = await optionsOf(filePath, 'no-restricted-properties')
+
+    expect(globals.filter(option => !PROJECT_GLOBALS.has((option as { name: string }).name))).toEqual(await antfuOptions('no-restricted-globals'))
+    expect(properties.filter(option => !PROJECT_OBJECTS.has((option as { object?: string }).object ?? ''))).toEqual(await antfuOptions('no-restricted-properties'))
+  })
+})

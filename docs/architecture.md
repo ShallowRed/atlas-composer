@@ -23,7 +23,7 @@ The app is layered by technical role ([Layers and boundaries](#layers-and-bounda
 
 `eslint.config.js` enforces one-way dependencies from UI down to domain:
 
-- `src/core/`: framework-free domain logic without I/O (registries, projections, positioning, preset conversion, zones, geometry, basemap math). No Vue, vue-i18n, Pinia, stores, services, `fetch` or `localStorage`.
+- `src/core/`: framework-free domain logic without I/O (registries, projections, positioning, preset conversion, zones, geometry, basemap math). No Vue, vue-i18n, Pinia, stores, services, `fetch`, `localStorage` or `sessionStorage`.
 - `src/services/`: I/O and rendering (configs, geodata, d3 rendering, files). No Pinia, stores, `src/i18n/`, vue-i18n or UI imports; actions pass the locale as an argument. `JsonFileLoader` reads the site's JSON files.
 - `src/stores/`: Pinia state and use cases (one concept per store), reading locale from `src/i18n/`. Cross-store actions are in `src/stores/composition.ts`, which imports the other stores; cycles fail `pnpm check:dead-code`.
 - `src/composables/`: UI logic; may call `src/services/rendering/` only.
