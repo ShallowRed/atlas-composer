@@ -14,8 +14,8 @@ export interface SharedLinkTerritory {
 const SHARED_CANVAS_MAX_LENGTH = 4000
 
 // The version of the placement of a proposal. The scales of the territories of a link depend on it: a link without version comes from
-// the proposals that tilted the globe under their conics
-const PROPOSAL_VERSION = '2'
+// the proposals that tilted the globe under their conics, a link of version 2 from those that kept the central meridian of a transverse mercator at 0°
+const PROPOSAL_VERSION = '3'
 
 // A proposal in a link: its composed territories, those added after it in their order, its options and its canvas
 export interface SharedLinkProposal {

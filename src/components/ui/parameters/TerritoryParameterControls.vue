@@ -16,7 +16,7 @@ import ParameterValidationFeedback from '@/components/ui/parameters/ParameterVal
 import Alert from '@/components/ui/primitives/Alert.vue'
 import { useTabList } from '@/composables/useTabList'
 import { formatValue, latitudeBandOf, parameterRegistry } from '@/core/parameters'
-import { getDerivedParallels, getDisplayedCenter, getDisplayedRotate, getPositionParameter, holdsLatitudeInCenter, updatePositioningAxis } from '@/core/positioning'
+import { getDerivedParallels, getDisplayedCenter, getDisplayedRotate, getPositionParameter, holdsLatitudeInCenter, isPlacedUpright, updatePositioningAxis } from '@/core/positioning'
 import { isZoneCode, zoneBox } from '@/core/zones'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
@@ -145,6 +145,7 @@ const positionParameter = computed(() => getPositionParameter(props.projectionFa
 
 const showRotate = computed(() => {
   return positionParameter.value === 'rotate'
+    || isPlacedUpright({ id: effectiveParameters.value.projectionId ?? '', family: props.projectionFamily })
     || isNonNull(effectiveParameters.value.rotate)
 })
 

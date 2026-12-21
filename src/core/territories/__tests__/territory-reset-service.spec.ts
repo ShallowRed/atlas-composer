@@ -49,7 +49,7 @@ describe('defaultTerritoryParameters', () => {
 
   it.each([
     ['conic-conformal', { rotate: [-2.5, 0, 0], center: [0, 46.5] }],
-    ['transverse-mercator', { center: MET_CENTER }],
+    ['transverse-mercator', { rotate: [-2.5, 0, 0], center: [0, 46.5] }],
     ['azimuthal-equal-area', { rotate: [-2.5, -46.5, 0] }],
   ])('positions a %s on the center of the territory by the parameter of its family', (projectionId, positioning) => {
     expect(defaultTerritoryParameters(MET_CENTER, projectionId as ProjectionId)).toMatchObject({ projectionId, ...positioning, ...DEFAULT_LAYOUT })

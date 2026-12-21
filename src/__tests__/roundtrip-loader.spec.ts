@@ -151,8 +151,8 @@ describe('france with two traced zones, composite', () => {
   })
 })
 
-// The ten zones of the measure of the contract, from the Alps to Hawaii
-const TEN_ZONES: Array<[Point, Point]> = [
+// From the Alps to Hawaii, then Japan, taller than wide beyond 90° of longitude
+const ZONES: Array<[Point, Point]> = [
   [[5, 43.5], [16, 48.5]],
   [[-25, 63], [-13, 67]],
   [[43, -26], [51, -11.5]],
@@ -163,15 +163,16 @@ const TEN_ZONES: Array<[Point, Point]> = [
   [[166, -47.5], [179, -34]],
   [[-76, -55], [-63, -40]],
   [[-160.5, 18.8], [-154.7, 22.3]],
+  [[139, 30], [146, 46]],
 ]
 
-describe('the free world with ten zones, composite', () => {
+describe('the free world with traced zones, composite', () => {
   const failures: string[] = []
   let exported: CompositeProjectionConfig
 
   beforeAll(async () => {
     await openFreeWorldWithCartographer()
-    for (const bounds of TEN_ZONES) {
+    for (const bounds of ZONES) {
       useCompositionStore().addZone(bounds)
     }
     const application = buildApplicationComposite('world' as AtlasId)
@@ -181,10 +182,10 @@ describe('the free world with ten zones, composite', () => {
       .map(([code, failure]) => `${code}: ${failure}`))
   })
 
-  it('exports a valid file of the atlas world with the ten zones', () => {
+  it('exports a valid file of the atlas world with the zones', () => {
     expect(validateConfig(exported)).toMatchObject({ valid: true, errors: [] })
     expect(exported.metadata.atlasId).toBe('world')
-    expect(exported.territories.map(({ code }) => code).sort()).toEqual(TEN_ZONES.map((_, index) => `ZZ-${index + 1}`).sort())
+    expect(exported.territories.map(({ code }) => code).sort()).toEqual(ZONES.map((_, index) => `ZZ-${index + 1}`).sort())
   })
 
   it('draws and routes each point as the loader does', () => {
@@ -269,7 +270,7 @@ describe('the free world with a main map and an unchecked zone, with the state o
   beforeAll(async () => {
     await openFreeWorldWithCartographer()
     const compositionStore = useCompositionStore()
-    const codes = TEN_ZONES.slice(0, 4).map(bounds => compositionStore.addZone(bounds))
+    const codes = ZONES.slice(0, 4).map(bounds => compositionStore.addZone(bounds))
     compositionStore.recomposeProposal({ mainMap: codes[0] })
     compositionStore.removeTerritoryFromComposite(codes[3]!)
     const read = useGeoDataStore().exportConfiguration()

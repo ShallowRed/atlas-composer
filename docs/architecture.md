@@ -56,7 +56,7 @@ Workspace imports resolve through each package's `exports` field (`dist/`). Run 
 
 Presets, app state, exports and the loader store d3 parameters (`rotate`, `center`, `parallels`) directly. Because `center` and `rotate` jointly define one position, updating either key replaces both together.
 
-Center-placed cylindrical projections go through `placeCylindrical` in `@atlas-composer/projection-core`, matching the loader. Conic projections placed without a roll or by an automatic proposal sit on an upright globe (longitude in `rotate`, latitude in `center`) with standard parallels derived around the target latitude.
+Center-placed cylindrical projections go through `placeCylindrical` in `@atlas-composer/projection-core`, matching the loader. Conic and transverse Mercator projections placed without a roll or by an automatic proposal sit on an upright globe (longitude in `rotate`, latitude in `center`): the longitude is the central meridian of a transverse Mercator, and the standard parallels of a conic are derived around the target latitude.
 
 ### Entry order and drawing order
 

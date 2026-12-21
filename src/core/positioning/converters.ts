@@ -1,7 +1,7 @@
 import type { D3Rotate, DeprecatedPositioning, Positioning } from './types'
-import type { ProjectionFamilyType } from '@/core/projections/types'
+import type { ProjectionDefinition, ProjectionFamilyType } from '@/core/projections/types'
 
-import { getPositionParameter, getTargetCoordinates } from './rules'
+import { getPositionParameter, getTargetCoordinates, isPlacedUpright } from './rules'
 
 function positionTarget(
   longitude: number,
@@ -58,14 +58,15 @@ export function convertPositioning(
   return positionTarget(longitude, latitude, positioning.rotate?.[2] ?? 0, family)
 }
 
-// The positioning that the editor gives to a territory: a conic turns the globe to the longitude of the target point and holds its latitude in center,
-// so that its parallels are those of the globe. A conic with a roll keeps the target point in rotate, where the roll turns the map around this point
-export function placeTerritory(positioning: Positioning, family: ProjectionFamilyType): Positioning {
+// The positioning that the editor gives to a territory. A projection placed upright that has a roll keeps the target point in rotate, where the roll turns the map around this point
+export function placeTerritory(positioning: Positioning, projection: Pick<ProjectionDefinition, 'id' | 'family'>): Positioning {
+  if (!isPlacedUpright(projection))
+    return convertPositioning(positioning, projection.family)
   const gamma = positioning.rotate?.[2] ?? 0
-  if (family !== 'CONIC' || gamma !== 0)
-    return convertPositioning(positioning, family)
   const [longitude, latitude] = getTargetCoordinates(positioning)
-  return { center: [0, latitude], rotate: [0 - longitude, 0, 0] }
+  return gamma === 0
+    ? { center: [0, latitude], rotate: [0 - longitude, 0, 0] }
+    : { center: undefined, rotate: [-longitude, -latitude, gamma] }
 }
 
 export function completeRotate(rotate: Positioning['rotate']): D3Rotate {

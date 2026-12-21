@@ -121,6 +121,24 @@ describe('territoriesControl', () => {
     wrapper.unmount()
   })
 
+  it('shows the rotation of a transverse mercator centered at 0° of longitude, and not that of a mercator', async () => {
+    i18n.global.locale.value = 'en'
+    await openFreeWorldWithCartographer()
+    const zone = useCompositionStore().addZone([[-3, 40], [3, 56]])
+    expect(useParameterStore().getTerritoryParameters(zone)).toMatchObject({ projectionId: 'transverse-mercator', rotate: [0, 0, 0] })
+    const wrapper = mount(TerritoriesControl, { global: { plugins: [i18n] }, attachTo: document.body })
+    await wrapper.find(`button[data-territory="${zone}"]`).trigger('click')
+    await nextTick()
+
+    expect(wrapper.text()).toContain('Rotation')
+
+    useParameterStore().changeTerritoryProjection(zone, 'mercator' as ProjectionId)
+    await nextTick()
+
+    expect(wrapper.text()).not.toContain('Rotation')
+    wrapper.unmount()
+  })
+
   it('gives the focus to the heading of the list when the last zone of the free world leaves', async () => {
     i18n.global.locale.value = 'en'
     await openFreeWorldWithCartographer()

@@ -68,7 +68,7 @@ describe('serializeSharedLink', () => {
 })
 
 describe('proposal in a shared link', () => {
-  const PROPOSAL = { proposal: 'JP-MAIN,JP-RYU', proposalVersion: '2', added: 'JP-OGA', arrangement: 'insets-bottom', scaleMode: 'uniform', canvas: '1200x600' }
+  const PROPOSAL = { proposal: 'JP-MAIN,JP-RYU', proposalVersion: '3', added: 'JP-OGA', arrangement: 'insets-bottom', scaleMode: 'uniform', canvas: '1200x600' }
 
   it('reads the composed and the added territories, the options and the canvas, and writes them back', () => {
     const link = parseSharedLink(PROPOSAL)
@@ -93,7 +93,7 @@ describe('proposal in a shared link', () => {
     const t = JSON.stringify({ 's_JP-RYU': 4.12, 'tx_JP-RYU': 390, 'ty_JP-RYU': 152 })
 
     expect(parseSharedLink({ proposal: 'JP-MAIN,JP-RYU', t }).territories.size).toBe(0)
-    expect(parseSharedLink({ proposal: 'JP-MAIN,JP-RYU', proposalVersion: '2', t }).territories.size).toBe(1)
+    expect(parseSharedLink({ proposal: 'JP-MAIN,JP-RYU', proposalVersion: '3', t }).territories.size).toBe(1)
     expect(parseSharedLink({ t }).territories.size).toBe(1)
   })
 
