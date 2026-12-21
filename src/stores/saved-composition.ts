@@ -17,6 +17,18 @@ const OPENING = Symbol('opening')
 // The JSON text of a composition file without its date, null for no file
 type FileText = string | null
 
+// The text that the browser storage held at the opening, with what its metadata gives
+interface SavedText {
+  text: string
+  atlasId: AtlasId | null
+  date: number | null
+}
+
+interface PendingReplacement extends SavedText {
+  date: number
+  tracedZoneCount: number
+}
+
 // The two exports of a same state differ by their date only
 function withoutDate({ metadata: { exportDate: _date, ...metadata }, ...file }: CompositeProjectionConfig): string {
   return JSON.stringify({ ...file, metadata })
@@ -36,10 +48,25 @@ export const useSavedCompositionStore = defineStore('savedComposition', () => {
   // A failure shows its message once, until a writing succeeds
   let hasFailed = false
 
+  // The saved composition that the editor cannot open, which stays in the storage until the person downloads it or closes its window
+  const unreadable = shallowRef<SavedText | null>(null)
+  // The saved composition with traced zones that the editor did not open, under a link or after a failure: its replacement needs an answer
+  const pendingReplacement = shallowRef<PendingReplacement | null>(null)
+  const isReplacementAsked = ref(false)
+  const isReplacementKept = ref(false)
+  // The text whose value the opening under way applies
+  let resumed: SavedText | null = null
+
   const isUnsaved = computed(() => lastWritten.value !== OPENING && isDirty.value)
 
   // The composition to resume, or the atlas alone when only the atlas of the text can be read
   function readAtOpening({ withLink }: { withLink: boolean }): { atlasId: AtlasId | null, value?: unknown } | null {
+    unreadable.value = null
+    pendingReplacement.value = null
+    isReplacementAsked.value = false
+    isReplacementKept.value = false
+    resumed = null
+
     const read = readSavedComposition()
     if (!read.ok) {
       debug('Saved composition not read: %O', read.error)
@@ -55,12 +82,25 @@ export const useSavedCompositionStore = defineStore('savedComposition', () => {
       debug('Expired saved composition: %O', removed.ok ? 'removed' : removed.error)
       return null
     }
+    const { atlasId, date } = parsed
+    if (parsed.state === 'unreadable') {
+      unreadable.value = { text: read.value, atlasId, date }
+      return { atlasId }
+    }
+    if (parsed.tracedZoneCount > 0) {
+      pendingReplacement.value = { text: read.value, atlasId, date: parsed.date, tracedZoneCount: parsed.tracedZoneCount }
+    }
     if (withLink) {
       return null
     }
-    return parsed.state === 'readable'
-      ? { atlasId: parsed.atlasId, value: parsed.value }
-      : { atlasId: parsed.atlasId }
+    resumed = { text: read.value, atlasId, date }
+    return { atlasId, value: parsed.value }
+  }
+
+  // The specification refuses the value that readAtOpening gave
+  function markUnreadable(): void {
+    unreadable.value = resumed
+    pendingReplacement.value = null
   }
 
   function beginOpening(): void {
@@ -70,8 +110,12 @@ export const useSavedCompositionStore = defineStore('savedComposition', () => {
     }
   }
 
-  // At the end of the last execution of initializeAtlas; writes tells that a change of atlas succeeded, which is written at once
-  function endOpening({ writes }: { writes: boolean }): void {
+  // At the end of the last execution of initializeAtlas; writes tells that a change of atlas succeeded, which is written at once,
+  // and resumes that the opening applied the saved composition, so that changes replace it without question
+  function endOpening({ writes, resumes = false }: { writes: boolean, resumes?: boolean }): void {
+    if (resumes) {
+      pendingReplacement.value = null
+    }
     if (writes) {
       lastWritten.value = beforeOpening
       save()
@@ -95,8 +139,10 @@ export const useSavedCompositionStore = defineStore('savedComposition', () => {
     }
   }
 
-  // Writes the composition when it differs from the last file held as written, and removes the saved one when no territory is checked
-  function save(_options: { leaving?: boolean } = {}): void {
+  // Writes the composition when it differs from the last file held as written, and removes the saved one when no territory is checked.
+  // An unreadable composition whose window is not closed stays as it is. So does one whose replacement needs an answer, and leaving tells
+  // that the person cannot answer now
+  function save({ leaving = false }: { leaving?: boolean } = {}): void {
     if (lastWritten.value === OPENING) {
       return
     }
@@ -107,6 +153,17 @@ export const useSavedCompositionStore = defineStore('savedComposition', () => {
     }
     const file = exported.ok ? withoutDate(exported.value) : null
     if (file !== lastWritten.value) {
+      if (unreadable.value) {
+        isDirty.value = true
+        return
+      }
+      if (pendingReplacement.value) {
+        isDirty.value = true
+        if (!leaving && !isReplacementKept.value) {
+          isReplacementAsked.value = true
+        }
+        return
+      }
       const written = exported.ok ? writeSavedComposition(JSON.stringify(exported.value)) : removeSavedComposition()
       if (!written.ok) {
         fail(written.error)
@@ -118,5 +175,35 @@ export const useSavedCompositionStore = defineStore('savedComposition', () => {
     isDirty.value = false
   }
 
-  return { isUnsaved, readAtOpening, beginOpening, endOpening, markChanged, save }
+  // The person downloaded the unreadable composition or closed its window
+  function dismissUnreadable(): void {
+    unreadable.value = null
+    save()
+  }
+
+  function answerReplacement(answer: 'replace' | 'keep'): void {
+    isReplacementAsked.value = false
+    if (answer === 'keep') {
+      isReplacementKept.value = true
+      return
+    }
+    pendingReplacement.value = null
+    save()
+  }
+
+  return {
+    isUnsaved,
+    unreadable,
+    pendingReplacement,
+    isReplacementAsked,
+    isReplacementKept,
+    readAtOpening,
+    markUnreadable,
+    beginOpening,
+    endOpening,
+    markChanged,
+    save,
+    dismissUnreadable,
+    answerReplacement,
+  }
 })

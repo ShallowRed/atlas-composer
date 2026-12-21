@@ -224,10 +224,13 @@ const TABLE: Record<string, StoreEntry> = {
     modifies: {},
     unchanged: {
       readAtOpening: call(() => useSavedCompositionStore().readAtOpening({ withLink: false })),
+      markUnreadable: call(() => useSavedCompositionStore().markUnreadable()),
       beginOpening: call(() => useSavedCompositionStore().beginOpening()),
       endOpening: call(() => useSavedCompositionStore().endOpening({ writes: true })),
       markChanged: call(() => useSavedCompositionStore().markChanged()),
       save: call(() => useSavedCompositionStore().save()),
+      dismissUnreadable: call(() => useSavedCompositionStore().dismissUnreadable()),
+      answerReplacement: call(() => useSavedCompositionStore().answerReplacement('replace')),
     },
   },
   useUIStore: {

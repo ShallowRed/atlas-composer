@@ -5,7 +5,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { changeScale, currentAtlas, refuseWritings, savedText, startEditor } from '@/__tests__/composite-utils'
+import { changeScale, currentAtlas, refuseWritings, SAVED_COMPOSITION_KEY, savedText, startEditor } from '@/__tests__/composite-utils'
 import App from '@/App.vue'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { useUrlState } from '@/composables/useUrlState'
@@ -17,6 +17,7 @@ import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
+import { useSavedCompositionStore } from '@/stores/saved-composition'
 import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
 import MapView from '../MapView.vue'
@@ -363,6 +364,124 @@ describe('the saved composition on the page of the editor', () => {
       await leave
 
       expect(router.currentRoute.value.path).toBe('/')
+    })
+  })
+
+  describe('the leave of the editor with a saved composition to replace', () => {
+    const titles = () => [...document.querySelectorAll('dialog h3')].map(title => title.textContent?.trim())
+    const LEAVE = 'Leave the editor'
+    const REPLACE = 'Replace the saved composition'
+    const MESSAGE = /^The latest changes do not replace the composition saved on \w+ \d+, \d{4}\. Leaving the page loses them\.$/
+
+    async function openLinkOverZones() {
+      await openPage('/?atlas=japan')
+      useCompositionStore().addZone([[-10, 35], [30, 60]])
+      await elapse(DELAY)
+      const text = savedText()!
+      return { text, router: await openPage('/?atlas=europe') }
+    }
+
+    it('asks once on the leave after Do not replace, and leaves the saved composition as it is', async () => {
+      const { text, router } = await openLinkOverZones()
+      changeScale(2)
+      await elapse(DELAY)
+      await nextTick()
+      expect(titles()).toEqual([REPLACE])
+      useSavedCompositionStore().answerReplacement('keep')
+      await nextTick()
+
+      const leave = router.push('/about')
+      await flushPromises()
+      expect(titles()).toEqual([LEAVE])
+      expect(asked()).toMatch(MESSAGE)
+      useCompositionLossGuard().answer(true)
+      await leave
+
+      expect(router.currentRoute.value.path).toBe('/about')
+      expect(savedText()).toBe(text)
+    })
+
+    it('closes the window of the replacement without answer, which comes back at the next change', async () => {
+      const { text, router } = await openLinkOverZones()
+      changeScale(2)
+      await elapse(DELAY)
+
+      const leave = router.push('/about')
+      await flushPromises()
+      expect(titles()).toEqual([LEAVE])
+      expect(asked()).toMatch(MESSAGE)
+      useCompositionLossGuard().answer(false)
+      await leave
+      await nextTick()
+      expect(titles()).toEqual([])
+      expect(savedText()).toBe(text)
+
+      changeScale(3)
+      await elapse(DELAY)
+      await nextTick()
+      expect(titles()).toEqual([REPLACE])
+    })
+
+    it('shows the confirmation alone when the delay of a change ends under it, and no window on the return', async () => {
+      const { router } = await openLinkOverZones()
+      changeScale(2)
+      await nextTick()
+
+      const leave = router.push('/about')
+      await flushPromises()
+      await elapse(DELAY)
+      await nextTick()
+      expect(titles()).toEqual([LEAVE])
+      expect(useSavedCompositionStore().isReplacementAsked).toBe(false)
+      useCompositionLossGuard().answer(true)
+      await leave
+
+      vi.useRealTimers()
+      await router.push('/')
+      await openingEnds()
+      expect(titles()).toEqual([])
+      expect(currentAtlas()).toBe(JAPAN)
+      expect(useCompositionEntriesStore().tracedZoneCodes).toEqual(['ZZ-1'])
+    })
+
+    it('asks nothing after Replace', async () => {
+      const { router } = await openLinkOverZones()
+      changeScale(2)
+      await elapse(DELAY)
+      useSavedCompositionStore().answerReplacement('replace')
+
+      await router.push('/about')
+
+      expect(router.currentRoute.value.path).toBe('/about')
+      expect(savedAtlas()).toBe(EUROPE)
+    })
+  })
+
+  describe('an unreadable saved composition', () => {
+    const titles = () => [...document.querySelectorAll('dialog h3')].map(title => title.textContent?.trim())
+    const closeButton = () => [...document.querySelectorAll<HTMLButtonElement>('dialog .modal-action button')].find(button => button.textContent?.trim() === 'Close')!
+
+    it('stays in the storage under another atlas until its window closes, which gives way to the confirmation of a leave', async () => {
+      localStorage.setItem(SAVED_COMPOSITION_KEY, '{')
+      const router = await startPage('/')
+      await useCompositionStore().selectAtlas(JAPAN)
+      await openingEnds()
+      const [title] = titles()
+      expect(titles()).toHaveLength(1)
+
+      const leave = router.push('/about')
+      await flushPromises()
+      expect(titles()).toEqual(['Leave the editor'])
+      useCompositionLossGuard().answer(false)
+      await leave
+      await nextTick()
+      expect(titles()).toEqual([title])
+      expect(savedText()).toBe('{')
+
+      closeButton().click()
+      await nextTick()
+      expect(titles()).toEqual([])
+      expect(savedAtlas()).toBe(JAPAN)
     })
   })
 

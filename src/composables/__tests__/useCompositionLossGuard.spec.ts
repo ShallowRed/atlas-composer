@@ -6,10 +6,12 @@ import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import i18n from '@/i18n'
+import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useSavedCompositionStore } from '@/stores/saved-composition'
 
 const ZONE = { code: 'ZZ-1' as TerritoryCode, name: 'Zone 1', bounds: [[5, 43.5], [16, 48.5]] as [[number, number], [number, number]] }
+const REPLACEMENT = { text: '{}', atlasId: null, date: 0, tracedZoneCount: 1 }
 
 describe('useCompositionLossGuard', () => {
   beforeEach(() => {
@@ -43,6 +45,28 @@ describe('useCompositionLossGuard', () => {
 
     expect(guard.pendingMessage.value).toBe('Opening this atlas replaces the composition and its traced zones.')
     guard.answer(false)
+  })
+
+  it('leaves the question to the replacement of the saved composition after a failed opening', async () => {
+    useCompositionEntriesStore().setEntries([ZONE])
+    const guard = useCompositionLossGuard()
+    vi.spyOn(useCompositionStore(), 'hasOpeningFailed', 'get').mockReturnValue(true)
+    void guard.confirmLoss('Opening this atlas')
+    expect(guard.pendingMessage.value).not.toBeNull()
+    guard.answer(false)
+
+    useSavedCompositionStore().pendingReplacement = REPLACEMENT
+    expect(await guard.confirmLoss('Opening this atlas')).toBe(true)
+  })
+
+  it('asks with a zone while the replacement of the saved composition waits for its answer, without failed opening', () => {
+    useCompositionEntriesStore().setEntries([ZONE])
+    useSavedCompositionStore().pendingReplacement = REPLACEMENT
+    const guard = useCompositionLossGuard()
+
+    void guard.confirmLoss('Opening this atlas')
+
+    expect(guard.pendingMessage.value).not.toBeNull()
   })
 
   it('asks with a zone, and goes on on Continue only', async () => {

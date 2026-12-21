@@ -6,6 +6,7 @@ import AtlasStep from '@/components/configuration/AtlasStep.vue'
 import CompositionLossDialog from '@/components/configuration/CompositionLossDialog.vue'
 import DisplayOptionsSection from '@/components/configuration/DisplayOptionsSection.vue'
 import EditorPanel from '@/components/configuration/EditorPanel.vue'
+import SavedCompositionDialog from '@/components/configuration/SavedCompositionDialog.vue'
 import StepNav from '@/components/configuration/StepNav.vue'
 import MapRenderer from '@/components/MapRenderer.vue'
 import MainLayout from '@/components/ui/layout/MainLayout.vue'
@@ -88,6 +89,7 @@ watch(step, async () => {
       @select="go"
     />
     <CompositionLossDialog />
+    <SavedCompositionDialog />
     <!-- The map and the panel share one surface, whose top edge carries the lifted tabs of the steps -->
     <div class="-mt-(--border) flex min-h-0 flex-col rounded-box rounded-ss-none border-(length:--border) border-base-300 bg-base-100 lg:flex-1">
       <AtlasStep

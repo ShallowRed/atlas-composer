@@ -124,7 +124,7 @@ export const useCompositionStore = defineStore('composition', () => {
       if (run === initializationRun) {
         isInitializing.value = false
         lastOpening.value = succeeded ? 'succeeded' : 'failed'
-        savedComposition.endOpening({ writes: options.writes === true && succeeded })
+        savedComposition.endOpening({ writes: options.writes === true && succeeded, resumes: options.saved !== undefined && succeeded })
       }
     }
   }
@@ -162,6 +162,7 @@ export const useCompositionStore = defineStore('composition', () => {
       const read = readCompositionFile(saved, { atlasConfig, canvasDimensions: DEFAULT_CANVAS_DIMENSIONS })
       if (!read.ok) {
         debug('Saved composition refused: %O', read.error)
+        savedComposition.markUnreadable()
         return null
       }
       return compositionStateFromConfig(read.value, { resume: true, catalogueCodes: atlasStore.territoryCodes })
@@ -656,6 +657,11 @@ export const useCompositionStore = defineStore('composition', () => {
     const restored = await initializeAtlas({ writes: false })
     if (!restored.ok) {
       geoDataStore.failInitialization(restored.error)
+      // No atlas is open any more: the saved composition is read again, so that its traced zones are not replaced without question.
+      // An unreadable one still waits for its window
+      if (!savedComposition.unreadable) {
+        savedComposition.readAtOpening({ withLink: true })
+      }
       debug('Atlas restore failed: %O', restored.error)
     }
   }
