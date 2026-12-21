@@ -1,14 +1,25 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import type { AtlasPreviewMode } from '@/composables/useAtlasPreview'
+import type { PresetId } from '@/types/branded'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
+import GlobeFootprintMap from '@/components/atlases/GlobeFootprintMap.vue'
 import FreeWorldEntry from '@/components/configuration/FreeWorldEntry.vue'
+import CompositePreview from '@/components/examples/CompositePreview.vue'
+import ExampleFigure from '@/components/examples/ExampleFigure.vue'
 import { useAtlasList } from '@/composables/useAtlasList'
-import { DEFAULT_ATLAS } from '@/core/atlases/registry'
+import { useAtlasPreview } from '@/composables/useAtlasPreview'
+import { useErrorMessage } from '@/composables/useErrorMessage'
+import { useTabList } from '@/composables/useTabList'
+import { DEFAULT_ATLAS, getDefaultPreset } from '@/core/atlases/registry'
+
+const PREVIEW_MODES: readonly AtlasPreviewMode[] = ['composite', 'footprint']
 
 const { t } = useI18n()
 const route = useRoute()
 const { atlasList } = useAtlasList()
+const { errorMessage } = useErrorMessage()
 
 const atlases = computed(() => atlasList.value.flatMap(group => group.options))
 const chosenAtlas = computed(() =>
@@ -16,17 +27,93 @@ const chosenAtlas = computed(() =>
   ?? atlases.value.find(atlas => atlas.value === DEFAULT_ATLAS)
   ?? atlases.value[0],
 )
+
+const defaultLayoutId = computed(() =>
+  chosenAtlas.value ? getDefaultPreset(chosenAtlas.value.value)?.id as PresetId | undefined : undefined,
+)
+
+const selectedLayout = computed(() => {
+  const layouts = chosenAtlas.value?.layouts ?? []
+  const requested = typeof route.query.preset === 'string' ? route.query.preset : undefined
+  return layouts.find(layout => layout.id === requested)
+    ?? layouts.find(layout => layout.id === defaultLayoutId.value)
+    ?? layouts[0]
+})
+
+const selectedPresetId = computed(() => selectedLayout.value?.id as PresetId | undefined)
+
+const mode = ref<AtlasPreviewMode>('composite')
+const { tabId, panelId, onTabKeydown } = useTabList(
+  useTemplateRef<HTMLButtonElement[]>('modeTabs'),
+  computed(() => PREVIEW_MODES),
+  mode,
+  (nextMode) => { mode.value = nextMode },
+)
+
+const {
+  compositeScene,
+  footprintScene,
+  isLoading,
+  error,
+  canRetryFootprint,
+  retryFootprint,
+} = useAtlasPreview(selectedPresetId, mode)
+
+const previewLoading = computed(() =>
+  isLoading.value && (mode.value === 'composite' ? !compositeScene.value : !footprintScene.value),
+)
+
+const openAtlasTo = computed(() => {
+  if (!chosenAtlas.value) {
+    return { path: '/' }
+  }
+  const isDefault = selectedPresetId.value === defaultLayoutId.value
+  return {
+    path: '/',
+    query: !selectedPresetId.value || isDefault
+      ? { atlas: chosenAtlas.value.value }
+      : { atlas: chosenAtlas.value.value, preset: selectedPresetId.value },
+  }
+})
+
+const hasMultipleLayouts = computed(() => (chosenAtlas.value?.layouts.length ?? 0) > 1)
+
+function layoutQuery(layoutId: string) {
+  if (!chosenAtlas.value) {
+    return {}
+  }
+  return layoutId === defaultLayoutId.value
+    ? { atlas: chosenAtlas.value.value }
+    : { atlas: chosenAtlas.value.value, preset: layoutId }
+}
+
+function layoutItemProps(layoutId: string) {
+  return hasMultipleLayouts.value
+    ? {
+        to: { query: layoutQuery(layoutId) },
+        replace: true,
+        class: 'flex flex-col items-start gap-1',
+      }
+    : {
+        class: 'list-col-grow flex flex-col gap-1',
+      }
+}
 </script>
 
 <template>
   <div class="flex flex-col gap-8">
-    <h1 class="text-3xl font-bold">
-      {{ t('nav.atlases') }}
-    </h1>
+    <header class="flex max-w-2xl flex-col gap-3">
+      <h1 class="text-3xl font-bold">
+        {{ t('nav.atlases') }}
+      </h1>
+      <p class="text-lg text-base-content/80">
+        {{ t('atlases.intro', { count: atlases.length }) }}
+      </p>
+    </header>
 
     <FreeWorldEntry />
 
-    <div class="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
+    <div class="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
       <nav
         class="card card-border self-start bg-base-100"
         :aria-label="t('nav.atlases')"
@@ -60,41 +147,119 @@ const chosenAtlas = computed(() =>
         v-if="chosenAtlas"
         class="card card-border self-start bg-base-100"
       >
-        <div class="card-body flex-row flex-wrap items-center gap-3">
-          <span
-            class="text-4xl leading-none"
-            aria-hidden="true"
-          >{{ chosenAtlas.icon }}</span>
-          <h2 class="card-title flex-1 text-2xl">
-            {{ chosenAtlas.label }}
-          </h2>
-          <RouterLink
-            :to="{ path: '/', query: { atlas: chosenAtlas.value } }"
-            class="btn btn-primary"
+        <div class="card-body gap-6">
+          <div class="flex flex-wrap items-center gap-3">
+            <span
+              class="text-4xl leading-none"
+              aria-hidden="true"
+            >{{ chosenAtlas.icon }}</span>
+            <h2 class="card-title flex-1 text-2xl">
+              {{ chosenAtlas.label }}
+            </h2>
+            <RouterLink
+              :to="openAtlasTo"
+              class="btn btn-primary"
+            >
+              {{ t('atlases.open') }}
+              <i
+                class="ri-arrow-right-line"
+                aria-hidden="true"
+              />
+            </RouterLink>
+          </div>
+
+          <ExampleFigure
+            :error-message="error ? errorMessage(error) : null"
+            :loading="previewLoading"
           >
-            {{ t('atlases.open') }}
-            <i class="ri-arrow-right-line" />
-          </RouterLink>
-        </div>
-        <ul class="list px-2 pb-2">
-          <li
-            v-for="layout in chosenAtlas.layouts"
-            :key="layout.id"
-            class="list-row"
-          >
-            <div class="list-col-grow">
-              <p class="font-medium">
-                {{ layout.name }}
-              </p>
-              <p
-                v-if="layout.description"
-                class="text-base-content/70"
+            <template #controls>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div
+                  role="tablist"
+                  :aria-label="t('atlases.preview.modeLabel')"
+                  class="tabs tabs-box tabs-sm"
+                >
+                  <button
+                    v-for="item in PREVIEW_MODES"
+                    :id="tabId(item)"
+                    ref="modeTabs"
+                    :key="item"
+                    type="button"
+                    role="tab"
+                    class="tab whitespace-nowrap"
+                    :aria-selected="mode === item"
+                    :aria-controls="panelId(item)"
+                    :tabindex="mode === item ? 0 : -1"
+                    @click="mode = item"
+                    @keydown="onTabKeydown"
+                  >
+                    {{ t(`atlases.preview.${item}`) }}
+                  </button>
+                </div>
+              </div>
+            </template>
+
+            <template #map>
+              <div
+                :id="panelId(mode)"
+                role="tabpanel"
+                :aria-labelledby="tabId(mode)"
+                class="overflow-hidden rounded-box"
               >
-                {{ layout.description }}
-              </p>
+                <CompositePreview
+                  v-if="mode === 'composite' && compositeScene"
+                  :scene="compositeScene"
+                  :label="t('atlases.preview.compositeLabel', { atlas: chosenAtlas.label, layout: selectedLayout?.name ?? '' })"
+                />
+                <GlobeFootprintMap
+                  v-else-if="mode === 'footprint' && footprintScene"
+                  :scene="footprintScene"
+                  :label="t('atlases.preview.footprintLabel', { atlas: chosenAtlas.label })"
+                />
+              </div>
+            </template>
+
+            <div v-if="canRetryFootprint">
+              <button
+                type="button"
+                class="btn btn-sm"
+                @click="retryFootprint"
+              >
+                {{ t('atlases.preview.retry') }}
+              </button>
             </div>
-          </li>
-        </ul>
+          </ExampleFigure>
+
+          <div class="flex flex-col gap-2">
+            <h3 class="text-sm font-medium text-base-content/70">
+              {{ t('atlases.layouts') }}
+            </h3>
+            <ul :class="hasMultipleLayouts ? 'menu w-full gap-1 p-0' : 'list'">
+              <li
+                v-for="layout in chosenAtlas.layouts"
+                :key="layout.id"
+                :class="hasMultipleLayouts ? undefined : 'list-row px-0'"
+              >
+                <component
+                  :is="hasMultipleLayouts ? RouterLink : 'div'"
+                  v-bind="layoutItemProps(layout.id)"
+                  :aria-current="hasMultipleLayouts && selectedLayout?.id === layout.id ? 'true' : undefined"
+                >
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-medium">{{ layout.name }}</span>
+                    <code class="badge badge-sm badge-ghost font-mono">{{ layout.id }}</code>
+                  </div>
+                  <p
+                    v-if="layout.description"
+                    class="text-sm text-base-content/70"
+                  >
+                    {{ layout.description }}
+                  </p>
+                </component>
+              </li>
+            </ul>
+          </div>
+        </div>
       </section>
     </div>
   </div>

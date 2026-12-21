@@ -15,7 +15,7 @@ import type { CompositionEntry } from '@/types/territory'
 
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { getAtlasConfig, getDefaultPreset } from '@/core/atlases/registry'
+import { findPresetById, getAtlasConfig, getDefaultPreset } from '@/core/atlases/registry'
 import { FREE_WORLD_ATLAS_ID, isFreeWorld } from '@/core/atlases/utils'
 import { parameterRegistry } from '@/core/parameters'
 import { frameRect, territoryRect } from '@/core/positioning/fit'
@@ -143,16 +143,19 @@ export const useCompositionStore = defineStore('composition', () => {
       return err(error)
     }
 
-    const defaultPresetState = async (): Promise<Result<CompositionState, InitializationError>> => {
-      const defaultPresetId = getDefaultPreset(atlasId)?.id as PresetId | undefined
-      if (!defaultPresetId) {
+    const initialPresetState = async (): Promise<Result<{ state: CompositionState, presetId: PresetId }, InitializationError>> => {
+      const requestedPreset = !sharedLink?.proposal && sharedLink?.preset && findPresetById(sharedLink.preset)?.atlasId === atlasId
+        ? sharedLink.preset
+        : undefined
+      const presetId = requestedPreset ?? getDefaultPreset(atlasId)?.id as PresetId | undefined
+      if (!presetId) {
         return err({ code: 'ATLAS_NO_DEFAULT_PRESET', atlasId })
       }
-      const presetResult = await PresetLoader.loadPreset(defaultPresetId)
+      const presetResult = await PresetLoader.loadPreset(presetId)
       if (!presetResult.ok) {
         return err(presetResult.error)
       }
-      return ok(compositionStateFromConfig(presetResult.value.config))
+      return ok({ state: compositionStateFromConfig(presetResult.value.config), presetId })
     }
 
     const savedState = (atlasConfig: AtlasConfig): CompositionState | null => {
@@ -184,15 +187,17 @@ export const useCompositionStore = defineStore('composition', () => {
       clearAllApplicationData()
 
       const resumed = savedState(atlasConfig)
-      const state = resumed ? ok(resumed) : isFreeWorld(atlasId) ? ok(emptyCompositionState()) : await defaultPresetState()
+      const loaded = resumed || isFreeWorld(atlasId)
+        ? ok({ state: resumed ?? emptyCompositionState(), presetId: null as PresetId | null })
+        : await initialPresetState()
       if (isSuperseded()) {
         return ok(undefined)
       }
-      if (!state.ok) {
-        return fail(state.error)
+      if (!loaded.ok) {
+        return fail(loaded.error)
       }
 
-      applyCompositionState(state.value, { fromLayout: !resumed })
+      applyCompositionState(loaded.value.state, { fromLayout: !resumed, presetId: loaded.value.presetId })
 
       // With a link of a proposal, initializeAtlas applies the territories once the geometries, which the proposal reads, are loaded
       const linkProposal = sharedLink?.proposal
@@ -257,7 +262,7 @@ export const useCompositionStore = defineStore('composition', () => {
       const preset = presetResult.value
 
       parameterStore.clearAll()
-      applyCompositionState(compositionStateFromConfig(preset.config), { fromLayout: true })
+      applyCompositionState(compositionStateFromConfig(preset.config), { fromLayout: true, presetId })
       const geoDataResult = await ensureAtlasDataLoaded()
       if (isAtlasChanged()) {
         return ok(undefined)
@@ -536,7 +541,10 @@ export const useCompositionStore = defineStore('composition', () => {
   // The applied state is the state that the editor's Reset all returns to, unless it holds another one. The proposal is the one
   // that the state holds, from a resumed file, or else the given one, null for a preset or an imported file.
   // The zones of a layout of the registry come back with a link, unlike the zones of a file or of a proposal
-  function applyCompositionState(state: CompositionState, { proposal = null, fromLayout = false }: { proposal?: CompositionProposal | null, fromLayout?: boolean } = {}): void {
+  function applyCompositionState(
+    state: CompositionState,
+    { proposal = null, fromLayout = false, presetId = null }: { proposal?: CompositionProposal | null, fromLayout?: boolean, presetId?: PresetId | null } = {},
+  ): void {
     if (state.canvas) {
       projectionStore.referenceScale = state.canvas.referenceScale
       projectionStore.canvasDimensions = state.canvas.dimensions
@@ -552,6 +560,7 @@ export const useCompositionStore = defineStore('composition', () => {
     }
 
     presetDefaults.storePresetDefaults(reference.territoryParameters)
+    presetDefaults.storePresetId(presetId)
     presetDefaults.storeProposal(state.proposal ?? proposal)
   }
 

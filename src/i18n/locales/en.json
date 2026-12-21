@@ -14,8 +14,7 @@
     "cartographic": "Cartographic projection"
   },
   "mode": {
-    "select": "Territories to include",
-    "compositeCustom": "Custom composite projection"
+    "select": "Territories to include"
   },
   "territory": {
     "reset": "Reset all",
@@ -165,19 +164,42 @@
   },
   "about": {
     "title": "About Atlas composer",
-    "intro": "An interactive tool for creating and exporting JSON-based composite map projections for countries with geographically-scattered territories.",
+    "intro": "An interactive editor and five npm packages for designing, sharing and reusing JSON composite map projections.",
     "why": {
       "title": "Why this tool?",
-      "description": "Displaying overseas territories alongside a mainland is a common cartographic challenge. While the US has the standardized Albers USA projection, mapping other fragmented countries often requires manually positioning insets or writing complex custom code. This tool standardizes the process using portable JSON definitions that describe territories, their projections, and layout. A generic loader renders the map, decoupling design from implementation and making custom projections shareable and reusable."
+      "description": "Showing dispersed territories on one map (overseas departments, archipelagos, outermost regions or zoomed insets) often requires hand-placing insets or writing custom projection code. Atlas composer separates layout from rendering: the editor exports a portable JSON configuration describing each territory's projection, scale and frame, which then feeds D3, Observable Plot, PROJ, QGIS or MapLibre."
     },
     "features": {
-      "title": "Features",
-      "compositeCustom": "Build custom layouts by positioning territories interactively",
-      "export": "Export a configuration as JSON, which the projection loader turns into a D3 projection",
-      "exportTitle": "JSON export"
+      "title": "Capabilities",
+      "editor": {
+        "title": "Step-by-step editor",
+        "description": "Start from a built-in atlas or trace custom zones in the free world, then adjust each territory's projection, scale, frame and basemap (relief, imagery or street map)."
+      },
+      "export": {
+        "title": "JSON, image and link export",
+        "description": "Export a validated, re-importable JSON v1.1 configuration, a shareable link, or a ready-to-use SVG or PNG map."
+      },
+      "libraries": {
+        "title": "D3 and Observable Plot",
+        "description": "Load any preset or exported JSON into an interactive browser map with {'@'}atlas-composer/projection-loader and {'@'}atlas-composer/preset-library."
+      },
+      "gis": {
+        "title": "PROJ pipelines and GIS tools",
+        "description": "Generate per-territory PROJ pipelines with {'@'}atlas-composer/projection-loader (describeComposite) and composed Web Mercator GeoJSON with {'@'}atlas-composer/cli (compose) for QGIS, GDAL, tippecanoe and MapLibre."
+      }
+    },
+    "packages": {
+      "title": "npm packages",
+      "description": "The presets, JSON format, D3/PROJ loader and command-line tool are published individually on npm.",
+      "projectionLoader": "Loads a JSON configuration into a D3 projection or per-territory PROJ pipelines (describeComposite).",
+      "presetLibrary": "Publishes the editor's composite presets, atlas definitions and buildTerritories.",
+      "specification": "Defines the v1.1 JSON Schemas, TypeScript types and validateConfig.",
+      "cli": "Outputs atlas GeoJSON, composed EPSG:3857 maps and PROJ pipelines from the command line.",
+      "projectionCore": "Zero-dependency D3 projection composition and stream multiplexing primitives."
     },
     "atlases": {
-      "title": "Available atlases"
+      "title": "Atlases and free world",
+      "description": "{count} built-in atlases for dispersed countries and regions, plus the free world to trace custom zones anywhere on the globe."
     }
   },
   "projections": {
@@ -330,12 +352,22 @@
     "description": "This address matches no page of Atlas composer."
   },
   "footer": {
-    "builtWith": "Built with Vue 3, D3.js, Observable Plot and daisyUI",
+    "builtWith": "Built with Vue 3, D3.js and daisyUI",
     "license": "Source code under the",
     "licenseName": "MIT License"
   },
   "atlases": {
-    "open": "Open the atlas"
+    "intro": "{count} built-in atlases for dispersed countries and regions, plus the free world to compose your own zones.",
+    "open": "Open the atlas",
+    "layouts": "Layouts",
+    "preview": {
+      "modeLabel": "Preview mode",
+      "composite": "Composite",
+      "footprint": "Globe footprint",
+      "compositeLabel": "{atlas} composite preview ({layout})",
+      "footprintLabel": "Globe footprint: {atlas}",
+      "retry": "Try again"
+    }
   },
   "examples": {
     "title": "Examples",
@@ -351,7 +383,17 @@
     },
     "code": {
       "title": "The same preset in your code",
-      "description": "These maps use the published npm packages: the preset of the editor loads in a few lines, with d3 or Observable Plot."
+      "description": "An exported configuration or a preset from {'@'}atlas-composer/preset-library works across D3, Observable Plot, PROJ and the CLI.",
+      "tablistLabel": "Target environment",
+      "copy": "Copy",
+      "copied": "Copied!",
+      "copyError": "Failed to copy",
+      "tabs": {
+        "d3": "D3",
+        "plot": "Observable Plot",
+        "proj": "PROJ",
+        "cli": "CLI"
+      }
     },
     "units": {
       "density": "inhabitants/km²"

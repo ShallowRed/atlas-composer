@@ -4,9 +4,9 @@ import type { I18nValue } from '#types'
 import type { CompositionDemoInput, Earthquake, ExampleDefinition, Place, TerritoryContours } from '@/core/examples'
 import type { AtlasConfigError, GeoDataError, PresetError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
-import type { PresetId } from '@/types/branded'
+import type { AtlasId, PresetId } from '@/types/branded'
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { markRaw, ref } from 'vue'
 import { EARTHQUAKE_FEED } from '@/core/examples'
 import { err, ok } from '@/core/types/result'
 import { loadAtlasConfiguration } from '@/services/atlas/atlas-config-loader'
@@ -20,8 +20,19 @@ export interface ExampleMapSource {
   topology: Topology
 }
 
+export interface PresetPreviewSource {
+  config: CompositeProjectionConfig
+  territories: TerritoryContours
+  territoryNames: Map<string, I18nValue>
+}
+
 export interface CompositionDemoSource {
   input: CompositionDemoInput
+  territoryNames: Map<string, I18nValue>
+}
+
+interface AtlasContoursEntry {
+  territories: TerritoryContours
   territoryNames: Map<string, I18nValue>
 }
 
@@ -40,12 +51,92 @@ function earthquakeOf({ geometry, properties }: EarthquakeFeature): Earthquake[]
   return [{ longitude, latitude, magnitude, label: String(properties?.place ?? ''), time: Number(properties?.time ?? 0) }]
 }
 
+function mergeTerritoryNames(atlasNames: ReadonlyMap<string, I18nValue>, config: CompositeProjectionConfig): Map<string, I18nValue> {
+  const names = new Map(atlasNames)
+  for (const territory of config.territories) {
+    if (!names.has(territory.code) && territory.name) {
+      names.set(territory.code, territory.name)
+    }
+  }
+  return names
+}
+
 export const useExamplesStore = defineStore('examples', () => {
   const earthquakesUnavailable = ref(false)
   let earthquakes: Promise<Earthquake[]> | null = null
 
+  const presetCache = new Map<PresetId, ReturnType<typeof PresetLoader.loadPreset>>()
+  const atlasContoursCache = new Map<AtlasId, Promise<Result<AtlasContoursEntry, AtlasConfigError | GeoDataError>>>()
+
+  function cachedPreset(presetId: PresetId) {
+    let pending = presetCache.get(presetId)
+    if (!pending) {
+      pending = PresetLoader.loadPreset(presetId).then((result) => {
+        if (!result.ok) {
+          presetCache.delete(presetId)
+        }
+        return result
+      })
+      presetCache.set(presetId, pending)
+    }
+    return pending
+  }
+
+  function cachedAtlasContours(atlasId: AtlasId) {
+    let pending = atlasContoursCache.get(atlasId)
+    if (!pending) {
+      pending = (async (): Promise<Result<AtlasContoursEntry, AtlasConfigError | GeoDataError>> => {
+        const atlas = await loadAtlasConfiguration(atlasId)
+        if (!atlas.ok) {
+          return atlas
+        }
+        const { dataPath } = atlas.value.atlasConfig.geoDataConfig
+        const topology = await JsonFileLoader.loadUrl(dataPath)
+        if (!topology.ok) {
+          return topology
+        }
+        const features = territoryFeatures(topology.value, dataPath)
+        if (!features.ok) {
+          return features
+        }
+        const territories = markRaw<TerritoryContours>({
+          type: 'FeatureCollection',
+          features: features.value as TerritoryContours['features'],
+        })
+        const territoryNames = new Map(atlas.value.territories.all.map(({ code, name }) => [code as string, name]))
+        return ok({ territories, territoryNames })
+      })().then((result) => {
+        if (!result.ok) {
+          atlasContoursCache.delete(atlasId)
+        }
+        return result
+      })
+      atlasContoursCache.set(atlasId, pending)
+    }
+    return pending
+  }
+
+  async function loadPresetPreview(presetId: PresetId): Promise<Result<PresetPreviewSource, PresetError | AtlasConfigError | GeoDataError>> {
+    const preset = await cachedPreset(presetId)
+    if (!preset.ok) {
+      return preset
+    }
+    if (preset.value.type !== 'composite-custom') {
+      throw new Error(`[ExamplesStore] Preset ${presetId} is not a composite-custom preset`)
+    }
+    const contours = await cachedAtlasContours(preset.value.atlasId)
+    if (!contours.ok) {
+      return contours
+    }
+    return ok({
+      config: preset.value.config,
+      territories: contours.value.territories,
+      territoryNames: mergeTerritoryNames(contours.value.territoryNames, preset.value.config),
+    })
+  }
+
   async function loadExampleMap(example: ExampleDefinition): Promise<Result<ExampleMapSource, PresetError>> {
-    const preset = await PresetLoader.loadPreset(example.presetId)
+    const preset = await cachedPreset(example.presetId)
     if (!preset.ok) {
       return preset
     }
@@ -62,37 +153,20 @@ export const useExamplesStore = defineStore('examples', () => {
   }
 
   async function loadCompositionDemo(presetId: PresetId): Promise<Result<CompositionDemoSource, PresetError | AtlasConfigError | GeoDataError>> {
-    const preset = await PresetLoader.loadPreset(presetId)
-    if (!preset.ok) {
-      return preset
-    }
-    if (preset.value.type !== 'composite-custom') {
-      throw new Error(`[ExamplesStore] Composition demo: preset ${presetId} is not a composite-custom preset`)
-    }
-    const atlas = await loadAtlasConfiguration(preset.value.atlasId)
-    if (!atlas.ok) {
-      return atlas
-    }
-
-    const { dataPath } = atlas.value.atlasConfig.geoDataConfig
-    const [topology, places] = await Promise.all([
-      JsonFileLoader.loadUrl(dataPath),
+    const [preview, places] = await Promise.all([
+      loadPresetPreview(presetId),
       JsonFileLoader.loadJSON<Place[]>('examples/world-places.json'),
     ])
-    if (!topology.ok) {
-      return topology
-    }
-    const territories = territoryFeatures(topology.value, dataPath)
-    if (!territories.ok) {
-      return territories
+    if (!preview.ok) {
+      return preview
     }
     if (!places.ok) {
       return places
     }
 
     return ok({
-      input: { config: preset.value.config, territories: { type: 'FeatureCollection', features: territories.value as TerritoryContours['features'] }, places: places.value },
-      territoryNames: new Map(atlas.value.territories.all.map(({ code, name }) => [code as string, name])),
+      input: { config: preview.value.config, territories: preview.value.territories, places: places.value },
+      territoryNames: preview.value.territoryNames,
     })
   }
 
@@ -106,5 +180,5 @@ export const useExamplesStore = defineStore('examples', () => {
     return earthquakes
   }
 
-  return { earthquakesUnavailable, loadExampleMap, loadCompositionDemo, loadEarthquakes }
+  return { earthquakesUnavailable, loadPresetPreview, loadExampleMap, loadCompositionDemo, loadEarthquakes }
 })

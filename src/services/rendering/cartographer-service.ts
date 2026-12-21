@@ -1,14 +1,12 @@
-import type { GeoBounds } from '@atlas-composer/specification'
 import type { GeoProjection } from 'd3-geo'
-import type { ProjectionFrame } from '@/core/frames'
+import type { BoxedGeometry, ProjectionFrame } from '@/core/frames'
 import type { GeoDataError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
 import type { EntryDrawing, EntryNeighbors, EntryPaths, TerritoryBorders, TerritoryTitle } from '@/services/rendering/d3-map-renderer'
 import type { GeoDataConfig } from '@/types'
 import type { ProjectionParameterProvider } from '@/types/projection-parameters'
 import type { ActiveTerritoryProvider, EntryProvider } from '@/types/territory'
-import { geoBounds } from 'd3-geo'
-import { boxesMeet, frameBox } from '@/core/frames'
+import { boxedGeometry, frameBox, geometryInFrame } from '@/core/frames'
 import { minWeightAt } from '@/core/geometry'
 import { coversWorld, zoneBox } from '@/core/zones'
 import { GeoDataService } from '@/services/data/geo-data-service'
@@ -93,8 +91,8 @@ export class Cartographer {
   private entryPaths = new Map<string, { key: EntryPathsKey, paths: EntryPaths }>()
   // The countries of the world around the territories of the atlas
   private neighborFeatures: readonly GeoJSON.Feature[] = []
-  // The box of each neighbor country, in the order of the neighbors
-  private neighborBoxes: readonly GeoBounds[] = []
+  // The geometry of each neighbor country with its boxes, in the order of the neighbors
+  private neighborGeometries: readonly BoxedGeometry[] = []
   // The paths of the neighbor countries of each entry at its last render, with the key that gave them
   private neighborPaths = new Map<string, { key: NeighborPathsKey, paths: string[] }>()
 
@@ -120,7 +118,8 @@ export class Cartographer {
 
   setNeighbors(features: readonly GeoJSON.Feature[]): void {
     this.neighborFeatures = features
-    this.neighborBoxes = features.map(feature => geoBounds(feature))
+    // Frozen, the array stays out of the reactive proxy of the store that holds the cartographer, which would wrap each coordinate read at each render
+    this.neighborGeometries = Object.freeze(features.map(feature => boxedGeometry(feature.geometry)))
   }
 
   async init(): Promise<Result<void, GeoDataError>> {
@@ -249,10 +248,8 @@ export class Cartographer {
     if (kept && sameNeighborPathsKey(kept.key, key)) {
       return kept.paths
     }
-    // A neighbor whose box misses the box of the frame lies outside the frame, where d3 would clip it whole
     const frame = frameBox(projection)
-    const traced = this.neighborBoxes.map(box => frame === null || boxesMeet(box, frame))
-    const paths = D3MapRenderer.neighborPaths(key.neighbors, projection, traced)
+    const paths = D3MapRenderer.neighborPaths(this.neighborGeometries.map(boxed => geometryInFrame(boxed, frame)), projection)
     this.neighborPaths.set(code, { key, paths })
     return paths
   }

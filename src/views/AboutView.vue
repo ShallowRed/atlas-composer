@@ -1,17 +1,34 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import FreeWorldEntry from '@/components/configuration/FreeWorldEntry.vue'
 import { useAtlasGroups } from '@/composables/useAtlasGroups'
+import { FREE_WORLD_ATLAS_ID } from '@/core/atlases/utils'
 
 const { t } = useI18n()
-
 const { atlasGroups } = useAtlasGroups()
+
+const atlasCount = computed(() => atlasGroups.value.reduce((total, group) => total + group.options.length, 0))
+
+const FEATURES = [
+  { id: 'editor', icon: 'ri-layout-line' },
+  { id: 'export', icon: 'ri-download-line' },
+  { id: 'libraries', icon: 'ri-code-s-slash-line' },
+  { id: 'gis', icon: 'ri-terminal-box-line' },
+] as const
+
+const PACKAGES = [
+  { id: 'projectionLoader', slug: 'projection-loader' },
+  { id: 'presetLibrary', slug: 'preset-library' },
+  { id: 'specification', slug: 'specification' },
+  { id: 'cli', slug: 'cli' },
+  { id: 'projectionCore', slug: 'projection-core' },
+] as const
 </script>
 
 <template>
-  <div class="flex flex-col gap-12">
-    <header class="flex flex-col gap-4">
+  <div class="flex flex-col gap-8">
+    <header class="flex max-w-2xl flex-col gap-4">
       <h1 class="text-3xl font-bold">
         {{ t('about.title') }}
       </h1>
@@ -24,96 +41,162 @@ const { atlasGroups } = useAtlasGroups()
           class="btn btn-primary"
         >
           {{ t('nav.openApp') }}
-          <i class="ri-arrow-right-line" />
+          <i
+            class="ri-arrow-right-line"
+            aria-hidden="true"
+          />
+        </RouterLink>
+        <RouterLink
+          to="/examples"
+          class="btn"
+        >
+          <i
+            class="ri-gallery-line"
+            aria-hidden="true"
+          />
+          {{ t('nav.examples') }}
         </RouterLink>
         <a
-          href="https://github.com/shallowred/atlas-composer"
+          href="https://github.com/ShallowRed/atlas-composer"
           target="_blank"
           rel="noopener noreferrer"
           class="btn"
         >
-          <i class="ri-github-line" />
+          <i
+            class="ri-github-line"
+            aria-hidden="true"
+          />
           GitHub
         </a>
       </div>
     </header>
 
-    <section class="flex flex-col gap-3">
-      <h2 class="text-xl font-semibold">
-        {{ t('about.why.title') }}
-      </h2>
-      <p>
-        {{ t('about.why.description') }}
-      </p>
-      <a
-        href="https://observablehq.com/@shallowred/atlas-composer"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="link link-primary inline-flex items-center gap-2 self-start"
-      >
-        <i class="ri-line-chart-line" />
-        {{ t('export.observableNotebook') }}
-        <i class="ri-external-link-line" />
-      </a>
+    <section class="card card-border bg-base-100">
+      <div class="card-body gap-3">
+        <h2 class="card-title text-xl">
+          {{ t('about.why.title') }}
+        </h2>
+        <p class="max-w-2xl text-base-content/80">
+          {{ t('about.why.description') }}
+        </p>
+        <a
+          href="https://observablehq.com/@shallowred/atlas-composer"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="link inline-flex items-center gap-2 self-start text-sm"
+        >
+          <i
+            class="ri-line-chart-line"
+            aria-hidden="true"
+          />
+          {{ t('export.observableNotebook') }}
+          <i
+            class="ri-external-link-line"
+            aria-hidden="true"
+          />
+        </a>
+      </div>
     </section>
 
-    <section class="flex flex-col gap-4">
-      <h2 class="text-xl font-semibold">
-        {{ t('about.features.title') }}
-      </h2>
-      <ul class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-        <li class="flex gap-3">
-          <i class="ri-drag-move-2-line text-lg leading-6 text-primary" />
-          <div>
-            <h3 class="font-medium">
-              {{ t('mode.compositeCustom') }}
-            </h3>
-            <p class="text-sm text-base-content/80">
-              {{ t('about.features.compositeCustom') }}
+    <section class="card card-border bg-base-100">
+      <div class="card-body gap-4">
+        <h2 class="card-title text-xl">
+          {{ t('about.features.title') }}
+        </h2>
+        <ul class="grid gap-6 sm:grid-cols-2">
+          <li
+            v-for="feature in FEATURES"
+            :key="feature.id"
+            class="flex gap-3"
+          >
+            <i
+              :class="feature.icon"
+              class="text-lg leading-6 text-base-content/70"
+              aria-hidden="true"
+            />
+            <div class="flex flex-col gap-1">
+              <h3 class="font-medium">
+                {{ t(`about.features.${feature.id}.title`) }}
+              </h3>
+              <p class="text-sm text-base-content/80">
+                {{ t(`about.features.${feature.id}.description`) }}
+              </p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="card card-border bg-base-100">
+      <div class="card-body gap-2 pb-2">
+        <h2 class="card-title text-xl">
+          {{ t('about.packages.title') }}
+        </h2>
+        <p class="max-w-2xl text-sm text-base-content/80">
+          {{ t('about.packages.description') }}
+        </p>
+      </div>
+      <ul class="list px-2 pb-2">
+        <li
+          v-for="pkg in PACKAGES"
+          :key="pkg.id"
+          class="list-row items-center"
+        >
+          <div class="list-col-grow flex flex-col gap-0.5">
+            <code class="text-xs font-medium sm:text-sm">@atlas-composer/<wbr>{{ pkg.slug }}</code>
+            <p class="text-sm text-base-content/70">
+              {{ t(`about.packages.${pkg.id}`) }}
             </p>
           </div>
-        </li>
-        <li class="flex gap-3">
-          <i class="ri-download-line text-lg leading-6 text-primary" />
-          <div>
-            <h3 class="font-medium">
-              {{ t('about.features.exportTitle') }}
-            </h3>
-            <p class="text-sm text-base-content/80">
-              {{ t('about.features.export') }}
-            </p>
-          </div>
+          <a
+            :href="`https://www.npmjs.com/package/@atlas-composer/${pkg.slug}`"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-ghost btn-sm shrink-0"
+            :aria-label="`@atlas-composer/${pkg.slug} (npm)`"
+          >
+            npm
+            <i
+              class="ri-external-link-line"
+              aria-hidden="true"
+            />
+          </a>
         </li>
       </ul>
     </section>
 
-    <section class="flex flex-col gap-4">
-      <h2 class="text-xl font-semibold">
-        {{ t('about.atlases.title') }}
-      </h2>
-      <FreeWorldEntry heading-tag="h3" />
-      <div
-        v-for="group in atlasGroups"
-        :key="group.id"
-        class="flex flex-col gap-2"
-      >
-        <h3 class="text-sm font-medium text-base-content/70">
-          {{ group.label }}
-        </h3>
-        <ul class="flex flex-wrap gap-2">
-          <li
-            v-for="atlas in group.options"
-            :key="atlas.value"
+    <section class="card card-border bg-base-100">
+      <div class="card-body flex-row flex-wrap items-center gap-4">
+        <div class="flex min-w-0 flex-1 basis-60 flex-col gap-1">
+          <h2 class="card-title text-xl">
+            {{ t('about.atlases.title') }}
+          </h2>
+          <p class="text-sm text-base-content/80">
+            {{ t('about.atlases.description', { count: atlasCount }) }}
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <RouterLink
+            to="/atlas"
+            class="btn"
           >
-            <RouterLink
-              :to="{ path: '/atlas', query: { atlas: atlas.value } }"
-              class="btn btn-sm"
-            >
-              <span aria-hidden="true">{{ atlas.icon }}</span>
-              {{ atlas.label }}
-            </RouterLink>
-          </li>
-        </ul>
+            <i
+              class="ri-earth-line"
+              aria-hidden="true"
+            />
+            {{ t('start.gallery') }}
+          </RouterLink>
+          <RouterLink
+            :to="{ path: '/', query: { atlas: FREE_WORLD_ATLAS_ID } }"
+            class="btn"
+          >
+            {{ t('freeWorld.open') }}
+            <i
+              class="ri-arrow-right-line"
+              aria-hidden="true"
+            />
+          </RouterLink>
+        </div>
       </div>
     </section>
   </div>

@@ -2,6 +2,7 @@ import type { CompositionState } from '@/core/presets'
 import type { ProjectionReason } from '@/core/projections/defaults'
 import type { CompositionProposal } from '@/core/territories/proposal'
 import type { TerritoryCode } from '@/types'
+import type { PresetId } from '@/types/branded'
 import type { ProjectionParameterProvider, ProjectionParameters } from '@/types/projection-parameters'
 
 import { DEFAULT_REFERENCE_SCALE } from '@atlas-composer/specification'
@@ -17,6 +18,7 @@ type Canvas = NonNullable<CompositionState['canvas']>
 export const usePresetDefaultsStore = defineStore('presetDefaults', () => {
   const presetParameters = ref<Record<string, ProjectionParameters>>({})
   const presetCanvas = ref<Canvas | null>(null)
+  const presetId = ref<PresetId | null>(null)
   // The proposal whose state is the reference, null for a preset or a file
   const proposal = ref<CompositionProposal | null>(null)
 
@@ -26,6 +28,10 @@ export const usePresetDefaultsStore = defineStore('presetDefaults', () => {
 
   function storePresetCanvas(canvas: Canvas | null) {
     presetCanvas.value = canvas ? { referenceScale: canvas.referenceScale, dimensions: { ...canvas.dimensions } } : null
+  }
+
+  function storePresetId(id: PresetId | null) {
+    presetId.value = id
   }
 
   function storeProposal(applied: CompositionProposal | null) {
@@ -69,6 +75,7 @@ export const usePresetDefaultsStore = defineStore('presetDefaults', () => {
   function clearAll() {
     presetParameters.value = {}
     presetCanvas.value = null
+    presetId.value = null
     proposal.value = null
   }
 
@@ -120,8 +127,10 @@ export const usePresetDefaultsStore = defineStore('presetDefaults', () => {
   return {
     presetParameters,
     presetCanvas,
+    presetId,
     proposal,
     storePresetDefaults,
+    storePresetId,
     storeProposal,
     addToReference,
     removeFromReference,

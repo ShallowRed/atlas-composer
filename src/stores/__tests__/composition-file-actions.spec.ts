@@ -143,6 +143,7 @@ const TABLE: Record<string, StoreEntry> = {
     class: 'outside',
     modifies: {},
     unchanged: {
+      loadPresetPreview: call(() => useExamplesStore().loadPresetPreview(createPresetId('japan-standard'))),
       loadExampleMap: call(() => useExamplesStore().loadExampleMap(EXAMPLES[0]!)),
       loadCompositionDemo: call(() => useExamplesStore().loadCompositionDemo(createPresetId('japan-standard'))),
       loadEarthquakes: call(() => useExamplesStore().loadEarthquakes()),
@@ -208,6 +209,7 @@ const TABLE: Record<string, StoreEntry> = {
       clearAll: call(() => usePresetDefaultsStore().clearAll()),
     },
     unchanged: {
+      storePresetId: call(() => usePresetDefaultsStore().storePresetId(createPresetId('japan-standard'))),
       referenceCanvas: call(() => usePresetDefaultsStore().referenceCanvas()),
       territoryDiffersFromPreset: call(() => usePresetDefaultsStore().territoryDiffersFromPreset(MAIN, {})),
       territoriesDifferFromPreset: call(() => usePresetDefaultsStore().territoriesDifferFromPreset({}, new Set([MAIN]))),

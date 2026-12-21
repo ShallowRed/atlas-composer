@@ -1,0 +1,67 @@
+import type { CompositeProjectionConfig } from '@atlas-composer/specification'
+import { describe, expect, it } from 'vitest'
+import { readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
+import { renderCompositePreview } from '@/services/rendering/composite-preview'
+
+function presetConfig(presetId: string): CompositeProjectionConfig {
+  return readCompositeSources().find(source => source.presetId === presetId)!.config
+}
+
+describe('renderCompositePreview', () => {
+  it('merges shared frames, drops empty FR-TF, and formats localized titles and subtitles on france-proportional', () => {
+    const config = presetConfig('france-proportional')
+    const territories = readAtlasContours('france')
+    const labels = new Map<string, string>([
+      ['FR-MET', 'France métropolitaine'],
+      ['FR-MF', 'Saint-Martin'],
+      ['FR-BL', 'Saint-Barthélemy'],
+    ])
+    const projectionLabels = new Map<string, string>([
+      ['conic-conformal', 'Conique conforme'],
+      ['mercator', 'Mercator'],
+    ])
+
+    const scene = renderCompositePreview(config, territories, labels, projectionLabels)
+
+    expect(scene.width).toBe(config.canvasDimensions.width)
+    expect(scene.height).toBe(config.canvasDimensions.height)
+    expect(scene.frames.flatMap(frame => frame.codes)).not.toContain('FR-TF')
+    const shared = scene.frames.find(frame => frame.codes.includes('FR-MF'))
+    expect(shared?.codes).toEqual(['FR-MF', 'FR-BL'])
+    expect(shared?.title).toBe('Saint-Martin / Saint-Barthélemy')
+    expect(shared?.subtitle).toMatch(/^Mercator · ×/)
+    expect(scene.frames[0]?.codes).toEqual(['FR-MET'])
+    expect(scene.frames[0]?.subtitle).toBe('Conique conforme · ×1')
+    expect(scene.frames[0]?.contoursPath.length).toBeGreaterThan(0)
+    expect(scene.frames[0]?.graticulePath.length).toBeGreaterThan(0)
+  })
+
+  it('clamps frames to canvas bounds on Portugal and draws zone ZZ-1 contours on Europe', () => {
+    const portugal = presetConfig('portugal-standard')
+    const portugalScene = renderCompositePreview(portugal, readAtlasContours('portugal'), new Map(), new Map())
+    for (const frame of portugalScene.frames) {
+      expect(frame.x).toBeGreaterThanOrEqual(0)
+      expect(frame.y).toBeGreaterThanOrEqual(0)
+      expect(frame.x + frame.width).toBeLessThanOrEqual(portugal.canvasDimensions.width)
+      expect(frame.y + frame.height).toBeLessThanOrEqual(portugal.canvasDimensions.height)
+    }
+
+    const europe = presetConfig('europe-standard')
+    const europeScene = renderCompositePreview(europe, readAtlasContours('europe'), new Map([['ZZ-1', 'Europe']]), new Map())
+    const zoneFrame = europeScene.frames.find(frame => frame.codes.includes('ZZ-1'))
+    expect(zoneFrame?.title).toBe('Europe')
+    expect(zoneFrame?.contoursPath.length).toBeGreaterThan(0)
+    // Top-left of ZZ-1 is covered by the Azores inset, so its label moves to a clear corner
+    expect(zoneFrame?.labelAnchor).toBe('end')
+  })
+
+  it('draws the 180 meridian inside Fiji main frame and leaves non-crossing frames empty', () => {
+    const fiji = presetConfig('fiji-standard')
+    const scene = renderCompositePreview(fiji, readAtlasContours('fiji'), new Map(), new Map())
+    const main = scene.frames.find(frame => frame.codes.includes('FJ-MAIN'))
+    const rotuma = scene.frames.find(frame => frame.codes.includes('FJ-R'))
+
+    expect(main?.antimeridianPath.length).toBeGreaterThan(0)
+    expect(rotuma?.antimeridianPath).toBe('')
+  })
+})

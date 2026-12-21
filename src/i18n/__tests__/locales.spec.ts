@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import i18n from '../index'
 import en from '../locales/en.json'
 import fr from '../locales/fr.json'
 
@@ -32,5 +33,13 @@ describe('locales', () => {
 
   it('declare only keys that the code reads', () => {
     expect(keysOf(en).filter(key => !isRead(key))).toEqual([])
+  })
+
+  it('compile every message in each language without syntax errors', () => {
+    for (const locale of ['en', 'fr'] as const) {
+      for (const key of keysOf(en)) {
+        expect(() => i18n.global.t(key, {}, { locale })).not.toThrow()
+      }
+    }
   })
 })

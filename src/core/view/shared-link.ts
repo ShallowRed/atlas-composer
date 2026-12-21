@@ -1,7 +1,7 @@
 import type { CanvasDimensions } from '@atlas-composer/specification'
 import type { Arrangement, ScaleMode } from '@/core/territories/proposal'
-import type { AtlasId } from '@/types/branded'
-import { getAtlasConfigPath } from '@/core/atlases/registry'
+import type { AtlasId, PresetId } from '@/types/branded'
+import { findPresetById, getAtlasConfigPath } from '@/core/atlases/registry'
 import { CANVAS_LENGTH_CONTROL } from '@/core/parameters/composition-controls'
 import { knownProposalOptions } from '@/core/territories/proposal'
 
@@ -28,6 +28,7 @@ export interface SharedLinkProposal {
 
 export interface SharedLink {
   atlas?: AtlasId
+  preset?: PresetId
   territories: Map<string, SharedLinkTerritory>
   proposal?: SharedLinkProposal
 }
@@ -112,6 +113,18 @@ export function parseSharedLink(query: Record<string, unknown>): SharedLink {
       link.territories = new Map()
     }
   }
+  else if (typeof query.preset === 'string') {
+    const found = findPresetById(query.preset as PresetId)
+    if (found) {
+      if (atlas === undefined) {
+        link.atlas = found.atlasId
+        link.preset = found.preset.id as PresetId
+      }
+      else if (link.atlas === found.atlasId) {
+        link.preset = found.preset.id as PresetId
+      }
+    }
+  }
 
   return link
 }
@@ -121,6 +134,9 @@ export function serializeSharedLink(link: SharedLink): Record<string, string> {
   const query: Record<string, string> = {}
   if (link.atlas !== undefined) {
     query.atlas = link.atlas
+  }
+  if (link.preset !== undefined && !link.proposal) {
+    query.preset = link.preset
   }
 
   const settings: Record<string, number> = {}

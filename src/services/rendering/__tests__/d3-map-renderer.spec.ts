@@ -152,7 +152,7 @@ describe('drawing of the neighbor countries through each entry of a composite', 
   function renderNeighbors() {
     const svg = D3MapRenderer.createSvgElement(800, 600)
     D3MapRenderer.renderNeighbors(svg, [
-      { code: 'AA', paths: D3MapRenderer.neighborPaths(collection.features, subProjection, [true, true]) },
+      { code: 'AA', paths: D3MapRenderer.neighborPaths(collection.features.map(feature => feature.geometry), subProjection) },
       { code: 'BB', paths: [] },
     ])
     return svg
@@ -160,11 +160,11 @@ describe('drawing of the neighbor countries through each entry of a composite', 
 
   it('gives the path of each neighbor through the sub-projection, empty outside its frame', () => {
     // AA falls in the frame; BB, to the north east, outside it
-    expect(D3MapRenderer.neighborPaths(collection.features, subProjection, [true, true])).toEqual([geoPath(subProjection)(collection.features[0]!), ''])
+    expect(D3MapRenderer.neighborPaths(collection.features.map(feature => feature.geometry), subProjection)).toEqual([geoPath(subProjection)(collection.features[0]!), ''])
   })
 
-  it('gives an empty path for each neighbor left out of the trace', () => {
-    expect(D3MapRenderer.neighborPaths(collection.features, subProjection, [false, true])).toEqual(['', ''])
+  it('gives an empty path for each geometry left out of the trace', () => {
+    expect(D3MapRenderer.neighborPaths([null, collection.features[1]!.geometry], subProjection)).toEqual(['', ''])
   })
 
   it('draws one group per entry in a layer that the pointer ignores, with a path per neighbor drawn', () => {

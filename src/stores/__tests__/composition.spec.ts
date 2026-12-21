@@ -87,11 +87,13 @@ describe('composition store', () => {
   describe('initializeAtlas', () => {
     it('fails when the default preset does not load', async () => {
       await startApplication(FRANCE)
+      usePresetDefaultsStore().storePresetId(createPresetId('france-proportional'))
       vi.spyOn(PresetLoader, 'loadPreset').mockResolvedValueOnce(err({ code: 'PRESET_UNKNOWN', presetId: 'nonexistent' }))
 
       const result = await useCompositionStore().initializeAtlas()
 
       expect(result).toEqual(err({ code: 'PRESET_UNKNOWN', presetId: 'nonexistent' }))
+      expect(usePresetDefaultsStore().presetId).toBeNull()
       expect(useGeoDataStore().isReinitializing).toBe(false)
       expect(useAppStore().state).toBe('error')
     })
@@ -132,6 +134,40 @@ describe('composition store', () => {
       await useCompositionStore().selectAtlas(FRANCE)
 
       expect(loadAtlas).not.toHaveBeenCalled()
+    })
+
+    it('opens a chosen preset from a shared link, resolves its atlas alone, and resets presetId on proposal, import or free world', async () => {
+      await startApplication(FRANCE)
+      const compositionStore = useCompositionStore()
+      const presetDefaults = usePresetDefaultsStore()
+
+      await compositionStore.startMapView(parseSharedLink({ atlas: 'france', preset: 'france-proportional' }))
+      expect(presetDefaults.presetId).toBe('france-proportional')
+      expect(useViewStore().activeTerritoryCodes.has('FR-NC' as TerritoryCode)).toBe(true)
+
+      await compositionStore.startMapView(parseSharedLink({ preset: 'europe-pseudo-d3cp' }))
+      expect(useAtlasStore().selectedAtlasId).toBe('europe')
+      expect(presetDefaults.presetId).toBe('europe-pseudo-d3cp')
+
+      await compositionStore.startMapView(parseSharedLink({ atlas: 'france' }))
+      expect(presetDefaults.presetId).toBe('france-pseudo-d3cp')
+
+      const loadResult = await compositionStore.loadPreset({ presetId: createPresetId('france-standard') })
+      expect(loadResult.ok).toBe(true)
+      expect(presetDefaults.presetId).toBe('france-standard')
+
+      const importedConfig = await readPresetConfig('france-proportional')
+      const importResult = await compositionStore.importConfiguration(importedConfig)
+      expect(importResult.ok).toBe(true)
+      expect(presetDefaults.presetId).toBeNull()
+
+      await openCompositeWithContours('japan' as AtlasId)
+      expect(usePresetDefaultsStore().presetId).toBe('japan-standard')
+      useCompositionStore().startProposal(['JP-MAIN' as TerritoryCode, 'JP-RYU' as TerritoryCode], { arrangement: 'insets-right', scaleMode: 'readable' })
+      expect(usePresetDefaultsStore().presetId).toBeNull()
+
+      await useCompositionStore().openFreeWorld()
+      expect(usePresetDefaultsStore().presetId).toBeNull()
     })
   })
 

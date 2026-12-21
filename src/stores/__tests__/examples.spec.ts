@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { createPinia, setActivePinia } from 'pinia'
 import { topology } from 'topojson-server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { isReactive, reactive } from 'vue'
 import { readAtlasContours } from '@/__tests__/test-utils'
 import { EXAMPLES } from '@/core/examples'
 import { useExamplesStore } from '@/stores/examples'
@@ -85,5 +86,82 @@ describe('loadCompositionDemo', () => {
     expect(source?.input.territories.features.map(({ properties }) => properties.code)).toContain('JP-RYU')
     expect(source?.input.places.length).toBeGreaterThan(1000)
     expect(source?.territoryNames.has('JP-01')).toBe(true)
+  })
+})
+
+describe('loadPresetPreview', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('caches preset and raw atlas contours across calls, and merges fallback zone names like ZZ-1', async () => {
+    const fetchSpy = vi.fn(async (url: string) => new Response(url.endsWith('/europe-territories-10m.json')
+      ? JSON.stringify(topology({ territories: readAtlasContours('europe') }))
+      : await readFile(`.${url}`, 'utf8')))
+    vi.stubGlobal('fetch', fetchSpy)
+    const store = useExamplesStore()
+
+    const [first, second] = await Promise.all([
+      store.loadPresetPreview(createPresetId('europe-standard')),
+      store.loadPresetPreview(createPresetId('europe-standard')),
+    ])
+
+    expect(first.ok).toBe(true)
+    expect(second.ok).toBe(true)
+    if (first.ok && second.ok) {
+      expect(second.value.territories).toBe(first.value.territories)
+      expect(isReactive(reactive(first.value.territories))).toBe(false)
+      expect(first.value.territoryNames.get('ZZ-1')).toBe('Europe')
+      expect(first.value.territoryNames.has('FR')).toBe(true)
+    }
+    const topologyCalls = fetchSpy.mock.calls.filter(([url]) => String(url).endsWith('/europe-territories-10m.json'))
+    expect(topologyCalls).toHaveLength(1)
+  })
+
+  it('evicts failed contour reads from cache so a subsequent retry succeeds', async () => {
+    let failTopology = true
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.endsWith('/fiji-territories-10m.json')) {
+        return failTopology
+          ? new Response('', { status: 500 })
+          : new Response(JSON.stringify(topology({ territories: readAtlasContours('fiji') })))
+      }
+      return new Response(await readFile(`.${url}`, 'utf8'))
+    })
+    const store = useExamplesStore()
+
+    const first = await store.loadPresetPreview(createPresetId('fiji-standard'))
+    expect(first.ok).toBe(false)
+
+    failTopology = false
+    const second = await store.loadPresetPreview(createPresetId('fiji-standard'))
+    expect(second.ok).toBe(true)
+  })
+
+  it('evicts failed preset reads from cache so a subsequent retry succeeds', async () => {
+    let failPreset = true
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.endsWith('/fiji-standard.json')) {
+        return failPreset
+          ? new Response('', { status: 500 })
+          : new Response(await readFile(`.${url}`, 'utf8'))
+      }
+      if (url.endsWith('/fiji-territories-10m.json')) {
+        return new Response(JSON.stringify(topology({ territories: readAtlasContours('fiji') })))
+      }
+      return new Response(await readFile(`.${url}`, 'utf8'))
+    })
+    const store = useExamplesStore()
+
+    const first = await store.loadPresetPreview(createPresetId('fiji-standard'))
+    expect(first.ok).toBe(false)
+
+    failPreset = false
+    const second = await store.loadPresetPreview(createPresetId('fiji-standard'))
+    expect(second.ok).toBe(true)
   })
 })

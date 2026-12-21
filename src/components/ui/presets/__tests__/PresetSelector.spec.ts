@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { openCompositeWithContours, startApplication } from '@/__tests__/composite-utils'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { ok } from '@/core/types/result'
+import { parseSharedLink } from '@/core/view'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
@@ -34,11 +35,27 @@ describe('presetSelector', () => {
 
   it('shows the preset that the store loaded', async () => {
     await startApplication(FRANCE)
-    vi.spyOn(useCompositionStore(), 'loadPreset').mockResolvedValue(ok(undefined))
+    vi.spyOn(useCompositionStore(), 'loadPreset').mockImplementation(async ({ presetId }) => {
+      usePresetDefaultsStore().storePresetId(presetId)
+      return ok(undefined)
+    })
 
     const dropdown = await selectPreset()
 
     expect(dropdown.props('modelValue')).toBe(PRESET)
+  })
+
+  it('shows a preset opened from a shared link and shows nothing when presetId is cleared', async () => {
+    await startApplication(FRANCE)
+    await useCompositionStore().startMapView(parseSharedLink({ atlas: 'france', preset: PRESET }))
+
+    const wrapper = mount(PresetSelector)
+    const dropdown = wrapper.findComponent(DropdownControl)
+    expect(dropdown.props('modelValue')).toBe(PRESET)
+
+    usePresetDefaultsStore().storePresetId(null)
+    await flushPromises()
+    expect(dropdown.props('modelValue')).toBe('')
   })
 
   it('leaves a preset that the store dropped after a change of atlas', async () => {
