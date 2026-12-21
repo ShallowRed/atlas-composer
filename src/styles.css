@@ -29,6 +29,15 @@
   }
 }
 
+/* Cards inside a CSS grid or flex column shrink below wide inner blocks such as preformatted code or tabs */
+@utility card {
+  min-width: 0;
+}
+
+@utility card-body {
+  min-width: 0;
+}
+
 /* The page is base-200, the default border color of a card: a card takes base-300 so that its edge shows on the page */
 @utility card-border {
   @apply border-base-300;

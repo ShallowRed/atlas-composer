@@ -2,9 +2,16 @@
 import type { CompositePreviewFrame, CompositePreviewScene } from '@/core/frames'
 import { useId } from 'vue'
 
-defineProps<{
+const props = defineProps<{
   scene: CompositePreviewScene
   label: string
+  selectedCode?: string
+  selectableCodes?: ReadonlySet<string>
+  sampleMarker?: [number, number] | null
+}>()
+
+const emit = defineEmits<{
+  select: [code: string]
 }>()
 
 const clipPrefix = useId()
@@ -21,13 +28,38 @@ function fitText(text: string, frameWidth: number, charWidth: number): string {
   const maxChars = Math.max(4, Math.floor((frameWidth - 12) / charWidth))
   return text.length > maxChars ? `${text.slice(0, maxChars - 1).trimEnd()}…` : text
 }
+
+function selectableIn(frame: CompositePreviewFrame): string[] {
+  const allowed = props.selectableCodes
+  return allowed ? frame.codes.filter(code => allowed.has(code)) : []
+}
+
+function isInteractive(frame: CompositePreviewFrame): boolean {
+  return selectableIn(frame).length > 0
+}
+
+function isSelected(frame: CompositePreviewFrame): boolean {
+  return Boolean(props.selectedCode && frame.codes.includes(props.selectedCode))
+}
+
+function selectFrame(frame: CompositePreviewFrame) {
+  const codes = selectableIn(frame)
+  if (codes.length === 0) {
+    return
+  }
+  const currentIndex = props.selectedCode ? codes.indexOf(props.selectedCode) : -1
+  const next = currentIndex >= 0 && codes.length > 1
+    ? codes[(currentIndex + 1) % codes.length]!
+    : codes[0]!
+  emit('select', next)
+}
 </script>
 
 <template>
   <svg
     :viewBox="`0 0 ${scene.width} ${scene.height}`"
     class="block w-full h-auto"
-    role="img"
+    :role="selectableCodes ? 'group' : 'img'"
     :aria-label="label"
   >
     <defs>
@@ -48,6 +80,17 @@ function fitText(text: string, frameWidth: number, charWidth: number): string {
     <g
       v-for="(frame, index) in scene.frames"
       :key="frame.codes.join(',')"
+      :class="{
+        'frame-interactive': isInteractive(frame),
+        'frame-selected': isSelected(frame),
+      }"
+      :tabindex="isInteractive(frame) ? 0 : undefined"
+      :role="isInteractive(frame) ? 'button' : undefined"
+      :aria-pressed="isInteractive(frame) ? isSelected(frame) : undefined"
+      :aria-label="isInteractive(frame) ? frame.title : undefined"
+      @click="isInteractive(frame) && selectFrame(frame)"
+      @keydown.enter.prevent="isInteractive(frame) && selectFrame(frame)"
+      @keydown.space.prevent="isInteractive(frame) && selectFrame(frame)"
     >
       <title>{{ frame.title }} · {{ frame.subtitle }}</title>
       <rect
@@ -99,12 +142,61 @@ function fitText(text: string, frameWidth: number, charWidth: number): string {
         </text>
       </g>
     </g>
+
+    <g
+      v-if="sampleMarker"
+      class="sample-marker"
+      aria-hidden="true"
+    >
+      <circle
+        :cx="sampleMarker[0]"
+        :cy="sampleMarker[1]"
+        r="6"
+        class="sample-halo"
+      />
+      <circle
+        :cx="sampleMarker[0]"
+        :cy="sampleMarker[1]"
+        r="2.75"
+        class="sample-dot"
+      />
+    </g>
   </svg>
 </template>
 
 <style scoped>
 .frame-bg {
   fill: var(--color-base-100);
+}
+
+.frame-interactive {
+  cursor: pointer;
+}
+
+.frame-interactive:not(.frame-selected):hover .frame-bg {
+  fill: color-mix(in srgb, var(--color-primary) 5%, var(--color-base-100));
+}
+
+.frame-interactive:not(.frame-selected):hover .frame-border {
+  stroke: color-mix(in srgb, var(--color-primary) 55%, var(--color-base-100));
+}
+
+.frame-interactive:focus-visible {
+  outline: none;
+}
+
+.frame-interactive:focus-visible .frame-border {
+  stroke: var(--color-primary);
+  stroke-width: 2;
+}
+
+.frame-selected .frame-bg {
+  fill: color-mix(in srgb, var(--color-primary) 7%, var(--color-base-100));
+}
+
+.frame-selected .frame-border {
+  stroke: var(--color-primary);
+  stroke-width: 1.75;
 }
 
 .graticule {
@@ -156,5 +248,23 @@ function fitText(text: string, frameWidth: number, charWidth: number): string {
   font-size: 8.5px;
   font-weight: 400;
   fill: color-mix(in oklch, var(--color-base-content) 60%, var(--color-base-100));
+}
+
+.sample-marker {
+  pointer-events: none;
+}
+
+.sample-halo {
+  fill: color-mix(in oklch, var(--color-primary) 22%, transparent);
+  stroke: var(--color-base-100);
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+
+.sample-dot {
+  fill: var(--color-primary);
+  stroke: var(--color-base-100);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 </style>

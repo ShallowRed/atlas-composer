@@ -8,7 +8,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <figure class="relative flex flex-col items-stretch gap-3">
+  <figure class="relative flex min-w-0 flex-col items-stretch gap-3">
     <slot name="controls" />
     <Alert
       v-if="errorMessage"

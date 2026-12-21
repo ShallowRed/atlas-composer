@@ -85,7 +85,7 @@ function territoryName(code: string): string {
       <div
         role="tablist"
         :aria-label="t('examples.presetLabel')"
-        class="tabs tabs-box tabs-sm max-w-full flex-nowrap overflow-x-auto self-start"
+        class="tabs tabs-box tabs-sm flex-wrap self-start"
       >
         <button
           v-for="option in presetOptions"

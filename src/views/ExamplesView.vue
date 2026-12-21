@@ -4,6 +4,7 @@ import CompositionDemo from '@/components/examples/CompositionDemo.vue'
 import ExampleChoroplethMap from '@/components/examples/ExampleChoroplethMap.vue'
 import ExampleCodeTabs from '@/components/examples/ExampleCodeTabs.vue'
 import ExampleSources from '@/components/examples/ExampleSources.vue'
+import ProjPipelineInspector from '@/components/examples/ProjPipelineInspector.vue'
 import { COMPOSITION_SOURCES, EXAMPLES } from '@/core/examples'
 
 const { t } = useI18n()
@@ -33,7 +34,7 @@ const { t } = useI18n()
       </div>
     </section>
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid items-start gap-6 lg:grid-cols-2">
       <section
         v-for="example in EXAMPLES"
         :key="example.id"
@@ -51,6 +52,20 @@ const { t } = useI18n()
         </div>
       </section>
     </div>
+
+    <section class="card card-border bg-base-100">
+      <div class="card-body gap-3">
+        <div class="flex max-w-2xl flex-col gap-1">
+          <h2 class="card-title text-xl">
+            {{ t('examples.proj.title') }}
+          </h2>
+          <p class="text-sm text-base-content/80">
+            {{ t('examples.proj.description') }}
+          </p>
+        </div>
+        <ProjPipelineInspector />
+      </div>
+    </section>
 
     <section class="card card-border bg-base-100">
       <div class="card-body gap-4">

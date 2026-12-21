@@ -418,6 +418,24 @@
       "pointerHint": "Hover the map to read the longitude, the latitude and the territory.",
       "composeHint": "Compose the map to read the longitude, the latitude and the territory under the pointer.",
       "outside": "outside the territories"
+    },
+    "proj": {
+      "title": "PROJ pipelines per territory",
+      "description": "Each frame of a composite corresponds to a standalone PROJ pipeline mapping longitude and latitude in degrees to canvas pixels. Click a frame or pick a territory to inspect its sample point and commands.",
+      "preset": "Layout",
+      "territory": "Territory",
+      "previewLabel": "Interactive composite frames for {preset}",
+      "sample": "Sample:",
+      "clip": "Clip frame:",
+      "omittedEmpty": "Omitted (empty frame): {list}",
+      "unsupported": "Unsupported in PROJ: {list}",
+      "commandTabsLabel": "PROJ command format",
+      "tabs": {
+        "pipeline": "PROJ pipeline",
+        "cct": "cct",
+        "pyproj": "pyproj",
+        "ogr2ogr": "ogr2ogr"
+      }
     }
   },
   "basemap": {

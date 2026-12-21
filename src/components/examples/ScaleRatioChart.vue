@@ -101,7 +101,7 @@ const rows = computed(() => props.entries.map((entry) => {
       </p>
     </div>
 
-    <div class="grid grid-cols-[minmax(0,1fr)_minmax(108px,1.25fr)_3.75rem] items-center gap-x-2 text-[11px] tabular-nums text-base-content/60">
+    <div class="grid grid-cols-[minmax(0,0.9fr)_minmax(124px,1.35fr)_3.25rem] items-center gap-x-2 text-[10px] tabular-nums text-base-content/60 sm:grid-cols-[minmax(0,1fr)_minmax(140px,1.3fr)_3.75rem] sm:text-[11px]">
       <span aria-hidden="true" />
       <div class="relative h-4">
         <span
@@ -119,7 +119,7 @@ const rows = computed(() => props.entries.map((entry) => {
       <li
         v-for="row in rows"
         :key="row.code"
-        class="grid grid-cols-[minmax(0,1fr)_minmax(108px,1.25fr)_3.75rem] items-center gap-x-2 text-xs"
+        class="grid grid-cols-[minmax(0,0.9fr)_minmax(124px,1.35fr)_3.25rem] items-center gap-x-2 text-xs sm:grid-cols-[minmax(0,1fr)_minmax(140px,1.3fr)_3.75rem]"
       >
         <span
           class="truncate"
