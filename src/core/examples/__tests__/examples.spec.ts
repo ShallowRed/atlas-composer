@@ -7,7 +7,17 @@ const COLORS = ['light', 'medium', 'dark']
 
 describe('examples', () => {
   it.each(EXAMPLES.map(example => [example.id, example] as const))('%s draws a composite-custom preset of the registry with increasing thresholds and one more color than thresholds', (_id, example) => {
-    expect(findPresetById(example.presetId)?.preset.type).toBe('composite-custom')
+    const main = findPresetById(example.presetId)
+    expect(main?.preset.type).toBe('composite-custom')
+    if (example.presetIds) {
+      expect(example.presetIds).toContain(example.presetId)
+      expect(new Set(example.presetIds).size).toBe(example.presetIds.length)
+      for (const presetId of example.presetIds) {
+        const entry = findPresetById(presetId)
+        expect(entry?.preset.type).toBe('composite-custom')
+        expect(entry?.atlasId).toBe(main?.atlasId)
+      }
+    }
     expect(example.colors).toHaveLength(example.thresholds.length + 1)
     expect(example.thresholds.every((threshold, index) => index === 0 || threshold > example.thresholds[index - 1]!)).toBe(true)
   })
