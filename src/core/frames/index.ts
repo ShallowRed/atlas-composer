@@ -5,6 +5,13 @@ import { inExtent } from '@atlas-composer/projection-core'
 import { geoBounds } from 'd3-geo'
 import { isZoneCode } from '@/core/zones'
 
+export type {
+  CompositePreviewFrame,
+  CompositePreviewScene,
+  GlobeFootprintBox,
+  GlobeFootprintScene,
+} from './preview'
+
 type Point = [number, number]
 
 export type Extent = [[number, number], [number, number]]
