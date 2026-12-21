@@ -1,10 +1,11 @@
+import type { GeoBounds } from '@atlas-composer/specification'
 import type { GeoStream } from 'd3-geo'
-import type { CompositionDemoInput, CompositionMark, Earthquake } from '@/core/examples'
+import type { CompositionDemoInput, CompositionMark, Earthquake, TerritoryContours } from '@/core/examples'
 import type { ProjectionFrame } from '@/core/frames'
 import { inExtent } from '@atlas-composer/projection-core'
-import { geoEquirectangular, geoPath } from 'd3-geo'
+import { geoBounds, geoEquirectangular, geoPath } from 'd3-geo'
 import { interpolate, territoryOf } from '@/core/examples'
-import { visibleLabels } from '@/core/frames'
+import { ANTIMERIDIAN_LINE, assignContoursToFrames, clampExtent, groupSharedFrames, hasNonEmptyExtent, longitudeSpan, visibleLabels } from '@/core/frames'
 import { presetFrames } from '@/services/rendering/preset-frames'
 
 type Point = [number, number]
@@ -26,6 +27,9 @@ export interface CompositionDemo {
   height: number
   frames: ProjectionFrame[]
   framesPath: string
+  antimeridianPath: string
+  drawnContours: TerritoryContours['features']
+  frameByContour: ReadonlyMap<string, string>
   marks: CompositionMark[]
   // The contours, each vertex between its raw position (0) and its place through the sub-projection of its territory (1)
   territoriesAt: (progress: number) => TerritoryShape[]
@@ -35,14 +39,25 @@ export interface CompositionDemo {
 export function renderCompositionDemo({ config, territories, places }: CompositionDemoInput, earthquakes: Earthquake[]): CompositionDemo {
   const { width, height } = config.canvasDimensions
   const frames = presetFrames(config)
+    .map(frame => ({ ...frame, extent: clampExtent(frame.extent, config.canvasDimensions) }))
+    .filter(({ extent }) => hasNonEmptyExtent(extent))
   const frameIndex = new Map(frames.map(({ code }, index) => [code, index]))
 
-  const drawn = territories.features.filter(({ properties }) => frameIndex.has(properties.code))
-  const raw = geoEquirectangular().fitExtent([[RAW_MARGIN, RAW_MARGIN], [width - RAW_MARGIN, height - RAW_MARGIN]], { type: 'FeatureCollection', features: drawn })
+  const assigned = assignContoursToFrames(territories.features, config)
+    .filter(({ frameCode }) => frameIndex.has(frameCode))
+  const drawnContours = assigned.map(({ feature }) => feature)
+  const frameByContour = new Map(assigned.map(({ feature, frameCode }) => [feature.properties.code, frameCode]))
+
+  const boxes: GeoBounds[] = config.territories.flatMap(({ code, bounds }) => (frameIndex.has(code) && bounds ? [bounds] : []))
+  const { center } = longitudeSpan(boxes.length > 0 ? boxes : drawnContours.map(feature => geoBounds(feature) as GeoBounds))
+  const raw = geoEquirectangular()
+    .rotate([-center, 0])
+    .fitExtent([[RAW_MARGIN, RAW_MARGIN], [width - RAW_MARGIN, height - RAW_MARGIN]], { type: 'FeatureCollection', features: drawnContours })
 
   function markAt(point: Point): Omit<CompositionMark, 'kind' | 'label' | 'radius' | 'value'> & { frame: number, x: number, y: number } | null {
-    const territory = territoryOf(config, drawn, point)
-    const index = territory === null ? undefined : frameIndex.get(territory)
+    const territory = territoryOf(config, drawnContours, point, frameByContour)
+    const frameCode = territory === null ? undefined : (frameByContour.get(territory) ?? territory)
+    const index = frameCode === undefined ? undefined : frameIndex.get(frameCode)
     if (territory === null || index === undefined) {
       return null
     }
@@ -72,11 +87,18 @@ export function renderCompositionDemo({ config, territories, places }: Compositi
   ]
   const marks = visibleLabels(candidates, frames).map(({ frame: _frame, x: _x, y: _y, ...mark }) => mark)
 
-  const framesPath = frames.map(({ extent: [[x0, y0], [x1, y1]] }) => `M${x0},${y0}H${x1}V${y1}H${x0}Z`).join('')
+  const uniqueFrames = groupSharedFrames(config, frames)
+
+  const framesPath = uniqueFrames.map(({ extent: [[x0, y0], [x1, y1]] }) => `M${x0},${y0}H${x1}V${y1}H${x0}Z`).join('')
+  const antimeridianPath = uniqueFrames
+    .map(({ projection }) => geoPath(projection)(ANTIMERIDIAN_LINE) ?? '')
+    .filter(Boolean)
+    .join('')
 
   function territoriesAt(progress: number): TerritoryShape[] {
-    return drawn.map((feature) => {
-      const sub = frames[frameIndex.get(feature.properties.code)!]!.projection
+    return drawnContours.map((feature) => {
+      const frameCode = frameByContour.get(feature.properties.code)!
+      const sub = frames[frameIndex.get(frameCode)!]!.projection
       const stream = (output: GeoStream): GeoStream => ({
         point(longitude, latitude) {
           const from = raw([longitude, latitude])
@@ -95,5 +117,5 @@ export function renderCompositionDemo({ config, territories, places }: Compositi
     })
   }
 
-  return { width, height, frames, framesPath, marks, territoriesAt }
+  return { width, height, frames, framesPath, antimeridianPath, drawnContours, frameByContour, marks, territoriesAt }
 }

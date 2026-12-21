@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import type { CodeTab } from '@/components/examples/CodeTabs.vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useTabList } from '@/composables/useTabList'
+import CodeTabs from '@/components/examples/CodeTabs.vue'
 
 type SnippetId = 'd3' | 'plot' | 'proj' | 'cli'
 
@@ -66,99 +67,17 @@ npx @atlas-composer/cli describe france-standard > france-standard.proj.json`,
 }
 
 const { t } = useI18n()
-const activeId = ref<SnippetId>('d3')
-const activeCode = computed(() => SNIPPETS[activeId.value])
 
-const copyState = ref<'idle' | 'copied' | 'error'>('idle')
-let resetTimer: number | undefined
-
-function selectTab(id: SnippetId) {
-  activeId.value = id
-  copyState.value = 'idle'
-}
-
-const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
-  useTemplateRef<HTMLButtonElement[]>('tabButtons'),
-  computed(() => TAB_ORDER),
-  activeId,
-  selectTab,
-)
-
-async function copyCode() {
-  if (resetTimer) {
-    window.clearTimeout(resetTimer)
-  }
-  try {
-    await navigator.clipboard.writeText(activeCode.value)
-    copyState.value = 'copied'
-    resetTimer = window.setTimeout(() => {
-      copyState.value = 'idle'
-    }, 2000)
-  }
-  catch {
-    copyState.value = 'error'
-    resetTimer = window.setTimeout(() => {
-      copyState.value = 'idle'
-    }, 3000)
-  }
-}
-
-onBeforeUnmount(() => {
-  if (resetTimer) {
-    window.clearTimeout(resetTimer)
-  }
-})
+const tabs = computed<CodeTab[]>(() => TAB_ORDER.map(id => ({
+  id,
+  label: t(`examples.code.tabs.${id}`),
+  code: SNIPPETS[id],
+})))
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div
-        role="tablist"
-        :aria-label="t('examples.code.tablistLabel')"
-        class="tabs tabs-box tabs-sm max-w-full flex-nowrap overflow-x-auto"
-      >
-        <button
-          v-for="id in TAB_ORDER"
-          :id="tabId(id)"
-          ref="tabButtons"
-          :key="id"
-          type="button"
-          role="tab"
-          class="tab whitespace-nowrap"
-          :aria-selected="activeId === id"
-          :aria-controls="panelId(id)"
-          :tabindex="activeId === id ? 0 : -1"
-          @click="selectTab(id)"
-          @keydown="moveToTab"
-        >
-          {{ t(`examples.code.tabs.${id}`) }}
-        </button>
-      </div>
-
-      <button
-        type="button"
-        class="btn btn-sm gap-1.5"
-        :class="{
-          'btn-success': copyState === 'copied',
-          'btn-error': copyState === 'error',
-        }"
-        @click="copyCode"
-      >
-        <i
-          :class="copyState === 'copied' ? 'ri-check-line' : copyState === 'error' ? 'ri-error-warning-line' : 'ri-file-copy-line'"
-          aria-hidden="true"
-        />
-        <span>{{ copyState === 'copied' ? t('examples.code.copied') : copyState === 'error' ? t('examples.code.copyError') : t('examples.code.copy') }}</span>
-      </button>
-    </div>
-
-    <div
-      :id="panelId(activeId)"
-      role="tabpanel"
-      :aria-labelledby="tabId(activeId)"
-    >
-      <pre class="overflow-x-auto rounded-box bg-base-200 p-4 text-xs leading-relaxed sm:text-sm"><code>{{ activeCode }}</code></pre>
-    </div>
-  </div>
+  <CodeTabs
+    :tabs="tabs"
+    :tablist-label="t('examples.code.tablistLabel')"
+  />
 </template>

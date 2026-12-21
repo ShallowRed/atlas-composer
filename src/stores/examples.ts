@@ -2,7 +2,7 @@ import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { Topology } from 'topojson-specification'
 import type { I18nValue } from '#types'
 import type { CompositionDemoInput, Earthquake, ExampleDefinition, Place, TerritoryContours } from '@/core/examples'
-import type { AtlasConfigError, GeoDataError, PresetError } from '@/core/types/errors'
+import type { AtlasConfigError, GeoDataError, JsonFileError, PresetError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
 import type { AtlasId, PresetId } from '@/types/branded'
 import { defineStore } from 'pinia'
@@ -18,6 +18,8 @@ import { PresetLoader } from '@/services/presets/preset-loader'
 export interface ExampleMapSource {
   config: CompositeProjectionConfig
   topology: Topology
+  territories?: TerritoryContours
+  territoryNames?: Map<string, I18nValue>
 }
 
 export interface PresetPreviewSource {
@@ -66,6 +68,7 @@ export const useExamplesStore = defineStore('examples', () => {
   let earthquakes: Promise<Earthquake[]> | null = null
 
   const presetCache = new Map<PresetId, ReturnType<typeof PresetLoader.loadPreset>>()
+  const topologyCache = new Map<string, Promise<Result<Topology, JsonFileError>>>()
   const atlasContoursCache = new Map<AtlasId, Promise<Result<AtlasContoursEntry, AtlasConfigError | GeoDataError>>>()
 
   function cachedPreset(presetId: PresetId) {
@@ -78,6 +81,21 @@ export const useExamplesStore = defineStore('examples', () => {
         return result
       })
       presetCache.set(presetId, pending)
+    }
+    return pending
+  }
+
+  function cachedTopology(dataPath: string) {
+    let pending = topologyCache.get(dataPath)
+    if (!pending) {
+      pending = JsonFileLoader.loadJSON<Topology>(dataPath).then((result) => {
+        if (!result.ok) {
+          topologyCache.delete(dataPath)
+          return result
+        }
+        return ok(markRaw(result.value))
+      })
+      topologyCache.set(dataPath, pending)
     }
     return pending
   }
@@ -135,21 +153,38 @@ export const useExamplesStore = defineStore('examples', () => {
     })
   }
 
-  async function loadExampleMap(example: ExampleDefinition): Promise<Result<ExampleMapSource, PresetError>> {
-    const preset = await cachedPreset(example.presetId)
+  async function loadExampleMap(
+    example: ExampleDefinition,
+    presetId: PresetId = example.presetId,
+  ): Promise<Result<ExampleMapSource, PresetError | AtlasConfigError | GeoDataError>> {
+    const preset = await cachedPreset(presetId)
     if (!preset.ok) {
       return preset
     }
     if (preset.value.type !== 'composite-custom') {
-      throw new Error(`[ExamplesStore] Example ${example.id}: preset ${example.presetId} is not a composite-custom preset`)
+      throw new Error(`[ExamplesStore] Example ${example.id}: preset ${presetId} is not a composite-custom preset`)
     }
 
-    const data = await JsonFileLoader.loadJSON<Topology>(example.dataPath)
+    const data = await cachedTopology(example.dataPath)
     if (!data.ok) {
       return err(data.error)
     }
 
-    return ok({ config: preset.value.config, topology: data.value })
+    if (!example.presetIds && !example.scaleRatioReferenceCode) {
+      return ok({ config: preset.value.config, topology: data.value })
+    }
+
+    const contours = await cachedAtlasContours(preset.value.atlasId)
+    if (!contours.ok) {
+      return contours
+    }
+
+    return ok({
+      config: preset.value.config,
+      topology: data.value,
+      territories: contours.value.territories,
+      territoryNames: mergeTerritoryNames(contours.value.territoryNames, preset.value.config),
+    })
   }
 
   async function loadCompositionDemo(presetId: PresetId): Promise<Result<CompositionDemoSource, PresetError | AtlasConfigError | GeoDataError>> {

@@ -398,6 +398,13 @@
     "units": {
       "density": "hab./km²"
     },
+    "presetLabel": "Mise en page",
+    "noData": "Sans données",
+    "scaleRatio": {
+      "title": "Surface dessinée par rapport à la surface réelle",
+      "subtitle": "Échelle logarithmique, rapportée à {reference} (1×)",
+      "ariaLabel": "Ratio surface dessinée sur surface réelle par territoire"
+    },
     "composition": {
       "title": "Comment la composite place les données",
       "description": "Chaque ville, chaque séisme et chaque contour reste en longitude et latitude. La composite du preset place chacun dans le cadre de son territoire, par la projection de ce territoire. Le curseur fait passer la carte d'une projection équirectangulaire à la composite.",
@@ -416,6 +423,24 @@
       "pointerHint": "Survolez la carte pour lire la longitude, la latitude et le territoire.",
       "composeHint": "Composez la carte pour lire la longitude, la latitude et le territoire sous le pointeur.",
       "outside": "hors des territoires"
+    },
+    "proj": {
+      "title": "Pipelines PROJ par territoire",
+      "description": "Chaque cadre d'une composite correspond à un pipeline PROJ autonome qui projette longitude et latitude en degrés vers les pixels du canevas. Cliquez sur un cadre ou choisissez un territoire pour inspecter son point d'échantillon et ses commandes.",
+      "preset": "Mise en page",
+      "territory": "Territoire",
+      "previewLabel": "Cadres composites interactifs pour {preset}",
+      "sample": "Échantillon :",
+      "clip": "Cadre :",
+      "omittedEmpty": "Écartés (cadre vide) : {list}",
+      "unsupported": "Non pris en charge par PROJ : {list}",
+      "commandTabsLabel": "Format de commande PROJ",
+      "tabs": {
+        "pipeline": "Pipeline PROJ",
+        "cct": "cct",
+        "pyproj": "pyproj",
+        "ogr2ogr": "ogr2ogr"
+      }
     }
   },
   "basemap": {

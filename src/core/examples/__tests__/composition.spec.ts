@@ -32,6 +32,17 @@ describe('territoryOf', () => {
     expect(territoryOf(config, [contour], [179.9, -20])).toBe('FJ')
     expect(territoryOf(config, [contour], [-170, -20])).toBeNull()
   })
+
+  it('resolves continental countries and gives named insets priority over zone ZZ-1 on europe-standard', () => {
+    const europe = readCompositionDemoInput('europe-standard')
+
+    expect(territoryOf(europe.config, europe.territories.features, [2.35, 48.85])).toBe('FR')
+    expect(territoryOf(europe.config, europe.territories.features, [14.51, 35.9])).toBe('MT')
+    // Coastal sea just off Malta: inside both MT.bounds and ZZ-1.bounds
+    expect(territoryOf(europe.config, europe.territories.features, [14.3, 35.82])).toBe('MT')
+    // Open North Sea inside ZZ-1.bounds, outside any country or inset
+    expect(territoryOf(europe.config, europe.territories.features, [3.5, 55.5])).toBe('ZZ-1')
+  })
 })
 
 describe('locate', () => {
@@ -60,9 +71,39 @@ describe('locate', () => {
     expect(location?.latitude).toBeCloseTo(busan[1], 3)
     expect(locate(demo.frames, input.territories.features, [1, 1])).toBeNull()
   })
+
+  it('resolves every territory in shared frames on south-west-indian-ocean-standard', () => {
+    const swio = readCompositionDemoInput('south-west-indian-ocean-standard')
+    const swioDemo = renderCompositionDemo(swio, [])
+    const swioPixel = (code: string, point: [number, number]) => swioDemo.frames.find(frame => frame.code === code)!.projection(point)!
+
+    const moroni = swio.places.find(place => place[3] === 'Moroni')!
+    const portLouis = swio.places.find(place => place[3] === 'Port Louis')!
+
+    expect(locate(swioDemo.frames, swioDemo.drawnContours, swioPixel('KM', [moroni[0], moroni[1]]), swioDemo.frameByContour)?.territory).toBe('KM')
+    expect(locate(swioDemo.frames, swioDemo.drawnContours, swioPixel('FR-YT', [45.16, -12.8]), swioDemo.frameByContour)?.territory).toBe('FR-YT')
+    expect(locate(swioDemo.frames, swioDemo.drawnContours, swioPixel('MU', [portLouis[0], portLouis[1]]), swioDemo.frameByContour)?.territory).toBe('MU')
+    expect(locate(swioDemo.frames, swioDemo.drawnContours, swioPixel('FR-RE', [55.52, -21.13]), swioDemo.frameByContour)?.territory).toBe('FR-RE')
+  })
+
+  it('resolves continental countries and sea inside zone ZZ-1 on europe-standard', () => {
+    const europe = readCompositionDemoInput('europe-standard')
+    const europeDemo = renderCompositionDemo(europe, [])
+    const zoneFrame = europeDemo.frames.find(frame => frame.code === 'ZZ-1')!
+
+    const parisPixel = zoneFrame.projection([2.35, 48.85])!
+    const seaPixel = zoneFrame.projection([3.5, 55.5])!
+
+    expect(locate(europeDemo.frames, europeDemo.drawnContours, parisPixel, europeDemo.frameByContour)?.territory).toBe('FR')
+    expect(locate(europeDemo.frames, europeDemo.drawnContours, seaPixel, europeDemo.frameByContour)?.territory).toBeNull()
+  })
 })
 
 describe('composition presets', () => {
+  it('declares all 11 presets including regional and antimeridian atlases', () => {
+    expect(COMPOSITION_PRESETS).toHaveLength(11)
+  })
+
   it.each(COMPOSITION_PRESETS)('%s is a composite-custom preset whose atlas declares a contours file', (presetId) => {
     const found = findPresetById(presetId)
     expect(found?.preset.type).toBe('composite-custom')

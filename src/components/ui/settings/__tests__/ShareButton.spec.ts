@@ -170,4 +170,16 @@ describe('shareButton', () => {
     await nextTick()
     expect(wrapper.text()).toContain('share.copiedWithoutZones')
   })
+
+  it('clears the pending reset timer when unmounted', async () => {
+    mockCopyShareableUrl.mockResolvedValue(true)
+    const wrapper = mount(ShareButton)
+
+    await wrapper.find('button').trigger('click')
+    await nextTick()
+    expect(vi.getTimerCount()).toBe(1)
+
+    wrapper.unmount()
+    expect(vi.getTimerCount()).toBe(0)
+  })
 })
