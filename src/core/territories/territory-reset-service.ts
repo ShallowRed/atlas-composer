@@ -24,8 +24,7 @@ export function referenceParameters(presetParameters?: Partial<ProjectionParamet
 
 // The parameters of a territory in a projection centered on its center, the fallback projection unless another is given
 export function defaultTerritoryParameters(center: [number, number], projectionId: ProjectionId = FALLBACK_PROJECTION_ID): ProjectionParameters {
-  const family = projectionRegistry.get(projectionId)!.family
-  return referenceParameters({ projectionId, ...placeTerritory({ center }, family) })
+  return referenceParameters({ projectionId, ...placeTerritory({ center }, projectionRegistry.get(projectionId)!) })
 }
 
 export class TerritoryResetService {

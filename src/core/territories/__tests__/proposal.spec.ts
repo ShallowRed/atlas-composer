@@ -144,6 +144,15 @@ describe('proposeComposition with traced zones', () => {
     expect([shape.left - framed.left, shape.top - framed.top, framed.right - shape.right, framed.bottom - shape.bottom].every(gap => gap >= -1e-9 && gap < 0.1 + 1e-9)).toBe(true)
   })
 
+  it.each([-176, -120, -71, 95, 142.5, 176])('places a zone taller than wide centered at %d° as at 0°, the globe turned to its longitude', (longitude) => {
+    const placedAt = (center: number) => {
+      const zone = proposedZone({ code: createTerritoryCode('ZZ-3'), name: 'Zone 3', bounds: [[center - 3.5, 30], [center + 3.5, 46]] })
+      return proposeComposition([zone], options, CATALOGUE).state.territoryParameters[zone.code]!
+    }
+
+    expect(placedAt(longitude)).toEqual({ ...placedAt(0), projectionId: 'transverse-mercator', rotate: [-longitude, 0, 0] })
+  })
+
   it('leaves the strip of the insets free for a zone alone, and gives the whole canvas to a territory alone', () => {
     const zoneAlone = proposeComposition([ALPS], options, CATALOGUE).state.territoryParameters[ALPS.code]!
     const territoryAlone = proposeComposition([MAIN], options, CATALOGUE).state.territoryParameters[MAIN.code]!

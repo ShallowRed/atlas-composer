@@ -2,7 +2,7 @@ import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/speci
 import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { importIntoApplication, openAtlasWithCartographer, openFreeWorldWithCartographer, resumeIntoApplication } from '@/__tests__/composite-utils'
+import { importIntoApplication, openAtlasWithCartographer, openFreeWorldWithCartographer, resumeIntoApplication, savedText } from '@/__tests__/composite-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
 import { readCompositionFile } from '@/core/presets'
 import { exportedFile } from '@/core/presets/composition-state'
@@ -13,12 +13,14 @@ import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useProjectionStore } from '@/stores/projection'
+import { useSavedCompositionStore } from '@/stores/saved-composition'
 import { useViewStore } from '@/stores/view'
 
 const registry = JSON.parse(readFileSync('configs/atlas-registry.json', 'utf8')) as { atlases: { id: AtlasId, presets?: unknown[] }[] }
 // The atlases of the catalogue that open on a preset
 const ATLASES = registry.atlases.filter(({ presets }) => presets && presets.length > 0).map(({ id }) => id)
-const BOXES: GeoBounds[] = [[[-10, 35], [30, 60]], [[100, -45], [155, -10]], [[-80, 5], [-35, 30]]]
+// The last one is taller than wide, beyond 90° of longitude
+const BOXES: GeoBounds[] = [[[-10, 35], [30, 60]], [[100, -45], [155, -10]], [[-80, 5], [-35, 30]], [[139, 30], [146, 46]]]
 
 function exportFile(): CompositeProjectionConfig {
   const exported = useGeoDataStore().exportConfiguration()
@@ -115,6 +117,9 @@ describe('the state of the editor through the saved composition', () => {
     useCompositionStore().recomposeProposal({ mainMap: 'ZZ-1' as TerritoryCode })
     useCompositionStore().removeTerritoryFromComposite('ZZ-3' as TerritoryCode)
     const proposal = usePresetDefaultsStore().proposal
+    useSavedCompositionStore().save()
+    expect(useSavedCompositionStore().isUnsaved).toBe(false)
+    expect(JSON.parse(savedText()!).territories.map(({ code }: { code: string }) => code)).toContain('ZZ-4')
 
     const { saved, resumed, before, after } = await resumeCurrent()
 

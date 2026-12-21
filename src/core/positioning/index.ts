@@ -19,6 +19,7 @@ export {
   getPositionParameter,
   getTargetCoordinates,
   holdsLatitudeInCenter,
+  isPlacedUpright,
   usesPositionParameter,
 } from './rules'
 

@@ -62,6 +62,20 @@ describe('parameter store projection actions', () => {
       before.forEach((value, axis) => expect(projectTarget()[axis]).toBeCloseTo(value, 9))
     })
 
+    it('turns the globe to the target of a mercator territory passed to a transverse mercator, and gives back its center', () => {
+      const parameterStore = useParameterStore()
+      parameterStore.setTerritoryParameters(CODE, { projectionId: 'mercator', center: [142.5, 38] })
+
+      parameterStore.changeTerritoryProjection(CODE, createProjectionId('transverse-mercator'))
+      expect(parameterStore.getTerritoryParameters(CODE)).toMatchObject({ rotate: [-142.5, 0, 0], center: [0, 38] })
+
+      parameterStore.changeTerritoryProjection(CODE, createProjectionId('mercator'))
+      const { rotate, center } = parameterStore.getEffectiveParameters(CODE)
+      expect(rotate).toBeUndefined()
+      expect(center![0]).toBeCloseTo(142.5, 9)
+      expect(center![1]).toBeCloseTo(38, 9)
+    })
+
     it('removes clipAngle when the new family does not use it', () => {
       const parameterStore = useParameterStore()
       parameterStore.setTerritoryParameters(CODE, { projectionId: 'azimuthal-equal-area', rotate: [-55, 21, 0], clipAngle: 60 })

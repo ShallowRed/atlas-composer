@@ -15,10 +15,15 @@ import {
   updatePositioningAxis,
   usesPositionParameter,
 } from '@/core/positioning'
+import { projectionRegistry } from '@/core/projections/registry'
 import { ProjectionFamily } from '@/core/projections/types'
 
 const FAMILIES = Object.values(ProjectionFamily)
 const POSITIONED_FAMILIES: string[] = ['CYLINDRICAL', 'PSEUDOCYLINDRICAL', 'CONIC', 'AZIMUTHAL']
+
+const CONIC = projectionRegistry.get('conic-conformal')!
+const AZIMUTHAL = projectionRegistry.get('azimuthal-equal-area')!
+const TRANSVERSE = projectionRegistry.get('transverse-mercator')!
 
 const US_AK = { center: [-2, 58.5] as [number, number], rotate: [154, 0, 0] as [number, number, number] }
 
@@ -131,7 +136,7 @@ describe('replaceDeprecatedPositioning', () => {
 
 describe('placeTerritory', () => {
   it('holds the latitude of a conic in its center, at the target of the positioning', () => {
-    const result = placeTerritory({ center: [-156, 58.5] }, 'CONIC')
+    const result = placeTerritory({ center: [-156, 58.5] }, CONIC)
     expectTuple(result.rotate, [156, 0, 0])
     expectTuple(result.center, [0, 58.5])
     expectTuple(getTargetCoordinates(result), [-156, 58.5])
@@ -139,14 +144,22 @@ describe('placeTerritory', () => {
 
   it('keeps the target of a conic with a roll in rotate, and places the other families as convertPositioning does', () => {
     const rolled = { rotate: [156, -58.5, 20] as [number, number, number] }
-    expect(placeTerritory(rolled, 'CONIC')).toEqual(convertPositioning(rolled, 'CONIC'))
-    expect(placeTerritory(US_AK, 'AZIMUTHAL')).toEqual(convertPositioning(US_AK, 'AZIMUTHAL'))
+    expect(placeTerritory(rolled, CONIC)).toEqual(convertPositioning(rolled, 'CONIC'))
+    expect(placeTerritory(US_AK, AZIMUTHAL)).toEqual(convertPositioning(US_AK, 'AZIMUTHAL'))
+  })
+
+  it('puts the central meridian of a transverse mercator on the target, and turns its roll around the target', () => {
+    expect(placeTerritory({ center: [142.5, 38] }, TRANSVERSE)).toEqual({ rotate: [-142.5, 0, 0], center: [0, 38] })
+
+    const rolled = placeTerritory({ rotate: [-142.5, -38, 20] }, TRANSVERSE)
+    expect(rolled.center).toBeUndefined()
+    expectTuple(rolled.rotate, [-142.5, -38, 20])
   })
 })
 
 describe('roll of a conic whose center holds its latitude', () => {
   it('keeps the target point at the translate point', () => {
-    const placed = placeTerritory({ center: [2.5, 46.5] }, 'CONIC')
+    const placed = placeTerritory({ center: [2.5, 46.5] }, CONIC)
     const rolled = updatePositioningAxis(placed, 'rotate', 2, 20)
 
     expect(rolled.rotate![2]).toBe(20)
@@ -154,7 +167,7 @@ describe('roll of a conic whose center holds its latitude', () => {
   })
 
   it.each([[2.5, 46.5], [-156, 58.5], [0, 12.3], [138.2, -36.7]] as [number, number][])('gives back the positioning of the target %s, %s when the roll comes back to 0', (longitude, latitude) => {
-    const placed = placeTerritory({ center: [longitude, latitude] }, 'CONIC')
+    const placed = placeTerritory({ center: [longitude, latitude] }, CONIC)
     const start = { rotate: placed.rotate, center: [0, latitude] }
     const back = [5, 20, -70, 0].reduce<Positioning>((positioning, roll) => updatePositioningAxis(positioning, 'rotate', 2, roll), start as Positioning)
 

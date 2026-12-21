@@ -1,5 +1,5 @@
 import type { D3Center, Positioning, PositionParameter } from './types'
-import type { ProjectionFamilyType } from '@/core/projections/types'
+import type { ProjectionDefinition, ProjectionFamilyType } from '@/core/projections/types'
 
 import { geoRotation } from 'd3-geo'
 
@@ -13,6 +13,12 @@ const POSITION_PARAMETER_FAMILIES: Record<PositionParameter, readonly Projection
 // The parameter that the controls of a territory edit to place it
 export function getPositionParameter(family: ProjectionFamilyType): PositionParameter {
   return family === 'CYLINDRICAL' ? 'center' : 'rotate'
+}
+
+// The projections that the editor places on an upright globe, with the longitude of the target point in rotate and its latitude in center:
+// this longitude is the central meridian of a transverse mercator, and the parallels of a conic are those of the globe
+export function isPlacedUpright({ id, family }: Pick<ProjectionDefinition, 'id' | 'family'>): boolean {
+  return family === 'CONIC' || id === 'transverse-mercator'
 }
 
 export function usesPositionParameter(

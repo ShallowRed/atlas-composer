@@ -13,7 +13,7 @@ import { defineStore } from 'pinia'
 import { markRaw, ref } from 'vue'
 
 import { exportableParameters, parameterRegistry } from '@/core/parameters'
-import { placeTerritory } from '@/core/positioning'
+import { isPlacedUpright, placeTerritory } from '@/core/positioning'
 import { projectionRegistry } from '@/core/projections/registry'
 import { ProjectionParameterManager } from '@/services/parameters/projection-parameter-manager'
 import { logger } from '@/utils/logger'
@@ -52,15 +52,17 @@ export const useParameterStore = defineStore('parameters', () => {
 
   function changeTerritoryProjection(territoryCode: TerritoryCode, projectionId: ProjectionId) {
     const effective = getEffectiveParameters(territoryCode)
-    const previousFamily = projectionRegistry.get(effective.projectionId ?? '')?.family
-    const family = projectionRegistry.get(projectionId)?.family ?? 'MISCELLANEOUS'
+    const unknown = { id: '', family: 'MISCELLANEOUS' } as const
+    const previous = projectionRegistry.get(effective.projectionId ?? '') ?? unknown
+    const next = projectionRegistry.get(projectionId) ?? unknown
+    const changesPlacement = next.family !== previous.family || isPlacedUpright(next) !== isPlacedUpright(previous)
     const hasPositioning = effective.center !== undefined || effective.rotate !== undefined
     // Every d3 projection has clipAngle: a value kept from an azimuthal projection would clip the new one
-    const clipAngle = parameterRegistry.getConstraintsForFamily('clipAngle', family).relevant ? {} : { clipAngle: undefined }
+    const clipAngle = parameterRegistry.getConstraintsForFamily('clipAngle', next.family).relevant ? {} : { clipAngle: undefined }
 
     setTerritoryParameters(territoryCode, {
       projectionId,
-      ...(hasPositioning && family !== previousFamily ? placeTerritory(effective, family) : {}),
+      ...(hasPositioning && changesPlacement ? placeTerritory(effective, next) : {}),
       ...clipAngle,
     })
   }
