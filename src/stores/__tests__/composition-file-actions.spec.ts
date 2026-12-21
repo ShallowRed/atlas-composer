@@ -2,6 +2,7 @@ import type { GeoBounds } from '@atlas-composer/specification'
 import type { AtlasId, ProjectionId, TerritoryCode } from '@/types/branded'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { enableAutoUnmount } from '@vue/test-utils'
 import { getActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { effect, isRef, nextTick, toRaw } from 'vue'
@@ -360,6 +361,8 @@ describe('the stores and the actions that change the composition file', () => {
     localStorage.clear()
     vi.restoreAllMocks()
   })
+  // A writing left waiting makes the stores of its test the active ones during another test
+  enableAutoUnmount(afterEach)
 
   it('classify each store of src/stores/', () => {
     expect(storeFunctions.map(([name]) => name).sort()).toEqual(Object.keys(TABLE).sort())
