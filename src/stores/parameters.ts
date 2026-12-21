@@ -12,7 +12,7 @@ import type {
 import { defineStore } from 'pinia'
 import { markRaw, ref } from 'vue'
 
-import { parameterRegistry } from '@/core/parameters'
+import { exportableParameters, parameterRegistry } from '@/core/parameters'
 import { placeTerritory } from '@/core/positioning'
 import { projectionRegistry } from '@/core/projections/registry'
 import { ProjectionParameterManager } from '@/services/parameters/projection-parameter-manager'
@@ -131,17 +131,7 @@ export const useParameterStore = defineStore('parameters', () => {
   }
 
   function getExportableParameters(territoryCode: string): ProjectionParameters {
-    const params = getEffectiveParameters(territoryCode as TerritoryCode)
-    const exportable = parameterRegistry.getExportable()
-
-    const result: ProjectionParameters = {}
-    for (const def of exportable) {
-      if (def.key in params) {
-        result[def.key] = params[def.key]
-      }
-    }
-
-    return result
+    return exportableParameters(getEffectiveParameters(territoryCode as TerritoryCode))
   }
 
   // markRaw: the composite projections call it at each render, without a reactive proxy

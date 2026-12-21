@@ -8,4 +8,5 @@ export { areParametersEqual } from './parameter-equality'
 export { boundDomain, ceilToFormat, floorToFormat, formatValue, isOutsideTrack, latitudeBandOf, orderedPairLimits, parallelsForBand, parseValue, roundToFormat, roundToStep, stepFactor, stepValue, toDomain, trackScale, valueAtTrackPosition } from './parameter-input'
 export type { LatitudeBand } from './parameter-input'
 export type { AxisControl } from './parameter-registry'
+export { exportableParameters } from './parameter-registry'
 export { parameterRegistry }

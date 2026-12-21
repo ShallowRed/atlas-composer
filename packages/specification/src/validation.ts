@@ -49,16 +49,21 @@ function toValidationError(error: SchemaError): ValidationError {
   }
 }
 
-// JSON Schema compares whole items for uniqueness, so the rule on territory codes is checked here
+// JSON Schema compares whole items for uniqueness, so the rule on territory codes is checked here,
+// over the territories and the unchecked territories of the editor together
 function findDuplicateCodes(config: CompositeProjectionConfig): ValidationError[] {
   const codes = new Set<string>()
-  return config.territories.flatMap(({ code }, index) => {
+  const lists = [
+    { path: 'territories', territories: config.territories },
+    { path: 'editor.uncheckedTerritories', territories: config.editor?.uncheckedTerritories ?? [] },
+  ]
+  return lists.flatMap(({ path, territories }) => territories.flatMap(({ code }, index) => {
     if (!codes.has(code)) {
       codes.add(code)
       return []
     }
-    return [{ path: `territories[${index}].code`, message: `Duplicate territory code: ${code}`, code: 'INVALID_VALUE' as const }]
-  })
+    return [{ path: `${path}[${index}].code`, message: `Duplicate territory code: ${code}`, code: 'INVALID_VALUE' as const }]
+  }))
 }
 
 export function validateConfig(config: unknown): ValidationResult {

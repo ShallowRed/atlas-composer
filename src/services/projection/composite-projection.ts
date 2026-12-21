@@ -36,6 +36,11 @@ interface SubProjectionConfig {
   positioning: { center: [number, number], rotate: [number, number, number] }
 }
 
+interface ExportProviders {
+  activeTerritoryProvider: ActiveTerritoryProvider
+  parameterProvider: ProjectionParameterProvider
+}
+
 export class CompositeProjection {
   private subProjections: SubProjectionConfig[]
   private entryProvider: EntryProvider
@@ -56,17 +61,21 @@ export class CompositeProjection {
     this.subProjections = this.readSubProjections()
   }
 
+  private providers(): ExportProviders {
+    return { activeTerritoryProvider: this.activeTerritoryProvider, parameterProvider: this.parameterProvider }
+  }
+
   // The active entries that have a projection, in the order of the entries
-  private readSubProjections(): SubProjectionConfig[] {
+  private readSubProjections({ activeTerritoryProvider, parameterProvider }: ExportProviders = this.providers()): SubProjectionConfig[] {
     const referenceScale = this.referenceScale ?? DEFAULT_REFERENCE_SCALE
-    const activeCodes = this.activeTerritoryProvider.getActiveTerritoryCodes()
+    const activeCodes = activeTerritoryProvider.getActiveTerritoryCodes()
 
     return this.entryProvider.getEntries().flatMap((entry) => {
       const territoryCode = entry.code
       if (!activeCodes.has(territoryCode)) {
         return []
       }
-      const parameters = this.parameterProvider.getEffectiveParameters(territoryCode)
+      const parameters = parameterProvider.getEffectiveParameters(territoryCode)
 
       if (!parameters.projectionId) {
         debug('Skipping territory %s - not defined in preset (projectionId missing)', territoryCode)
@@ -191,13 +200,14 @@ export class CompositeProjection {
       .filter(Boolean) as CompositionBorder[]
   }
 
-  exportConfig() {
+  // The active territories, or the territories of other providers on the same entries: the unchecked territories, the territories that Reset all returns to
+  exportConfig(providers: ExportProviders = this.providers()) {
     return {
-      subProjections: this.readSubProjections().map(sp => ({
+      subProjections: this.readSubProjections(providers).map(sp => ({
         territoryCode: sp.territoryCode,
         territoryName: sp.territoryName,
         projectionType: sp.projectionType,
-        ...this.parameterProvider.getExportableParameters(sp.territoryCode),
+        ...providers.parameterProvider.getExportableParameters(sp.territoryCode),
         ...this.getExportedPositioning(sp),
         translateOffset: sp.translateOffset,
         bounds: sp.bounds,

@@ -16,7 +16,7 @@ Atlases are declared in `configs/atlas-registry.json` and configured in `configs
 Presets are `composite-custom` JSON files in `configs/presets/<atlas>/<id>.json` following `packages/specification/schemas/` ([packages/specification/README.md](../packages/specification/README.md)).
 
 1. Adjust the layout in the editor and export JSON from the Export step.
-2. Save it to `configs/presets/<atlas>/<id>.json` with an ID starting with the atlas ID.
+2. Remove its `editor` field and save it to `configs/presets/<atlas>/<id>.json` with an ID starting with the atlas ID.
 3. Declare it in `configs/atlas-registry.json`.
 4. Run `pnpm check`; if it is the default preset, regenerate the rendering reference ([development.md](development.md#tests-and-references)).
 5. Add a changeset for `@atlas-composer/preset-library`.

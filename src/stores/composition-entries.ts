@@ -15,9 +15,10 @@ export const useCompositionEntriesStore = defineStore('compositionEntries', () =
   // The zones that a layout of the registry gives: loading the layout again gives them back, so they are not lost with the tab
   const layoutZoneCodes = ref<TerritoryCode[]>([])
 
-  function setEntries(next: readonly CompositionEntry[], { fromLayout = false } = {}) {
+  // fromLayout takes each zone of the entries as a zone of a layout; layoutZones gives the list of a saved composition
+  function setEntries(next: readonly CompositionEntry[], { fromLayout = false, layoutZones }: { fromLayout?: boolean, layoutZones?: readonly TerritoryCode[] } = {}) {
     entries.value = next.map(entry => ({ ...entry }))
-    layoutZoneCodes.value = fromLayout ? next.map(({ code }) => code).filter(isZoneCode) : []
+    layoutZoneCodes.value = layoutZones ? [...layoutZones] : fromLayout ? next.map(({ code }) => code).filter(isZoneCode) : []
   }
 
   function hasEntry(code: string): boolean {

@@ -2,14 +2,16 @@ import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { AtlasId } from '@/types/branded'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { startApplication } from '@/__tests__/composite-utils'
+import { openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
 import { err, ok } from '@/core/types/result'
 import i18n from '@/i18n'
+import { useCompositionStore } from '@/stores/composition'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useUIStore } from '@/stores/ui'
 import CompositeExportDialog from '../CompositeExportDialog.vue'
 
-const createObjectURL = vi.fn(() => 'blob:export')
+const createObjectURL = vi.fn((_blob: Blob) => 'blob:export')
 const writeText = vi.fn(async () => undefined)
 
 function open() {
@@ -54,7 +56,7 @@ describe('compositeExportDialog', () => {
     })
 
     it('reports a success when the export is available', async () => {
-      vi.spyOn(useGeoDataStore(), 'exportConfiguration').mockReturnValue(ok({ version: '1.1' } as CompositeProjectionConfig))
+      vi.spyOn(useGeoDataStore(), 'exportConfiguration').mockReturnValue(ok({ version: '1.2' } as CompositeProjectionConfig))
       const wrapper = open()
 
       await clickButton(wrapper, button)
@@ -63,5 +65,21 @@ describe('compositeExportDialog', () => {
       expect(createObjectURL.mock.calls.length + writeText.mock.calls.length).toBe(1)
       expect(useUIStore().toasts[0]).toMatchObject({ type: 'success' })
     })
+  })
+
+  it('downloads the file of format 1.2 with the proposal, without the reference and the zones of a layout', async () => {
+    await openFreeWorldWithCartographer()
+    useCompositionStore().addZone([[-10, 35], [30, 60]])
+    // The zone counts as a zone of a layout, so that the saved composition lists it
+    useCompositionEntriesStore().layoutZoneCodes = [...useCompositionEntriesStore().zoneCodes]
+    const saved = useGeoDataStore().exportConfiguration()
+    expect(saved.ok && Object.keys(saved.value.editor ?? {}).sort()).toEqual(['layoutZones', 'proposal', 'reference'])
+    const wrapper = open()
+
+    await clickButton(wrapper, 'export.downloadFile')
+    const file = JSON.parse(await createObjectURL.mock.calls[0]![0].text()) as CompositeProjectionConfig
+
+    expect(file.version).toBe('1.2')
+    expect(file.editor).toEqual({ proposal: expect.objectContaining({ codes: ['ZZ-1'] }) })
   })
 })

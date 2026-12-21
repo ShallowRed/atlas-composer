@@ -32,7 +32,7 @@ const OGASAWARA = 'JP-OGA' as TerritoryCode
 const BOX: GeoBounds = [[-10, 35], [30, 60]]
 const OPTIONS = { arrangement: 'insets-right', scaleMode: 'readable' } as const
 
-// The atlas japan on its preset, with the contours of its territories, or the free world with one traced zone
+// The atlas japan on its preset, with the contours of its territories, or the free world with one traced zone, which starts a proposal
 type Opening = 'japan' | 'free-world'
 
 interface Call {
@@ -192,18 +192,20 @@ const TABLE: Record<string, StoreEntry> = {
     },
   },
   usePresetDefaultsStore: {
-    class: 'outside',
-    modifies: {},
-    unchanged: {
+    class: 'subscribed',
+    modifies: {
+      // The file holds the reference in editor.reference and the proposal in editor.proposal
       storePresetDefaults: call(() => usePresetDefaultsStore().storePresetDefaults({})),
       storeProposal: call(() => usePresetDefaultsStore().storeProposal({ codes: [MAIN], additions: [], ...OPTIONS, reasons: {} })),
-      addToReference: call(() => usePresetDefaultsStore().addToReference(OGASAWARA, { scaleMultiplier: 2 })),
+      addToReference: call(() => usePresetDefaultsStore().addToReference(RYUKYU, { ...usePresetDefaultsStore().presetParameters[RYUKYU], scaleMultiplier: 2 })),
       removeFromReference: call(() => usePresetDefaultsStore().removeFromReference(RYUKYU)),
       addToProposal: call(() => usePresetDefaultsStore().addToProposal(OGASAWARA, { scaleMultiplier: 2 }, 'midLatitude'), {
         arrange: () => useCompositionStore().startProposal([MAIN, RYUKYU], OPTIONS),
       }),
-      storePresetCanvas: call(() => usePresetDefaultsStore().storePresetCanvas(null)),
+      storePresetCanvas: call(() => usePresetDefaultsStore().storePresetCanvas({ referenceScale: 1000, dimensions: { width: 100, height: 100 } })),
       clearAll: call(() => usePresetDefaultsStore().clearAll()),
+    },
+    unchanged: {
       referenceCanvas: call(() => usePresetDefaultsStore().referenceCanvas()),
       territoryDiffersFromPreset: call(() => usePresetDefaultsStore().territoryDiffersFromPreset(MAIN, {})),
       territoriesDifferFromPreset: call(() => usePresetDefaultsStore().territoriesDifferFromPreset({}, new Set([MAIN]))),
@@ -369,6 +371,7 @@ describe('the stores and the actions that change the composition file', () => {
 
   it.each<Opening>(['japan', 'free-world'])('read during the export of %s the state of the subscribed and opening stores only', async (opening) => {
     await open(opening)
+    expect(usePresetDefaultsStore().proposal !== null).toBe(opening === 'free-world')
     const exported = Object.entries(TABLE).filter(([, { class: storeClass }]) => storeClass !== 'outside').map(([name]) => name).sort()
 
     expect(storesReadByExport()).toEqual(exported)

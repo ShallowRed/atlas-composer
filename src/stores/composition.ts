@@ -292,7 +292,7 @@ export const useCompositionStore = defineStore('composition', () => {
 
     try {
       parameterStore.clearAll()
-      applyCompositionState(compositionStateFromConfig(config))
+      applyCompositionState(compositionStateFromConfig(config, { catalogueCodes: atlasStore.territoryCodes }))
 
       const geoDataResult = await ensureAtlasDataLoaded()
       if (isAtlasChanged()) {
@@ -504,24 +504,26 @@ export const useCompositionStore = defineStore('composition', () => {
     projectionStore.canvasDimensions = { ...canvas.dimensions }
   }
 
-  // The applied state is the reference of the reset, with the proposal it comes from, null for a preset or a file.
+  // The applied state is the state that the editor's Reset all returns to, unless it holds another one. The proposal is the one
+  // that the state holds, from a resumed file, or else the given one, null for a preset or an imported file.
   // The zones of a layout of the registry come back with a link, unlike the zones of a file or of a proposal
   function applyCompositionState(state: CompositionState, { proposal = null, fromLayout = false }: { proposal?: CompositionProposal | null, fromLayout?: boolean } = {}): void {
     if (state.canvas) {
       projectionStore.referenceScale = state.canvas.referenceScale
       projectionStore.canvasDimensions = state.canvas.dimensions
     }
-    presetDefaults.storePresetCanvas(state.canvas)
+    const reference = state.reference ?? { territoryParameters: state.territoryParameters, canvas: state.canvas }
+    presetDefaults.storePresetCanvas(reference.canvas)
 
     viewStore.setActiveTerritories(state.activeTerritories)
-    entriesStore.setEntries(state.entries, { fromLayout })
+    entriesStore.setEntries(state.entries, { fromLayout, layoutZones: state.layoutZones })
 
     for (const [code, parameters] of Object.entries(state.territoryParameters)) {
       parameterStore.setTerritoryParameters(code as TerritoryCode, parameters)
     }
 
-    presetDefaults.storePresetDefaults(state.territoryParameters)
-    presetDefaults.storeProposal(proposal)
+    presetDefaults.storePresetDefaults(reference.territoryParameters)
+    presetDefaults.storeProposal(state.proposal ?? proposal)
   }
 
   function familyOf(projectionId: string | null | undefined): ProjectionFamilyType {

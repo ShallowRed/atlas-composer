@@ -118,6 +118,18 @@ describe('projection-loader', () => {
       expect(() => loader.load({ ...mockConfig, version: '1.1' }, { width: 800, height: 600 })).not.toThrow()
     })
 
+    it('should give for a configuration with the state of the editor the points of the same configuration without it', () => {
+      const { editor } = readFormatFixture('editor')
+      const size = { width: 800, height: 600 }
+      const withEditor = loader.load({ ...mockConfig, version: '1.2', editor }, size)
+      const without = loader.load(mockConfig, size)
+
+      for (const point of [[2, 46], [-61.5, 16.2], [-53, 4]] as [number, number][]) {
+        expect(withEditor(point)).toEqual(without(point))
+        expect(withEditor.invert!(without(point) ?? [0, 0])).toEqual(without.invert!(without(point) ?? [0, 0]))
+      }
+    })
+
     it('should throw a ConfigValidationError for a configuration the format refuses', () => {
       const invalid = { ...mockConfig, version: '2.0' }
 

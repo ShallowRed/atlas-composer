@@ -7,6 +7,7 @@ export type {
   CanvasDimensions,
   CompositeProjectionConfig,
   ConfigMetadata,
+  EditorState,
   GeoBounds,
   I18NString as I18nString,
   LayoutConfig,
@@ -26,5 +27,5 @@ export function findTerritory(
   return config.territories.find(t => t.code === code)
 }
 
-export const SPECIFICATION_VERSION = '1.1'
+export const SPECIFICATION_VERSION = '1.2'
 export const DEFAULT_REFERENCE_SCALE = 2700

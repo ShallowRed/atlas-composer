@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://atlas-composer.github.io/specification/v1/definitions.schema.json",
   "title": "Atlas Composer Specification Definitions",
-  "description": "Shared type definitions for Atlas Composer composite projection schemas (v1.1)",
+  "description": "Shared type definitions for Atlas Composer composite projection schemas (v1.2)",
   "definitions": {
     "i18nString": {
       "title": "I18nString",
@@ -127,6 +127,12 @@
       },
       "additionalProperties": false
     },
+    "territoryCode": {
+      "title": "TerritoryCode",
+      "type": "string",
+      "pattern": "^[A-Z]{2}(-[A-Z0-9-]+)?$",
+      "description": "Territory code (ISO 3166-2 pattern, e.g., 'FR-MET', 'US-AK')"
+    },
     "territoryConfig": {
       "title": "TerritoryConfig",
       "type": "object",
@@ -134,9 +140,7 @@
       "required": ["code", "name", "projection", "layout"],
       "properties": {
         "code": {
-          "type": "string",
-          "pattern": "^[A-Z]{2}(-[A-Z0-9-]+)?$",
-          "description": "Territory code (ISO 3166-2 pattern, e.g., 'FR-MET', 'US-AK')"
+          "$ref": "#/definitions/territoryCode"
         },
         "name": {
           "$ref": "#/definitions/i18nString"
@@ -163,6 +167,111 @@
         },
         "bounds": {
           "$ref": "#/definitions/geoBounds"
+        }
+      },
+      "additionalProperties": false
+    },
+    "editorState": {
+      "title": "EditorState",
+      "type": "object",
+      "description": "State of the Atlas Composer editor beside the territories; loaders ignore it",
+      "properties": {
+        "uncheckedTerritories": {
+          "type": "array",
+          "maxItems": 1000,
+          "description": "Territories of the composition that the editor leaves out of the map, with their projection and layout",
+          "items": {
+            "$ref": "#/definitions/territoryConfig"
+          }
+        },
+        "tracedMainMap": {
+          "type": "object",
+          "description": "Box traced for the zone that is the main map of the free world, whose bounds are the whole world",
+          "required": ["code", "bounds"],
+          "properties": {
+            "code": {
+              "$ref": "#/definitions/territoryCode"
+            },
+            "bounds": {
+              "$ref": "#/definitions/geoBounds"
+            }
+          },
+          "additionalProperties": false
+        },
+        "proposal": {
+          "type": "object",
+          "description": "Automatic proposal that gave the state that the editor's Reset all returns to; the editor reads an unknown arrangement or scale mode as its first option and ignores an unknown reason",
+          "required": ["codes", "additions", "arrangement", "scaleMode", "reasons"],
+          "properties": {
+            "codes": {
+              "type": "array",
+              "maxItems": 1000,
+              "description": "Territories composed by the proposal",
+              "items": {
+                "$ref": "#/definitions/territoryCode"
+              }
+            },
+            "additions": {
+              "type": "array",
+              "maxItems": 1000,
+              "description": "Territories added after the proposal, in the order of their addition",
+              "items": {
+                "$ref": "#/definitions/territoryCode"
+              }
+            },
+            "arrangement": {
+              "type": "string",
+              "description": "Arrangement of the insets"
+            },
+            "scaleMode": {
+              "type": "string",
+              "description": "Scale mode of the territories"
+            },
+            "reasons": {
+              "type": "object",
+              "maxProperties": 1000,
+              "description": "Reason of the projection of each territory, by territory code",
+              "propertyNames": {
+                "$ref": "#/definitions/territoryCode"
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "reference": {
+          "type": "object",
+          "description": "Composition to which the editor resets the territories",
+          "required": ["referenceScale", "canvasDimensions", "territories"],
+          "properties": {
+            "referenceScale": {
+              "type": "number",
+              "minimum": 1,
+              "description": "Reference scale of the state that the editor's Reset all returns to"
+            },
+            "canvasDimensions": {
+              "$ref": "#/definitions/canvasDimensions"
+            },
+            "territories": {
+              "type": "array",
+              "maxItems": 1000,
+              "description": "Territories of the state that the editor's Reset all returns to, with their projection and layout",
+              "items": {
+                "$ref": "#/definitions/territoryConfig"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "layoutZones": {
+          "type": "array",
+          "maxItems": 1000,
+          "description": "Codes of the zones that come from a preset's layout",
+          "items": {
+            "$ref": "#/definitions/territoryCode"
+          }
         }
       },
       "additionalProperties": false

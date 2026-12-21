@@ -1,5 +1,6 @@
-import type { CanvasDimensions, CompositeProjectionConfig } from '@atlas-composer/specification'
+import type { CanvasDimensions, CompositeProjectionConfig, EditorState, TerritoryConfig as FileTerritory } from '@atlas-composer/specification'
 import type { I18nValue } from '#types'
+import type { CompositionProposal } from '@/core/territories/proposal'
 import type { TerritoryCode } from '@/types/branded'
 import type { ProjectionParameters } from '@/types/projection-parameters'
 import type { CompositionEntry, TerritoryConfig } from '@/types/territory'
@@ -9,25 +10,78 @@ import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { isZoneCode, zonePrecedes } from '@/core/zones'
 import { extractTerritoryParameters } from './converter'
 
+interface Canvas { referenceScale: number, dimensions: CanvasDimensions }
+
+// The parameters of each entry, active or unchecked, and the codes of the active ones. For a file, the state that the editor's
+// Reset all returns to is the reference that the file carries when the editor resumes it, and its active territories and its
+// canvas otherwise. The proposal and the zones that come from a preset's layout come from a file only when the editor resumes it
 export interface CompositionState {
   territoryParameters: Record<TerritoryCode, ProjectionParameters>
   activeTerritories: TerritoryCode[]
   entries: CompositionEntry[]
-  canvas: { referenceScale: number, dimensions: CanvasDimensions } | null
+  canvas: Canvas | null
+  // The state that the editor's Reset all returns to; without it, the parameters and the canvas of the state
+  reference?: { territoryParameters: Record<TerritoryCode, ProjectionParameters>, canvas: Canvas }
+  proposal?: CompositionProposal
+  layoutZones?: TerritoryCode[]
+}
+
+interface ReadOptions {
+  // The reading of a saved composition, which takes the reference, the proposal and the zones of a layout of the file
+  resume?: boolean
+  // The codes of the atlas, in the order where the unchecked entries take their place
+  catalogueCodes?: readonly string[]
 }
 
 // A territory without bounds in the file gets no bounds, as in the loader, which routes no point to it
-function entriesOf(config: CompositeProjectionConfig): CompositionEntry[] {
-  return config.territories.map(({ code, name, bounds }) => ({ code: code as TerritoryCode, name, ...(bounds && { bounds }) }))
+function entriesOf(territories: readonly FileTerritory[], traced: EditorState['tracedMainMap']): CompositionEntry[] {
+  return territories.map(({ code, name, bounds }) => ({
+    code: code as TerritoryCode,
+    name,
+    ...(bounds && { bounds }),
+    ...(traced?.code === code && { traced: traced.bounds }),
+  }))
 }
 
-export function compositionStateFromConfig(config: CompositeProjectionConfig): CompositionState {
+function canvasOf({ referenceScale, canvasDimensions }: { referenceScale: number, canvasDimensions: CanvasDimensions }): Canvas {
+  return { referenceScale, dimensions: canvasDimensions }
+}
+
+// The editor state of a file: its unchecked territories take their place among the territories in the order of the catalogue.
+// readCompositeConfig has replaced an unknown arrangement or scale mode of the proposal and dropped an unknown reason
+export function compositionStateFromConfig(config: CompositeProjectionConfig, { resume = false, catalogueCodes = [] }: ReadOptions = {}): CompositionState {
+  const { editor } = config
+  const unchecked = editor?.uncheckedTerritories ?? []
+  const entries = entriesOf(unchecked, editor?.tracedMainMap)
+    .reduce((placed, entry) => insertInCatalogueOrder(placed, entry, catalogueCodes), entriesOf(config.territories, editor?.tracedMainMap))
+  const canvas = canvasOf(config)
+  const activeParameters = extractTerritoryParameters(config)
+  const reference = resume && editor?.reference
+    ? { territoryParameters: extractTerritoryParameters(editor.reference), canvas: canvasOf(editor.reference) }
+    : { territoryParameters: activeParameters, canvas }
+  const entryCodes = new Set<string>(entries.map(({ code }) => code))
+  const layoutZones = resume ? editor?.layoutZones?.filter(code => isZoneCode(code) && entryCodes.has(code)) as TerritoryCode[] | undefined : undefined
+  const proposal = resume ? editor?.proposal as CompositionProposal | undefined : undefined
+
   return {
-    territoryParameters: extractTerritoryParameters(config),
+    territoryParameters: { ...extractTerritoryParameters({ territories: unchecked }), ...activeParameters },
     activeTerritories: config.territories.map(territory => territory.code as TerritoryCode),
-    entries: entriesOf(config),
-    canvas: { referenceScale: config.referenceScale, dimensions: config.canvasDimensions },
+    entries,
+    canvas,
+    reference,
+    ...(proposal && { proposal }),
+    ...(layoutZones && { layoutZones }),
   }
+}
+
+// The file of the export dialog, without the reference and the zones of a layout, which the saved composition alone keeps
+export function exportedFile(config: CompositeProjectionConfig): CompositeProjectionConfig {
+  const { editor, ...file } = config
+  if (!editor) {
+    return config
+  }
+  const { reference: _reference, layoutZones: _layoutZones, ...kept } = editor
+  return Object.keys(kept).length > 0 ? { ...file, editor: kept } : file
 }
 
 // The state of an empty free world: no entry, no active code, the default canvas

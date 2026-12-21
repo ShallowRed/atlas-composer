@@ -1,6 +1,7 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { AppError, ExportError, GeoDataError, InitializationError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
+import type { EditorExport } from '@/services/export/composite-export-service'
 import type { CompositeProjection } from '@/services/projection/composite-projection'
 import type { Territory, TerritoryCode } from '@/types'
 import type { AtlasId } from '@/types/branded'
@@ -20,6 +21,7 @@ import { Cartographer } from '@/services/rendering/cartographer-service'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useParameterStore } from '@/stores/parameters'
+import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useProjectionStore } from '@/stores/projection'
 import { useViewStore } from '@/stores/view'
 import { logger } from '@/utils/logger'
@@ -233,6 +235,27 @@ export const useGeoDataStore = defineStore('geoData', () => {
     isReinitializing.value = value
   }
 
+  // The state of the editor that the file keeps beside the active territories
+  function editorExport(): EditorExport {
+    const entriesStore = useCompositionEntriesStore()
+    const activeCodes = useViewStore().activeTerritoryCodes
+    const presetDefaults = usePresetDefaultsStore()
+    const mainMap = entriesStore.entries.find(({ traced }) => traced)
+    const { referenceScale, dimensions } = presetDefaults.referenceCanvas()
+    return {
+      uncheckedCodes: new Set(entriesStore.entries.map(({ code }) => code).filter(code => !activeCodes.has(code))),
+      ...(mainMap?.traced && { tracedMainMap: { code: mainMap.code, bounds: mainMap.traced } }),
+      layoutZoneCodes: entriesStore.layoutZoneCodes,
+      proposal: presetDefaults.proposal,
+      reference: {
+        codes: new Set(Object.keys(presetDefaults.presetParameters) as TerritoryCode[]),
+        parameterProvider: presetDefaults.referenceParameterProvider,
+        referenceScale,
+        canvasDimensions: dimensions,
+      },
+    }
+  }
+
   function exportConfiguration(): Result<CompositeProjectionConfig, ExportError> {
     const customComposite = cartographer.value?.customComposite
     const atlasConfig = useAtlasStore().currentAtlasConfig
@@ -249,6 +272,7 @@ export const useGeoDataStore = defineStore('geoData', () => {
       useParameterStore().parameterProvider,
       projectionStore.referenceScale ?? DEFAULT_REFERENCE_SCALE,
       projectionStore.canvasDimensions ?? DEFAULT_CANVAS_DIMENSIONS,
+      editorExport(),
     )
     const [first, ...others] = config.territories
     if (!first) {

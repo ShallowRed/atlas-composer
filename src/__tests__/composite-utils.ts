@@ -11,6 +11,7 @@ import { loadAtlasFromConfigs, readAtlasContours } from '@/__tests__/test-utils'
 import { resolveI18nValue } from '@/core/atlases/i18n-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
 import { FREE_WORLD_ATLAS_ID } from '@/core/atlases/utils'
+import * as presets from '@/core/presets'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { ok } from '@/core/types/result'
 import { CompositeExportService } from '@/services/export/composite-export-service'
@@ -162,6 +163,31 @@ export async function importIntoApplication(json: string, canvasDimensions?: Can
   }
 
   return buildApplicationComposite(atlasId)
+}
+
+// A saved composition applied as the editor resumes it: the file is read by CompositeImportService, then applied with its
+// reference, its proposal and its zones of a layout, through the application of an import that reads the file for a resume
+export async function resumeIntoApplication(config: CompositeProjectionConfig) {
+  const atlasId = config.metadata.atlasId as AtlasId
+  await startApplication(atlasId)
+  await useAtlasStore().loadAtlas(atlasId)
+  const geoDataStore = attachCartographer()
+  const read = CompositeImportService.importFromJSON(JSON.stringify(config), {
+    atlasConfig: getAtlasConfig(atlasId),
+    canvasDimensions: DEFAULT_CANVAS_DIMENSIONS,
+  })
+  if (!read.ok) {
+    throw new Error(JSON.stringify(read.error))
+  }
+
+  const fromConfig = presets.compositionStateFromConfig
+  const resume = vi.spyOn(presets, 'compositionStateFromConfig').mockImplementation((file, options) => fromConfig(file, { ...options, resume: true }))
+  const result = await useCompositionStore().importConfiguration(read.value)
+  resume.mockRestore()
+  if (!result.ok) {
+    throw new Error(JSON.stringify(result.error))
+  }
+  return geoDataStore
 }
 
 export async function loadPresetIntoApplication(atlasId: AtlasId, presetId: PresetId): Promise<ApplicationComposite> {

@@ -11,6 +11,7 @@ export type {
   CanvasDimensions,
   CompositeProjectionConfig,
   ConfigMetadata,
+  EditorState,
   GeoBounds,
   I18nString,
   LayoutConfig,

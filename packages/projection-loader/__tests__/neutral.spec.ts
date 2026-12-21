@@ -98,6 +98,14 @@ describe('neutral description', () => {
     })
   })
 
+  it.each(compositePresets)('gives for %s with the state of the editor the description without it', (_presetId, config) => {
+    const { editor } = readJson('packages/specification/__tests__/fixtures/valid/editor.json')
+    // A code that no preset holds, so that the unchecked territory does not repeat a territory of the preset
+    const uncheckedTerritories = editor.uncheckedTerritories.map((territory: object) => ({ ...territory, code: 'ZZ-999' }))
+
+    expect(describeComposite({ ...config, version: '1.2', editor: { ...editor, uncheckedTerritories } })).toEqual(describeComposite(config))
+  })
+
   it('names in emptyClipCodes a territory whose frame has a zero area', () => {
     const description = describeComposite(presetOf('france-proportional'))
 

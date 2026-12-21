@@ -6,7 +6,9 @@ import type { Result } from '@/core/types/result'
 import type { AtlasConfig } from '@/types/atlas'
 import { DEFAULT_REFERENCE_SCALE, PROJECTION_FAMILIES, validateConfig } from '@atlas-composer/specification'
 import { convertPositioning, replaceDeprecatedPositioning } from '@/core/positioning'
+import { PROPOSED_PROJECTION_IDS } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
+import { knownProposalOptions } from '@/core/territories/proposal'
 import { err, ok } from '@/core/types/result'
 import { schemaIssues } from './validation-utils'
 
@@ -76,6 +78,44 @@ function validate(config: unknown): Result<CompositeProjectionConfig, PresetIssu
   return valid ? ok(config as CompositeProjectionConfig) : err(schemaIssues(errors))
 }
 
+function territoryObjects(value: unknown): RawObject[] {
+  return Array.isArray(value) ? value.filter(isObject) : []
+}
+
+function unknownProjections(territories: readonly RawObject[]): PresetIssue[] {
+  return territories.flatMap((territory): PresetIssue[] => {
+    const projectionId = projectionIdOf(territory)
+    return projectionId !== undefined && !projectionRegistry.get(projectionId)
+      ? [{ code: 'PRESET_PROJECTION_UNKNOWN', territory: typeof territory.code === 'string' ? territory.code : null, projectionId }]
+      : []
+  })
+}
+
+function readTerritories(value: unknown, context: CompositeConfigContext): unknown {
+  return Array.isArray(value) ? value.map(territory => isObject(territory) ? readTerritory(territory, context) : territory) : value
+}
+
+// An arrangement or a scale mode that the editor does not offer takes its first option, and a reason that it does not give is dropped
+function readProposal(proposal: RawObject): RawObject {
+  const { arrangement, scaleMode, reasons } = proposal
+  return {
+    ...proposal,
+    ...knownProposalOptions(arrangement, scaleMode),
+    ...(isObject(reasons) && { reasons: Object.fromEntries(Object.entries(reasons).filter(([, reason]) => typeof reason === 'string' && Object.hasOwn(PROPOSED_PROJECTION_IDS, reason))) }),
+  }
+}
+
+// The territories of the editor state go through the steps of the territories of the file
+function readEditor(editor: RawObject, context: CompositeConfigContext): RawObject {
+  const { uncheckedTerritories, reference, proposal } = editor
+  return {
+    ...editor,
+    ...(uncheckedTerritories !== undefined && { uncheckedTerritories: readTerritories(uncheckedTerritories, context) }),
+    ...(isObject(reference) && { reference: { ...reference, territories: readTerritories(reference.territories, context) } }),
+    ...(isObject(proposal) && { proposal: readProposal(proposal) }),
+  }
+}
+
 /**
  * Reads a composite configuration of the specification, and the deprecated forms
  * of the files that earlier versions of the application exported.
@@ -85,14 +125,14 @@ export function readCompositeConfig(raw: unknown, context: CompositeConfigContex
     return validate(raw)
   }
 
-  const unknownProjections = raw.territories.flatMap((territory): PresetIssue[] => {
-    const projectionId = projectionIdOf(territory)
-    return projectionId !== undefined && !projectionRegistry.get(projectionId)
-      ? [{ code: 'PRESET_PROJECTION_UNKNOWN', territory: typeof territory.code === 'string' ? territory.code : null, projectionId }]
-      : []
-  })
-  if (unknownProjections.length > 0) {
-    return err(unknownProjections)
+  const editor = isObject(raw.editor) ? raw.editor : undefined
+  const issues = unknownProjections([
+    ...raw.territories,
+    ...territoryObjects(editor?.uncheckedTerritories),
+    ...territoryObjects(isObject(editor?.reference) ? editor.reference.territories : undefined),
+  ])
+  if (issues.length > 0) {
+    return err(issues)
   }
 
   return validate({
@@ -100,6 +140,7 @@ export function readCompositeConfig(raw: unknown, context: CompositeConfigContex
     referenceScale: raw.referenceScale ?? DEFAULT_REFERENCE_SCALE,
     canvasDimensions: raw.canvasDimensions ?? context.canvasDimensions,
     territories: raw.territories.map(territory => readTerritory(territory, context)),
+    ...(editor && { editor: readEditor(editor, context) }),
   })
 }
 

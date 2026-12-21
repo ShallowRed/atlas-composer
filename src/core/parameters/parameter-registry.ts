@@ -241,3 +241,10 @@ class ParameterRegistry {
 }
 
 export const parameterRegistry = new ParameterRegistry()
+
+// The parameters that a file carries, among the given parameters
+export function exportableParameters(parameters: Readonly<ProjectionParameters>): ProjectionParameters {
+  return Object.fromEntries(parameterRegistry.getExportable()
+    .filter(({ key }) => parameters[key] !== undefined)
+    .map(({ key }) => [key, parameters[key]])) as ProjectionParameters
+}
