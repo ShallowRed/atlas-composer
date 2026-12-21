@@ -1,5 +1,11 @@
 # @atlas-composer/projection-loader
 
+## 3.6.0
+
+### Minor Changes
+
+- [#214](https://github.com/ShallowRed/atlas-composer/pull/214) [`0cfd52d`](https://github.com/ShallowRed/atlas-composer/commit/0cfd52df947b5ea9cf52465c25b143f54adc6d18) Thanks [@ShallowRed](https://github.com/ShallowRed)! - The loader validates with `@atlas-composer/specification` 4.1.0 and accepts a format 1.2 file with an `editor` field, which it ignores, as `describeComposite` does. A loader older than 3.6.0 rejects a file that contains `editor`. The size limit of the main bundle goes from 8 KB to 9 KB, because the validator of the `editor` field adds 1.48 KB gzipped (8.78 KB in all).
+
 ## 3.5.1
 
 ### Patch Changes
