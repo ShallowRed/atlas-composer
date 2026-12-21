@@ -47,7 +47,7 @@ function closeToast(id: string) {
 
 <template>
   <div
-    class="body__inner bg-base-200"
+    class="body__inner flex min-h-dvh flex-col bg-base-200"
     :class="{ 'app-shell': fillsViewport }"
   >
     <AppHeader class="h-[4.5rem]" />
@@ -66,7 +66,7 @@ function closeToast(id: string) {
 <style scoped>
 @reference "./styles.css";
 .body__inner main {
-  @apply min-h-[calc(100vh-4rem)] py-8 flex flex-col;
+  @apply flex flex-1 flex-col py-8 sm:py-10;
 }
 
 .body__inner.app-shell {
