@@ -93,4 +93,59 @@ describe('renderCompositionDemo', () => {
 
     expect(demo.marks.find(({ label }) => label === 'Naha')).toBeUndefined()
   })
+
+  it('filters europe-standard contours through zone ZZ-1 bounds and keeps cities in continental countries and insets', () => {
+    const demo = renderCompositionDemo(demoInput('europe-standard'), [])
+    const drawnCodes = demo.drawnContours.map(({ properties }) => properties.code)
+    const zoneCodes = [...demo.frameByContour.entries()].filter(([, frameCode]) => frameCode === 'ZZ-1').map(([code]) => code)
+    const insetCodes = [...demo.frameByContour.entries()].filter(([, frameCode]) => frameCode !== 'ZZ-1').map(([code]) => code)
+
+    expect(drawnCodes).toHaveLength(45)
+    expect(zoneCodes).toHaveLength(36)
+    expect(insetCodes).toHaveLength(9)
+    expect(drawnCodes).not.toContain('FR-PF')
+    expect(demo.marks.find(({ label }) => label === 'Paris')?.territory).toBe('FR')
+    expect(demo.marks.find(({ label }) => label === 'Valletta')?.territory).toBe('MT')
+    expect(demo.antimeridianPath).toBe('')
+  })
+
+  it('keeps cities visible in shared frames on south-west-indian-ocean-standard and deduplicates framesPath', () => {
+    const demo = renderCompositionDemo(demoInput('south-west-indian-ocean-standard'), [])
+    const moroni = demo.marks.find(({ label }) => label === 'Moroni')
+    const portLouis = demo.marks.find(({ label }) => label === 'Port Louis')
+
+    expect(moroni?.territory).toBe('KM')
+    expect(portLouis?.territory).toBe('MU')
+    expect(demo.framesPath.match(/M/g)).toHaveLength(4)
+  })
+
+  it('keeps the raw projection coherent across the antimeridian and draws the 180 meridian on fiji-standard', () => {
+    const fiji = renderCompositionDemo(demoInput('fiji-standard'), [])
+    const nz = renderCompositionDemo(demoInput('new-zealand-standard'), [])
+
+    expect(fiji.antimeridianPath.length).toBeGreaterThan(0)
+    expect(fiji.marks.find(({ label }) => label === 'Suva')?.territory).toBe('FJ-MAIN')
+
+    const rawFiji = fiji.territoriesAt(0).find(({ code }) => code === 'FJ-MAIN')!.path
+    const xs = rawFiji.match(/-?\d+(?:\.\d+)?/g)!.map(Number).filter((_, index) => index % 2 === 0)
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(fiji.width * 0.8)
+
+    expect(nz.marks.find(({ label }) => label === 'Wellington')?.territory).toBe('NZ-MAIN')
+  })
+
+  it('clamps frames to the canvas on portugal-standard and drops empty frames on france-proportional', () => {
+    const portugal = renderCompositionDemo(demoInput('portugal-standard'), [])
+    for (const { extent: [[x0, y0], [x1, y1]] } of portugal.frames) {
+      expect(x0).toBeGreaterThanOrEqual(0)
+      expect(y0).toBeGreaterThanOrEqual(0)
+      expect(x1).toBeLessThanOrEqual(portugal.width)
+      expect(y1).toBeLessThanOrEqual(portugal.height)
+    }
+    const coords = portugal.framesPath.match(/-?\d+(?:\.\d+)?/g)!.map(Number)
+    expect(Math.min(...coords)).toBeGreaterThanOrEqual(0)
+
+    const franceProportional = renderCompositionDemo(demoInput('france-proportional'), [])
+    expect(franceProportional.frames.map(({ code }) => code)).not.toContain('FR-TF')
+    expect(franceProportional.drawnContours.map(({ properties }) => properties.code)).not.toContain('FR-TF')
+  })
 })

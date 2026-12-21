@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { withSetup } from '@/__tests__/test-utils'
+import { readCompositionDemoInput, withSetup } from '@/__tests__/test-utils'
 import { useCompositionDemo } from '@/composables/useCompositionDemo'
 import { ok } from '@/core/types/result'
 import { useExamplesStore } from '@/stores/examples'
@@ -36,5 +36,23 @@ describe('useCompositionDemo', () => {
 
     expect(territoryNames.value.get('T')).toBe('japan')
     expect(isLoading.value).toBe(false)
+  })
+
+  it('locates continental countries inside zone ZZ-1 through locateAt', async () => {
+    setActivePinia(createPinia())
+    const store = useExamplesStore()
+    vi.spyOn(store, 'loadEarthquakes').mockResolvedValue([])
+    vi.spyOn(store, 'loadCompositionDemo').mockResolvedValue(ok({
+      input: readCompositionDemoInput('europe-standard'),
+      territoryNames: new Map([['FR', 'France'], ['ZZ-1', 'Europe']]),
+    }))
+
+    const presetId = ref(createPresetId('europe-standard'))
+    const { demo, locateAt } = withSetup(() => useCompositionDemo(presetId))
+    await flushPromises()
+
+    const zoneFrame = demo.value!.frames.find(frame => frame.code === 'ZZ-1')!
+    const parisPixel = zoneFrame.projection([2.35, 48.85])!
+    expect(locateAt(parisPixel)?.territory).toBe('FR')
   })
 })

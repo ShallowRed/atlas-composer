@@ -1,12 +1,12 @@
 import type { Ref } from 'vue'
-import type { Earthquake } from '@/core/examples'
+import type { Earthquake, PointerLocation } from '@/core/examples'
 import type { AtlasConfigError, GeoDataError, PresetError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
 import type { CompositionDemoSource } from '@/stores/examples'
 import type { PresetId } from '@/types/branded'
 import { TransitionPresets, usePreferredReducedMotion, useTransition } from '@vueuse/core'
 import { computed, ref, shallowRef, watch } from 'vue'
-import { interpolate } from '@/core/examples'
+import { interpolate, locate } from '@/core/examples'
 import { renderCompositionDemo } from '@/services/rendering/composition-demo'
 import { useExamplesStore } from '@/stores/examples'
 
@@ -33,8 +33,11 @@ export function useCompositionDemo(presetId: Ref<PresetId>) {
 
   const demo = computed(() => source.value?.ok ? renderCompositionDemo(source.value.value.input, earthquakes.value) : null)
   const territoryNames = computed(() => source.value?.ok ? source.value.value.territoryNames : new Map())
-  const contours = computed(() => source.value?.ok ? source.value.value.input.territories.features : [])
   const error = computed(() => source.value && !source.value.ok ? source.value.error : null)
+
+  function locateAt(point: [number, number]): PointerLocation | null {
+    return demo.value ? locate(demo.value.frames, demo.value.drawnContours, point, demo.value.frameByContour) : null
+  }
 
   // The slider moves the demo at once; the button plays the move to the other end
   const target = ref(1)
@@ -62,5 +65,5 @@ export function useCompositionDemo(presetId: Ref<PresetId>) {
   const territories = computed(() => demo.value?.territoriesAt(progress.value) ?? [])
   const marks = computed(() => (demo.value?.marks ?? []).map(mark => ({ ...mark, position: interpolate(mark.raw, mark.composite, progress.value) })))
 
-  return { demo, territories, marks, contours, territoryNames, error, isLoading, progress, target, setProgress, play, earthquakesUnavailable: computed(() => store.earthquakesUnavailable) }
+  return { demo, territories, marks, locateAt, territoryNames, error, isLoading, progress, target, setProgress, play, earthquakesUnavailable: computed(() => store.earthquakesUnavailable) }
 }

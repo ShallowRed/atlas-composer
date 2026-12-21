@@ -13,7 +13,7 @@ import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useFigureTooltip } from '@/composables/useFigureTooltip'
 import { useLocalizedName } from '@/composables/useLocalizedName'
 import { findPresetById } from '@/core/atlases/registry'
-import { COMPOSITION_PRESETS, locate } from '@/core/examples'
+import { COMPOSITION_PRESETS } from '@/core/examples'
 
 const { t, locale } = useI18n()
 const { errorMessage } = useErrorMessage()
@@ -21,7 +21,7 @@ const { localize } = useLocalizedName()
 const { atlasGroups } = useAtlasGroups()
 
 const presetId = ref<PresetId>(COMPOSITION_PRESETS[0]!)
-const { demo, territories, marks, contours, territoryNames, error, isLoading, progress, target, setProgress, play, earthquakesUnavailable } = useCompositionDemo(presetId)
+const { demo, territories, marks, locateAt, territoryNames, error, isLoading, progress, target, setProgress, play, earthquakesUnavailable } = useCompositionDemo(presetId)
 
 // Each preset of the demo takes the name and the flag of its atlas
 const presetOptions = computed(() => {
@@ -62,7 +62,7 @@ function svgPoint(event: MouseEvent): [number, number] {
 }
 
 function track(event: MouseEvent) {
-  pointer.value = composed.value && demo.value ? locate(demo.value.frames, contours.value, svgPoint(event)) : null
+  pointer.value = composed.value ? locateAt(svgPoint(event)) : null
 }
 
 function leave() {
@@ -156,6 +156,12 @@ function leave() {
           :d="territory.path"
           class="land"
         />
+        <path
+          v-if="demo.antimeridianPath"
+          :d="demo.antimeridianPath"
+          class="antimeridian"
+          :opacity="progress"
+        />
         <template
           v-for="mark in marks"
           :key="`${mark.kind}-${mark.label}-${mark.raw}`"
@@ -199,6 +205,15 @@ function leave() {
   fill: none;
   stroke: color-mix(in oklch, var(--color-base-content) 25%, var(--color-base-100));
   stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.antimeridian {
+  fill: none;
+  pointer-events: none;
+  stroke: color-mix(in oklch, var(--color-primary) 65%, transparent);
+  stroke-dasharray: 4 3;
+  stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
 
