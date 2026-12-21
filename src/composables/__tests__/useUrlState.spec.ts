@@ -1,4 +1,4 @@
-import type { AtlasId, TerritoryCode } from '@/types/branded'
+import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openCompositeWithContours, openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
 import { parseSharedLink } from '@/core/view'
@@ -8,6 +8,7 @@ import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
+import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useUrlState } from '../useUrlState'
 
 const route = vi.hoisted(() => ({ query: {} as Record<string, string> }))
@@ -120,12 +121,33 @@ describe('useUrlState', () => {
     })
   })
 
-  it('writes the atlas, the settings of the territories and the proposal alone', async () => {
+  it('writes the atlas, the preset, the settings of the territories and the proposal alone', async () => {
     route.query = {}
     await openCompositeWithContours('france' as AtlasId)
-    const allowed = ['atlas', 't', 'proposal', 'proposalVersion', 'added', 'arrangement', 'scaleMode', 'canvas']
+    const allowed = ['atlas', 'preset', 't', 'proposal', 'proposalVersion', 'added', 'arrangement', 'scaleMode', 'canvas']
 
     expect(Object.keys(useUrlState().serializeState()).filter(key => !allowed.includes(key))).toEqual([])
+  })
+
+  it('writes preset for a non-default layout, omits it for the default layout or a proposal, and restores it on open', async () => {
+    route.query = {}
+    await startApplication('france' as AtlasId)
+    await useCompositionStore().initializeAtlas()
+    expect(useUrlState().serializeState().preset).toBeUndefined()
+
+    await useCompositionStore().loadPreset({ presetId: 'france-proportional' as PresetId })
+    const serialized = useUrlState().serializeState()
+    expect(serialized.preset).toBe('france-proportional')
+
+    route.query = serialized
+    await startApplication('france' as AtlasId)
+    await useCompositionStore().startMapView(useUrlState().readSharedLink())
+    expect(usePresetDefaultsStore().presetId).toBe('france-proportional')
+    expect(useCompositionEntriesStore().entries.map(({ code }) => code)).toContain('FR-NC')
+
+    await openCompositeWithContours('japan' as AtlasId)
+    useCompositionStore().startProposal(['JP-MAIN', 'JP-RYU'] as TerritoryCode[], { arrangement: 'insets-right', scaleMode: 'readable' })
+    expect(useUrlState().serializeState().preset).toBeUndefined()
   })
 
   describe('traced zones', () => {

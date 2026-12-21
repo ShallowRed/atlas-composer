@@ -1,4 +1,5 @@
 import type { SharedLink } from '../shared-link'
+import type { AtlasId, PresetId } from '@/types/branded'
 import { describe, expect, it } from 'vitest'
 import { parseSharedLink, serializeSharedLink } from '../shared-link'
 
@@ -98,5 +99,53 @@ describe('proposal in a shared link', () => {
 
   it('reads no proposal without a composed territory', () => {
     expect(parseSharedLink({ added: 'JP-OGA', arrangement: 'insets-bottom' }).proposal).toBeUndefined()
+  })
+})
+
+describe('preset in a shared link', () => {
+  it('reads a valid preset matching the given atlas, and resolves the atlas when preset is passed alone', () => {
+    expect(parseSharedLink({ atlas: 'france', preset: 'france-proportional' })).toEqual({
+      atlas: 'france',
+      preset: 'france-proportional',
+      territories: new Map(),
+    })
+
+    expect(parseSharedLink({ preset: 'europe-pseudo-d3cp' })).toEqual({
+      atlas: 'europe',
+      preset: 'europe-pseudo-d3cp',
+      territories: new Map(),
+    })
+  })
+
+  it.each([
+    ['an unknown preset', { atlas: 'france', preset: 'france-nonexistent' }],
+    ['a preset from another atlas', { atlas: 'spain', preset: 'france-proportional' }],
+    ['a repeated preset', { atlas: 'france', preset: ['france-standard', 'france-proportional'] }],
+    ['a null preset', { atlas: 'france', preset: null }],
+    ['a preset alongside a proposal', { atlas: 'france', preset: 'france-proportional', proposal: 'FR-MET' }],
+  ])('ignores %s', (_, query) => {
+    expect(parseSharedLink(query).preset).toBeUndefined()
+  })
+
+  it('rejects both atlas and preset when atlas is unknown', () => {
+    expect(parseSharedLink({ atlas: 'nowhere', preset: 'france-standard' })).toEqual({ territories: new Map() })
+  })
+
+  it('round-trips atlas, preset and territories, and omits preset when a proposal is present', () => {
+    const link: SharedLink = {
+      atlas: 'france' as AtlasId,
+      preset: 'france-proportional' as PresetId,
+      territories: new Map([['FR-MET', { scale: 1.2, translation: [10, -5] }]]),
+    }
+
+    const query = serializeSharedLink(link)
+    expect(query.preset).toBe('france-proportional')
+    expect(parseSharedLink(query)).toEqual(link)
+
+    const withProposal: SharedLink = {
+      ...link,
+      proposal: { codes: ['FR-MET'], added: [], arrangement: 'insets-right', scaleMode: 'readable' },
+    }
+    expect(serializeSharedLink(withProposal).preset).toBeUndefined()
   })
 })

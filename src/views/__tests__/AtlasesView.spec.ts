@@ -1,11 +1,31 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
+import { topology } from 'topojson-server'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { readAtlasContours, WORLD_TOPOLOGY_FILE } from '@/__tests__/test-utils'
 import i18n from '@/i18n'
 import AtlasesView from '@/views/AtlasesView.vue'
 
-async function openAtlasesPage(path: string) {
+function stubAtlasPreviewFetch(shouldFail?: (url: string) => boolean) {
+  const fetchSpy = vi.fn(async (url: string) => {
+    if (shouldFail?.(url)) {
+      return new Response('', { status: 500 })
+    }
+    const match = /\/([a-z-]+)-territories-(?:10m|50m)\.json$/.exec(url)
+    if (match) {
+      const atlasId = match[1]!
+      return new Response(JSON.stringify(topology({ territories: readAtlasContours(atlasId) })))
+    }
+    return new Response(readFileSync(`.${url}`, 'utf8'))
+  })
+  vi.stubGlobal('fetch', fetchSpy)
+  return fetchSpy
+}
+
+async function mountAtlasesPage(path: string) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -14,31 +34,84 @@ async function openAtlasesPage(path: string) {
     ],
   })
   await router.push(path)
-  const wrapper = mount(AtlasesView, { global: { plugins: [i18n, router] } })
-  return wrapper.find('section h2').text()
+  const wrapper = mount(AtlasesView, { global: { plugins: [createPinia(), i18n, router] } })
+  await flushPromises()
+  return { wrapper, router }
 }
 
 describe('atlasesView', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it('shows the atlas named in the address', async () => {
-    expect(await openAtlasesPage('/atlas?atlas=spain')).toBe('Spain')
+    stubAtlasPreviewFetch()
+    const { wrapper } = await mountAtlasesPage('/atlas?atlas=spain')
+    expect(wrapper.find('section h2').text()).toBe('Spain')
   })
 
   it('shows the default atlas of the registry for an address without atlas or with an unknown one', async () => {
-    expect(await openAtlasesPage('/atlas')).toBe('France')
-    expect(await openAtlasesPage('/atlas?atlas=atlantis')).toBe('France')
+    stubAtlasPreviewFetch()
+    expect((await mountAtlasesPage('/atlas')).wrapper.find('section h2').text()).toBe('France')
+    expect((await mountAtlasesPage('/atlas?atlas=atlantis')).wrapper.find('section h2').text()).toBe('France')
   })
 
   it('opens the free world from its entry', async () => {
-    const router = createRouter({
-      history: createMemoryHistory(),
-      routes: [
-        { path: '/', component: defineComponent({ render: () => null }) },
-        { path: '/atlas', component: AtlasesView },
-      ],
-    })
-    await router.push('/atlas')
-    const wrapper = mount(AtlasesView, { global: { plugins: [i18n, router] } })
-
+    stubAtlasPreviewFetch()
+    const { wrapper } = await mountAtlasesPage('/atlas')
     expect(wrapper.findAll('a').map(link => link.attributes('href'))).toContain('/?atlas=world')
+  })
+
+  it('renders a live composite preview without loading world countries, and passes a non-default preset to Open the atlas', async () => {
+    const fetchSpy = stubAtlasPreviewFetch()
+    const { wrapper } = await mountAtlasesPage('/atlas?atlas=france')
+
+    await vi.waitFor(() => expect(wrapper.find('svg').exists()).toBe(true))
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).endsWith(WORLD_TOPOLOGY_FILE))).toBe(false)
+    expect(wrapper.find('a.btn-primary').attributes('href')).toBe('/?atlas=france')
+
+    const proportionalLink = wrapper.findAll('a').find(link => link.text().includes('france-proportional'))!
+    await proportionalLink.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('a.btn-primary').attributes('href')).toBe('/?atlas=france&preset=france-proportional')
+    await vi.waitFor(() => {
+      expect(wrapper.find('svg').attributes('aria-label')).toContain('Proportional')
+      expect(wrapper.find('svg').text()).toContain('Saint Martin')
+    })
+  })
+
+  it('loads world countries lazily when switching to globe footprint mode', async () => {
+    const fetchSpy = stubAtlasPreviewFetch()
+    const { wrapper } = await mountAtlasesPage('/atlas?atlas=fiji')
+
+    await vi.waitFor(() => expect(wrapper.find('svg').exists()).toBe(true))
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).endsWith(WORLD_TOPOLOGY_FILE))).toBe(false)
+
+    const tabs = wrapper.findAll('[role="tab"]')
+    await tabs.at(1)?.trigger('click')
+    await flushPromises()
+
+    expect(fetchSpy.mock.calls.some(([url]) => String(url).endsWith(WORLD_TOPOLOGY_FILE))).toBe(true)
+    await vi.waitFor(() => {
+      expect(wrapper.find('svg').attributes('aria-label')).toContain('footprint')
+      expect(wrapper.findAll('svg path.footprint-box')).toHaveLength(3)
+    })
+  })
+
+  it('shows a retry button when globe footprint fails to load and recovers on click', async () => {
+    let failWorld = true
+    stubAtlasPreviewFetch(url => failWorld && url.endsWith(WORLD_TOPOLOGY_FILE))
+
+    const { wrapper } = await mountAtlasesPage('/atlas?atlas=fiji')
+    await vi.waitFor(() => expect(wrapper.find('svg').exists()).toBe(true))
+
+    await wrapper.findAll('[role="tab"]').at(1)?.trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('[role="alert"]').exists()).toBe(true))
+
+    const retryButton = wrapper.findAll('button').find(button => button.text() === 'Try again')!
+    failWorld = false
+    await retryButton.trigger('click')
+    await vi.waitFor(() => expect(wrapper.findAll('svg path.footprint-box')).toHaveLength(3))
   })
 })

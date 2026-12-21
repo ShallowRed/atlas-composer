@@ -1,8 +1,16 @@
-import type { GeoBounds } from '@atlas-composer/specification'
+import type { CanvasDimensions, CompositeProjectionConfig, GeoBounds, TerritoryConfig } from '@atlas-composer/specification'
 import type { GeoStreamWrapper } from 'd3-geo'
 
 import { inExtent } from '@atlas-composer/projection-core'
 import { geoBounds } from 'd3-geo'
+import { isZoneCode } from '@/core/zones'
+
+export type {
+  CompositePreviewFrame,
+  CompositePreviewScene,
+  GlobeFootprintBox,
+  GlobeFootprintScene,
+} from './preview'
 
 type Point = [number, number]
 
@@ -27,9 +35,160 @@ interface FrameProjection extends InvertibleProjection, GeoStreamWrapper {
   clipAngle?: () => number | null
 }
 
-// A frame drawn later covers the labels of the frames under it
+// A frame drawn later covers the labels of the frames under it, unless both frames share the same rounded extent
 export function visibleLabels<L extends { frame: number, x: number, y: number }>(labels: L[], frames: Pick<ProjectionFrame, 'extent'>[]): L[] {
-  return labels.filter(({ frame, x, y }) => !frames.some(({ extent }, index) => index > frame && inExtent(extent, [x, y])))
+  const keys = frames.map(({ extent }) => extentKey(extent))
+  return labels.filter(({ frame, x, y }) => {
+    const ownKey = keys[frame]
+    return !frames.some(({ extent }, index) => index > frame && keys[index] !== ownKey && inExtent(extent, [x, y]))
+  })
+}
+
+export const ANTIMERIDIAN_LINE: GeoJSON.LineString = {
+  type: 'LineString',
+  coordinates: Array.from({ length: 161 }, (_, index): Point => [180, -80 + index]),
+}
+
+export function clampExtent([[x0, y0], [x1, y1]]: Extent, { width, height }: CanvasDimensions): Extent {
+  const clampX = (value: number) => Math.max(0, Math.min(width, value))
+  const clampY = (value: number) => Math.max(0, Math.min(height, value))
+  return [[clampX(x0), clampY(y0)], [clampX(x1), clampY(y1)]]
+}
+
+export function hasNonEmptyExtent([[x0, y0], [x1, y1]]: Extent): boolean {
+  return x1 > x0 && y1 > y0
+}
+
+export function extentKey([[x0, y0], [x1, y1]]: Extent): string {
+  return `${Math.round(x0)},${Math.round(y0)},${Math.round(x1)},${Math.round(y1)}`
+}
+
+export interface FrameGroup {
+  extent: Extent
+  projection: FrameProjection
+  codes: string[]
+  territories: TerritoryConfig[]
+}
+
+// Clamps each frame to the canvas, drops empty frames, merges territories sharing one rounded frame, and sorts largest first
+export function groupSharedFrames(config: CompositeProjectionConfig, frames: readonly ProjectionFrame[]): FrameGroup[] {
+  const byCode = new Map(frames.map(frame => [frame.code, frame]))
+  const grouped = new Map<string, FrameGroup>()
+
+  for (const territory of config.territories) {
+    const frame = byCode.get(territory.code)
+    if (!frame) {
+      continue
+    }
+    const clamped = clampExtent(frame.extent, config.canvasDimensions)
+    if (!hasNonEmptyExtent(clamped)) {
+      continue
+    }
+    const key = extentKey(clamped)
+    const existing = grouped.get(key)
+    if (existing) {
+      existing.codes.push(territory.code)
+      existing.territories.push(territory)
+    }
+    else {
+      grouped.set(key, {
+        extent: clamped,
+        projection: frame.projection,
+        codes: [territory.code],
+        territories: [territory],
+      })
+    }
+  }
+
+  const area = ([[x0, y0], [x1, y1]]: Extent) => (x1 - x0) * (y1 - y0)
+  return [...grouped.values()].sort((a, b) => area(b.extent) - area(a.extent))
+}
+
+// Assigns each contour to its named inset frame or to the first zone frame whose bounds meet it
+export function assignContoursToFrames<T extends GeoJSON.Feature<GeoJSON.Geometry, { code: string }>>(
+  features: readonly T[],
+  config: CompositeProjectionConfig,
+): Array<{ feature: T, frameCode: string }> {
+  const namedCodes = new Set(config.territories.map(({ code }) => code).filter(code => !isZoneCode(code)))
+  const zones = config.territories.filter((territory): territory is TerritoryConfig & { bounds: GeoBounds } =>
+    isZoneCode(territory.code) && territory.bounds !== undefined)
+
+  const assigned: Array<{ feature: T, frameCode: string }> = []
+  for (const feature of features) {
+    if (namedCodes.has(feature.properties.code)) {
+      assigned.push({ feature, frameCode: feature.properties.code })
+      continue
+    }
+    if (zones.length === 0) {
+      continue
+    }
+    const featureBounds = geoBounds(feature) as GeoBounds
+    const zone = zones.find(({ bounds }) => boxesMeet(featureBounds, bounds))
+    if (zone) {
+      assigned.push({ feature, frameCode: zone.code })
+    }
+  }
+  return assigned
+}
+
+export interface LongitudeSpan {
+  center: number
+  span: number
+}
+
+// Minimal circular longitude arc covering the boxes, including across the antimeridian
+export function longitudeSpan(boxes: readonly GeoBounds[]): LongitudeSpan {
+  if (boxes.length === 0) {
+    return { center: 0, span: 0 }
+  }
+
+  const intervals: Array<[number, number]> = []
+  for (const [[west], [east]] of boxes) {
+    if (west <= -180 && east >= 180) {
+      return { center: 0, span: 360 }
+    }
+    const length = west <= east ? east - west : (east + 360) - west
+    if (length >= 360) {
+      return { center: 0, span: 360 }
+    }
+    const start = ((west % 360) + 360) % 360
+    if (start + length <= 360) {
+      intervals.push([start, start + length])
+    }
+    else {
+      intervals.push([start, 360], [0, start + length - 360])
+    }
+  }
+
+  intervals.sort((a, b) => a[0] - b[0])
+  const merged: Array<[number, number]> = []
+  for (const [start, end] of intervals) {
+    const previous = merged[merged.length - 1]
+    if (!previous || start > previous[1]) {
+      merged.push([start, end])
+    }
+    else {
+      previous[1] = Math.max(previous[1], end)
+    }
+  }
+
+  let maxGap = -1
+  let gapEnd = 0
+  for (let index = 0; index < merged.length; index++) {
+    const next = merged[(index + 1) % merged.length]!
+    const gap = (index + 1 < merged.length ? next[0] : next[0] + 360) - merged[index]![1]
+    if (gap > maxGap) {
+      maxGap = gap
+      gapEnd = next[0]
+    }
+  }
+
+  const span = Math.max(0, 360 - maxGap)
+  if (span >= 360) {
+    return { center: 0, span: 360 }
+  }
+  const mid = (gapEnd + span / 2) % 360
+  return { center: mid > 180 ? mid - 360 : mid, span }
 }
 
 const ROUND_TRIP_TOLERANCE = 0.5

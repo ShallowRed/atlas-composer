@@ -1,5 +1,5 @@
 import type { BasemapSource, BasemapSourceDefinition, PlaceLabel, VectorPalette } from '@/core/basemap'
-import type { Extent, ProjectionFrame } from '@/core/frames'
+import type { ProjectionFrame } from '@/core/frames'
 import type { CanvasRect } from '@/core/positioning'
 import type { BasemapError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
@@ -8,6 +8,7 @@ import { geoPath } from 'd3-geo'
 import { decode as decodePng } from 'fast-png'
 import { PbfReader } from 'pbf'
 import { BASEMAP_CACHE_DIRECTORY, BASEMAP_SOURCE_DEFINITIONS, coverFrame, labelsToDraw, limitTiles, sampleTiles, shadeTile, terrariumElevations, tilePositions, zoomForFrame } from '@/core/basemap'
+import { clampExtent } from '@/core/frames'
 import { err, ok } from '@/core/types/result'
 import { JsonFileLoader } from '@/services/data/json-file-loader'
 
@@ -264,10 +265,6 @@ async function cover(frame: ProjectionFrame, pixelRatio: number, { tileSize, max
   return limitTiles(step.value, zoom)
 }
 
-function clampExtent([[x0, y0], [x1, y1]]: Extent, width: number, height: number): Extent {
-  return [[Math.max(0, x0), Math.max(0, y0)], [Math.min(width, x1), Math.min(height, y1)]]
-}
-
 async function decode(blob: Blob, tileSize: number): Promise<Uint8ClampedArray | null> {
   try {
     const bitmap = await createImageBitmap(blob)
@@ -323,7 +320,7 @@ async function drawRaster(source: Extract<BasemapSourceDefinition, { kind: 'rast
     requested += tiles.size
     missing += [...tiles.values()].filter(data => data === null).length
     const sample = sampleTiles(tiles, n, source.tileSize)
-    const positions = tilePositions(projection, clampExtent(extent, width, height), { zoom, pixelRatio, tileSize: source.tileSize }, (px, py, fx, fy) => {
+    const positions = tilePositions(projection, clampExtent(extent, { width, height }), { zoom, pixelRatio, tileSize: source.tileSize }, (px, py, fx, fy) => {
       sample(fx, fy, output.data, (py * canvas.width + px) * 4)
     })
     while (!positions.next().done) {
@@ -350,7 +347,7 @@ async function drawVector(source: Extract<BasemapSourceDefinition, { kind: 'vect
     missing += tiles.filter(tile => tile === null).length
     const all = (name: typeof VECTOR_LAYERS[number]) => tiles.flatMap(tile => tile?.[name] ?? [])
     const path = geoPath(projection, context)
-    const [[x0, y0], [x1, y1]] = clampExtent(extent, width, height)
+    const [[x0, y0], [x1, y1]] = clampExtent(extent, { width, height })
     const fill = async (features: VectorFeature[], color: string) => {
       context.beginPath()
       features.forEach(feature => path(feature))
