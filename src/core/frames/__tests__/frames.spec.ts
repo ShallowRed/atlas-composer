@@ -1,7 +1,22 @@
-import type { ProjectionFrame } from '@/core/frames'
+import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/specification'
+import type { FrameGroup, LongitudeSpan, ProjectionFrame } from '@/core/frames'
 import { geoConicConformal, geoNaturalEarth1, geoOrthographic } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
-import { frameMapping, invertOnGlobe, provisionalPlacements } from '@/core/frames'
+import { readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
+import {
+  ANTIMERIDIAN_LINE,
+  assignContoursToFrames,
+  clampExtent,
+  extentKey,
+  frameMapping,
+  groupSharedFrames,
+  hasNonEmptyExtent,
+  invertOnGlobe,
+  longitudeSpan,
+  provisionalPlacements,
+  visibleLabels,
+} from '@/core/frames'
+import { presetFrames } from '@/services/rendering/preset-frames'
 
 describe('invertOnGlobe', () => {
   const world = geoNaturalEarth1().fitSize([960, 500], { type: 'Sphere' })
@@ -82,5 +97,106 @@ describe('provisionalPlacements', () => {
     expect(placement!.code).toBe('FR')
     placement!.to.flat().forEach((value, index) => expect(value).toBeCloseTo([140, 30, 540, 430][index]!, 3))
     placement!.from.flat().forEach((value, index) => expect(value).toBeCloseTo([100, 50, 500, 450][index]!, 3))
+  })
+})
+
+describe('clamped shared frames, contour assignment and longitude span', () => {
+  const presetConfig = (presetId: string): CompositeProjectionConfig =>
+    readCompositeSources().find(source => source.presetId === presetId)!.config
+
+  it('clamps out-of-canvas extents and rejects empty frames', () => {
+    expect(clampExtent([[431.7, -228], [1364.1, 532.7]], { width: 960, height: 500 }))
+      .toEqual([[431.7, 0], [960, 500]])
+    expect(hasNonEmptyExtent([[0, 0], [100, 50]])).toBe(true)
+    expect(hasNonEmptyExtent([[480, 250], [480, 250]])).toBe(false)
+    expect(hasNonEmptyExtent([[480.000001, 250.000001], [479.999999, 249.999999]])).toBe(false)
+    expect(extentKey([[10.4, 20.6], [100.2, 200.8]])).toBe('10,21,100,201')
+  })
+
+  it('merges shared frames, excludes empty FR-TF, clamps Portugal and sorts by descending area', () => {
+    const france = presetConfig('france-proportional')
+    const franceGroups: FrameGroup[] = groupSharedFrames(france, presetFrames(france))
+
+    expect(franceGroups.flatMap(group => group.codes)).not.toContain('FR-TF')
+    const shared = franceGroups.find(group => group.codes.includes('FR-MF'))
+    expect(shared?.codes).toEqual(['FR-MF', 'FR-BL'])
+    expect(franceGroups[0]?.codes).toEqual(['FR-MET'])
+    const groupAreas = franceGroups.map(({ extent: [[x0, y0], [x1, y1]] }) => (x1 - x0) * (y1 - y0))
+    for (let index = 1; index < groupAreas.length; index++) {
+      expect(groupAreas[index]!).toBeLessThanOrEqual(groupAreas[index - 1]!)
+    }
+
+    const swio = presetConfig('south-west-indian-ocean-standard')
+    const swioGroups = groupSharedFrames(swio, presetFrames(swio))
+    expect(swioGroups[0]?.codes).toEqual(['MG'])
+    expect(swioGroups.find(group => group.codes.includes('KM'))?.codes).toEqual(['KM', 'FR-YT'])
+    expect(swioGroups.find(group => group.codes.includes('MU'))?.codes).toEqual(['MU', 'FR-RE'])
+
+    const portugal = presetConfig('portugal-standard')
+    const portugalGroups = groupSharedFrames(portugal, presetFrames(portugal))
+    for (const { extent: [[x0, y0], [x1, y1]] } of portugalGroups) {
+      expect(x0).toBeGreaterThanOrEqual(0)
+      expect(y0).toBeGreaterThanOrEqual(0)
+      expect(x1).toBeLessThanOrEqual(portugal.canvasDimensions.width)
+      expect(y1).toBeLessThanOrEqual(portugal.canvasDimensions.height)
+    }
+  })
+
+  it('assigns 36 continental territories to ZZ-1 and 9 named insets on europe-standard, excluding the 9 outside ZZ-1', () => {
+    const europe = presetConfig('europe-standard')
+    const contours = readAtlasContours('europe')
+    const assigned = assignContoursToFrames(contours.features, europe)
+
+    expect(assigned).toHaveLength(45)
+    const inZone = assigned.filter(({ frameCode }) => frameCode === 'ZZ-1')
+    expect(inZone).toHaveLength(36)
+    const codes = new Set(assigned.map(({ feature }) => feature.properties.code))
+    for (const excluded of ['FR-MF', 'FR-PM', 'FR-WF', 'FR-PF', 'FR-NC', 'NL-BQ1', 'NL-BQ2', 'NL-BQ3', 'NO-21']) {
+      expect(codes.has(excluded)).toBe(false)
+    }
+    expect(codes.has('MT')).toBe(true)
+    expect(codes.has('FR')).toBe(true)
+  })
+
+  it('keeps labels of shared frames visible while still hiding labels covered by a distinct inset', () => {
+    const frames = [
+      { extent: [[0, 0], [500, 500]] as [[number, number], [number, number]] },
+      { extent: [[10, 10], [120, 120]] as [[number, number], [number, number]] },
+      { extent: [[10, 10], [120, 120]] as [[number, number], [number, number]] },
+    ]
+    const labels = [
+      { frame: 0, x: 50, y: 50, id: 'covered-by-inset' },
+      { frame: 0, x: 300, y: 300, id: 'main-free' },
+      { frame: 1, x: 50, y: 50, id: 'shared-first' },
+      { frame: 2, x: 60, y: 60, id: 'shared-second' },
+    ]
+
+    expect(visibleLabels(labels, frames).map(({ id }) => id))
+      .toEqual(['main-free', 'shared-first', 'shared-second'])
+  })
+
+  it('computes minimal circular longitude span across the antimeridian and provides ANTIMERIDIAN_LINE', () => {
+    const boxesOf = (presetId: string): GeoBounds[] =>
+      presetConfig(presetId).territories.flatMap(territory => territory.bounds ? [territory.bounds] : [])
+
+    const fiji: LongitudeSpan = longitudeSpan(boxesOf('fiji-standard'))
+    expect(fiji.span).toBeLessThan(10)
+    expect(fiji.center).toBeCloseTo(178.15, 1)
+
+    const nz: LongitudeSpan = longitudeSpan(boxesOf('new-zealand-standard'))
+    expect(nz.span).toBeLessThan(20)
+    expect(nz.center).toBeCloseTo(175.15, 1)
+
+    // Crosses 0° prime meridian and centers west of Greenwich (negative longitude)
+    const spain: LongitudeSpan = longitudeSpan(boxesOf('spain-standard'))
+    expect(spain.span).toBeCloseTo(22.6, 1)
+    expect(spain.center).toBeCloseTo(-6.9, 1)
+
+    expect(longitudeSpan([])).toEqual({ center: 0, span: 0 })
+    expect(longitudeSpan([[[-180, -90], [180, 90]]])).toEqual({ center: 0, span: 360 })
+
+    expect(ANTIMERIDIAN_LINE.type).toBe('LineString')
+    expect(ANTIMERIDIAN_LINE.coordinates[0]).toEqual([180, -80])
+    expect(ANTIMERIDIAN_LINE.coordinates[ANTIMERIDIAN_LINE.coordinates.length - 1]).toEqual([180, 80])
   })
 })
