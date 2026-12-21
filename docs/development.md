@@ -37,7 +37,7 @@ The workflow also installs `proj-bin` and runs `packages/projection-loader/__tes
 
 Packages in `packages/` are published with [changesets](https://github.com/changesets/changesets). Run `pnpm changeset` for any PR modifying a published package and commit the generated file in `.changeset/`.
 
-Packages can bundle `@atlas-composer/projection-core` (a devDependency) into `dist/`. A change to `projection-core` requires a changeset for `projection-core` and for every package that bundles it.
+Packages can bundle `@atlas-composer/projection-core` and `validateConfig` of `@atlas-composer/specification` (devDependencies) into `dist/`. A change to either requires a changeset for the changed package and for every package that bundles its code. A package that bundles only the types of `@atlas-composer/specification` takes the change at its next release.
 
 On push to `main`, `.github/workflows/release.yml` runs `check.yml` and opens or updates the `chore: release packages` PR (`pnpm run version`). Merge it by rebase or squash so that title stays at `main`'s head: `build` then builds packages and `publish` requires approval in the GitHub `npm` environment before running `pnpm run release` with npm OIDC trusted publishing (`id-token: write`).
 

@@ -1,0 +1,161 @@
+{
+  "version": "1.2",
+  "metadata": {
+    "atlasId": "france"
+  },
+  "referenceScale": 2700,
+  "canvasDimensions": {
+    "width": 960,
+    "height": 500
+  },
+  "territories": [
+    {
+      "code": "FR-GP",
+      "name": "Guadeloupe",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "center": [
+            -61.46,
+            16.14
+          ],
+          "scaleMultiplier": 1
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          0,
+          0
+        ],
+        "pixelClipExtent": [
+          -50,
+          -50,
+          50,
+          50
+        ]
+      },
+      "bounds": [
+        [
+          -61.81,
+          15.83
+        ],
+        [
+          -61,
+          16.52
+        ]
+      ]
+    }
+  ],
+  "editor": {
+    "uncheckedTerritories": [
+      {
+        "code": "FR-GF",
+        "name": "Guyane",
+        "projection": {
+          "id": "mercator",
+          "family": "CYLINDRICAL",
+          "parameters": {
+            "center": [
+              -53,
+              4
+            ],
+            "scaleMultiplier": 1
+          }
+        },
+        "layout": {
+          "translateOffset": [
+            0,
+            60
+          ]
+        },
+        "bounds": [
+          [
+            -54.6,
+            2.1
+          ],
+          [
+            -51.6,
+            5.8
+          ]
+        ]
+      }
+    ],
+    "tracedMainMap": {
+      "code": "ZZ-1",
+      "bounds": [
+        [
+          -12,
+          34
+        ],
+        [
+          32,
+          60
+        ]
+      ]
+    },
+    "proposal": {
+      "codes": [
+        "FR-GP"
+      ],
+      "additions": [
+        "FR-GF"
+      ],
+      "arrangement": "insets-right",
+      "scaleMode": "readable",
+      "reasons": {
+        "FR-GP": "equatorial"
+      }
+    },
+    "reference": {
+      "referenceScale": 2700,
+      "canvasDimensions": {
+        "width": 960,
+        "height": 500
+      },
+      "territories": [
+        {
+          "code": "FR-GP",
+          "name": "Guadeloupe",
+          "projection": {
+            "id": "mercator",
+            "family": "CYLINDRICAL",
+            "parameters": {
+              "center": [
+                -61.46,
+                16.14
+              ],
+              "scaleMultiplier": 1
+            }
+          },
+          "layout": {
+            "translateOffset": [
+              0,
+              0
+            ],
+            "pixelClipExtent": [
+              -50,
+              -50,
+              50,
+              50
+            ]
+          },
+          "bounds": [
+            [
+              -61.81,
+              15.83
+            ],
+            [
+              -61,
+              16.52
+            ]
+          ]
+        }
+      ]
+    },
+    "layoutZones": [
+      "ZZ-1"
+    ],
+    "author": "Atlas Composer"
+  }
+}

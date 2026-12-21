@@ -2,7 +2,7 @@ import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { CompositeConfigContext } from '@/core/presets'
 import type { ImportError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
-import { readCompositeConfig } from '@/core/presets'
+import { readCompositionFile } from '@/core/presets'
 import { err } from '@/core/types/result'
 
 type ImportResult = Result<CompositeProjectionConfig, ImportError>
@@ -19,8 +19,7 @@ export class CompositeImportService {
       return err({ code: 'IMPORT_MALFORMED_JSON' })
     }
 
-    const read = readCompositeConfig(raw, context)
-    return read.ok ? read : err({ code: 'IMPORT_INVALID', issues: read.error })
+    return readCompositionFile(raw, context)
   }
 
   static async importFromFile(file: File, context: CompositeConfigContext): Promise<ImportResult> {

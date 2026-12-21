@@ -1,13 +1,14 @@
 import type { SharedLinkTerritory } from '@/core/view'
 import type { TerritoryCode } from '@/types'
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { getDefaultPreset } from '@/core/atlases/registry'
 import { parameterRegistry } from '@/core/parameters'
 import { parseSharedLink, serializeSharedLink } from '@/core/view'
 import { isZoneCode } from '@/core/zones'
 import { useAtlasStore } from '@/stores/atlas'
+import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
@@ -18,7 +19,9 @@ const debug = logger.vue.composable
 
 export function useUrlState() {
   const route = useRoute()
+  const router = useRouter()
   const atlasStore = useAtlasStore()
+  const compositionStore = useCompositionStore()
   const parameterStore = useParameterStore()
   const geoDataStore = useGeoDataStore()
   const presetDefaults = usePresetDefaultsStore()
@@ -63,6 +66,21 @@ export function useUrlState() {
     return parseSharedLink(route.query)
   }
 
+  // The query leaves the address of the editor only: another page that the person reached meanwhile keeps its own
+  function clearSharedLink() {
+    if (route.name === 'map') {
+      void router.replace({ name: 'map' })
+    }
+  }
+
+  // Opens the editor from its address. Once the link is open, a reload opens the saved composition; after a failure, it tries the link again
+  async function openFromAddress(): Promise<void> {
+    const hasQuery = Object.keys(route.query).length > 0
+    if (await compositionStore.startMapView(readSharedLink()) && hasQuery) {
+      clearSharedLink()
+    }
+  }
+
   const shareableUrl = computed(() => {
     const state = serializeState()
     const url = new URL(window.location.origin + window.location.pathname)
@@ -84,6 +102,7 @@ export function useUrlState() {
   return {
     serializeState,
     readSharedLink,
+    openFromAddress,
     copyShareableUrl,
   }
 }

@@ -5,6 +5,8 @@ import { useI18n } from 'vue-i18n'
 import LabelWithIcon from '@/components/ui/primitives/LabelWithIcon.vue'
 import Modal from '@/components/ui/primitives/Modal.vue'
 import { useErrorMessage } from '@/composables/useErrorMessage'
+import { exportedFile } from '@/core/presets/composition-state'
+import { ok } from '@/core/types/result'
 import { useAtlasStore } from '@/stores/atlas'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useUIStore } from '@/stores/ui'
@@ -34,7 +36,10 @@ const uiStore = useUIStore()
 
 const showPreview = ref(false)
 
-const exported = computed(() => geoDataStore.exportConfiguration())
+const exported = computed(() => {
+  const configuration = geoDataStore.exportConfiguration()
+  return configuration.ok ? ok(exportedFile(configuration.value)) : configuration
+})
 
 const exportContent = computed(() => exported.value.ok
   ? JSON.stringify(exported.value.value, null, 2)

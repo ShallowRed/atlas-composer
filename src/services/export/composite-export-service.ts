@@ -1,7 +1,8 @@
-import type { CanvasDimensions, CompositeProjectionConfig, ConfigMetadata, ProjectionParameters, TerritoryConfig } from '@atlas-composer/specification'
+import type { CanvasDimensions, CompositeProjectionConfig, ConfigMetadata, EditorState, ProjectionParameters, TerritoryConfig } from '@atlas-composer/specification'
 import type { I18nValue } from '#types'
+import type { CompositionProposal } from '@/core/territories/proposal'
 import type { CompositeProjection } from '@/services/projection/composite-projection'
-import type { AtlasId } from '@/types/branded'
+import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
 import type { ProjectionParameterProvider } from '@/types/projection-parameters'
 import { PROJECTION_PARAMETER_KEYS, SPECIFICATION_VERSION } from '@atlas-composer/specification'
 import packageJson from '#package'
@@ -48,6 +49,78 @@ function roundBounds(
   ]
 }
 
+// The state of the editor beside the active territories: the entries that are not active, with their parameters in the parameter provider
+// of the export, the box traced for the main map, the zones that come from a preset's layout, the proposal and the state that Reset all returns to
+export interface EditorExport {
+  uncheckedCodes: ReadonlySet<TerritoryCode>
+  tracedMainMap?: { code: TerritoryCode, bounds: [[number, number], [number, number]] }
+  layoutZoneCodes: readonly TerritoryCode[]
+  presetId: PresetId | null
+  proposal: CompositionProposal | null
+  reference: {
+    codes: ReadonlySet<TerritoryCode>
+    parameterProvider: ProjectionParameterProvider
+    referenceScale: number
+    canvasDimensions: CanvasDimensions
+  }
+}
+
+type ExportedSubProjections = ReturnType<CompositeProjection['exportConfig']>['subProjections']
+
+function territoryConfigs(subProjections: ExportedSubProjections, parameterProvider: ProjectionParameterProvider): TerritoryConfig[] {
+  return subProjections.map((subProj): TerritoryConfig => {
+    const definition = projectionRegistry.get(subProj.projectionType)
+    if (!definition) {
+      throw new Error(`Territory ${subProj.territoryCode}: unknown projection '${subProj.projectionType}'`)
+    }
+
+    const allParams = parameterProvider.getExportableParameters(subProj.territoryCode)
+    const { translateOffset, pixelClipExtent } = allParams
+    const { rotate, center, parallels } = subProj
+    const parameters: Record<string, unknown> = { ...allParams, rotate, center, parallels }
+    const projectionParameters = Object.fromEntries(PROJECTION_PARAMETER_KEYS
+      .filter(key => parameters[key] !== undefined)
+      .map(key => [key, parameters[key]])) as ProjectionParameters
+
+    return {
+      code: subProj.territoryCode,
+      name: subProj.territoryName,
+      projection: {
+        id: definition.id,
+        family: definition.family,
+        parameters: projectionParameters,
+      },
+      layout: {
+        translateOffset: roundTuple2(translateOffset ?? subProj.translateOffset),
+        ...(pixelClipExtent && { pixelClipExtent: roundTuple4(pixelClipExtent) }),
+      },
+      ...(subProj.bounds && { bounds: roundBounds(subProj.bounds) }),
+    }
+  })
+}
+
+// The unchecked territories and the reference go through the writing of the active territories, by other providers on the same composite
+function editorState(compositeProjection: CompositeProjection, parameterProvider: ProjectionParameterProvider, editor: EditorExport): EditorState {
+  const { uncheckedCodes, tracedMainMap, layoutZoneCodes, presetId, proposal, reference } = editor
+  const uncheckedTerritories = territoryConfigs(
+    compositeProjection.exportConfig({ activeTerritoryProvider: { getActiveTerritoryCodes: () => uncheckedCodes }, parameterProvider }).subProjections,
+    parameterProvider,
+  )
+  const referenceTerritories = territoryConfigs(
+    compositeProjection.exportConfig({ activeTerritoryProvider: { getActiveTerritoryCodes: () => reference.codes }, parameterProvider: reference.parameterProvider }).subProjections,
+    reference.parameterProvider,
+  )
+
+  return {
+    ...(uncheckedTerritories.length > 0 && { uncheckedTerritories }),
+    ...(tracedMainMap && { tracedMainMap: { code: tracedMainMap.code, bounds: roundBounds(tracedMainMap.bounds) } }),
+    ...(proposal && { proposal: { codes: [...proposal.codes], additions: [...proposal.additions], arrangement: proposal.arrangement, scaleMode: proposal.scaleMode, reasons: Object.fromEntries(Object.entries(proposal.reasons).flatMap(([code, reason]) => reason ? [[code, reason]] : [])) } }),
+    reference: { referenceScale: reference.referenceScale, canvasDimensions: { ...reference.canvasDimensions }, territories: referenceTerritories },
+    ...(layoutZoneCodes.length > 0 && { layoutZones: [...layoutZoneCodes] }),
+    ...(presetId && { presetId }),
+  }
+}
+
 export class CompositeExportService {
   static exportToJSON(
     compositeProjection: CompositeProjection,
@@ -56,39 +129,10 @@ export class CompositeExportService {
     parameterProvider: ProjectionParameterProvider,
     referenceScale: number,
     canvasDimensions: CanvasDimensions,
+    editor?: EditorExport,
     notes?: string,
   ): CompositeProjectionConfig {
-    const rawExport = compositeProjection.exportConfig()
-
-    const territories = rawExport.subProjections.map((subProj): TerritoryConfig => {
-      const definition = projectionRegistry.get(subProj.projectionType)
-      if (!definition) {
-        throw new Error(`Territory ${subProj.territoryCode}: unknown projection '${subProj.projectionType}'`)
-      }
-
-      const allParams = parameterProvider.getExportableParameters(subProj.territoryCode)
-      const { translateOffset, pixelClipExtent } = allParams
-      const { rotate, center, parallels } = subProj
-      const parameters: Record<string, unknown> = { ...allParams, rotate, center, parallels }
-      const projectionParameters = Object.fromEntries(PROJECTION_PARAMETER_KEYS
-        .filter(key => parameters[key] !== undefined)
-        .map(key => [key, parameters[key]])) as ProjectionParameters
-
-      return {
-        code: subProj.territoryCode,
-        name: subProj.territoryName,
-        projection: {
-          id: definition.id,
-          family: definition.family,
-          parameters: projectionParameters,
-        },
-        layout: {
-          translateOffset: roundTuple2(translateOffset ?? subProj.translateOffset),
-          ...(pixelClipExtent && { pixelClipExtent: roundTuple4(pixelClipExtent) }),
-        },
-        ...(subProj.bounds && { bounds: roundBounds(subProj.bounds) }),
-      }
-    })
+    const territories = territoryConfigs(compositeProjection.exportConfig().subProjections, parameterProvider)
 
     const metadata: ConfigMetadata = {
       atlasId,
@@ -104,6 +148,7 @@ export class CompositeExportService {
       referenceScale,
       canvasDimensions,
       territories: territories as CompositeProjectionConfig['territories'],
+      ...(editor && { editor: editorState(compositeProjection, parameterProvider, editor) }),
     }
   }
 }

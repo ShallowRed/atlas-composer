@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { startApplication } from '@/__tests__/composite-utils'
 import { err, ok } from '@/core/types/result'
 import i18n from '@/i18n'
+import { PresetLoader } from '@/services/presets/preset-loader'
 import { useAppStore } from '@/stores/app'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
@@ -27,6 +28,19 @@ function pointer(type: string, x: number, y: number) {
   return new PointerEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true })
 }
 
+function drag(wrapper: Awaited<ReturnType<typeof mountMap>>, from: readonly [number, number], to: readonly [number, number]) {
+  const svg = wrapper.find('svg').element
+  svg.dispatchEvent(pointer('pointerdown', ...from))
+  svg.dispatchEvent(pointer('pointermove', ...to))
+  svg.dispatchEvent(pointer('pointerup', ...to))
+}
+
+// The application shows its loading for a minimum time before it is ready
+async function openAtlas() {
+  await useCompositionStore().initializeAtlas()
+  await vi.waitFor(() => expect(useAppStore().showSkeleton).toBe(false))
+}
+
 // A pixel of the plate carrée of 960 by 480 pixels, at a longitude and a latitude
 const pixel = (lon: number, lat: number) => [480 + lon * 960 / 360, 240 - lat * 480 / 180] as const
 
@@ -40,20 +54,17 @@ describe('zoneDrawingMap', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('emits the normalized box of a drag, from any corner', async () => {
+    await openAtlas()
     const wrapper = await mountMap()
-    const svg = wrapper.find('svg').element
-    svg.dispatchEvent(pointer('pointerdown', ...pixel(16, 43.5)))
-    svg.dispatchEvent(pointer('pointermove', ...pixel(5, 48.5)))
-    svg.dispatchEvent(pointer('pointerup', ...pixel(5, 48.5)))
+    drag(wrapper, pixel(16, 43.5), pixel(5, 48.5))
 
     expect(wrapper.emitted('draw')).toEqual([[[[5, 43.5], [16, 48.5]]]])
   })
 
   it('emits nothing for a drag of less than 0.2 degree', async () => {
+    await openAtlas()
     const wrapper = await mountMap()
-    const svg = wrapper.find('svg').element
-    svg.dispatchEvent(pointer('pointerdown', ...pixel(5, 43.5)))
-    svg.dispatchEvent(pointer('pointerup', ...pixel(5.1, 48.5)))
+    drag(wrapper, pixel(5, 43.5), pixel(5.1, 48.5))
 
     expect(wrapper.emitted('draw')).toBeUndefined()
   })
@@ -116,11 +127,10 @@ describe('zoneDrawingMap', () => {
   })
 
   it('emits nothing while an atlas loads', async () => {
+    await openAtlas()
     useAppStore().startLoadingAtlas()
     const wrapper = await mountMap()
-    const svg = wrapper.find('svg').element
-    svg.dispatchEvent(pointer('pointerdown', ...pixel(16, 43.5)))
-    svg.dispatchEvent(pointer('pointerup', ...pixel(5, 48.5)))
+    drag(wrapper, pixel(16, 43.5), pixel(5, 48.5))
 
     expect(wrapper.emitted('draw')).toBeUndefined()
   })
@@ -141,11 +151,19 @@ describe('zoneDrawingMap', () => {
   })
 
   it('emits nothing while an atlas initializes', async () => {
+    await openAtlas()
     const wrapper = await mountMap()
     useCompositionStore().isInitializing = true
-    const svg = wrapper.find('svg').element
-    svg.dispatchEvent(pointer('pointerdown', ...pixel(16, 43.5)))
-    svg.dispatchEvent(pointer('pointerup', ...pixel(5, 48.5)))
+    drag(wrapper, pixel(16, 43.5), pixel(5, 48.5))
+
+    expect(wrapper.emitted('draw')).toBeUndefined()
+  })
+
+  it('emits nothing after a failed opening', async () => {
+    vi.spyOn(PresetLoader, 'loadPreset').mockResolvedValueOnce(err({ code: 'PRESET_UNKNOWN', presetId: 'none' }))
+    await openAtlas()
+    const wrapper = await mountMap()
+    drag(wrapper, pixel(16, 43.5), pixel(5, 48.5))
 
     expect(wrapper.emitted('draw')).toBeUndefined()
   })

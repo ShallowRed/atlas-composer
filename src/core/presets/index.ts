@@ -1,5 +1,5 @@
 export type { CompositeConfigContext } from './composite-config'
-export { checkAtlasCompatibility, readCompositeConfig } from './composite-config'
+export { readCompositeConfig, readCompositionFile } from './composite-config'
 
 export type { CompositionState } from './composition-state'
 export { compositionStateFromConfig, emptyCompositionState } from './composition-state'

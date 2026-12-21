@@ -230,7 +230,7 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
           class="btn btn-sm"
           @click="retry"
         >
-          {{ t('zones.drawing.retry') }}
+          {{ t('actions.retry') }}
         </button>
       </div>
       <svg

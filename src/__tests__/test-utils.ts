@@ -151,3 +151,38 @@ export function allTerritoriesProvider(entries: readonly Pick<CompositionEntry, 
   const codes: ReadonlySet<TerritoryCode> = new Set(entries.map(({ code }) => code))
   return { getActiveTerritoryCodes: () => codes }
 }
+
+// A composition file of the France atlas with one territory
+export const franceCompositionFile: CompositeProjectionConfig = {
+  version: '1.1',
+  metadata: {
+    atlasId: 'france',
+    atlasName: 'France',
+    exportDate: '2025-10-10T12:00:00.000Z',
+    createdWith: 'Atlas composer v1.0',
+  },
+  referenceScale: 2700,
+  canvasDimensions: { width: 960, height: 500 },
+  territories: [
+    {
+      code: 'FR-MET',
+      name: 'Metropolitan France',
+      projection: {
+        id: 'azimuthal-equal-area',
+        family: 'AZIMUTHAL',
+        parameters: {
+          center: [2.5, 47],
+          rotate: [-2.5, -47, 0],
+          scaleMultiplier: 1.0,
+        },
+      },
+      layout: {
+        translateOffset: [0, 0],
+      },
+      bounds: [
+        [-5, 41],
+        [10, 51],
+      ],
+    },
+  ],
+}

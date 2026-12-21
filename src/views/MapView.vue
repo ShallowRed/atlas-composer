@@ -6,6 +6,7 @@ import AtlasStep from '@/components/configuration/AtlasStep.vue'
 import CompositionLossDialog from '@/components/configuration/CompositionLossDialog.vue'
 import DisplayOptionsSection from '@/components/configuration/DisplayOptionsSection.vue'
 import EditorPanel from '@/components/configuration/EditorPanel.vue'
+import SavedCompositionDialog from '@/components/configuration/SavedCompositionDialog.vue'
 import StepNav from '@/components/configuration/StepNav.vue'
 import MapRenderer from '@/components/MapRenderer.vue'
 import MainLayout from '@/components/ui/layout/MainLayout.vue'
@@ -13,24 +14,26 @@ import CardContainer from '@/components/ui/primitives/CardContainer.vue'
 import ZoneDrawingMap from '@/components/zones/ZoneDrawingMap.vue'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { useEditorStep } from '@/composables/useEditorStep'
+import { useSavedComposition } from '@/composables/useSavedComposition'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import { useUrlState } from '@/composables/useUrlState'
 import { BASEMAP_SOURCE_DEFINITIONS } from '@/core/basemap'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
+import { useGeoDataStore } from '@/stores/geoData'
 import { useUIStore } from '@/stores/ui'
 
 const { t } = useI18n()
-
 const appStore = useAppStore()
 const atlasStore = useAtlasStore()
+const geoDataStore = useGeoDataStore()
 const uiStore = useUIStore()
 
 const basemapSource = computed(() => uiStore.basemap === 'none' ? null : BASEMAP_SOURCE_DEFINITIONS[uiStore.basemap])
 const compositionStore = useCompositionStore()
 
-const { readSharedLink } = useUrlState()
+const { openFromAddress } = useUrlState()
 
 const contentKey = computed(() => atlasStore.selectedAtlasId)
 
@@ -52,10 +55,18 @@ watch(hasSelectedTerritory, async (selected) => {
   ;(panel.value?.$el as HTMLElement | undefined)?.scrollIntoView({ behavior: 'smooth' })
 })
 
-onMounted(() => compositionStore.startMapView(readSharedLink()))
+onMounted(openFromAddress)
 
-// The map view clears the composition at each mount
-useCompositionLossGuard().guardPage(() => t('zones.loss.leavePage'))
+// The message of a failed opening has its own button, and the empty map takes it once the person closes the message
+const canRetryHere = computed(() => compositionStore.hasOpeningFailed && geoDataStore.error === null)
+
+function retryOpening() {
+  panel.value?.focusTitle()
+  void openFromAddress()
+}
+
+useSavedComposition()
+useCompositionLossGuard().guardPage()
 
 const { step, go, leaveAtlas } = useEditorStep()
 
@@ -78,6 +89,7 @@ watch(step, async () => {
       @select="go"
     />
     <CompositionLossDialog />
+    <SavedCompositionDialog />
     <!-- The map and the panel share one surface, whose top edge carries the lifted tabs of the steps -->
     <div class="-mt-(--border) flex min-h-0 flex-col rounded-box rounded-ss-none border-(length:--border) border-base-300 bg-base-100 lg:flex-1">
       <AtlasStep
@@ -110,7 +122,15 @@ watch(step, async () => {
                   :key="contentKey"
                   class="relative min-h-0 flex-1"
                 >
-                  <MapRenderer />
+                  <MapRenderer :inert="!compositionStore.isEditable" />
+                  <button
+                    v-if="canRetryHere"
+                    type="button"
+                    class="btn btn-sm absolute inset-0 z-10 m-auto w-fit"
+                    @click="retryOpening"
+                  >
+                    {{ t('actions.retry') }}
+                  </button>
                 </div>
               </Transition>
 

@@ -1,7 +1,7 @@
-import type { CompositeProjectionConfig } from '@atlas-composer/specification'
+import type { TerritoryConfig } from '@atlas-composer/specification'
 import type { ProjectionParameters } from '@/types/projection-parameters'
 
-import { parameterRegistry } from '@/core/parameters'
+import { exportableParameters, parameterRegistry } from '@/core/parameters'
 import { projectionRegistry } from '@/core/projections/registry'
 
 // A file that leaves out the center keeps the center of the d3 factory, as the loader does; the application reads a
@@ -11,8 +11,9 @@ function factoryCenter(projectionId: string): [number, number] | undefined {
   return center && (center[0] !== 0 || center[1] !== 0) ? center : undefined
 }
 
+// The parameters of the territories of a file, of its unchecked territories or of its reference
 export function extractTerritoryParameters(
-  preset: CompositeProjectionConfig,
+  preset: { territories: readonly TerritoryConfig[] },
 ): Record<string, ProjectionParameters> {
   const result: Record<string, ProjectionParameters> = {}
 
@@ -26,15 +27,7 @@ export function extractTerritoryParameters(
     }
 
     if (territory.projection.parameters) {
-      const exportableKeys = new Set(
-        parameterRegistry.getExportable().map(def => def.key),
-      )
-
-      for (const [key, value] of Object.entries(territory.projection.parameters)) {
-        if (exportableKeys.has(key as keyof ProjectionParameters) && value !== undefined) {
-          territoryParams[key as keyof ProjectionParameters] = value as any
-        }
-      }
+      Object.assign(territoryParams, exportableParameters(territory.projection.parameters))
     }
 
     const center = territoryParams.center === undefined && territory.projection?.id

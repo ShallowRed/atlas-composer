@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://atlas-composer.github.io/specification/v1/composite-projection.schema.json",
   "title": "CompositeProjectionConfig",
-  "description": "Schema for composite map projection configurations exported from Atlas Composer (v1.1)",
+  "description": "Schema for composite map projection configurations exported from Atlas Composer (v1.2)",
   "type": "object",
   "required": ["version", "metadata", "referenceScale", "canvasDimensions", "territories"],
   "properties": {
@@ -13,8 +13,8 @@
     "version": {
       "type": "string",
       "pattern": "^1\\.[0-9]+$",
-      "description": "Specification version (e.g., '1.1')",
-      "examples": ["1.1"]
+      "description": "Specification version (e.g., '1.2')",
+      "examples": ["1.2"]
     },
     "metadata": {
       "$ref": "definitions.schema.json#/definitions/configMetadata"
@@ -38,6 +38,9 @@
     },
     "atlasMetadata": {
       "$ref": "definitions.schema.json#/definitions/atlasMetadata"
+    },
+    "editor": {
+      "$ref": "definitions.schema.json#/definitions/editorState"
     }
   },
   "additionalProperties": false,

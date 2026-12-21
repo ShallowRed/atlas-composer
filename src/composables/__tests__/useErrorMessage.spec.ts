@@ -36,6 +36,8 @@ const errors = {
   IMPORT_APPLICATION_FAILED: { code: 'IMPORT_APPLICATION_FAILED', reason: 'reason-x' },
   BASEMAP_TILES_FAILED: { code: 'BASEMAP_TILES_FAILED', missingTiles: 12 },
   BASEMAP_SOURCE_UNREACHABLE: { code: 'BASEMAP_SOURCE_UNREACHABLE', url: 'url-x' },
+  STORAGE_READ_FAILED: { code: 'STORAGE_READ_FAILED' },
+  STORAGE_WRITE_FAILED: { code: 'STORAGE_WRITE_FAILED', quotaExceeded: true },
 } satisfies { [C in AppError['code']]: Extract<AppError, { code: C }> }
 
 // Extract gives never for the template literal of the schema codes
@@ -86,7 +88,8 @@ describe('useErrorMessage', () => {
 
   describe.each(Object.keys(SUPPORTED_LOCALES) as SupportedLocale[])('%s', (locale) => {
     it.each(Object.values(errors) as AppError[])('translates $code with each field of the error', (error) => {
-      const { code, ...fields } = error
+      // quotaExceeded is for the logs: the person reads the same message for each refusal of the browser
+      const { code, quotaExceeded: _quotaExceeded, ...fields } = error as AppError & { quotaExceeded?: boolean }
       expect(parametersOf(rawMessage(locale, ERROR_MESSAGE_KEYS[code])).sort()).toEqual(Object.keys(fields).sort())
 
       i18n.global.locale.value = locale

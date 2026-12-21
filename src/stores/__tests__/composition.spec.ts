@@ -275,6 +275,17 @@ describe('composition store', () => {
       })
     })
 
+    it('shows the error that stays on screen when the previous atlas fails to open too', async () => {
+      await startApplication(FRANCE)
+      const failure = { code: 'JSON_FILE_NOT_FOUND', path: '/configs/atlases/france.json' } as const
+      vi.spyOn(useAtlasStore(), 'loadAtlas').mockResolvedValue(err(failure))
+
+      await useCompositionStore().selectAtlas('usa' as AtlasId)
+
+      expect(useGeoDataStore().error).toEqual(failure)
+      expect(useCompositionStore().isEditable).toBe(false)
+    })
+
     it('reads the configuration of the new atlas once', async () => {
       await startApplication(FRANCE)
       const loadJSON = vi.spyOn(JsonFileLoader, 'loadJSON')
@@ -675,6 +686,7 @@ describe('composition store', () => {
 
     it('reads a file of the current atlas', async () => {
       await startApplication(FRANCE)
+      await useCompositionStore().initializeAtlas()
 
       const result = await useCompositionStore().readConfigurationFile(frenchPresetFile())
 
@@ -683,6 +695,7 @@ describe('composition store', () => {
 
     it('fails while the atlas configuration is not loaded', async () => {
       await startApplication(FRANCE)
+      await useCompositionStore().initializeAtlas()
       useAtlasStore().currentAtlasConfig = undefined
 
       const result = await useCompositionStore().readConfigurationFile(frenchPresetFile())
@@ -690,8 +703,19 @@ describe('composition store', () => {
       expect(result).toEqual(err({ code: 'IMPORT_ATLAS_NOT_LOADED' }))
     })
 
+    it('fails during an opening, though the configuration of the atlas is loaded', async () => {
+      await startApplication(FRANCE)
+      const opening = useCompositionStore().initializeAtlas()
+
+      const result = await useCompositionStore().readConfigurationFile(frenchPresetFile())
+      await opening
+
+      expect(result).toEqual(err({ code: 'IMPORT_ATLAS_NOT_LOADED' }))
+    })
+
     it('fails while another atlas is loading', async () => {
       await startApplication(FRANCE)
+      await useCompositionStore().initializeAtlas()
       const atlasStore = useAtlasStore()
       atlasStore.currentAtlasConfig = { ...atlasStore.currentAtlasConfig!, id: 'portugal' }
 
@@ -702,6 +726,7 @@ describe('composition store', () => {
 
     it('refuses a file of another atlas', async () => {
       await startApplication(FRANCE)
+      await useCompositionStore().initializeAtlas()
       const { json } = readPresetFiles().find(({ atlasId, type }) => atlasId === 'portugal' && type === 'composite-custom')!
 
       const result = await useCompositionStore().readConfigurationFile(new File([json], 'portugal.json'))

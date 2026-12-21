@@ -32,6 +32,8 @@ export const ERROR_MESSAGE_KEYS = {
   IMPORT_APPLICATION_FAILED: 'errors.import.applicationFailed',
   BASEMAP_TILES_FAILED: 'errors.basemap.tilesFailed',
   BASEMAP_SOURCE_UNREACHABLE: 'errors.basemap.sourceUnreachable',
+  STORAGE_READ_FAILED: 'errors.storage.readFailed',
+  STORAGE_WRITE_FAILED: 'errors.storage.writeFailed',
 } as const satisfies Record<AppError['code'], MessageKey>
 
 export const ISSUE_MESSAGE_KEYS = {

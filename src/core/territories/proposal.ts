@@ -24,6 +24,14 @@ export type Arrangement = typeof ARRANGEMENTS[number]
 export const SCALE_MODES = ['readable', 'uniform'] as const
 export type ScaleMode = typeof SCALE_MODES[number]
 
+// The arrangement and the scale mode that the editor offers for the given values, its first option for a value it does not offer
+export function knownProposalOptions(arrangement: unknown, scaleMode: unknown): { arrangement: Arrangement, scaleMode: ScaleMode } {
+  return {
+    arrangement: ARRANGEMENTS.find(option => option === arrangement) ?? ARRANGEMENTS[0],
+    scaleMode: SCALE_MODES.find(option => option === scaleMode) ?? SCALE_MODES[0],
+  }
+}
+
 // A territory checked for a proposal: its geometry, and the name, the bounds, the center and the latitudes of the bounds of its configuration
 export interface ProposedTerritory {
   code: TerritoryCode

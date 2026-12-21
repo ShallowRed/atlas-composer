@@ -3,12 +3,12 @@ import type { ProjectionReason } from '@/core/projections/defaults'
 import type { CompositionProposal } from '@/core/territories/proposal'
 import type { TerritoryCode } from '@/types'
 import type { PresetId } from '@/types/branded'
-import type { ProjectionParameters } from '@/types/projection-parameters'
+import type { ProjectionParameterProvider, ProjectionParameters } from '@/types/projection-parameters'
 
 import { DEFAULT_REFERENCE_SCALE } from '@atlas-composer/specification'
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
-import { areParametersEqual, parameterRegistry } from '@/core/parameters'
+import { markRaw, ref } from 'vue'
+import { areParametersEqual, exportableParameters, parameterRegistry } from '@/core/parameters'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { RESET_KEYS, TerritoryResetService } from '@/core/territories/territory-reset-service'
 import { useAtlasStore } from '@/stores/atlas'
@@ -118,6 +118,12 @@ export const usePresetDefaultsStore = defineStore('presetDefaults', () => {
       .some(([code, parameters]) => territoryDiffersFromPreset(code as TerritoryCode, parameters))
   }
 
+  // The parameters of the reference, which the export writes as it writes the parameters of the territories
+  const referenceParameterProvider: ProjectionParameterProvider = markRaw({
+    getEffectiveParameters: territoryCode => ({ ...presetParameters.value[territoryCode] }),
+    getExportableParameters: territoryCode => exportableParameters(presetParameters.value[territoryCode] ?? {}),
+  })
+
   return {
     presetParameters,
     presetCanvas,
@@ -135,5 +141,6 @@ export const usePresetDefaultsStore = defineStore('presetDefaults', () => {
     territoryDiffersFromPreset,
     territoriesDifferFromPreset,
     canvasDiffersFromPreset,
+    referenceParameterProvider,
   }
 })

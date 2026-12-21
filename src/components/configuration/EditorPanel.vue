@@ -41,9 +41,13 @@ defineExpose({ focusTitle: () => card.value?.focusTitle() })
     ref="card"
     :title="t(`steps.${step}.title`)"
   >
-    <div
+    <!-- Inert during an opening, and disabled only once it has failed, so that the settings do not blink at each opening.
+         daisyUI gives no disabled style to the buttons of a menu -->
+    <fieldset
       :key="atlasStore.selectedAtlasId"
-      class="flex flex-col gap-8"
+      class="flex min-w-0 flex-col gap-8 disabled:[&_.menu_button]:opacity-40"
+      :inert="!compositionStore.isEditable"
+      :disabled="compositionStore.hasOpeningFailed"
     >
       <template v-if="step === 'zones'">
         <TerritorySetManager v-if="!isFreeWorldMode" />
@@ -100,6 +104,6 @@ defineExpose({ focusTitle: () => card.value?.focusTitle() })
           <ShareButton class="self-start" />
         </PanelSection>
       </template>
-    </div>
+    </fieldset>
   </CardContainer>
 </template>

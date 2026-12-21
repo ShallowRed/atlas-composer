@@ -89,6 +89,7 @@
   "actions": {
     "loading": "Chargement...",
     "close": "Fermer",
+    "retry": "Réessayer",
     "export": "Exporter"
   },
   "share": {
@@ -340,6 +341,10 @@
     "basemap": {
       "tilesFailed": "Aucune tuile du fond de carte n'a pu être chargée (tuiles demandées : {missingTiles})",
       "sourceUnreachable": "Le service du fond de carte ne répond pas : {url}"
+    },
+    "storage": {
+      "readFailed": "La composition gardée dans ce navigateur n'a pas pu être lue.",
+      "writeFailed": "La composition n'a pas pu être gardée dans ce navigateur."
     }
   },
   "notFound": {
@@ -427,10 +432,24 @@
   "mapEditor": {
     "label": "Carte de la composition. Flèches : déplacer le territoire sélectionné, de 10 px avec Maj. Échap : désélectionner."
   },
+  "savedComposition": {
+    "unreadable": {
+      "title": "Composition impossible à rouvrir",
+      "message": "La composition gardée le {date} ne s'ouvre pas avec cette version du site. Téléchargez-la avant de modifier la carte : la prochaine modification la remplace.",
+      "messageWithoutDate": "La composition gardée dans ce navigateur ne s'ouvre pas avec cette version du site. Téléchargez-la avant de modifier la carte : la prochaine modification la remplace."
+    },
+    "replacement": {
+      "title": "Remplacer la composition gardée",
+      "message": "L'éditeur va remplacer la composition gardée le {date}, qui contient une zone tracée. | L'éditeur va remplacer la composition gardée le {date}, qui contient {n} zones tracées.",
+      "keep": "Ne pas remplacer",
+      "replace": "Remplacer"
+    }
+  },
   "zones": {
     "defaultName": "Zone {n}",
     "loss": {
       "title": "Remplacer la composition",
+      "leaveTitle": "Quitter l'éditeur",
       "message": "{action} remplace la composition et ses zones tracées.",
       "cancel": "Annuler",
       "confirm": "Continuer",
@@ -439,7 +458,8 @@
       "applyPreset": "Appliquer cette mise en page",
       "importFile": "Importer ce fichier",
       "compose": "Composer",
-      "leavePage": "Quitter la page"
+      "unsaved": "Les dernières modifications n'ont pas pu être gardées dans ce navigateur. Quitter la page les perd.",
+      "notReplaced": "Les dernières modifications ne remplacent pas la composition gardée le {date}. Quitter la page les perd."
     },
     "drawing": {
       "label": "Carte du monde où tracer une zone",
@@ -451,8 +471,7 @@
       "reset": "Voir le monde entier",
       "hint": "Faites glisser sur la carte pour tracer une zone.",
       "panHint": "Faites glisser pour déplacer la carte. La molette, + et - changent le zoom, les flèches déplacent la carte.",
-      "loading": "Chargement du monde",
-      "retry": "Réessayer"
+      "loading": "Chargement du monde"
     },
     "form": {
       "label": "Tracer une zone par ses bornes",

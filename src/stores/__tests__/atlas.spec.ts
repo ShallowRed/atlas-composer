@@ -84,6 +84,17 @@ describe('atlas store', () => {
     expect(atlasStore.currentAtlasConfig?.id).toBe(FRANCE)
   })
 
+  it('gives the territories of the last loaded atlas until the selected one is loaded', async () => {
+    const atlasStore = useAtlasStore()
+    atlasStore.selectedAtlasId = PORTUGAL
+    await atlasStore.loadAtlas(PORTUGAL)
+    const portugalCodes = atlasStore.territoryCodes
+
+    atlasStore.selectedAtlasId = USA
+
+    expect(atlasStore.territoryCodes).toEqual(portugalCodes)
+  })
+
   it('gives the latitude band that the configuration declares for a territory', async () => {
     const atlasStore = useAtlasStore()
     atlasStore.selectedAtlasId = FRANCE

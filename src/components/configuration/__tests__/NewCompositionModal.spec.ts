@@ -88,7 +88,7 @@ describe('new composition window', () => {
 
     buttonNamed('Compose')!.click()
     await flushPromises()
-    expect(useCompositionLossGuard().pendingAction.value).toBe('Composing')
+    expect(useCompositionLossGuard().pendingMessage.value).toBe('Composing replaces the composition and its traced zones.')
     expect(wrapper.props('modelValue')).toBe(true)
     expect(wrapper.emitted('composed')).toBeUndefined()
 

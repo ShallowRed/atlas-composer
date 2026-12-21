@@ -1,9 +1,10 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { TerritoryCode } from '@/types/branded'
 import type { CompositionEntry } from '@/types/territory'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { readPresetFiles } from '@/__tests__/test-utils'
-import { compositionStateFromConfig, emptyCompositionState, entryName, insertInCatalogueOrder } from '../composition-state'
+import { compositionStateFromConfig, emptyCompositionState, entryName, exportedFile, insertInCatalogueOrder } from '../composition-state'
 import { extractTerritoryParameters } from '../converter'
 
 const compositePresets = readPresetFiles()
@@ -17,11 +18,13 @@ function entry(code: string, bounds?: CompositionEntry['bounds']): CompositionEn
 
 describe('compositionStateFromConfig', () => {
   it('gives the parameters, the territories and the entries in the order of the file and the canvas of a composite file', () => {
+    const canvas = { referenceScale: config.referenceScale, dimensions: config.canvasDimensions }
     expect(compositionStateFromConfig(config)).toEqual({
       territoryParameters: extractTerritoryParameters(config),
       activeTerritories: config.territories.map(({ code }) => code),
       entries: config.territories.map(({ code, name, bounds }) => ({ code, name, bounds })),
-      canvas: { referenceScale: config.referenceScale, dimensions: config.canvasDimensions },
+      canvas,
+      reference: { territoryParameters: extractTerritoryParameters(config), canvas },
     })
   })
 
@@ -36,6 +39,84 @@ describe('compositionStateFromConfig', () => {
     const [read] = compositionStateFromConfig({ ...config, territories: [withoutBounds, ...rest] }).entries
 
     expect(read).toEqual({ code: first!.code, name: first!.name })
+  })
+})
+
+describe('compositionStateFromConfig on the editor state', () => {
+  const format = JSON.parse(readFileSync('packages/specification/__tests__/fixtures/valid/editor.json', 'utf8')) as CompositeProjectionConfig
+  const [guadeloupe] = format.territories
+  const [guyane] = format.editor!.uncheckedTerritories!
+  const zone = (code: string, bounds: CompositionEntry['bounds']) => ({ ...guadeloupe!, code, name: code, bounds: bounds! })
+  const world: CompositionEntry['bounds'] = [[-180, -90], [180, 90]]
+  const box: CompositionEntry['bounds'] = [[-12, 34], [32, 60]]
+  const file: CompositeProjectionConfig = {
+    ...format,
+    territories: [zone('ZZ-1', world), guadeloupe!],
+    editor: {
+      ...format.editor,
+      uncheckedTerritories: [guyane!, zone('ZZ-2', [[0, 0], [10, 10]])],
+      tracedMainMap: { code: 'ZZ-1', bounds: box! },
+      layoutZones: ['ZZ-1', 'ZZ-9', 'FR-GP'],
+    },
+  }
+  const catalogueCodes = ['FR-GP', 'FR-MQ', 'FR-GF']
+
+  it('gives the unchecked territories an entry in the order of the catalogue and their parameters, outside the active codes', () => {
+    const state = compositionStateFromConfig(file, { catalogueCodes })
+
+    // A zone goes before the main map, whose traced box it does not contain
+    expect(state.entries.map(({ code }) => code)).toEqual(['ZZ-2', 'ZZ-1', 'FR-GP', 'FR-GF'])
+    expect(state.activeTerritories).toEqual(['ZZ-1', 'FR-GP'])
+    expect(state.territoryParameters).toEqual(extractTerritoryParameters({ territories: [...file.territories, ...file.editor!.uncheckedTerritories!] }))
+  })
+
+  it('gives the traced box to the entry of the main map', () => {
+    expect(compositionStateFromConfig(file).entries.find(({ code }) => code === 'ZZ-1')).toEqual({ code: 'ZZ-1', name: 'ZZ-1', bounds: world, traced: box })
+  })
+
+  it('takes for an import the active territories and the canvas as the reference, without proposal, zone of a layout nor preset', () => {
+    const state = compositionStateFromConfig(file)
+
+    expect(state.reference).toEqual({ territoryParameters: extractTerritoryParameters(file), canvas: { referenceScale: file.referenceScale, dimensions: file.canvasDimensions } })
+    expect(state).not.toHaveProperty('proposal')
+    expect(state).not.toHaveProperty('layoutZones')
+    expect(state).not.toHaveProperty('presetId')
+  })
+
+  it('takes for a resume the reference, the proposal, the zones of a layout that are zones of the entries and the preset', () => {
+    const state = compositionStateFromConfig(file, { resume: true })
+    const { reference } = file.editor!
+
+    expect(state.reference).toEqual({ territoryParameters: extractTerritoryParameters(reference!), canvas: { referenceScale: reference!.referenceScale, dimensions: reference!.canvasDimensions } })
+    expect(state.proposal).toEqual(file.editor!.proposal)
+    expect(state.layoutZones).toEqual(['ZZ-1'])
+    expect(state.presetId).toBe('france-proportional')
+  })
+
+  it.each(['france-unknown', 'japan-standard'])('ignores for a resume the preset %s, which is not one of the atlas', (presetId) => {
+    const state = compositionStateFromConfig({ ...file, editor: { ...file.editor, presetId } }, { resume: true })
+
+    expect(state).not.toHaveProperty('presetId')
+  })
+})
+
+describe('exportedFile', () => {
+  const format = JSON.parse(readFileSync('packages/specification/__tests__/fixtures/valid/editor.json', 'utf8')) as CompositeProjectionConfig
+
+  it('leaves out the reference, the zones of a layout and the preset, and keeps the other members of the editor state', () => {
+    const { reference: _reference, layoutZones: _layoutZones, presetId: _presetId, ...editor } = format.editor!
+
+    expect(exportedFile(format)).toEqual({ ...format, editor })
+  })
+
+  it('leaves out an editor state that holds only the reference, the zones of a layout and the preset', () => {
+    const { editor: _editor, ...file } = format
+
+    expect(exportedFile({ ...format, editor: { reference: format.editor!.reference, layoutZones: ['ZZ-1'], presetId: 'france-proportional' } })).toEqual(file)
+  })
+
+  it('gives a file without editor state as it is', () => {
+    expect(exportedFile(config)).toBe(config)
   })
 })
 

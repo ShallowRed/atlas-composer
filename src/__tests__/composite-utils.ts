@@ -9,7 +9,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { vi } from 'vitest'
 import { loadAtlasFromConfigs, readAtlasContours } from '@/__tests__/test-utils'
 import { resolveI18nValue } from '@/core/atlases/i18n-utils'
-import { getAtlasConfig } from '@/core/atlases/registry'
+import { DEFAULT_ATLAS, getAtlasConfig } from '@/core/atlases/registry'
 import { FREE_WORLD_ATLAS_ID } from '@/core/atlases/utils'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { ok } from '@/core/types/result'
@@ -17,6 +17,7 @@ import { CompositeExportService } from '@/services/export/composite-export-servi
 import { CompositeImportService } from '@/services/export/composite-import-service'
 import { CompositeProjection } from '@/services/projection/composite-projection'
 import { Cartographer } from '@/services/rendering/cartographer-service'
+import { writeSavedComposition } from '@/services/storage/saved-composition'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
@@ -24,6 +25,9 @@ import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
 import { useProjectionStore } from '@/stores/projection'
 import { useViewStore } from '@/stores/view'
+
+// The key of the browser storage that holds the saved composition
+export const SAVED_COMPOSITION_KEY = 'atlas-composer:saved-composition'
 
 export type Point = [number, number]
 
@@ -67,6 +71,15 @@ function attachCartographer() {
     referenceScale: useProjectionStore().referenceScale,
   })
   return geoDataStore
+}
+
+// The application before the opening of the editor, whose openings attach a real cartographer, so that the composition file is available at their end
+export async function startEditor(atlasId: AtlasId = DEFAULT_ATLAS) {
+  await startApplication(atlasId)
+  vi.mocked(useGeoDataStore().reinitialize).mockImplementation(async () => {
+    attachCartographer()
+    return ok(undefined)
+  })
 }
 
 export async function openAtlasWithCartographer(atlasId: AtlasId) {
@@ -162,6 +175,39 @@ export async function importIntoApplication(json: string, canvasDimensions?: Can
   }
 
   return buildApplicationComposite(atlasId)
+}
+
+// A file saved in the browser storage, then resumed by the opening of the editor on another atlas
+export async function resumeIntoApplication(config: CompositeProjectionConfig) {
+  const written = writeSavedComposition(JSON.stringify(config))
+  if (!written.ok) {
+    throw new Error(written.error.code)
+  }
+  await startEditor()
+  if (!await useCompositionStore().startMapView()) {
+    throw new Error(JSON.stringify(useGeoDataStore().error))
+  }
+  return useGeoDataStore()
+}
+
+export const savedText = () => localStorage.getItem(SAVED_COMPOSITION_KEY)
+
+export const currentAtlas = () => useAtlasStore().selectedAtlasId
+
+// Another scale for the first active territory
+export function changeScale(scale: number): TerritoryCode {
+  const code = [...useViewStore().activeTerritoryCodes][0]!
+  useParameterStore().setTerritoryParameter(code, 'scaleMultiplier', scale)
+  return code
+}
+
+// The counterpart of a full or refused storage: each writing throws
+export function refuseWritings() {
+  const getItem = localStorage.getItem.bind(localStorage)
+  const fail = () => {
+    throw new DOMException('full', 'QuotaExceededError')
+  }
+  vi.stubGlobal('localStorage', { getItem, setItem: fail, removeItem: fail })
 }
 
 export async function loadPresetIntoApplication(atlasId: AtlasId, presetId: PresetId): Promise<ApplicationComposite> {

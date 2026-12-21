@@ -3,7 +3,7 @@ import type { Arrangement, ScaleMode } from '@/core/territories/proposal'
 import type { AtlasId, PresetId } from '@/types/branded'
 import { findPresetById, getAtlasConfigPath } from '@/core/atlases/registry'
 import { CANVAS_LENGTH_CONTROL } from '@/core/parameters/composition-controls'
-import { ARRANGEMENTS, SCALE_MODES } from '@/core/territories/proposal'
+import { knownProposalOptions } from '@/core/territories/proposal'
 
 export interface SharedLinkTerritory {
   scale?: number
@@ -95,10 +95,8 @@ function readProposal(query: Record<string, unknown>): SharedLinkProposal | unde
     return undefined
   }
   const added = [...new Set(readCodes(query.added))].filter(code => !codes.includes(code))
-  const arrangement = ARRANGEMENTS.find(option => option === query.arrangement) ?? ARRANGEMENTS[0]
-  const scaleMode = SCALE_MODES.find(option => option === query.scaleMode) ?? SCALE_MODES[0]
   const canvas = readCanvas(query.canvas)
-  return { codes, added, arrangement, scaleMode, ...(canvas ? { canvas } : {}) }
+  return { codes, added, ...knownProposalOptions(query.arrangement, query.scaleMode), ...(canvas ? { canvas } : {}) }
 }
 
 export function parseSharedLink(query: Record<string, unknown>): SharedLink {

@@ -23,11 +23,11 @@ export const useAtlasStore = defineStore('atlas', () => {
     isAtlasLoaded(selectedAtlasId.value) ? getAtlasConfig(selectedAtlasId.value) : undefined,
   )
 
-  // The selected atlas once its configuration is loaded, the default atlas before
+  // The selected atlas once its configuration is loaded, the last loaded one before, or else the default atlas
   const loadedAtlasId = computed(() => {
     // The registry cache is not reactive: the loaded configuration tells when to read it again
-    void currentAtlasConfig.value?.id
-    return isAtlasLoaded(selectedAtlasId.value) ? selectedAtlasId.value : DEFAULT_ATLAS
+    const lastLoadedId = currentAtlasConfig.value?.id
+    return isAtlasLoaded(selectedAtlasId.value) ? selectedAtlasId.value : lastLoadedId ?? DEFAULT_ATLAS
   })
 
   const territories = computed<TerritoryConfig[]>(() => getAllTerritories(loadedAtlasId.value))

@@ -71,15 +71,38 @@ const COMPOSITE_TERRITORIES_IN_SERVICES = {
   message: 'Composite entries come from the entries store, through EntryProvider (src/types/territory.ts).',
 }
 
+// Options of @antfu/eslint-config for these rules
 const ANTFU_GLOBALS = [
   { name: 'global', message: 'Use `globalThis` instead.' },
   { name: 'self', message: 'Use `globalThis` instead.' },
 ]
+const ANTFU_PROPERTIES = [
+  { property: '__proto__', message: 'Use `Object.getPrototypeOf` or `Object.setPrototypeOf` instead.' },
+  { property: '__defineGetter__', message: 'Use `Object.defineProperty` instead.' },
+  { property: '__defineSetter__', message: 'Use `Object.defineProperty` instead.' },
+  { property: '__lookupGetter__', message: 'Use `Object.getOwnPropertyDescriptor` instead.' },
+  { property: '__lookupSetter__', message: 'Use `Object.getOwnPropertyDescriptor` instead.' },
+]
 
+const FETCH_FILES = ['src/services/data/json-file-loader.ts', 'src/services/rendering/basemap-renderer.ts']
+const FETCH_GLOBAL = { name: 'fetch', message: 'src/services/data/json-file-loader.ts reads the JSON files of the site, and src/services/rendering/basemap-renderer.ts the tiles of the basemap.' }
+
+const STORAGE_FILES = ['src/services/storage/saved-composition.ts', 'src/i18n/index.ts', 'src/main.ts']
+const STORAGE_MESSAGE = 'src/services/storage/saved-composition.ts keeps the composition of the editor in the browser storage, src/i18n/index.ts the locale and src/main.ts the debug flag.'
+const STORAGE_GLOBALS = ['localStorage', 'sessionStorage'].map(name => ({ name, message: STORAGE_MESSAGE }))
+const STORAGE_PROPERTIES = ['window', 'globalThis'].flatMap(object => ['localStorage', 'sessionStorage'].map(property => ({ object, property, message: STORAGE_MESSAGE })))
+const STORAGE_COMPOSABLES = {
+  name: '@vueuse/core',
+  importNames: ['useStorage', 'useLocalStorage', 'useSessionStorage', 'useStorageAsync'],
+  message: STORAGE_MESSAGE,
+}
+
+const CORE_STORAGE_MESSAGE = 'src/core/ has no I/O: read the stored value in a store and pass it as an argument.'
 const CORE_GLOBALS = [
   ...ANTFU_GLOBALS,
   { name: 'fetch', message: 'src/core/ has no I/O: load the data in src/services/ and pass it as an argument.' },
-  { name: 'localStorage', message: 'src/core/ has no I/O: read the stored value in a store and pass it as an argument.' },
+  { name: 'localStorage', message: CORE_STORAGE_MESSAGE },
+  { name: 'sessionStorage', message: CORE_STORAGE_MESSAGE },
 ]
 
 // Options of @antfu/eslint-config for these rules
@@ -202,7 +225,7 @@ export default antfu({
   files: ['src/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { patterns: [AJV, COMPOSITE_PROJECTIONS_LIBRARY] }],
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [AJV, COMPOSITE_PROJECTIONS_LIBRARY] }],
   },
 }, {
   files: ['packages/*/src/**'],
@@ -212,46 +235,62 @@ export default antfu({
   },
 }, {
   files: ['src/**'],
-  ignores: ['**/__tests__/**', 'src/services/data/json-file-loader.ts', 'src/services/rendering/basemap-renderer.ts'],
+  ignores: ['**/__tests__/**', ...FETCH_FILES, ...STORAGE_FILES],
   rules: {
-    'no-restricted-globals': ['error', ...ANTFU_GLOBALS, { name: 'fetch', message: 'src/services/data/json-file-loader.ts reads the JSON files of the site, and src/services/rendering/basemap-renderer.ts the tiles of the basemap.' }],
+    'no-restricted-globals': ['error', ...ANTFU_GLOBALS, FETCH_GLOBAL, ...STORAGE_GLOBALS],
+  },
+}, {
+  files: FETCH_FILES,
+  rules: {
+    'no-restricted-globals': ['error', ...ANTFU_GLOBALS, ...STORAGE_GLOBALS],
+  },
+}, {
+  files: STORAGE_FILES,
+  rules: {
+    'no-restricted-globals': ['error', ...ANTFU_GLOBALS, FETCH_GLOBAL],
+  },
+}, {
+  files: ['src/**'],
+  ignores: ['**/__tests__/**'],
+  rules: {
+    'no-restricted-properties': ['error', ...ANTFU_PROPERTIES, ...STORAGE_PROPERTIES],
   },
 }, {
   files: ['src/core/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { patterns: [...CORE_RESTRICTIONS, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY] }],
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [...CORE_RESTRICTIONS, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY] }],
     'no-restricted-globals': ['error', ...CORE_GLOBALS],
   },
 }, {
   files: ['src/core/projections/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { patterns: [...CORE_RESTRICTIONS, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY, ATLASES_FROM_PROJECTIONS] }],
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [...CORE_RESTRICTIONS, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY, ATLASES_FROM_PROJECTIONS] }],
   },
 }, {
   files: ['src/core/projections/definitions/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { patterns: [...CORE_RESTRICTIONS, COMPOSITE_PROJECTIONS_LIBRARY, ATLASES_FROM_PROJECTIONS] }],
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [...CORE_RESTRICTIONS, COMPOSITE_PROJECTIONS_LIBRARY, ATLASES_FROM_PROJECTIONS] }],
   },
 }, {
   files: ['src/services/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { patterns: [AJV, UI, STORES_FROM_IO, LOCALE_FROM_IO, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY, COMPOSITE_TERRITORIES_IN_SERVICES] }],
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [AJV, UI, STORES_FROM_IO, LOCALE_FROM_IO, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY, COMPOSITE_TERRITORIES_IN_SERVICES] }],
   },
 }, {
   files: ['src/stores/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { patterns: [AJV, UI, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY] }],
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [AJV, UI, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY] }],
   },
 }, {
   files: ['src/composables/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { patterns: [
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [
       AJV,
       { group: folders('components', 'views'), message: UI.message },
       SERVICES_FROM_COMPOSABLES,
@@ -263,7 +302,7 @@ export default antfu({
   files: ['src/components/**', 'src/views/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { patterns: [AJV, SERVICES_FROM_UI, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY] }],
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [AJV, SERVICES_FROM_UI, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY] }],
   },
 }, {
   files: ['src/**/*.ts', 'src/**/*.vue'],

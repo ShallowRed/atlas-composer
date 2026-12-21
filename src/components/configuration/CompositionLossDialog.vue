@@ -5,10 +5,10 @@ import Modal from '@/components/ui/primitives/Modal.vue'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 
 const { t } = useI18n()
-const { pendingAction, answer } = useCompositionLossGuard()
+const { pendingTitle, pendingMessage, answer } = useCompositionLossGuard()
 
 const open = computed({
-  get: () => pendingAction.value !== null,
+  get: () => pendingMessage.value !== null,
   set: (value) => {
     if (!value) {
       answer(false)
@@ -20,11 +20,11 @@ const open = computed({
 <template>
   <Modal
     v-model="open"
-    :title="t('zones.loss.title')"
+    :title="pendingTitle"
     icon="ri-error-warning-line"
     max-width="md"
   >
-    <p>{{ t('zones.loss.message', { action: pendingAction }) }}</p>
+    <p>{{ pendingMessage }}</p>
     <template #actions>
       <button
         type="button"

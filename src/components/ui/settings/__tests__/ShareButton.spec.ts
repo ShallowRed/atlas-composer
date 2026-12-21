@@ -37,6 +37,7 @@ describe('shareButton', () => {
       copyShareableUrl: mockCopyShareableUrl,
       serializeState: vi.fn(),
       readSharedLink: vi.fn(),
+      openFromAddress: vi.fn(),
     })
 
     vi.useFakeTimers()

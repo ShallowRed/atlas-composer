@@ -116,7 +116,7 @@ const choices = computed(() => [
       >
         <fieldset
           class="grid min-w-0 items-end gap-3 sm:grid-cols-2"
-          :disabled="appStore.showSkeleton"
+          :disabled="appStore.showSkeleton || !compositionStore.isEditable"
         >
           <PresetSelector hide-label />
           <button

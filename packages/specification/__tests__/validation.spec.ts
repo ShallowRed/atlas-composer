@@ -8,6 +8,7 @@ import {
 } from '../src'
 
 const minimal = JSON.parse(readFileSync('packages/specification/__tests__/fixtures/valid/minimal.json', 'utf8'))
+const withEditor = JSON.parse(readFileSync('packages/specification/__tests__/fixtures/valid/editor.json', 'utf8'))
 
 describe('validateConfig', () => {
   it('names the missing property in the path', () => {
@@ -88,6 +89,52 @@ describe('validateConfig', () => {
     config.territories.push({ ...structuredClone(config.territories[0]), code: 'FR-MQ', bounds: [[170, -90], [-170, 90]] })
 
     expect(validateConfig(config).valid).toBe(true)
+  })
+
+  it('reports an unchecked territory whose code is in the territories', () => {
+    const config = structuredClone(withEditor)
+    config.editor.uncheckedTerritories.push({ ...structuredClone(minimal.territories[0]) })
+
+    expect(validateConfig(config).errors).toEqual([
+      { path: 'editor.uncheckedTerritories[1].code', message: 'Duplicate territory code: FR-GP', code: 'INVALID_VALUE' },
+    ])
+  })
+
+  it.each([
+    ['editor', (editor: any) => editor],
+    ['editor.tracedMainMap', (editor: any) => editor.tracedMainMap],
+    ['editor.proposal', (editor: any) => editor.proposal],
+    ['editor.reference', (editor: any) => editor.reference],
+  ])('names an unknown property of %s in the path', (path, member) => {
+    const config = structuredClone(withEditor)
+    member(config.editor).unknown = true
+
+    expect(validateConfig(config).errors).toEqual([
+      { path: `${path}.unknown`, message: 'must NOT have additional properties', code: 'INVALID_VALUE' },
+    ])
+  })
+
+  it.each([
+    ['editor.uncheckedTerritories', (config: any, count: number) => config.editor.uncheckedTerritories = Array.from({ length: count }, (_, index) => ({ ...structuredClone(minimal.territories[0]), code: `ZZ-${index + 1}` }))],
+    ['editor.reference.territories', (config: any, count: number) => config.editor.reference.territories = Array.from({ length: count }, (_, index) => ({ ...structuredClone(minimal.territories[0]), code: `ZZ-${index + 1}` }))],
+    ['editor.proposal.codes', (config: any, count: number) => config.editor.proposal.codes = Array.from({ length: count }, (_, index) => `ZZ-${index + 1}`)],
+    ['editor.proposal.additions', (config: any, count: number) => config.editor.proposal.additions = Array.from({ length: count }, (_, index) => `ZZ-${index + 1}`)],
+    ['editor.layoutZones', (config: any, count: number) => config.editor.layoutZones = Array.from({ length: count }, (_, index) => `ZZ-${index + 1}`)],
+  ])('accepts 1000 elements in %s and reports one more', (_path, fill) => {
+    const config = structuredClone(withEditor)
+    config.territories[0].code = 'FR-MQ'
+    fill(config, 1000)
+    expect(validateConfig(config).errors).toEqual([])
+
+    fill(config, 1001)
+    expect(validateConfig(config).valid).toBe(false)
+  })
+
+  it('reports a reason whose key is not a territory code', () => {
+    const config = structuredClone(withEditor)
+    config.editor.proposal.reasons.guadeloupe = 'equatorial'
+
+    expect(validateConfig(config).valid).toBe(false)
   })
 
   it('accepts the format version it writes', () => {

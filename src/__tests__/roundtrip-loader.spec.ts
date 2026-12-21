@@ -8,6 +8,7 @@ import { readAtlasConfig, readCompositeSources } from '@/__tests__/test-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
 import { CompositeImportService } from '@/services/export/composite-import-service'
 import { useCompositionStore } from '@/stores/composition'
+import { useGeoDataStore } from '@/stores/geoData'
 
 const TOLERANCE = 1e-6
 
@@ -257,5 +258,41 @@ describe('the free world with a main map, composite', () => {
     expect(failures).toEqual([])
     expect(pointsInBounds(GUADELOUPE).every(point => boxOf(point) === GUADELOUPE)).toBe(true)
     expect(boxOf(HAVANA)).toBe(CARIBBEAN)
+  })
+})
+
+// The state of the editor in a file changes neither the routing, nor the inversion, nor the clipping of the loader
+describe('the free world with a main map and an unchecked zone, with the state of the editor', () => {
+  const failures: string[] = []
+  let exported: CompositeProjectionConfig
+
+  beforeAll(async () => {
+    await openFreeWorldWithCartographer()
+    const compositionStore = useCompositionStore()
+    const codes = TEN_ZONES.slice(0, 4).map(bounds => compositionStore.addZone(bounds))
+    compositionStore.recomposeProposal({ mainMap: codes[0] })
+    compositionStore.removeTerritoryFromComposite(codes[3]!)
+    const read = useGeoDataStore().exportConfiguration()
+    if (!read.ok) {
+      throw new Error(read.error.code)
+    }
+    exported = JSON.parse(JSON.stringify(read.value)) as CompositeProjectionConfig
+    const { editor: _editor, ...withoutEditor } = exported
+    const activeCodes = exported.territories.map(({ code }) => code)
+    const boxes = exported.territories.map(({ code, bounds }) => ({ code, source: 'file', bounds: bounds as [Point, Point] }))
+    const loaded = loadCompositeWithLoader(exported)
+    failures.push(
+      ...compareWithLoader(loaded, loadCompositeWithLoader(withoutEditor), activeCodes, boxes).map(([code, failure]) => `without editor ${code}: ${failure}`),
+      ...compareWithLoader(buildApplicationComposite('world' as AtlasId).composite(exported.canvasDimensions), loaded, activeCodes, boxes).map(([code, failure]) => `application ${code}: ${failure}`),
+    )
+  })
+
+  it('exports a valid file with the unchecked zone, the traced main map and the proposal', () => {
+    expect(validateConfig(exported)).toMatchObject({ valid: true, errors: [] })
+    expect(exported.editor).toMatchObject({ uncheckedTerritories: [{ code: 'ZZ-4' }], tracedMainMap: { code: 'ZZ-1' }, proposal: { arrangement: 'insets-right' } })
+  })
+
+  it('draws and routes each point as the loader does, with or without the state of the editor', () => {
+    expect(failures).toEqual([])
   })
 })

@@ -2,7 +2,7 @@ import type { AtlasId, TerritoryCode } from '@/types/branded'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { openCompositeWithContours, openFreeWorldWithCartographer } from '@/__tests__/composite-utils'
+import { openCompositeWithContours, openFreeWorldWithCartographer, startEditor } from '@/__tests__/composite-utils'
 import { withSetup } from '@/__tests__/test-utils'
 import CompositeExportDialog from '@/components/ui/export/CompositeExportDialog.vue'
 import GlobalProjectionControls from '@/components/ui/parameters/GlobalProjectionControls.vue'
@@ -12,9 +12,13 @@ import ShareButton from '@/components/ui/settings/ShareButton.vue'
 import ZoneBoundsForm from '@/components/zones/ZoneBoundsForm.vue'
 import ZoneList from '@/components/zones/ZoneList.vue'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
+import { err, ok } from '@/core/types/result'
 import i18n from '@/i18n'
+import { PresetLoader } from '@/services/presets/preset-loader'
 import { useAppStore } from '@/stores/app'
 import { useCompositionStore } from '@/stores/composition'
+import { useGeoDataStore } from '@/stores/geoData'
+import { useViewStore } from '@/stores/view'
 import EditorPanel from '../EditorPanel.vue'
 import ProposalControls from '../ProposalControls.vue'
 
@@ -43,6 +47,8 @@ describe('editor panel', () => {
   afterEach(() => {
     clearSelection()
     document.body.innerHTML = ''
+    vi.restoreAllMocks()
+    localStorage.clear()
   })
 
   it('shows the territories to include outside the free world only, with the list of the zones and the form of the bounds', async () => {
@@ -69,6 +75,49 @@ describe('editor panel', () => {
     await nextTick()
 
     expect(wrapper.findComponent(ZoneBoundsForm).props('disabled')).toBe(true)
+  })
+
+  it('makes the settings inert during an opening, and active after it', async () => {
+    await startEditor()
+    let endLoad = () => {}
+    const loadAllAtlasData = vi.mocked(useGeoDataStore().loadAllAtlasData).mockImplementation(() => new Promise((resolve) => {
+      endLoad = () => resolve(ok(undefined))
+    }))
+    const opening = useCompositionStore().startMapView()
+    const { wrapper } = mountPanel('composition')
+    const isInert = () => wrapper.findComponent(GlobalProjectionControls).element.closest('[inert]') !== null
+    expect(isInert()).toBe(true)
+    expect(wrapper.find('fieldset[inert][disabled]').exists()).toBe(false)
+
+    // The state of the preset is in the stores before the end of the opening
+    await vi.waitFor(() => expect(loadAllAtlasData).toHaveBeenCalled())
+    await nextTick()
+    expect(useViewStore().activeTerritoryCodes.size).toBeGreaterThan(0)
+    expect(isInert()).toBe(true)
+
+    endLoad()
+    await opening
+    await nextTick()
+    expect(isInert()).toBe(false)
+  })
+
+  it.each(['zones', 'composition', 'export'] as const)('keeps the settings of the step %s inert and disabled after a failed opening, until a successful one', async (step) => {
+    await startEditor()
+    vi.spyOn(PresetLoader, 'loadPreset').mockResolvedValueOnce(err({ code: 'PRESET_UNKNOWN', presetId: 'none' }))
+    await useCompositionStore().startMapView()
+    const { wrapper } = mountPanel(step)
+
+    expect(wrapper.find('fieldset[inert][disabled]').exists()).toBe(true)
+    expect(wrapper.get('h2').element.closest('[inert]')).toBeNull()
+
+    const opening = useCompositionStore().selectAtlas(JAPAN)
+    await nextTick()
+    expect(wrapper.find('fieldset[inert]').attributes('disabled')).toBeUndefined()
+
+    await opening
+    await nextTick()
+    expect(wrapper.find('[inert]').exists()).toBe(false)
+    expect(wrapper.find('fieldset').attributes('disabled')).toBeUndefined()
   })
 
   it('shows the options of a proposal, and hides the proposal and the canvas while a territory is selected', async () => {
