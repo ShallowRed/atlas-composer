@@ -37,7 +37,7 @@ function hint(id: EditorStep): string {
       <li
         v-for="id in EDITOR_STEPS"
         :key="id"
-        class="tab h-auto min-w-0 p-0"
+        class="tab h-auto min-w-0 p-0 max-md:[--tab-p:--spacing(2)] max-sm:[--tab-p:--spacing(1.5)]"
         :class="id === step ? 'tab-active' : 'text-base-content/70 hover:text-base-content'"
       >
         <button

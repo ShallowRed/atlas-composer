@@ -18,6 +18,7 @@ import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useExamplesStore } from '@/stores/examples'
 import { useGeoDataStore } from '@/stores/geoData'
+import { useHistoryStore } from '@/stores/history'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useProjectionStore } from '@/stores/projection'
@@ -130,6 +131,13 @@ const TABLE: Record<string, StoreEntry> = {
         arrange: () => useCompositionStore().startProposal([MAIN, HOKKAIDO, RYUKYU], OPTIONS),
       }),
       resetCanvas: call(() => useCompositionStore().resetCanvas(), { arrange: () => useProjectionStore().referenceScale = 1000 }),
+      undo: call(() => useCompositionStore().undo(), { arrange: changeMainScale }),
+      redo: call(() => useCompositionStore().redo(), {
+        arrange: () => {
+          changeMainScale()
+          useCompositionStore().undo()
+        },
+      }),
       selectAtlas: call(() => useCompositionStore().selectAtlas(PORTUGAL)),
       openFreeWorld: call(() => useCompositionStore().openFreeWorld()),
     },
@@ -173,6 +181,18 @@ const TABLE: Record<string, StoreEntry> = {
       triggerRender: call(() => useGeoDataStore().triggerRender()),
     },
   },
+  // It holds the states and gives the one to apply, which undo and redo of the composition store apply
+  useHistoryStore: {
+    class: 'outside',
+    modifies: {},
+    unchanged: {
+      start: call(() => useHistoryStore().start()),
+      stop: call(() => useHistoryStore().stop()),
+      record: call(() => useHistoryStore().record(), { arrange: changeMainScale }),
+      back: call(() => useHistoryStore().back(), { arrange: changeMainScale }),
+      forward: call(() => useHistoryStore().forward()),
+    },
+  },
   useParameterStore: {
     class: 'subscribed',
     modifies: {
@@ -189,6 +209,7 @@ const TABLE: Record<string, StoreEntry> = {
       getTerritoryProjection: call(() => useParameterStore().getTerritoryProjection(MAIN)),
       getTerritoryTranslation: call(() => useParameterStore().getTerritoryTranslation(MAIN)),
       getEffectiveParameters: call(() => useParameterStore().getEffectiveParameters(MAIN)),
+      getAllParameters: call(() => useParameterStore().getAllParameters()),
       validateTerritoryParameters: call(() => useParameterStore().validateTerritoryParameters(MAIN, 'CONIC')),
       getParameterConstraints: call(() => useParameterStore().getParameterConstraints('CONIC')),
       getAxisControls: call(() => useParameterStore().getAxisControls('CONIC', 'rotate')),
@@ -272,6 +293,11 @@ function actionsOf(store: Record<string, unknown>): string[] {
   return Object.keys(store).filter(key => !key.startsWith('$') && !key.startsWith('_') && typeof store[key] === 'function').sort()
 }
 
+// The application becomes ready after the shortest display of its skeleton, which the tests do not wait for
+function endSkeleton() {
+  useAppStore().state = 'ready'
+}
+
 async function open(opening: Opening = 'japan') {
   if (opening === 'japan') {
     await openAtlasWithCartographer(JAPAN)
@@ -281,6 +307,7 @@ async function open(opening: Opening = 'japan') {
     await openFreeWorldWithCartographer()
     useCompositionStore().addZone(BOX)
   }
+  endSkeleton()
 }
 
 // The exported file without its date, or the error of the export; an atlas selected before the load of its configuration makes the export throw
@@ -404,6 +431,42 @@ describe('the stores and the actions that change the composition file', () => {
     await nextTick()
 
     expect(markChanged).toHaveBeenCalled()
+  })
+
+  // An opening replaces the atlas: it starts another history
+  const OPENING_ACTIONS = ['startMapView', 'initializeAtlas', 'selectAtlas', 'openFreeWorld']
+  const undoneCalls = Object.entries({ ...Object.fromEntries(subscribedStores), useCompositionStore: TABLE.useCompositionStore! })
+    .flatMap(([name, { modifies }]) => Object.entries(modifies).map(([action, entry]) => [name, action, entry] as const))
+    .filter(([, action]) => ![...OPENING_ACTIONS, 'undo', 'redo'].includes(action))
+
+  it.each(undoneCalls)('%s().%s is undone and given back exactly', async (_name, _action, { opening, arrange, run }) => {
+    await open(opening)
+    await arrange?.()
+    useHistoryStore().start()
+    const before = exportedFile()
+    await run()
+    endSkeleton()
+    const after = exportedFile()
+    const { undo, redo } = useCompositionStore()
+
+    undo()
+    expect(exportedFile()).toEqual(before)
+    expect(useCompositionStore().canUndo).toBe(false)
+    redo()
+    expect(exportedFile()).toEqual(after)
+    expect(useCompositionStore().canRedo).toBe(false)
+  })
+
+  it.each(OPENING_ACTIONS)('useCompositionStore().%s starts another history', async (action) => {
+    await open()
+    changeMainScale()
+    useHistoryStore().record()
+    expect(useCompositionStore().canUndo).toBe(true)
+
+    await TABLE.useCompositionStore!.modifies[action]!.run()
+    endSkeleton()
+
+    expect(useCompositionStore().canUndo).toBe(false)
   })
 
   it.each(unchangingCalls)('%s leaves the exported file unchanged', async (_action, entry) => {

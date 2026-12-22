@@ -451,7 +451,9 @@ describe('composition store', () => {
 
       expect(await useCompositionStore().importConfiguration(config)).toEqual(ok(undefined))
 
-      expect(geoDataStore.cartographer!.customComposite!.getSubProjectionData('FR-XX')?.bounds).toEqual(bounds)
+      const composite = geoDataStore.cartographer!.customComposite!
+      composite.build(960, 500)
+      expect(composite.getSubProjectionData('FR-XX')?.bounds).toEqual(bounds)
       expect(exportedTerritories(geoDataStore).find(territory => territory.code === 'FR-XX')).toMatchObject({ name: 'Free zone', bounds })
 
       useViewStore().removeTerritoryFromComposite('FR-XX' as TerritoryCode)

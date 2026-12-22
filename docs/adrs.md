@@ -30,6 +30,10 @@ Expected failures return `Result<T, E>` with a typed error ([architecture.md](ar
 
 Presets, app state, exports and the loader store d3 `rotate`, `center` and `parallels` directly. Import and export share one model, d3 configs keep their exact meaning (e.g. Alaska using both `center` and `rotate` in `configs/presets/usa/usa-pseudo-d3cp.json`), and the loader applies parameters without per-family logic. Family-specific rules stay in `src/core/positioning/`, and `eslint.config.js` rejects deprecated positioning fields elsewhere ([architecture.md](architecture.md#positioning-parameters)).
 
+## The history keeps states, not commands
+
+Undo and redo apply a whole `CompositionState` instead of the inverse of each action. Components write to several stores directly, so inverse commands would have to cover each of these writes, while a state reuses the path of the presets and of the saved composition. The states share the entries, the reference and the proposal, which the stores replace at each change, and the history keeps the last 100 steps.
+
 ## Registry preset IDs are the public IDs
 
 Each preset `id` in `configs/atlas-registry.json` matches its filename `configs/presets/<atlas>/<id>.json` and its public ID in `@atlas-composer/preset-library`. `packages/preset-library/src/index.ts` builds the catalog from the registry, and `pnpm geodata:validate --all` verifies IDs and paths.

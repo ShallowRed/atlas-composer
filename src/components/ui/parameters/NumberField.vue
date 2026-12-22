@@ -3,6 +3,7 @@ import type { AxisControl } from '@/core/parameters'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSliderState } from '@/composables/useSliderState'
+import { historyShortcut } from '@/core/history'
 import { boundDomain, formatValue, parseValue, stepFactor, stepValue, toDomain } from '@/core/parameters'
 
 interface Props {
@@ -62,6 +63,10 @@ function onKeydown(event: KeyboardEvent) {
   else if (event.key === 'Escape') {
     draft.value = null
     ;(event.target as HTMLInputElement).blur()
+  }
+  else if (draft.value !== null && historyShortcut(event)) {
+    // The browser undoes the typing of a value that is not committed yet
+    event.stopPropagation()
   }
 }
 

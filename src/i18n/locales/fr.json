@@ -92,6 +92,11 @@
     "retry": "Réessayer",
     "export": "Exporter"
   },
+  "history": {
+    "label": "Historique",
+    "undo": "Annuler la dernière modification",
+    "redo": "Rétablir la modification"
+  },
   "share": {
     "button": "Partager",
     "copied": "Copié !",

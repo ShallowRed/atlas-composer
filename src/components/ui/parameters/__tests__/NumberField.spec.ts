@@ -1,6 +1,6 @@
 import type { AxisControl } from '@/core/parameters'
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parameterRegistry } from '@/core/parameters'
 import i18n from '@/i18n'
 import NumberField from '../NumberField.vue'
@@ -53,6 +53,21 @@ describe('number field', () => {
     await input.trigger('blur')
     expect(emitted(wrapper)).toEqual([])
     expect((input.element as HTMLInputElement).value).toBe('10')
+  })
+
+  it('keeps the undo shortcut for the browser while a typed value is not committed', async () => {
+    const wrapper = mountField(latitude!, 10)
+    const input = wrapper.find('input')
+    const onKeydown = vi.fn()
+    wrapper.element.addEventListener('keydown', onKeydown)
+
+    await input.setValue('12')
+    await input.trigger('keydown', { key: 'z', ctrlKey: true })
+    expect(onKeydown).not.toHaveBeenCalled()
+
+    await input.trigger('blur')
+    await input.trigger('keydown', { key: 'z', ctrlKey: true })
+    expect(onKeydown).toHaveBeenCalledTimes(1)
   })
 
   it('steps with the arrows, by ten with Shift', async () => {

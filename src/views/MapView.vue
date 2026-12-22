@@ -6,12 +6,14 @@ import AtlasStep from '@/components/configuration/AtlasStep.vue'
 import CompositionLossDialog from '@/components/configuration/CompositionLossDialog.vue'
 import DisplayOptionsSection from '@/components/configuration/DisplayOptionsSection.vue'
 import EditorPanel from '@/components/configuration/EditorPanel.vue'
+import HistoryControls from '@/components/configuration/HistoryControls.vue'
 import SavedCompositionDialog from '@/components/configuration/SavedCompositionDialog.vue'
 import StepNav from '@/components/configuration/StepNav.vue'
 import MapRenderer from '@/components/MapRenderer.vue'
 import MainLayout from '@/components/ui/layout/MainLayout.vue'
 import CardContainer from '@/components/ui/primitives/CardContainer.vue'
 import ZoneDrawingMap from '@/components/zones/ZoneDrawingMap.vue'
+import { useCompositionHistory } from '@/composables/useCompositionHistory'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { useEditorStep } from '@/composables/useEditorStep'
 import { useSavedComposition } from '@/composables/useSavedComposition'
@@ -66,6 +68,7 @@ function retryOpening() {
 }
 
 useSavedComposition()
+useCompositionHistory()
 useCompositionLossGuard().guardPage()
 
 const { step, go, leaveAtlas } = useEditorStep()
@@ -83,11 +86,14 @@ watch(step, async () => {
 
 <template>
   <div class="editor-column flex min-h-0 flex-col">
-    <StepNav
-      class="flex-none"
-      :step="step"
-      @select="go"
-    />
+    <div class="flex flex-none items-end justify-between md:gap-2">
+      <StepNav
+        class="min-w-0"
+        :step="step"
+        @select="go"
+      />
+      <HistoryControls class="flex-none self-center" />
+    </div>
     <CompositionLossDialog />
     <SavedCompositionDialog />
     <!-- The map and the panel share one surface, whose top edge carries the lifted tabs of the steps -->

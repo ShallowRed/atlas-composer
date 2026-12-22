@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { ShallowRef } from 'vue'
-import { formatDate, useEventListener } from '@vueuse/core'
+import { formatDate } from '@vueuse/core'
 import { computed, nextTick, shallowRef, useTemplateRef, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Modal from '@/components/ui/primitives/Modal.vue'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
+import { usePointerHeld } from '@/composables/usePointerHeld'
 import { useCompositionStore } from '@/stores/composition'
 import { useSavedCompositionStore } from '@/stores/saved-composition'
 import { useUIStore } from '@/stores/ui'
@@ -46,11 +47,7 @@ const replacementMessage = computed(() => {
     : ''
 })
 
-// The buttons property tells a held pointer even when its release was lost, on a native menu for example
-const isPointerHeld = shallowRef(false)
-useEventListener(window, ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'], (event: PointerEvent) => {
-  isPointerHeld.value = event.buttons > 0
-}, { capture: true, passive: true })
+const isPointerHeld = usePointerHeld()
 
 // One window at a time: under another confirmation, the question goes without answer until the next change.
 // The window waits for the end of a drag, which it would cut

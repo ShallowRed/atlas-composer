@@ -33,6 +33,7 @@ import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
+import { useHistoryStore } from '@/stores/history'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useProjectionStore } from '@/stores/projection'
@@ -56,6 +57,7 @@ export const useCompositionStore = defineStore('composition', () => {
   const atlasStore = useAtlasStore()
   const entriesStore = useCompositionEntriesStore()
   const geoDataStore = useGeoDataStore()
+  const historyStore = useHistoryStore()
   const parameterStore = useParameterStore()
   const presetDefaults = usePresetDefaultsStore()
   const projectionStore = useProjectionStore()
@@ -71,8 +73,12 @@ export const useCompositionStore = defineStore('composition', () => {
   // A change made during an opening, or after a failed one, would be neither saved nor announced as lost
   const isEditable = computed(() => lastOpening.value === 'succeeded' && !isInitializing.value)
   const hasOpeningFailed = computed(() => lastOpening.value === 'failed' && !isInitializing.value)
+  // The load of a layout would replace a change made meanwhile
+  const isSettled = computed(() => isEditable.value && !appStore.showSkeleton)
   // A zone traced during the load of a layout would be cleared
-  const zoneTracingDisabled = computed(() => !isEditable.value || appStore.showSkeleton)
+  const zoneTracingDisabled = computed(() => !isSettled.value)
+  const canUndo = computed(() => isSettled.value && historyStore.hasPast)
+  const canRedo = computed(() => isSettled.value && historyStore.hasFuture)
 
   // The list of the panel: the active entries in their order, zones included
   const listedEntries = computed<CompositionEntry[]>(() =>
@@ -111,6 +117,7 @@ export const useCompositionStore = defineStore('composition', () => {
 
   async function initializeAtlas(options: AtlasInitializationOptions = {}): Promise<Result<void, InitializationError>> {
     isInitializing.value = true
+    historyStore.stop()
     savedComposition.beginOpening()
     const pending = initialize(options)
     const run = initializationRun
@@ -124,6 +131,9 @@ export const useCompositionStore = defineStore('composition', () => {
       if (run === initializationRun) {
         isInitializing.value = false
         lastOpening.value = succeeded ? 'succeeded' : 'failed'
+        if (succeeded) {
+          historyStore.start()
+        }
         savedComposition.endOpening({ writes: options.writes === true && succeeded, resumes: options.saved !== undefined && succeeded })
       }
     }
@@ -273,14 +283,7 @@ export const useCompositionStore = defineStore('composition', () => {
         return geoDataResult
       }
       appStore.setReady()
-
-      // The stores hold the preset: a rendering failure leaves the application ready
-      try {
-        updateCartographer(preset.config.referenceScale)
-      }
-      catch (error) {
-        return err({ code: 'PRESET_APPLICATION_FAILED', presetId, reason: failureReason(error) })
-      }
+      updateCartographer(preset.config.referenceScale)
 
       return ok(undefined)
     }
@@ -293,18 +296,14 @@ export const useCompositionStore = defineStore('composition', () => {
     }
   }
 
+  // The composite reads the stores at each render; until the next one, it keeps the frames where the map drew them
   function updateCartographer(referenceScale: number): void {
     const cartographer = geoDataStore.cartographer
     if (!cartographer) {
       return
     }
 
-    cartographer.rebuildCompositeProjection({
-      entryProvider: entriesStore.entryProvider,
-      parameterProvider: parameterStore.parameterProvider,
-      activeTerritoryProvider: viewStore.activeTerritoryProvider,
-      referenceScale,
-    })
+    cartographer.updateReferenceScale(referenceScale)
     geoDataStore.triggerRender()
   }
 
@@ -564,6 +563,27 @@ export const useCompositionStore = defineStore('composition', () => {
     presetDefaults.storeProposal(state.proposal ?? proposal)
   }
 
+  // A state of the history replaces the composition of the open atlas, which only an opening changes
+  function applyHistoryState(state: CompositionState | null): void {
+    if (state) {
+      parameterStore.clearAll()
+      applyCompositionState(state)
+      updateCartographer(state.canvas!.referenceScale)
+    }
+  }
+
+  function undo(): void {
+    if (isSettled.value) {
+      applyHistoryState(historyStore.back())
+    }
+  }
+
+  function redo(): void {
+    if (isSettled.value) {
+      applyHistoryState(historyStore.forward())
+    }
+  }
+
   function familyOf(projectionId: string | null | undefined): ProjectionFamilyType {
     return projectionRegistry.get(projectionId ?? '')?.family ?? 'MISCELLANEOUS'
   }
@@ -680,6 +700,8 @@ export const useCompositionStore = defineStore('composition', () => {
     isEditable,
     hasOpeningFailed,
     zoneTracingDisabled,
+    canUndo,
+    canRedo,
     listedEntries,
     differsFromReference,
     startMapView,
@@ -697,6 +719,8 @@ export const useCompositionStore = defineStore('composition', () => {
     startProposal,
     recomposeProposal,
     resetCanvas,
+    undo,
+    redo,
     selectAtlas,
     openFreeWorld,
   }
