@@ -3,6 +3,9 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCompositionStore } from '@/stores/composition'
 
+// Over a map, the buttons are solid and stacked, like the zoom of the map of the zones
+defineProps<{ overMap?: boolean }>()
+
 const { t } = useI18n()
 const compositionStore = useCompositionStore()
 
@@ -16,7 +19,7 @@ const actions = computed(() => [
 
 <template>
   <div
-    class="flex"
+    :class="overMap ? 'join join-vertical rounded-field bg-base-100' : 'flex'"
     role="group"
     :aria-label="t('history.label')"
   >
@@ -24,7 +27,8 @@ const actions = computed(() => [
       v-for="{ id, label, icon, keys, disabled, run } in actions"
       :key="id"
       type="button"
-      class="btn btn-ghost btn-square btn-xs sm:btn-sm"
+      class="btn btn-square"
+      :class="overMap ? 'join-item btn-sm' : 'btn-ghost btn-xs sm:btn-sm'"
       :aria-label="label"
       :title="`${label} (${keys})`"
       :disabled="disabled"

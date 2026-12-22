@@ -1,7 +1,8 @@
+import type { DetachedWindowAPI } from 'happy-dom'
 import type { AtlasId } from '@/types/branded'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent } from 'vue'
+import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { openCompositeWithContours, openFreeWorldWithCartographer } from '@/__tests__/composite-utils'
 import i18n from '@/i18n'
@@ -9,17 +10,21 @@ import { useAppStore } from '@/stores/app'
 import { useCompositionStore } from '@/stores/composition'
 import MapView from '../MapView.vue'
 
-const STUBS = ['DisplayOptionsSection', 'MapRenderer', 'ZoneDrawingMap', 'CompositionLossDialog', 'TerritorySetManager', 'ProposalControls', 'PresetSelector', 'GlobalProjectionControls', 'TerritoryParameterControls', 'ProjectionDropdown']
+const STUBS = ['DisplayOptionsSection', 'MapRenderer', 'CompositionLossDialog', 'TerritorySetManager', 'ProposalControls', 'PresetSelector', 'GlobalProjectionControls', 'TerritoryParameterControls', 'ProjectionDropdown']
+const ZoneDrawingMap = defineComponent({ name: 'ZoneDrawingMap', setup: (_, { slots }) => () => h('div', slots.corner?.()) })
 
 async function mountView() {
   i18n.global.locale.value = 'en'
   vi.spyOn(useCompositionStore(), 'startMapView').mockResolvedValue(true)
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: MapView }, { path: '/about', component: defineComponent({ render: () => null }) }] })
   await router.push('/')
-  const wrapper = mount(MapView, { global: { plugins: [i18n, router], stubs: Object.fromEntries(STUBS.map(name => [name, true])) }, attachTo: document.body })
+  const wrapper = mount(MapView, { global: { plugins: [i18n, router], stubs: { ...Object.fromEntries(STUBS.map(name => [name, true])), ZoneDrawingMap } }, attachTo: document.body })
   await flushPromises()
   return wrapper
 }
+
+const DEFAULT_VIEWPORT = { width: window.innerWidth, height: window.innerHeight }
+const setViewport = (viewport: typeof DEFAULT_VIEWPORT) => (window as unknown as { happyDOM: DetachedWindowAPI }).happyDOM.setViewport(viewport)
 
 type View = Awaited<ReturnType<typeof mountView>>
 
@@ -33,6 +38,7 @@ describe('steps of the editor', () => {
   afterEach(() => {
     document.body.innerHTML = ''
     vi.restoreAllMocks()
+    setViewport(DEFAULT_VIEWPORT)
   })
 
   it('shows the world at the step Zones, and the same map of the composite with the display options at the steps Composition and Export', async () => {
@@ -66,6 +72,22 @@ describe('steps of the editor', () => {
     expect(currentStep(wrapper)).toContain('Composition')
     expect(shows(wrapper, 'MapRenderer')).toBe(true)
     expect(shows(wrapper, 'DisplayOptionsSection')).toBe(true)
+  })
+
+  it.each([
+    { screen: 'a phone in portrait', viewport: { width: 390, height: 664 }, places: ['steps', 'map', 'map', 'map'] },
+    { screen: 'a phone in landscape', viewport: { width: 750, height: 342 }, places: ['steps', 'steps', 'steps', 'steps'] },
+    { screen: 'a computer with a vertical screen', viewport: { width: 1080, height: 1920 }, places: ['steps', 'steps', 'steps', 'steps'] },
+  ])('shows the history buttons once at each step on $screen', async ({ viewport, places }) => {
+    setViewport(viewport)
+    await openCompositeWithContours('france' as AtlasId)
+    const wrapper = await mountView()
+
+    for (const [index, place] of places.entries()) {
+      await wrapper.findAll('nav button')[index]!.trigger('click')
+      const controls = wrapper.findAllComponents({ name: 'HistoryControls' })
+      expect(controls.map(({ element }) => element.closest('.main-content-wrapper') ? 'map' : 'steps')).toEqual([place])
+    }
   })
 
   it('makes the map of the composite inert during an opening, and leaves the map of the zones, the steps and the display options active', async () => {

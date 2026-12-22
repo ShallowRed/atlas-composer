@@ -14,10 +14,10 @@ import ZoneDrawingMap from '../ZoneDrawingMap.vue'
 
 const WORLD: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
 
-async function mountMap() {
+async function mountMap(slots = {}) {
   i18n.global.locale.value = 'en'
   vi.spyOn(useGeoDataStore(), 'worldCountries').mockResolvedValue(ok(WORLD))
-  const wrapper = mount(ZoneDrawingMap, { global: { plugins: [i18n] }, attachTo: document.body })
+  const wrapper = mount(ZoneDrawingMap, { slots, global: { plugins: [i18n] }, attachTo: document.body })
   await flushPromises()
   // The viewBox of the map is the screen: 960 by 480 pixels
   wrapper.find('svg').element.getScreenCTM = () => new DOMMatrix()
@@ -87,18 +87,21 @@ describe('zoneDrawingMap', () => {
     expect(wrapper.findAll('[data-entry-rect] title').map(title => title.text())).toEqual(['Zone 1', 'Zone 2'])
   })
 
-  it('writes the name of a rectangle below it when the tools cover the place above it', async () => {
+  it.each([
+    { controls: 'the tools', selector: '.tabs' },
+    { controls: 'the controls of the corner', selector: ':has(> [data-corner])' },
+  ])('writes the name of a rectangle below it when $controls cover the place above it', async ({ selector }) => {
     const code = 'ZZ-1' as TerritoryCode
-    // A rectangle from the pixel (100, 70) to the pixel (160, 130), under the tools that cover the top left of the map
+    // A rectangle from the pixel (100, 70) to the pixel (160, 130), under the controls that cover the top left of the map
     useCompositionEntriesStore().setEntries([{ code, name: 'Zone 1', bounds: [[-142.5, 41.25], [-120, 63.75]] }])
     useViewStore().setActiveTerritories([code])
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       if (this instanceof SVGSVGElement) {
         return new DOMRect(0, 0, 960, 480)
       }
-      return this.classList.contains('tabs') ? new DOMRect(0, 0, 300, 60) : new DOMRect()
+      return this.matches(selector) ? new DOMRect(0, 0, 300, 60) : new DOMRect()
     })
-    const wrapper = await mountMap()
+    const wrapper = await mountMap({ corner: '<span data-corner />' })
     // The map appears once the world is read: a resize of the window measures its elements, as a ResizeObserver does in a browser
     window.dispatchEvent(new Event('resize'))
     await flushPromises()

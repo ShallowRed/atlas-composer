@@ -19,7 +19,7 @@ const { t } = useI18n()
 const { errorMessage } = useErrorMessage()
 const svg = useTemplateRef<SVGSVGElement>('svg')
 const svgBox = useElementBounding(svg)
-const controlBoxes = [useElementBounding(useTemplateRef<HTMLElement>('tools')), useElementBounding(useTemplateRef<HTMLElement>('zoomControls'))]
+const controlBoxes = [useTemplateRef<HTMLElement>('tools'), useTemplateRef<HTMLElement>('zoomControls'), useTemplateRef<HTMLElement>('corner')].map(control => useElementBounding(control))
 const hintId = useId()
 
 const MIN_ZOOM = 1
@@ -210,6 +210,13 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
             aria-hidden="true"
           />
         </button>
+      </div>
+      <div
+        v-if="map && $slots.corner"
+        ref="corner"
+        class="absolute bottom-2 right-2 z-10 flex"
+      >
+        <slot name="corner" />
       </div>
       <div
         v-if="isLoading"
