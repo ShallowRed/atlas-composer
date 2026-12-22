@@ -1,6 +1,6 @@
 import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/specification'
 import type { FrameGroup, LongitudeSpan, ProjectionFrame } from '@/core/frames'
-import { geoConicConformal, geoNaturalEarth1, geoOrthographic } from 'd3-geo'
+import { geoConicConformal, geoNaturalEarth1, geoOrthographic, geoPath } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 import { readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
 import {
@@ -16,7 +16,7 @@ import {
   provisionalPlacements,
   visibleLabels,
 } from '@/core/frames'
-import { presetFrames } from '@/services/rendering/preset-frames'
+import { presetFrames, unclippedPresetProjections } from '@/services/rendering/preset-frames'
 
 describe('invertOnGlobe', () => {
   const world = geoNaturalEarth1().fitSize([960, 500], { type: 'Sphere' })
@@ -111,6 +111,33 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     expect(hasNonEmptyExtent([[480, 250], [480, 250]])).toBe(false)
     expect(hasNonEmptyExtent([[480.000001, 250.000001], [479.999999, 249.999999]])).toBe(false)
     expect(extentKey([[10.4, 20.6], [100.2, 200.8]])).toBe('10,21,100,201')
+  })
+
+  it('frames the territories of france-proportional without cutting any island', () => {
+    const config = presetConfig('france-proportional')
+    const extents = new Map(presetFrames(config).map(({ code, extent }) => [code, extent]))
+    const contours = readAtlasContours('france', '10m')
+    const cut: string[] = []
+    const partlyShown = new Set<string>()
+
+    for (const [code, projection] of unclippedPresetProjections(config)) {
+      const [[x0, y0], [x1, y1]] = extents.get(code)!
+      const geometry = contours.features.find(({ properties }) => properties.code === code)!.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon
+      for (const coordinates of geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates) {
+        const [[left, top], [right, bottom]] = geoPath(projection).bounds({ type: 'Polygon', coordinates })
+        const isInside = left >= x0 && top >= y0 && right <= x1 && bottom <= y1
+        const isOutside = right <= x0 || bottom <= y0 || left >= x1 || top >= y1
+        if (!isInside && !isOutside) {
+          cut.push(code)
+        }
+        if (isOutside) {
+          partlyShown.add(code)
+        }
+      }
+    }
+
+    expect(cut).toEqual([])
+    expect([...partlyShown]).toEqual(['FR-PF', 'FR-PF-2'])
   })
 
   it('merges shared frames, excludes empty FR-TF, clamps Portugal and sorts by descending area', () => {

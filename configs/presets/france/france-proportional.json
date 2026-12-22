@@ -5,8 +5,8 @@
     "atlasId": "france",
     "atlasName": "France",
     "exportDate": "2025-10-16T16:00:00.000Z",
-    "createdWith": "d3-composite-projections alignment",
-    "notes": "Layout adapted from geoConicConformalFrance of d3-composite-projections; the conic is on an upright globe, with the standard parallels of metropolitan France"
+    "createdWith": "Atlas composer",
+    "notes": "Every territory has the scale multiplier 1, and FR-TF an empty frame. FR-MET is an upright conic with the standard parallels of its latitudes. At this scale French Polynesia is taller than the canvas: FR-PF frames the Society Islands from Maupiti to Tahiti, and FR-PF-2 the Marquesas"
   },
   "referenceScale": 2700,
   "canvasDimensions": {
@@ -35,7 +35,7 @@
         "pixelClipExtent": [
           -269,
           -250,
-          261,
+          251,
           250
         ]
       },
@@ -58,22 +58,22 @@
         "family": "CYLINDRICAL",
         "parameters": {
           "center": [
-            -61.46,
-            16.14
+            -61.4,
+            16.18
           ],
           "scaleMultiplier": 1
         }
       },
       "layout": {
         "translateOffset": [
-          -324,
-          -38
+          -427,
+          -62
         ],
         "pixelClipExtent": [
-          -54,
-          -48,
-          55,
-          38
+          -53,
+          -63,
+          52.5,
+          62
         ]
       },
       "bounds": [
@@ -95,22 +95,22 @@
         "family": "CYLINDRICAL",
         "parameters": {
           "center": [
-            -61.03,
-            14.67
+            -61.02,
+            14.48
           ],
           "scaleMultiplier": 1
         }
       },
       "layout": {
         "translateOffset": [
-          -324,
-          35
+          -322,
+          -62
         ],
         "pixelClipExtent": [
-          -54,
-          -35,
-          55,
-          43
+          -52.5,
+          -63,
+          53,
+          62
         ]
       },
       "bounds": [
@@ -132,22 +132,22 @@
         "family": "CYLINDRICAL",
         "parameters": {
           "center": [
-            -53.2,
-            3.9
+            -53.14,
+            3.93
           ],
           "scaleMultiplier": 1
         }
       },
       "layout": {
         "translateOffset": [
-          -324,
-          155
+          -374,
+          125
         ],
         "pixelClipExtent": [
-          -54,
-          -76,
-          55,
-          78
+          -106,
+          -125,
+          105,
+          125
         ]
       },
       "bounds": [
@@ -177,14 +177,14 @@
       },
       "layout": {
         "translateOffset": [
-          313,
-          -96
+          423,
+          -212
         ],
         "pixelClipExtent": [
-          -52,
-          -44,
+          -57.5,
+          -38,
           57,
-          42
+          37
         ]
       },
       "bounds": [
@@ -214,14 +214,14 @@
       },
       "layout": {
         "translateOffset": [
-          316,
-          -173
+          308,
+          -212
         ],
         "pixelClipExtent": [
-          -55,
-          -32,
-          54,
-          33
+          -57,
+          -38,
+          57.5,
+          37
         ]
       },
       "bounds": [
@@ -243,22 +243,22 @@
         "family": "CYLINDRICAL",
         "parameters": {
           "center": [
-            -63.082,
-            18.067
+            -62.96,
+            18.0
           ],
           "scaleMultiplier": 1
         }
       },
       "layout": {
         "translateOffset": [
-          -324,
-          -119
+          -322,
+          -188
         ],
         "pixelClipExtent": [
-          -54,
-          -21,
-          55,
-          33
+          -52.5,
+          -62,
+          53,
+          63
         ]
       },
       "bounds": [
@@ -280,22 +280,22 @@
         "family": "CYLINDRICAL",
         "parameters": {
           "center": [
-            -63.082,
-            18.067
+            -62.96,
+            18.0
           ],
           "scaleMultiplier": 1
         }
       },
       "layout": {
         "translateOffset": [
-          -324,
-          -119
+          -322,
+          -188
         ],
         "pixelClipExtent": [
-          -54,
-          -21,
-          55,
-          33
+          -52.5,
+          -62,
+          53,
+          63
         ]
       },
       "bounds": [
@@ -317,22 +317,22 @@
         "family": "CYLINDRICAL",
         "parameters": {
           "center": [
-            -56.23,
-            46.93
+            -56.27,
+            46.96
           ],
           "scaleMultiplier": 1
         }
       },
       "layout": {
         "translateOffset": [
-          -324,
-          -176
+          -427,
+          -188
         ],
         "pixelClipExtent": [
-          -54,
-          -29,
-          55,
-          36
+          -53,
+          -62,
+          52.5,
+          63
         ]
       },
       "bounds": [
@@ -354,22 +354,22 @@
         "family": "CYLINDRICAL",
         "parameters": {
           "center": [
-            -178.1,
-            -14.3
+            -177.15,
+            -13.78
           ],
           "scaleMultiplier": 1
         }
       },
       "layout": {
         "translateOffset": [
-          313,
-          59
+          308,
+          -2
         ],
         "pixelClipExtent": [
-          -52,
-          -27,
-          57,
-          30
+          -57,
+          -73,
+          57.5,
+          72
         ]
       },
       "bounds": [
@@ -385,75 +385,75 @@
     },
     {
       "code": "FR-PF",
-      "name": "Polynésie française",
+      "name": "Polynésie française (îles de la Société)",
       "projection": {
         "id": "mercator",
         "family": "CYLINDRICAL",
         "parameters": {
           "center": [
-            -150.55,
-            -17.11
+            -150.7,
+            -17.16
           ],
           "scaleMultiplier": 1
         }
       },
       "layout": {
         "translateOffset": [
-          311,
-          203
+          366,
+          -125
         ],
         "pixelClipExtent": [
+          -115,
           -50,
-          -41,
-          59,
-          30
+          114,
+          50
         ]
       },
       "bounds": [
         [
-          -154,
-          -28
+          -153,
+          -18.2
         ],
         [
-          -134,
-          -7
+          -148.4,
+          -16
         ]
       ]
     },
     {
       "code": "FR-PF-2",
-      "name": "Polynésie française (îles éloignées)",
+      "name": "Polynésie française (îles Marquises)",
       "projection": {
         "id": "mercator",
         "family": "CYLINDRICAL",
         "parameters": {
           "center": [
-            -150.55,
-            -17.11
+            -139.67,
+            -9.25
           ],
           "scaleMultiplier": 1
         }
       },
       "layout": {
         "translateOffset": [
-          297,
-          122
+          423,
+          -2
         ],
         "pixelClipExtent": [
-          -36,
-          -33,
-          73,
-          40
+          -57.5,
+          -73,
+          57,
+          72
         ]
       },
       "bounds": [
         [
-          -154,
-          -28
+          -141,
+          -11
         ],
         [
-          -134,
-          -7
+          -138.3,
+          -7.7
         ]
       ]
     },
@@ -465,22 +465,22 @@
         "family": "CYLINDRICAL",
         "parameters": {
           "center": [
-            165.8,
-            -21.07
+            165.88,
+            -21.15
           ],
           "scaleMultiplier": 1
         }
       },
       "layout": {
         "translateOffset": [
-          313,
-          -13
+          366,
+          160
         ],
         "pixelClipExtent": [
-          -52,
-          -41,
-          57,
-          45.4
+          -115,
+          -90,
+          114,
+          90
         ]
       },
       "bounds": [
