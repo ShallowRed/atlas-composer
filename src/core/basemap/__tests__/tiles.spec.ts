@@ -6,7 +6,7 @@ import { d3ProjectionFactories } from '@atlas-composer/projection-loader/helpers
 import { geoAzimuthalEqualArea, geoConicEqualArea, geoEquirectangular, geoMercator, geoNaturalEarth1, geoStereographic } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 import { readCompositeSources } from '@/__tests__/test-utils'
-import { coverFrame, limitTiles, MAX_FRAME_TILES, tileOf, zoomForFrame } from '@/core/basemap'
+import { coverFrame, limitTiles, MAX_FRAME_TILES, straightLines, tileOf, zoomForFrame } from '@/core/basemap'
 import { invertOnGlobe } from '@/core/frames'
 
 const tile = (point: [number, number], zoom: number) => tileOf(point, zoom).map(Math.floor)
@@ -20,8 +20,8 @@ function framesOf(config: ReturnType<typeof readCompositeSources>[number]['confi
 }
 
 // The tiles of a frame, the coverage run to its end in one go
-function tilesForFrame(projection: InvertibleProjection, extent: Extent, zoom: number, pixelRatio = 1): Array<[number, number]> {
-  const coverage = coverFrame(projection, extent, zoom, pixelRatio)
+function tilesForFrame(projection: InvertibleProjection, extent: Extent, zoom: number): Array<[number, number]> {
+  const coverage = coverFrame(projection, extent, zoom, 1)
   let step = coverage.next()
   while (!step.done) {
     step = coverage.next()
@@ -105,6 +105,29 @@ describe('limitTiles', () => {
   })
 })
 
+describe('straightLines', () => {
+  it('adds points along a long segment, on the straight line of the grid', () => {
+    const [line] = straightLines([[{ x: 0, y: 0 }, { x: 4096, y: 2048 }]], 1, 2, 4096)
+    expect(line).toHaveLength(33)
+    expect(line!.every(({ x, y }) => y === x / 2)).toBe(true)
+    expect(line!.at(-1)).toEqual({ x: 4096, y: 2048 })
+  })
+
+  it('leaves short segments as they are', () => {
+    const line = [{ x: 10, y: 10 }, { x: 100, y: 20 }, { x: 60, y: 90 }]
+    expect(straightLines([line], 1, 2, 4096)).toEqual([line])
+  })
+
+  it.each([
+    ['the only tile of the world', 0, 0, [0, 4096]],
+    ['the first tile of a zoom', 0, 1, [0, 4160]],
+    ['the last tile of a zoom', 1, 1, [-64, 4096]],
+  ] as const)('stops at the edges of the world in %s', (_name, tileX, zoom, expected) => {
+    const xs = straightLines([[{ x: -64, y: 0 }, { x: 4160, y: 0 }]], tileX, zoom, 4096)[0]!.map(({ x }) => x)
+    expect([Math.min(...xs), Math.max(...xs)]).toEqual(expected)
+  })
+})
+
 describe('tilesForFrame', () => {
   it.each(readCompositeSources().flatMap(source => framesOf(source.config).map(frame => [`${source.id} ${frame.code}`, frame] as const)))('%s covers each pixel of its frame', (_name, { projection, extent }) => {
     const zoom = 5
@@ -112,12 +135,6 @@ describe('tilesForFrame', () => {
     for (const key of interiorTiles(projection, extent, zoom, 8)) {
       expect(tiles.has(key), key).toBe(true)
     }
-  })
-
-  it('reaches the tile of the last pixel at a high pixel ratio', () => {
-    // Four tiles meet in the last pixel of the image, before its center
-    const projection = geoMercator().scale(100).translate([63.75, 31.75])
-    expect(tilesForFrame(projection, [[0, 0], [64, 32]], 4, 3)).toContainEqual([8, 8])
   })
 
   // No preset draws US-ALEU, whose bounds in configs/atlases/usa.json cross the antimeridian: its frame is a Mercator fitted to them

@@ -10,8 +10,12 @@ interface RasterSourceDefinition extends BasemapAttribution {
   tiles: string
   tileSize: number
   maxZoom: number
-  // Terrarium: the altitude of each pixel in its red, green and blue, shaded in the browser
-  encoding?: 'terrarium'
+}
+
+// Terrarium: the altitude of each pixel in its red, green and blue, shaded in the browser
+interface ReliefSourceDefinition extends RasterSourceDefinition {
+  // The vector source of the water, whose tiles have the size of the tiles of altitudes
+  water: 'streets'
 }
 
 interface VectorSourceDefinition extends BasemapAttribution {
@@ -22,17 +26,18 @@ interface VectorSourceDefinition extends BasemapAttribution {
   maxZoom: number
 }
 
-export type BasemapSourceDefinition = RasterSourceDefinition | VectorSourceDefinition
+export type BasemapSourceDefinition = RasterSourceDefinition | ReliefSourceDefinition | VectorSourceDefinition
 
 export const BASEMAP_SOURCE_DEFINITIONS = {
   relief: {
     kind: 'raster',
-    tiles: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
-    tileSize: 256,
+    tiles: 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp',
+    tileSize: 512,
     maxZoom: 12,
-    encoding: 'terrarium',
-    attributionSummary: 'Terrain Tiles on AWS',
-    attribution: 'Relief shaded and reprojected from Terrain Tiles on AWS: USGS 3DEP, SRTM and GMTED2010; NOAA ETOPO1; Copernicus EU-DEM; ©\u00A0Kartverket; ©\u00A0LINZ, Crown copyright; ©\u00A0Commonwealth of Australia (Geoscience Australia); Open Government Licence – Canada; INEGI; ©\u00A0offene Daten Österreichs (DGM Österreich); ©\u00A0Environment Agency; ArcticDEM (NSF, DigitalGlobe)',
+    water: 'streets',
+    attributionSummary: 'Mapterhorn, OpenFreeMap ©\u00A0OpenStreetMap',
+    // Copernicus asks for its notice of a modified model and for its sentence on liability (article 6 of the license of WorldDEM-30)
+    attribution: 'Relief shaded and reprojected from Mapterhorn and its sources https://mapterhorn.com/attribution, produced using Copernicus WorldDEM-30 ©\u00A0DLR e.V. 2010-2014 and ©\u00A0Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. Water from OpenFreeMap ©\u00A0OpenMapTiles, ©\u00A0OpenStreetMap contributors',
   },
   imagery: {
     kind: 'raster',
@@ -56,7 +61,18 @@ export type BasemapSource = 'none' | keyof typeof BASEMAP_SOURCE_DEFINITIONS
 
 export const BASEMAP_SOURCES = ['none', ...Object.keys(BASEMAP_SOURCE_DEFINITIONS)] as BasemapSource[]
 
-// The folder of the tiles of a raster source, up to the last slash before its first placeholder: a policy or a filter that admits it admits no other service of the same host
-export function rasterTilesPrefix({ tiles }: RasterSourceDefinition): string {
-  return tiles.slice(0, tiles.lastIndexOf('/', tiles.indexOf('{')) + 1)
+// The address of a tile
+export function tileUrl(template: string, zoom: number, x: number, y: number): string {
+  return template.replace('{z}', String(zoom)).replace('{x}', String(x)).replace('{y}', String(y))
+}
+
+// The addresses that a source requests, each up to a slash: a policy or a filter that admits them admits no other service of the same host.
+// A raster source gives the folder of its tiles, before their first placeholder; the template of a vector source comes from its TileJSON, whose host it shares
+export function sourceAddresses(source: BasemapSourceDefinition): string[] {
+  if (source.kind === 'vector') {
+    return [`${new URL(source.tileJson).origin}/`]
+  }
+  const { tiles } = source
+  const folder = tiles.slice(0, tiles.lastIndexOf('/', tiles.indexOf('{')) + 1)
+  return 'water' in source ? [folder, ...sourceAddresses(BASEMAP_SOURCE_DEFINITIONS[source.water])] : [folder]
 }

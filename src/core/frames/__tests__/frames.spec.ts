@@ -17,6 +17,7 @@ import {
   provisionalPlacements,
   visibleLabels,
   withClipExtent,
+  withPrecision,
 } from '@/core/frames'
 import { presetFrames, projectionLoader, unclippedPresetProjections } from '@/services/rendering/preset-frames'
 
@@ -79,6 +80,35 @@ describe('withClipExtent', () => {
     withClipExtent({ projection, extent: PIXELS }, draw)
     expect(draw).toHaveBeenCalledOnce()
     expect(projection.clipExtent!()).toBeNull()
+  })
+})
+
+describe('withPrecision', () => {
+  const OWN = Math.SQRT1_2
+
+  it('draws with the given precision, then gives the projection its own back', () => {
+    const { projection } = conicFrame('FR')
+    const precisions: unknown[] = []
+    withPrecision({ projection }, 0.1, () => {
+      precisions.push(projection.precision!())
+    })
+    expect(precisions[0]).toBeCloseTo(0.1)
+    expect(projection.precision!()).toBeCloseTo(OWN)
+  })
+
+  it('gives the precision back after a drawing that throws', () => {
+    const { projection } = conicFrame('FR')
+    expect(() => withPrecision({ projection }, 0.1, () => {
+      throw new Error('drawing')
+    })).toThrow('drawing')
+    expect(projection.precision!()).toBeCloseTo(OWN)
+  })
+
+  it('keeps a finer precision', () => {
+    const { projection } = conicFrame('FR', conic => conic.precision(0.05))
+    withPrecision({ projection }, 0.1, () => {
+      expect(projection.precision!()).toBeCloseTo(0.05)
+    })
   })
 })
 

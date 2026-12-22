@@ -52,14 +52,18 @@ export function sampleTiles(tiles: Map<string, Uint8ClampedArray | null>, n: num
     locate(x0 + 1, y0 + 1, base, baseX, baseY)
     const d11 = corner.data!
     const o11 = corner.offset
-    const w00 = (1 - wx) * (1 - wy)
-    const w10 = wx * (1 - wy)
-    const w01 = (1 - wx) * wy
-    const w11 = wx * wy
-    out[o] = d00[o00]! * w00 + d10[o10]! * w10 + d01[o01]! * w01 + d11[o11]! * w11
-    out[o + 1] = d00[o00 + 1]! * w00 + d10[o10 + 1]! * w10 + d01[o01 + 1]! * w01 + d11[o11 + 1]! * w11
-    out[o + 2] = d00[o00 + 2]! * w00 + d10[o10 + 2]! * w10 + d01[o01 + 2]! * w01 + d11[o11 + 2]! * w11
-    out[o + 3] = 255
+    // A transparent pixel counts by its opacity: it leaves the color of its neighbors as it is
+    const a00 = d00[o00 + 3]! * (1 - wx) * (1 - wy)
+    const a10 = d10[o10 + 3]! * wx * (1 - wy)
+    const a01 = d01[o01 + 3]! * (1 - wx) * wy
+    const a11 = d11[o11 + 3]! * wx * wy
+    const alpha = a00 + a10 + a01 + a11
+    if (alpha > 0) {
+      out[o] = (d00[o00]! * a00 + d10[o10]! * a10 + d01[o01]! * a01 + d11[o11]! * a11) / alpha
+      out[o + 1] = (d00[o00 + 1]! * a00 + d10[o10 + 1]! * a10 + d01[o01 + 1]! * a01 + d11[o11 + 1]! * a11) / alpha
+      out[o + 2] = (d00[o00 + 2]! * a00 + d10[o10 + 2]! * a10 + d01[o01 + 2]! * a01 + d11[o11 + 2]! * a11) / alpha
+    }
+    out[o + 3] = alpha
     return true
   }
 }

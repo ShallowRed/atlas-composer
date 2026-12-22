@@ -57,7 +57,7 @@ On push to `main`, `.github/workflows/release.yml` runs `check.yml` and opens or
 
 `pnpm basemaps:render` serves `dist` and pre-renders WebP relief images for the initial view of each atlas with a preset (failures warn and never block deployment). Locally, `pnpm build` then `pnpm basemaps:render` writes the `dev` cache for `pnpm preview`.
 
-`pnpm build` injects a Content Security Policy `<meta>` tag via `scripts/vite-plugins.ts`, hashing inline scripts and allowing raster tile URL prefixes and origins of vector basemaps and other declared feeds in `connect-src`. Declare any new external host in an import-free `src/core/` module, add it to `scripts/vite-plugins.ts` and verify with `pnpm preview`.
+`pnpm build` injects a Content Security Policy `<meta>` tag via `scripts/vite-plugins.ts`, hashing inline scripts and allowing the addresses of each basemap source (`sourceAddresses` in `src/core/basemap/sources.ts`) and the other declared feeds in `connect-src`. Declare any new external host in an import-free `src/core/` module, add it to `scripts/vite-plugins.ts` and verify with `pnpm preview`.
 
 ## Debug logs
 

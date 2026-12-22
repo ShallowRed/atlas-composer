@@ -34,6 +34,7 @@ export interface InvertibleProjection {
 interface FrameProjection extends InvertibleProjection, GeoStreamWrapper {
   clipAngle?: () => number | null
   clipExtent?: { (): Extent | null, (extent: Extent | null): unknown }
+  precision?: { (): number, (precision: number): unknown }
 }
 
 // A frame drawn later covers the labels of the frames under it, unless both frames share the same rounded extent
@@ -79,6 +80,22 @@ export function withClipExtent({ projection, extent }: Pick<ProjectionFrame, 'pr
   }
   finally {
     projection.clipExtent!(own)
+  }
+}
+
+// Runs a drawing with the curves of a projection at most this far from their true line, in units of the canvas, then gives the projection its own precision back
+export function withPrecision({ projection }: Pick<ProjectionFrame, 'projection'>, precision: number, draw: () => undefined): void {
+  const own = projection.precision?.()
+  if (own === undefined || own <= precision) {
+    draw()
+    return
+  }
+  projection.precision!(precision)
+  try {
+    draw()
+  }
+  finally {
+    projection.precision!(own)
   }
 }
 
