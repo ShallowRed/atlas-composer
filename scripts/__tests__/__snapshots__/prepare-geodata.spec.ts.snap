@@ -16,14 +16,14 @@ exports[`prepareAtlasData > prepares the territories and the metadata of europe 
 
 exports[`prepareAtlasData > prepares the territories and the metadata of france in 10m 1`] = `
 {
-  "metadata": "e10a8ed317bd142f1473a8c10589353db951d186cafe4fbaa53e8ec5d452d63f",
+  "metadata": "1502864ff55373d2178d0a623db2f9504d69352753085a0f0d2c8b61aa910ec1",
   "territories": "671a1160f0c8acbe2ee1ac1507987e18cd8c383e81f4d918cd098972864b83c9",
 }
 `;
 
 exports[`prepareAtlasData > prepares the territories and the metadata of france in 50m 1`] = `
 {
-  "metadata": "acbbb4359b0264952b766be5ddba161285bb1789d881b6cb297a6b379274fe72",
+  "metadata": "4ea9ee79863aab4c9c8818bedca7390e667616c5095a54956be4e4baed1eda05",
   "territories": "a4c70cd4495d573a48d80ccb1fa3971542a993e95b56c84a6b31f9a1d7557421",
 }
 `;

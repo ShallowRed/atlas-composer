@@ -100,7 +100,7 @@ describe('atlas store', () => {
     atlasStore.selectedAtlasId = FRANCE
     await atlasStore.loadAtlas(FRANCE)
 
-    expect(atlasStore.latitudeBand('FR-MET')).toEqual([41, 51])
+    expect(atlasStore.latitudeBand('FR-MET')).toEqual([41, 51.1])
     expect(atlasStore.latitudeBand('XX')).toBeNull()
   })
 
@@ -110,7 +110,7 @@ describe('atlas store', () => {
     await atlasStore.loadAtlas(FRANCE)
 
     const [south, north] = atlasStore.displayedLatitudeBand(['FR-MET', 'FR-GF'])!
-    expect(north).toBe(51)
+    expect(north).toBe(51.1)
     expect(south).toBeLessThan(10)
     expect(atlasStore.displayedLatitudeBand([])).toBeNull()
   })

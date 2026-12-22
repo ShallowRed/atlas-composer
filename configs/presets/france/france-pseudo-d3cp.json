@@ -6,7 +6,7 @@
     "atlasName": "France",
     "exportDate": "2025-10-16T16:00:00.000Z",
     "createdWith": "d3-composite-projections alignment",
-    "notes": "Layout adapted from geoConicConformalFrance of d3-composite-projections; the conic is on an upright globe, with the standard parallels of metropolitan France"
+    "notes": "Layout adapted from geoConicConformalFrance of d3-composite-projections; the conic is on an upright globe, with the standard parallels of metropolitan France, and FR-WF has the scale that shows Wallis and Futuna in its frame"
   },
   "referenceScale": 2700,
   "canvasDimensions": {
@@ -82,7 +82,7 @@
           15.83
         ],
         [
-          -61,
+          -60.9,
           16.52
         ]
       ]
@@ -119,7 +119,7 @@
           14.39
         ],
         [
-          -60.81,
+          -60.75,
           14.88
         ]
       ]
@@ -152,7 +152,7 @@
       },
       "bounds": [
         [
-          -54.5,
+          -54.7,
           1.48
         ],
         [
@@ -317,10 +317,10 @@
         "family": "CYLINDRICAL",
         "parameters": {
           "center": [
-            -178.1,
-            -14.3
+            -177.15,
+            -13.78
           ],
-          "scaleMultiplier": 2.7
+          "scaleMultiplier": 0.9
         }
       },
       "layout": {
@@ -452,7 +452,7 @@
           -22.7
         ],
         [
-          168,
+          168.2,
           -19.5
         ]
       ]
