@@ -14,9 +14,6 @@ import { CompositeProjection } from '@/services/projection/composite-projection'
 import { D3MapRenderer } from '@/services/rendering/d3-map-renderer'
 import { createTerritoryCode } from '@/types/branded'
 import { isConicProjection } from '@/types/d3-geo-extended'
-import { logger } from '@/utils/logger'
-
-const debug = logger.render.cartographer
 
 // The projection whose scale simplifies a territory, or undefined when the territory has none
 type TerritoryProjection = (feature: GeoJSON.Feature) => GeoProjection | undefined
@@ -98,10 +95,12 @@ export class Cartographer {
 
   constructor(
     geoDataConfig: GeoDataConfig,
-    composite: CustomCompositeSetup,
+    { entryProvider, parameterProvider, activeTerritoryProvider, referenceScale }: CustomCompositeSetup,
   ) {
     this.geoDataService = new GeoDataService(geoDataConfig)
-    this.rebuildCompositeProjection(composite)
+    this.customComposite = new CompositeProjection(entryProvider, parameterProvider, activeTerritoryProvider, referenceScale)
+    this.parameterProvider = parameterProvider
+    this.entryProvider = entryProvider
   }
 
   get lastProjection(): GeoProjection | null {
@@ -132,13 +131,6 @@ export class Cartographer {
     if (this.customComposite && scale !== undefined) {
       this.customComposite.updateReferenceScale(scale)
     }
-  }
-
-  rebuildCompositeProjection({ entryProvider, parameterProvider, activeTerritoryProvider, referenceScale }: CustomCompositeSetup): void {
-    this.customComposite = new CompositeProjection(entryProvider, parameterProvider, activeTerritoryProvider, referenceScale)
-    this.parameterProvider = parameterProvider
-    this.entryProvider = entryProvider
-    debug('Built composite projection')
   }
 
   // Each territory simplified to the scale of the projection that draws it, at its centroid, and the meshes of their borders

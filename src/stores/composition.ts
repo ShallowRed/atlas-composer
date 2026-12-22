@@ -283,14 +283,7 @@ export const useCompositionStore = defineStore('composition', () => {
         return geoDataResult
       }
       appStore.setReady()
-
-      // The stores hold the preset: a rendering failure leaves the application ready
-      try {
-        updateCartographer(preset.config.referenceScale)
-      }
-      catch (error) {
-        return err({ code: 'PRESET_APPLICATION_FAILED', presetId, reason: failureReason(error) })
-      }
+      updateCartographer(preset.config.referenceScale)
 
       return ok(undefined)
     }
@@ -303,18 +296,14 @@ export const useCompositionStore = defineStore('composition', () => {
     }
   }
 
+  // The composite reads the stores at each render; until the next one, it keeps the frames where the map drew them
   function updateCartographer(referenceScale: number): void {
     const cartographer = geoDataStore.cartographer
     if (!cartographer) {
       return
     }
 
-    cartographer.rebuildCompositeProjection({
-      entryProvider: entriesStore.entryProvider,
-      parameterProvider: parameterStore.parameterProvider,
-      activeTerritoryProvider: viewStore.activeTerritoryProvider,
-      referenceScale,
-    })
+    cartographer.updateReferenceScale(referenceScale)
     geoDataStore.triggerRender()
   }
 

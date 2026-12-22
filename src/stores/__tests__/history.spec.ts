@@ -119,6 +119,20 @@ describe('the history of the composition', () => {
     })
   })
 
+  it('keeps the frames where the map drew them until the next render', async () => {
+    const { cartographer } = await openFreeWorldWithCartographer()
+    useAppStore().state = 'ready'
+    const composition = useCompositionStore()
+    step(() => composition.addZone(EUROPE_BOX))
+    step(() => composition.addZone(JAPAN_BOX))
+    cartographer!.customComposite!.build(960, 500)
+    const drawn = cartographer!.customComposite!.getCompositionBorders()
+
+    composition.undo()
+
+    expect(cartographer!.customComposite!.getCompositionBorders()).toEqual(drawn)
+  })
+
   it('goes back to the empty free world, then gives its zones back', async () => {
     await openFreeWorldWithCartographer()
     useAppStore().state = 'ready'
