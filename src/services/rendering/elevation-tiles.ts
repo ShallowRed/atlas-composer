@@ -53,7 +53,7 @@ function extendSouth(elevations: Float32Array, zoom: number, y: number, tileSize
 }
 
 async function load(url: string, zoom: number, y: number, tileSize: number): Promise<ElevationTile | null> {
-  // Firefox has no VideoFrame when it resists fingerprinting: its relief is flat
+  // Firefox has no VideoFrame when it resists fingerprinting: its tiles count as missing
   if (!('VideoFrame' in globalThis)) {
     return null
   }
