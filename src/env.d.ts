@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  // The commit of the deployment, which keeps the cached basemaps of two deployments apart
-  readonly VITE_BASEMAP_BUILD_ID?: string
+  // The commit of the deployment: it keeps the cached basemaps of two deployments apart, and goes with each error report
+  readonly VITE_COMMIT_SHA?: string
 }
 
 // Baseline 2025, absent from lib.dom of TypeScript: https://developer.mozilla.org/docs/Web/API/SVGImageElement/decode

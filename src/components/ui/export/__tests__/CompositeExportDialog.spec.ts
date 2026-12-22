@@ -72,6 +72,24 @@ describe('compositeExportDialog', () => {
     })
   })
 
+  it('reports the exception of a download, and not the refusal of the clipboard', async () => {
+    vi.spyOn(useGeoDataStore(), 'exportConfiguration').mockReturnValue(ok({ version: '1.2' } as CompositeProjectionConfig))
+    const reportError = vi.spyOn(useTelemetryStore(), 'reportError')
+    const unexpected = new Error('Unexpected')
+    createObjectURL.mockImplementationOnce(() => {
+      throw unexpected
+    })
+    writeText.mockRejectedValueOnce(new DOMException('refused', 'NotAllowedError'))
+    const wrapper = open()
+
+    await clickButton(wrapper, 'export.copyToClipboard')
+    await flushPromises()
+    expect(reportError).not.toHaveBeenCalled()
+
+    await clickButton(wrapper, 'export.downloadFile')
+    expect(reportError.mock.calls).toEqual([[unexpected]])
+  })
+
   it('downloads the file of format 1.2 with the proposal, without the reference and the zones of a layout', async () => {
     await openFreeWorldWithCartographer()
     useCompositionStore().addZone([[-10, 35], [30, 60]])

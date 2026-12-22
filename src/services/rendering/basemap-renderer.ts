@@ -98,7 +98,7 @@ const shadedTiles = new TileCache<Uint8ClampedArray>(RELIEF_CACHE_BYTES)
 const tileJsonTemplates = new Map<string, Promise<string | null>>()
 
 // The images of the basemaps of the initial views, rendered at deployment
-const CACHE_DIRECTORY = `${BASEMAP_CACHE_DIRECTORY}/${import.meta.env.VITE_BASEMAP_BUILD_ID ?? 'dev'}`
+const CACHE_DIRECTORY = `${BASEMAP_CACHE_DIRECTORY}/${import.meta.env.VITE_COMMIT_SHA ?? 'dev'}`
 const FINGERPRINT_PATTERN = /^[a-z0-9-]+$/
 let cachedFingerprints: Promise<Set<string>> | null = null
 

@@ -97,6 +97,26 @@ describe('browser storage', () => {
   })
 })
 
+describe('the library of the error reports', () => {
+  const STATIC_IMPORT = 'import { captureException } from \'@sentry/browser\'\n\nexport { captureException }'
+  const DYNAMIC_IMPORTS = 'export const library = import(\'@sentry/browser\')\nexport const client = import(\'@/services/telemetry/error-client\')'
+  const CLIENT_IMPORT = 'import { createErrorClient } from \'@/services/telemetry/error-client\'\n\nexport { createErrorClient }'
+  // Each folder that replaces the options of these rules
+  const FILES = [...LAYER_FILES, 'src/core/positioning/example.ts', 'src/core/territories/example.ts', 'src/services/telemetry/error-reporting.ts', 'src/main.ts']
+
+  it.each(FILES)('is refused in %s, with its client', async (filePath) => {
+    expect(await messagesOf(filePath, STATIC_IMPORT, 'no-restricted-imports')).toHaveLength(1)
+    expect(await messagesOf(filePath, DYNAMIC_IMPORTS, 'no-restricted-syntax')).toHaveLength(2)
+    expect((await messagesOf(filePath, CLIENT_IMPORT, 'no-restricted-imports')).some(message => message.includes('error-reporting.ts loads this file by import()'))).toBe(true)
+  })
+
+  it('is accepted in its client, which keeps the other refusals of the services', async () => {
+    const client = 'src/services/telemetry/error-client.ts'
+    expect(await messagesOf(client, STATIC_IMPORT, 'no-restricted-imports')).toEqual([])
+    expect(await messagesOf(client, 'import { useUIStore } from \'@/stores/ui\'\n\nexport { useUIStore }', 'no-restricted-imports')).toHaveLength(1)
+  })
+})
+
 describe('the copies of the options of @antfu/eslint-config', () => {
   const PROJECT_GLOBALS = new Set(['fetch', 'localStorage', 'sessionStorage'])
   const PROJECT_OBJECTS = new Set(['window', 'globalThis'])

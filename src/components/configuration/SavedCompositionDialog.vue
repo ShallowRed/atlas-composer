@@ -8,6 +8,7 @@ import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { usePointerHeld } from '@/composables/usePointerHeld'
 import { useCompositionStore } from '@/stores/composition'
 import { useSavedCompositionStore } from '@/stores/saved-composition'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
 import { downloadBlob } from '@/utils/download'
 import { logger } from '@/utils/logger'
@@ -17,6 +18,7 @@ const debug = logger.vue.component
 const { t, d } = useI18n()
 const compositionStore = useCompositionStore()
 const savedComposition = useSavedCompositionStore()
+const telemetryStore = useTelemetryStore()
 const uiStore = useUIStore()
 const { pendingMessage } = useCompositionLossGuard()
 
@@ -91,6 +93,7 @@ function download({ text, atlasId, date }: { text: string, atlasId: string | nul
   }
   catch (error) {
     debug('Failed to download the saved composition: %o', error)
+    telemetryStore.reportError(error)
     uiStore.showToast(t('export.downloadError'), 'error')
     return false
   }

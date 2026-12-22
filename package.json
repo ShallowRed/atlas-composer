@@ -58,6 +58,7 @@
     "@atlas-composer/projection-loader": "workspace:*",
     "@atlas-composer/specification": "workspace:*",
     "@mapbox/vector-tile": "^3.0.0",
+    "@sentry/browser": "10.76.2",
     "d3": "^7.9.2",
     "d3-geo": "^3.1.2",
     "daisyui": "^5.8.3",

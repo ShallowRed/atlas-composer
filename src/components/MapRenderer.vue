@@ -11,11 +11,13 @@ import { useSliderState } from '@/composables/useSliderState'
 import { useTerritoryCursor } from '@/composables/useTerritoryCursor'
 import { TRANSITION_DURATION } from '@/config/transitions'
 import { useGeoDataStore } from '@/stores/geoData'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { logger } from '@/utils/logger'
 
 const debug = logger.vue.component
 
 const geoDataStore = useGeoDataStore()
+const telemetryStore = useTelemetryStore()
 const mapContainer = ref<HTMLElement>()
 
 const { size, renderSvg, applyOverlays, applyBasemap, dispose: disposeBasemap, basemapResult, basemapLoading } = useMapRender()
@@ -166,6 +168,7 @@ async function renderMap() {
   catch (err) {
     error.value = err instanceof Error ? err.message : 'Error rendering map'
     console.error('Error rendering map', err)
+    telemetryStore.reportError(err)
   }
   finally {
     isLoading.value = false
