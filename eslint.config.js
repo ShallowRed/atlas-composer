@@ -84,13 +84,18 @@ const ANTFU_PROPERTIES = [
   { property: '__lookupSetter__', message: 'Use `Object.getOwnPropertyDescriptor` instead.' },
 ]
 
-const FETCH_FILES = ['src/services/data/json-file-loader.ts', 'src/services/rendering/basemap-renderer.ts', 'src/services/telemetry/audience-client.ts']
-const FETCH_GLOBAL = { name: 'fetch', message: 'src/services/data/json-file-loader.ts reads the JSON files of the site, src/services/rendering/basemap-renderer.ts the tiles of the basemap, and src/services/telemetry/audience-client.ts sends the audience events.' }
+const FETCH_FILES = ['src/services/data/json-file-loader.ts', 'src/services/rendering/basemap-renderer.ts', 'src/services/rendering/elevation-tiles.ts', 'src/services/telemetry/audience-client.ts']
+const FETCH_GLOBAL = { name: 'fetch', message: 'src/services/data/json-file-loader.ts reads the JSON files of the site, src/services/rendering/basemap-renderer.ts and elevation-tiles.ts of the same folder the tiles of the basemap, and src/services/telemetry/audience-client.ts sends the audience events.' }
 
 const STORAGE_FILES = ['src/services/storage/saved-composition.ts', 'src/services/storage/audience-choice.ts', 'src/i18n/index.ts', 'src/main.ts']
 const STORAGE_MESSAGE = 'src/services/storage/saved-composition.ts keeps the composition of the editor in the browser storage, src/services/storage/audience-choice.ts the refusal to be counted, src/i18n/index.ts the locale and src/main.ts the debug flag.'
 const STORAGE_GLOBALS = ['localStorage', 'sessionStorage'].map(name => ({ name, message: STORAGE_MESSAGE }))
 const STORAGE_PROPERTIES = ['window', 'globalThis'].flatMap(object => ['localStorage', 'sessionStorage'].map(property => ({ object, property, message: STORAGE_MESSAGE })))
+const CANVAS_PIXELS = {
+  property: 'getImageData',
+  message: 'A browser that resists fingerprinting adds noise to the pixels read from a canvas: src/services/rendering/elevation-tiles.ts reads the altitudes of a tile without a canvas.',
+}
+
 const STORAGE_COMPOSABLES = {
   name: '@vueuse/core',
   importNames: ['useStorage', 'useLocalStorage', 'useSessionStorage', 'useStorageAsync'],
@@ -253,7 +258,7 @@ export default antfu({
   files: ['src/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-properties': ['error', ...ANTFU_PROPERTIES, ...STORAGE_PROPERTIES],
+    'no-restricted-properties': ['error', ...ANTFU_PROPERTIES, ...STORAGE_PROPERTIES, CANVAS_PIXELS],
   },
 }, {
   files: ['src/core/**'],

@@ -7,12 +7,13 @@ import type { Result } from '@/core/types/result'
 import { inExtent } from '@atlas-composer/projection-core'
 import { VectorTile } from '@mapbox/vector-tile'
 import { geoPath } from 'd3-geo'
-import { decode as decodePng } from 'fast-png'
 import { PbfReader } from 'pbf'
-import { BASEMAP_CACHE_DIRECTORY, BASEMAP_SOURCE_DEFINITIONS, coverFrame, labelsToDraw, limitTiles, sampleTiles, shadeTile, terrariumElevations, tilePositions, zoomForFrame } from '@/core/basemap'
+import { BASEMAP_CACHE_DIRECTORY, BASEMAP_SOURCE_DEFINITIONS, coverFrame, labelsToDraw, limitTiles, sampleTiles, shadeTile, tilePositions, zoomForFrame } from '@/core/basemap'
 import { clampExtent, hasNonEmptyExtent, pixelExtent, withClipExtent } from '@/core/frames'
 import { err, ok } from '@/core/types/result'
 import { JsonFileLoader } from '@/services/data/json-file-loader'
+import { elevationTile } from '@/services/rendering/elevation-tiles'
+import { TileCache } from '@/services/rendering/tile-cache'
 
 export interface BasemapRenderOptions {
   width: number
@@ -36,67 +37,18 @@ type VectorLayers = Record<string, VectorFeature[]>
 
 const VECTOR_LAYERS = ['water', 'landcover', 'landuse', 'waterway', 'transportation', 'boundary', 'place'] as const
 const RASTER_CACHE_BYTES = 48 * 1024 * 1024
-const RELIEF_CACHE_BYTES = 32 * 1024 * 1024
+const SHADED_CACHE_BYTES = 32 * 1024 * 1024
 const VECTOR_CACHE_TILES = 256
 // Time after which a render goes back to the event loop
 const TIME_BUDGET_MS = 8
 
 class Interrupted extends Error {}
 
-// Least recently used entries leave first once the total weight exceeds the limit
-class TileCache<V> {
-  private entries = new Map<string, { value: V, weight: number }>()
-  private total = 0
-  private readonly limit: number
-
-  constructor(limit: number) {
-    this.limit = limit
-  }
-
-  get(key: string): V | undefined {
-    const entry = this.entries.get(key)
-    if (entry) {
-      this.entries.delete(key)
-      this.entries.set(key, entry)
-    }
-    return entry?.value
-  }
-
-  set(key: string, value: V, weight: number): void {
-    this.delete(key)
-    this.entries.set(key, { value, weight })
-    this.total += weight
-    for (const [oldest, entry] of this.entries) {
-      if (this.total <= this.limit || oldest === key) {
-        break
-      }
-      this.entries.delete(oldest)
-      this.total -= entry.weight
-    }
-  }
-
-  weigh(key: string, weight: number): void {
-    const entry = this.entries.get(key)
-    if (entry) {
-      this.set(key, entry.value, weight)
-    }
-  }
-
-  delete(key: string): void {
-    const entry = this.entries.get(key)
-    if (entry) {
-      this.entries.delete(key)
-      this.total -= entry.weight
-    }
-  }
-}
-
 // Shared by every map: a request follows no map's signal, so the interruption of one map leaves the others their tiles
 const rasterTiles = new TileCache<Promise<Blob | null>>(RASTER_CACHE_BYTES)
 const vectorTiles = new TileCache<Promise<VectorLayers | null>>(VECTOR_CACHE_TILES)
-const elevationTiles = new TileCache<Promise<Float32Array | null>>(RELIEF_CACHE_BYTES)
 // A shaded tile whose neighbors were all present: the edge of a tile depends on its neighbors
-const shadedTiles = new TileCache<Uint8ClampedArray>(RELIEF_CACHE_BYTES)
+const shadedTiles = new TileCache<Uint8ClampedArray>(SHADED_CACHE_BYTES)
 const tileJsonTemplates = new Map<string, Promise<string | null>>()
 
 // The images of the basemaps of the initial views, rendered at deployment
@@ -162,33 +114,6 @@ function rasterTile(url: string): Promise<Blob | null> {
     return blob
   })
   rasterTiles.set(url, promise, 0)
-  return promise
-}
-
-// Browsers that resist fingerprinting add noise to the pixels that a canvas reads back, and one unit of red is 256 meters: the PNG is decoded without a canvas
-function elevationTile(url: string): Promise<Float32Array | null> {
-  const cached = elevationTiles.get(url)
-  if (cached) {
-    return cached
-  }
-  const promise = fetchBody(url, response => response.arrayBuffer()).then((body) => {
-    let elevations: Float32Array | null = null
-    try {
-      const png = body && decodePng(new Uint8Array(body))
-      elevations = png && png.depth === 8 && png.channels >= 3 ? terrariumElevations(png.data, png.channels) : null
-    }
-    catch {
-      // A body that is not a PNG counts as a missing tile
-    }
-    if (elevations) {
-      elevationTiles.weigh(url, elevations.byteLength)
-    }
-    else {
-      elevationTiles.delete(url)
-    }
-    return elevations
-  })
-  elevationTiles.set(url, promise, 0)
   return promise
 }
 
@@ -277,6 +202,7 @@ async function decode(blob: Blob, tileSize: number): Promise<Uint8ClampedArray |
     const context = canvas.getContext('2d')!
     context.drawImage(bitmap, 0, 0, tileSize, tileSize)
     bitmap.close()
+    // eslint-disable-next-line no-restricted-properties -- the pixels of a satellite tile are colors to display; Firefox with privacy.resistFingerprinting returns false ones
     return context.getImageData(0, 0, tileSize, tileSize).data
   }
   catch {
