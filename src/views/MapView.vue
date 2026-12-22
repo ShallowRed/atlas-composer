@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { breakpointsTailwind, useActiveElement, useBreakpoints, useElementSize } from '@vueuse/core'
+import { breakpointsTailwind, useActiveElement, useBreakpoints, useElementSize, useMediaQuery } from '@vueuse/core'
 import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AtlasStep from '@/components/configuration/AtlasStep.vue'
@@ -42,6 +42,9 @@ const contentKey = computed(() => atlasStore.selectedAtlasId)
 const { hasSelectedTerritory } = useSelectedTerritory()
 
 const isBelowLg = useBreakpoints(breakpointsTailwind).smaller('lg')
+// The page scrolls under the map, which stays in view: the history buttons go over it, except in landscape, where the map can be taller than the screen
+const isPortrait = useMediaQuery('(orientation: portrait)')
+const isHistoryOverMap = computed(() => isBelowLg.value && isPortrait.value)
 const mapCard = useTemplateRef<InstanceType<typeof CardContainer>>('mapCard')
 const panel = useTemplateRef<InstanceType<typeof EditorPanel>>('panel')
 const { height: mapCardHeight } = useElementSize(mapCard, undefined, { box: 'border-box' })
@@ -92,7 +95,10 @@ watch(step, async () => {
         :step="step"
         @select="go"
       />
-      <HistoryControls class="flex-none self-center" />
+      <HistoryControls
+        v-if="!isHistoryOverMap || step === 'atlas'"
+        class="flex-none self-center"
+      />
     </div>
     <CompositionLossDialog />
     <SavedCompositionDialog />
@@ -117,7 +123,14 @@ watch(step, async () => {
                 v-if="step === 'zones'"
                 class="flex min-h-0 flex-1 flex-col max-lg:aspect-4/3 max-lg:flex-none"
               >
-                <ZoneDrawingMap @draw="compositionStore.addZone($event)" />
+                <ZoneDrawingMap @draw="compositionStore.addZone($event)">
+                  <template
+                    v-if="isHistoryOverMap"
+                    #corner
+                  >
+                    <HistoryControls over-map />
+                  </template>
+                </ZoneDrawingMap>
               </div>
               <Transition
                 v-else
@@ -129,6 +142,11 @@ watch(step, async () => {
                   class="relative min-h-0 flex-1"
                 >
                   <MapRenderer :inert="!compositionStore.isEditable" />
+                  <HistoryControls
+                    v-if="isHistoryOverMap"
+                    class="absolute bottom-2 right-2 z-10"
+                    over-map
+                  />
                   <button
                     v-if="canRetryHere"
                     type="button"
