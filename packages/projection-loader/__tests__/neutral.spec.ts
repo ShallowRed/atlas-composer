@@ -94,7 +94,7 @@ describe('neutral description', () => {
         + ' +step +proj=affine +s11=4200 +s22=-4200 +xoff=480 +yoff=250',
       // The frame of the configuration goes beyond the canvas on three sides
       clip: [[431.700001, 0], [960, 0], [960, 500], [431.700001, 500], [431.700001, 0]],
-      bounds: [[-9.5, 37], [-6.2, 42.2]],
+      bounds: [[-9.5, 36.9], [-6.2, 42.2]],
     })
   })
 
