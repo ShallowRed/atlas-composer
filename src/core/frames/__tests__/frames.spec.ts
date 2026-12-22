@@ -16,7 +16,7 @@ import {
   provisionalPlacements,
   visibleLabels,
 } from '@/core/frames'
-import { presetFrames, unclippedPresetProjections } from '@/services/rendering/preset-frames'
+import { presetFrames, projectionLoader, unclippedPresetProjections } from '@/services/rendering/preset-frames'
 
 describe('invertOnGlobe', () => {
   const world = geoNaturalEarth1().fitSize([960, 500], { type: 'Sphere' })
@@ -113,11 +113,18 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     expect(extentKey([[10.4, 20.6], [100.2, 200.8]])).toBe('10,21,100,201')
   })
 
-  it('frames the territories of france-proportional without cutting any island', () => {
-    const config = presetConfig('france-proportional')
+  it.each([
+    { presetId: 'france-standard', partial: [] },
+    { presetId: 'france-pseudo-d3cp', partial: ['FR-PF'] },
+    { presetId: 'france-proportional', partial: ['FR-PF', 'FR-PF-2'] },
+  ])('frames the territories of $presetId without cutting any island, and places each point of their coasts', ({ presetId, partial }) => {
+    const config = presetConfig(presetId)
+    const { width, height } = config.canvasDimensions
+    const composite = projectionLoader().load(config, { width, height })
     const extents = new Map(presetFrames(config).map(({ code, extent }) => [code, extent]))
     const contours = readAtlasContours('france', '10m')
     const cut: string[] = []
+    const unplaced = new Set<string>()
     const partlyShown = new Set<string>()
 
     for (const [code, projection] of unclippedPresetProjections(config)) {
@@ -133,11 +140,15 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
         if (isOutside) {
           partlyShown.add(code)
         }
+        if (isInside && coordinates.flat().some(point => composite(point as [number, number]) === null)) {
+          unplaced.add(code)
+        }
       }
     }
 
     expect(cut).toEqual([])
-    expect([...partlyShown]).toEqual(['FR-PF', 'FR-PF-2'])
+    expect([...unplaced]).toEqual([])
+    expect([...partlyShown]).toEqual(partial)
   })
 
   it('merges shared frames, excludes empty FR-TF, clamps Portugal and sorts by descending area', () => {

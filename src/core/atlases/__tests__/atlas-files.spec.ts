@@ -1,6 +1,8 @@
 import type { JSONAtlasConfig, JSONTerritoryConfig } from '#types'
 import { readdirSync, readFileSync } from 'node:fs'
+import { boundsFromArray, isPointInBounds } from '@atlas-composer/projection-core'
 import { describe, expect, it } from 'vitest'
+import { readAtlasConfig, readAtlasContours } from '@/__tests__/test-utils'
 
 const ATLAS_DIR = 'configs/atlases'
 
@@ -14,5 +16,17 @@ describe('atlas files', () => {
     for (const territory of atlas.territories) {
       expect(territory.name, territory.code).toEqual({ en: expect.any(String), fr: expect.any(String) })
     }
+  })
+
+  it('france gives each territory bounds that cover its coasts', () => {
+    const { territories } = readAtlasConfig<{ territories: JSONTerritoryConfig[] }>('france')
+    const uncovered = readAtlasContours('france', '10m').features.filter(({ geometry, properties }) => {
+      const bounds = boundsFromArray(territories.find(({ code }) => code === properties.code)!.bounds as [[number, number], [number, number]])
+      const { type, coordinates } = geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon
+      const points = type === 'Polygon' ? coordinates.flat() : coordinates.flat(2)
+      return points.some(([longitude, latitude]) => !isPointInBounds(longitude!, latitude!, bounds))
+    })
+
+    expect(uncovered.map(({ properties }) => properties.code)).toEqual([])
   })
 })
