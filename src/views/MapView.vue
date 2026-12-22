@@ -2,6 +2,7 @@
 import { breakpointsTailwind, useActiveElement, useBreakpoints, useElementSize, useMediaQuery } from '@vueuse/core'
 import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import AtlasStep from '@/components/configuration/AtlasStep.vue'
 import CompositionLossDialog from '@/components/configuration/CompositionLossDialog.vue'
 import DisplayOptionsSection from '@/components/configuration/DisplayOptionsSection.vue'
@@ -204,6 +205,13 @@ watch(step, async () => {
         </template>
       </MainLayout>
     </div>
+    <!-- The footer of the site is absent here, and a visitor who opens a shared link is counted from this page -->
+    <RouterLink
+      to="/privacy"
+      class="link link-hover mt-2 self-end text-xs text-base-content/70"
+    >
+      {{ t('footer.privacy') }}
+    </RouterLink>
   </div>
 </template>
 
