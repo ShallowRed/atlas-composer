@@ -30,22 +30,26 @@ describe('renderGlobeFootprint', () => {
     const franceScene = renderGlobeFootprint(
       presetConfig('france-proportional'),
       worldCountries,
-      new Map([['FR-PF', 'Polynésie française'], ['FR-PF-2', 'Polynésie française (îles éloignées)']]),
+      new Map(),
     )
 
     expect(franceScene.isGlobal).toBe(true)
     expect(franceScene.spherePath.length).toBeGreaterThan(0)
     expect(franceScene.antimeridianPath).toBe('')
     expect(franceScene.boxes.flatMap(box => box.codes)).not.toContain('FR-TF')
-    const pfBox = franceScene.boxes.find(box => box.codes.includes('FR-PF'))
-    expect(pfBox?.codes).toEqual(['FR-PF', 'FR-PF-2'])
-    expect(pfBox?.label).toBe('Polynésie française')
     for (const box of franceScene.boxes.filter(entry => entry.showLabel)) {
       expect(box.labelX).toBeGreaterThanOrEqual(8)
       expect(box.labelX).toBeLessThanOrEqual(franceScene.width - 8)
     }
     expect(franceScene.boxes.find(box => box.codes.includes('FR-MF'))?.showLabel).toBe(false)
     expect(franceScene.boxes.find(box => box.codes.includes('FR-BL'))?.showLabel).toBe(false)
+
+    const labels = new Map([['FR-PF', 'Polynésie française'], ['FR-PF-2', 'Polynésie française (îles éloignées)']])
+    const sharedBounds = renderGlobeFootprint(presetConfig('france-pseudo-d3cp'), worldCountries, labels)
+      .boxes
+      .find(box => box.codes.includes('FR-PF'))
+    expect(sharedBounds?.codes).toEqual(['FR-PF', 'FR-PF-2'])
+    expect(sharedBounds?.label).toBe('Polynésie française')
 
     const europeScene = renderGlobeFootprint(presetConfig('europe-standard'), worldCountries, new Map([['ZZ-1', 'Europe']]))
     expect(europeScene.isGlobal).toBe(true)

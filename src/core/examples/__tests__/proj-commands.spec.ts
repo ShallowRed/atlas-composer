@@ -56,7 +56,7 @@ describe('samplePointInFrame', () => {
   })
 
   it('falls back to inverting the clip center when bounds are omitted or project outside the frame', () => {
-    const config = REGISTRY_PRESETS.find(source => source.presetId === 'france-proportional')!.config
+    const config = REGISTRY_PRESETS.find(source => source.presetId === 'france-pseudo-d3cp')!.config
     const description = describeComposite(config)
     const { width, height } = config.canvasDimensions
     const subProjections = projectionLoader().createSubProjections(config, { scale: config.referenceScale, translate: [width / 2, height / 2] })
