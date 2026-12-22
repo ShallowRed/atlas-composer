@@ -11,8 +11,8 @@ function areRecordsEqual(a: object, b: object): boolean {
     && [...entriesA].every(([key, value]) => entriesB.has(key) && areValuesEqual(value, entriesB.get(key)))
 }
 
-function areValuesEqual(a: unknown, b: unknown): boolean {
-  if (a === b) {
+export function areValuesEqual(a: unknown, b: unknown): boolean {
+  if (a === b || Object.is(a, b)) {
     return true
   }
   if (Array.isArray(a) || Array.isArray(b)) {

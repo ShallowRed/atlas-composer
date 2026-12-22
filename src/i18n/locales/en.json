@@ -92,6 +92,11 @@
     "retry": "Try again",
     "export": "Export"
   },
+  "history": {
+    "label": "History",
+    "undo": "Undo",
+    "redo": "Redo"
+  },
   "share": {
     "button": "Share",
     "copied": "Copied!",

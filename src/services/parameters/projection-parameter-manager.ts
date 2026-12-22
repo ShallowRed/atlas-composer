@@ -32,6 +32,11 @@ function updateParameters(current: ProjectionParameters, update: ParameterUpdate
 export class ProjectionParameterManager {
   private territoryParameters: Map<string, ProjectionParameters> = new Map()
 
+  // The codes that hold parameters, active or not
+  getTerritoryCodes(): TerritoryCode[] {
+    return [...this.territoryParameters.keys()] as TerritoryCode[]
+  }
+
   getTerritoryParameters(territoryCode: TerritoryCode): ProjectionParameters {
     return { ...(this.territoryParameters.get(territoryCode) || {}) }
   }

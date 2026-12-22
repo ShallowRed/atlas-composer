@@ -92,6 +92,11 @@ export const useParameterStore = defineStore('parameters', () => {
     return parameterManager.getEffectiveParameters(territoryCode)
   }
 
+  // A copy of the parameters of each code that holds some, active or not
+  function getAllParameters(): Record<TerritoryCode, ProjectionParameters> {
+    return Object.fromEntries(parameterManager.getTerritoryCodes().map(code => [code, getEffectiveParameters(code)]))
+  }
+
   function clearAllTerritoryOverrides(territoryCode: TerritoryCode) {
     parameterManager.clearAllTerritoryOverrides(territoryCode)
     territoryParametersVersion.value++
@@ -156,6 +161,7 @@ export const useParameterStore = defineStore('parameters', () => {
     getTerritoryTranslation,
 
     getEffectiveParameters,
+    getAllParameters,
 
     clearAllTerritoryOverrides,
     clearAll,
