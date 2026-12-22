@@ -107,10 +107,13 @@ describe('neutral description', () => {
   })
 
   it('names in emptyClipCodes a territory whose frame has a zero area', () => {
-    const description = describeComposite(presetOf('france-proportional'))
+    const config = structuredClone(presetOf('portugal-standard'))
+    const { code, layout } = config.territories[1]!
+    layout.pixelClipExtent = [0, 0, 0, 0]
+    const description = describeComposite(config)
 
-    expect(description.emptyClipCodes).toEqual(['FR-TF'])
-    expect(description.territories.map(territory => territory.code)).not.toContain('FR-TF')
+    expect(description.emptyClipCodes).toEqual([code])
+    expect(description.territories.map(territory => territory.code)).not.toContain(code)
   })
 
   it('names in unsupported a conic projection with parallels symmetric about the equator', () => {

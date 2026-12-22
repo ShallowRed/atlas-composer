@@ -110,12 +110,18 @@ describe('atlas-composer compose', () => {
     })
   })
 
-  it('should name the territories that the preset leaves out and those that their frame clips entirely', () => {
+  it('should name the territories that the preset leaves out and those that their frame clips entirely', async () => {
     expect(runCompose('usa-pseudo-d3cp', 'usa').composition.skippedCodes).toEqual(['US-ALEU', 'US-VI', 'US-MP'])
 
-    const { collection, composition } = runCompose('france-proportional', 'france')
-    expect(composition.emptyCodes).toEqual(['FR-TF'])
-    expect(collection.features.map(feature => feature.properties.code)).not.toContain('FR-TF')
+    const config = structuredClone(await readPreset('portugal-standard'))
+    const { code, layout } = config.territories[1]!
+    layout.pixelClipExtent = [0, -250, 0, -250]
+    const file = join(directory, 'empty-frame.json')
+    writeFileSync(file, JSON.stringify(config))
+
+    const { collection, composition } = runCompose(file, 'empty-frame')
+    expect(composition.emptyCodes).toEqual([code])
+    expect(collection.features.map(feature => feature.properties.code)).not.toContain(code)
   })
 
   it('should clip to the canvas the territories of a file without pixelClipExtent', async () => {

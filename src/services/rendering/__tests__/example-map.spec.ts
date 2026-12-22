@@ -3,7 +3,7 @@ import type { ExampleFrame } from '@/core/examples'
 import { readFileSync } from 'node:fs'
 import { feature } from 'topojson-client'
 import { describe, expect, it } from 'vitest'
-import { readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
+import { readAtlasContours, readCompositeSources, withEmptyFrame } from '@/__tests__/test-utils'
 import { EXAMPLES } from '@/core/examples'
 import { renderExampleMap } from '@/services/rendering/example-map'
 
@@ -64,7 +64,7 @@ describe('renderExampleMap', () => {
     expect(standard.scaleRatios).toHaveLength(6)
     expect(standard.scaleRatios?.find(entry => entry.code === 'FR-MET')?.ratio).toBe(1)
 
-    const proportionalConfig = COMPOSITE_SOURCES.find(source => source.presetId === 'france-proportional')!.config
+    const proportionalConfig = withEmptyFrame(COMPOSITE_SOURCES.find(source => source.presetId === 'france-proportional')!.config)
     const proportional = renderExampleMap(proportionalConfig, topology, france, contours)
     const frameCodes = proportional.frames.map(frame => frame.code)
     expect(frameCodes).not.toContain('FR-TF')

@@ -1,6 +1,6 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import { describe, expect, it } from 'vitest'
-import { readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
+import { readAtlasContours, readCompositeSources, withEmptyFrame } from '@/__tests__/test-utils'
 import { renderGlobeFootprint } from '@/services/rendering/globe-footprint'
 
 function presetConfig(presetId: string): CompositeProjectionConfig {
@@ -26,9 +26,9 @@ describe('renderGlobeFootprint', () => {
     expect(nzScene.worldPath.length).toBeLessThan(60_000)
   })
 
-  it('uses global Natural Earth for trans-oceanic atlases, excludes empty FR-TF and merges duplicate FR-PF bounds', () => {
+  it('uses global Natural Earth for trans-oceanic atlases, excludes an empty frame and merges duplicate FR-PF bounds', () => {
     const franceScene = renderGlobeFootprint(
-      presetConfig('france-proportional'),
+      withEmptyFrame(presetConfig('france-proportional')),
       worldCountries,
       new Map(),
     )
