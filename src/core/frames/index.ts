@@ -33,6 +33,7 @@ export interface InvertibleProjection {
 // What the readers of a frame call on its projection: a d3 projection and a sub-projection of the loader both provide it
 interface FrameProjection extends InvertibleProjection, GeoStreamWrapper {
   clipAngle?: () => number | null
+  clipExtent?: { (): Extent | null, (extent: Extent | null): unknown }
 }
 
 // A frame drawn later covers the labels of the frames under it, unless both frames share the same rounded extent
@@ -53,6 +54,32 @@ export function clampExtent([[x0, y0], [x1, y1]]: Extent, { width, height }: Can
   const clampX = (value: number) => Math.max(0, Math.min(width, value))
   const clampY = (value: number) => Math.max(0, Math.min(height, value))
   return [[clampX(x0), clampY(y0)], [clampX(x1), clampY(y1)]]
+}
+
+// The whole pixels that an extent of the canvas touches, within an image of the canvas at a pixel ratio
+export function pixelExtent(extent: Extent, canvas: CanvasDimensions, pixelRatio: number): Extent {
+  const [[x0, y0], [x1, y1]] = clampExtent(extent, canvas)
+  // A pixel ratio read from a browser zoom is a rounded number: 960 × 1.100000023841858 exceeds the 1056 pixels of the image
+  return [
+    [Math.floor(x0 * pixelRatio), Math.floor(y0 * pixelRatio)],
+    [Math.min(Math.ceil(x1 * pixelRatio), Math.round(canvas.width * pixelRatio)), Math.min(Math.ceil(y1 * pixelRatio), Math.round(canvas.height * pixelRatio))],
+  ]
+}
+
+// Runs a drawing with the clip of a projection moved to another extent. The other readers of the projection keep its own clip: the drawing returns nothing to wait for
+export function withClipExtent({ projection, extent }: Pick<ProjectionFrame, 'projection' | 'extent'>, draw: () => undefined): void {
+  const own = projection.clipExtent?.() ?? null
+  if (!own) {
+    draw()
+    return
+  }
+  projection.clipExtent!(extent)
+  try {
+    draw()
+  }
+  finally {
+    projection.clipExtent!(own)
+  }
 }
 
 export function hasNonEmptyExtent([[x0, y0], [x1, y1]]: Extent): boolean {

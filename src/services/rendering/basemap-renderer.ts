@@ -1,14 +1,16 @@
+import type { CanvasDimensions } from '@atlas-composer/specification'
 import type { BasemapSource, BasemapSourceDefinition, PlaceLabel, VectorPalette } from '@/core/basemap'
-import type { ProjectionFrame } from '@/core/frames'
+import type { Extent, ProjectionFrame } from '@/core/frames'
 import type { CanvasRect } from '@/core/positioning'
 import type { BasemapError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
+import { inExtent } from '@atlas-composer/projection-core'
 import { VectorTile } from '@mapbox/vector-tile'
 import { geoPath } from 'd3-geo'
 import { decode as decodePng } from 'fast-png'
 import { PbfReader } from 'pbf'
 import { BASEMAP_CACHE_DIRECTORY, BASEMAP_SOURCE_DEFINITIONS, coverFrame, labelsToDraw, limitTiles, sampleTiles, shadeTile, terrariumElevations, tilePositions, zoomForFrame } from '@/core/basemap'
-import { clampExtent } from '@/core/frames'
+import { clampExtent, hasNonEmptyExtent, pixelExtent, withClipExtent } from '@/core/frames'
 import { err, ok } from '@/core/types/result'
 import { JsonFileLoader } from '@/services/data/json-file-loader'
 
@@ -253,10 +255,13 @@ function budget(signal: AbortSignal) {
   }
 }
 
-// The tiles that cover a frame, with their zoom
-async function cover(frame: ProjectionFrame, pixelRatio: number, { tileSize, maxZoom }: { tileSize: number, maxZoom: number }, yieldIfLate: () => Promise<void>): Promise<{ tiles: Array<[number, number]>, zoom: number }> {
+// An extent in pixels of the image, in units of the canvas
+const canvasExtent = ([[left, top], [right, bottom]]: Extent, pixelRatio: number): Extent => [[left / pixelRatio, top / pixelRatio], [right / pixelRatio, bottom / pixelRatio]]
+
+// The tiles that cover the whole pixels of a frame, with their zoom
+async function cover(frame: ProjectionFrame, canvas: CanvasDimensions, pixelRatio: number, { tileSize, maxZoom }: { tileSize: number, maxZoom: number }, yieldIfLate: () => Promise<void>): Promise<{ tiles: Array<[number, number]>, zoom: number }> {
   const zoom = zoomForFrame(frame, pixelRatio, tileSize, maxZoom)
-  const coverage = coverFrame(frame.projection, frame.extent, zoom)
+  const coverage = coverFrame(frame.projection, canvasExtent(pixelExtent(frame.extent, canvas, pixelRatio), pixelRatio), zoom, pixelRatio)
   let step = coverage.next()
   while (!step.done) {
     await yieldIfLate()
@@ -306,8 +311,11 @@ async function drawRaster(source: Extract<BasemapSourceDefinition, { kind: 'rast
   let requested = 0
   let missing = 0
   for (const frame of frames) {
-    const { projection, extent } = frame
-    const { tiles: coverage, zoom } = await cover(frame, zoomPixelRatio, source, yieldIfLate)
+    const pixels = pixelExtent(frame.extent, { width, height }, pixelRatio)
+    if (!hasNonEmptyExtent(pixels)) {
+      continue
+    }
+    const { tiles: coverage, zoom } = await cover(frame, { width, height }, zoomPixelRatio, source, yieldIfLate)
     const n = 2 ** zoom
     const covered = coverage.map(([x, y]): [number, number] => [((x % n) + n) % n, y])
     const tiles = source.encoding === 'terrarium'
@@ -320,7 +328,7 @@ async function drawRaster(source: Extract<BasemapSourceDefinition, { kind: 'rast
     requested += tiles.size
     missing += [...tiles.values()].filter(data => data === null).length
     const sample = sampleTiles(tiles, n, source.tileSize)
-    const positions = tilePositions(projection, clampExtent(extent, { width, height }), { zoom, pixelRatio, tileSize: source.tileSize }, (px, py, fx, fy) => {
+    const positions = tilePositions(frame.projection, pixels, { zoom, pixelRatio, tileSize: source.tileSize }, (px, py, fx, fy) => {
       sample(fx, fy, output.data, (py * canvas.width + px) * 4)
     })
     while (!positions.next().done) {
@@ -334,30 +342,36 @@ async function drawRaster(source: Extract<BasemapSourceDefinition, { kind: 'rast
 async function drawVector(source: Extract<BasemapSourceDefinition, { kind: 'vector' }>, template: string, frames: ProjectionFrame[], options: BasemapRenderOptions, canvas: OffscreenCanvas, yieldIfLate: () => Promise<void>) {
   const { width, height, pixelRatio, zoomPixelRatio = pixelRatio, palette, locale } = options
   const context = canvas.getContext('2d')!
-  context.scale(pixelRatio, pixelRatio)
   const labels: PlaceLabel[] = []
   let requested = 0
   let missing = 0
   for (const [index, frame] of frames.entries()) {
-    const { projection, extent } = frame
-    const { tiles: covered, zoom } = await cover(frame, zoomPixelRatio, source, yieldIfLate)
+    const { projection } = frame
+    const pixels = pixelExtent(frame.extent, { width, height }, pixelRatio)
+    if (!hasNonEmptyExtent(pixels)) {
+      continue
+    }
+    const { tiles: covered, zoom } = await cover(frame, { width, height }, zoomPixelRatio, source, yieldIfLate)
     const n = 2 ** zoom
     const tiles = await Promise.all(covered.map(([x, y]) => vectorTile(tileUrl(template, zoom, ((x % n) + n) % n, y), ((x % n) + n) % n, y, zoom)))
     requested += tiles.length
     missing += tiles.filter(tile => tile === null).length
     const all = (name: typeof VECTOR_LAYERS[number]) => tiles.flatMap(tile => tile?.[name] ?? [])
     const path = geoPath(projection, context)
-    const [[x0, y0], [x1, y1]] = clampExtent(extent, { width, height })
-    const fill = async (features: VectorFeature[], color: string) => {
+    // The clip of the projection ends on whole pixels too: inside a pixel, it would leave a seam between two frames
+    const extent = canvasExtent(pixels, pixelRatio)
+    const trace = (features: VectorFeature[]) => withClipExtent({ projection, extent }, () => {
       context.beginPath()
       features.forEach(feature => path(feature))
+    })
+    const fill = async (features: VectorFeature[], color: string) => {
+      trace(features)
       context.fillStyle = color
       context.fill()
       await yieldIfLate()
     }
     const stroke = async (features: VectorFeature[], color: string, lineWidth: number, dash: number[] = []) => {
-      context.beginPath()
-      features.forEach(feature => path(feature))
+      trace(features)
       context.strokeStyle = color
       context.lineWidth = lineWidth
       context.setLineDash(dash)
@@ -366,12 +380,14 @@ async function drawVector(source: Extract<BasemapSourceDefinition, { kind: 'vect
       await yieldIfLate()
     }
     const ofClass = (name: typeof VECTOR_LAYERS[number], ...classes: string[]) => all(name).filter(feature => classes.includes(String(feature.properties.class)))
+    const [[left, top], [right, bottom]] = pixels
     context.save()
     context.beginPath()
-    context.rect(x0, y0, x1 - x0, y1 - y0)
+    context.rect(left, top, right - left, bottom - top)
     context.clip()
     context.fillStyle = palette.land
-    context.fillRect(x0, y0, x1 - x0, y1 - y0)
+    context.fillRect(left, top, right - left, bottom - top)
+    context.scale(pixelRatio, pixelRatio)
     await fill(ofClass('landcover', 'wood', 'forest'), palette.wood)
     await fill(ofClass('landcover', 'grass', 'farmland'), palette.grass)
     await fill(ofClass('landcover', 'ice'), palette.ice)
@@ -386,11 +402,12 @@ async function drawVector(source: Extract<BasemapSourceDefinition, { kind: 'vect
     for (const feature of ofClass('place', 'city', 'town')) {
       const point = feature.geometry.type === 'Point' ? projection(feature.geometry.coordinates as [number, number]) : null
       const name = String(feature.properties[`name:${locale}`] ?? feature.properties['name:latin'] ?? feature.properties.name ?? '')
-      if (point && name && point[0] >= x0 && point[0] <= x1 && point[1] >= y0 && point[1] <= y1) {
+      if (point && name && inExtent(clampExtent(frame.extent, { width, height }), point)) {
         labels.push({ frame: index, x: point[0], y: point[1], name, city: feature.properties.class === 'city', rank: Number(feature.properties.rank ?? 99) })
       }
     }
   }
+  context.scale(pixelRatio, pixelRatio)
   drawLabels(context, labels, frames, palette)
   return { requested, missing }
 }

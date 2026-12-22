@@ -20,8 +20,8 @@ function framesOf(config: ReturnType<typeof readCompositeSources>[number]['confi
 }
 
 // The tiles of a frame, the coverage run to its end in one go
-function tilesForFrame(projection: InvertibleProjection, extent: Extent, zoom: number): Array<[number, number]> {
-  const coverage = coverFrame(projection, extent, zoom)
+function tilesForFrame(projection: InvertibleProjection, extent: Extent, zoom: number, pixelRatio = 1): Array<[number, number]> {
+  const coverage = coverFrame(projection, extent, zoom, pixelRatio)
   let step = coverage.next()
   while (!step.done) {
     step = coverage.next()
@@ -112,6 +112,12 @@ describe('tilesForFrame', () => {
     for (const key of interiorTiles(projection, extent, zoom, 8)) {
       expect(tiles.has(key), key).toBe(true)
     }
+  })
+
+  it('reaches the tile of the last pixel at a high pixel ratio', () => {
+    // Four tiles meet in the last pixel of the image, before its center
+    const projection = geoMercator().scale(100).translate([63.75, 31.75])
+    expect(tilesForFrame(projection, [[0, 0], [64, 32]], 4, 3)).toContainEqual([8, 8])
   })
 
   // No preset draws US-ALEU, whose bounds in configs/atlases/usa.json cross the antimeridian: its frame is a Mercator fitted to them

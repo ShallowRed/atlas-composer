@@ -53,11 +53,12 @@ export function zoomForFrame({ projection, extent: [[x0, y0], [x1, y1]], isWorld
 // Spacing of the points of a frame whose tiles cover it: thinner than two pixels, the strip of a tile along the clip of an inset leaves no visible gap
 const COVERAGE_STEP = 2
 
-// The tiles of a zoom that the points of the globe in a frame touch, on a grid and along the edges: insets drawn inside one projection, the antimeridian and the poles need no other rule.
+// The tiles of a zoom that the points of the globe in a frame touch, on a grid and along the edges, up to the center of the last pixel of the image: insets drawn inside one projection, the antimeridian and the poles need no other rule.
 // The generator visits one column of the grid at each step, so that a caller can go back to the event loop between two steps, and returns the tiles
-export function* coverFrame(projection: InvertibleProjection, [[x0, y0], [x1, y1]]: Extent, zoom: number): Generator<void, Point[]> {
+export function* coverFrame(projection: InvertibleProjection, [[x0, y0], [x1, y1]]: Extent, zoom: number, pixelRatio: number): Generator<void, Point[]> {
   const tiles = new Map<string, Point>()
-  const positions = (start: number, end: number) => [start, ...Array.from({ length: Math.ceil((end - start) / COVERAGE_STEP) }, (_, i) => Math.min(end - 0.5, start + i * COVERAGE_STEP + COVERAGE_STEP / 2)), end - 0.5]
+  const halfPixel = 0.5 / pixelRatio
+  const positions = (start: number, end: number) => [start, ...Array.from({ length: Math.ceil((end - start) / COVERAGE_STEP) }, (_, i) => Math.min(end - halfPixel, start + i * COVERAGE_STEP + COVERAGE_STEP / 2)), end - halfPixel]
   const ys = positions(y0, y1)
   for (const x of positions(x0, x1)) {
     for (const y of ys) {

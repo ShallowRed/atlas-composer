@@ -6,8 +6,30 @@ import { PbfReader } from 'pbf'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MAX_FRAME_TILES, VECTOR_PALETTE } from '@/core/basemap'
 
+interface Drawing {
+  canvas: FakeCanvas
+  call: string
+  // The scale of the context at the time of the call
+  ratio: number
+  args: unknown[]
+}
+
+// The drawings of a test on every canvas, in their order
+let drawings: Drawing[] = []
+
 // happy-dom draws no canvas: a context that answers each call, and opaque pixels for every tile
 class FakeContext {
+  private readonly canvas: FakeCanvas
+  private ratios = [1]
+
+  constructor(canvas: FakeCanvas) {
+    this.canvas = canvas
+  }
+
+  private record(call: string, args: unknown[] = []) {
+    drawings.push({ canvas: this.canvas, call, ratio: this.ratios.at(-1)!, args })
+  }
+
   createImageData(width: number, height: number) {
     return { data: new Uint8ClampedArray(width * height * 4) }
   }
@@ -18,22 +40,46 @@ class FakeContext {
 
   putImageData() {}
   drawImage() {}
-  scale() {}
-  save() {}
-  restore() {}
+  scale(ratio: number) {
+    this.ratios.push(this.ratios.pop()! * ratio)
+  }
+
+  save() {
+    this.ratios.push(this.ratios.at(-1)!)
+  }
+
+  restore() {
+    this.ratios.pop()
+  }
+
   beginPath() {}
-  rect() {}
+  rect(...args: unknown[]) {
+    this.record('rect', args)
+  }
+
   clip() {}
-  fillRect() {}
+  fillRect(...args: unknown[]) {
+    this.record('fillRect', args)
+  }
+
   fill() {}
   stroke() {}
   setLineDash() {}
-  moveTo() {}
-  lineTo() {}
+  moveTo(...args: unknown[]) {
+    this.record('point', args)
+  }
+
+  lineTo(...args: unknown[]) {
+    this.record('point', args)
+  }
+
   closePath() {}
   arc() {}
   strokeText() {}
-  fillText() {}
+  fillText(...args: unknown[]) {
+    this.record('fillText', args)
+  }
+
   measureText(text: string) {
     return { width: text.length * 5 }
   }
@@ -42,14 +88,16 @@ class FakeContext {
 class FakeCanvas {
   width: number
   height: number
+  private readonly context: FakeContext
 
   constructor(width: number, height: number) {
     this.width = width
     this.height = height
+    this.context = new FakeContext(this)
   }
 
   getContext() {
-    return new FakeContext()
+    return this.context
   }
 
   convertToBlob() {
@@ -68,6 +116,7 @@ let renderer: typeof import('@/services/rendering/basemap-renderer')
 let fetchMock: ReturnType<typeof vi.fn>
 
 beforeEach(async () => {
+  drawings = []
   vi.stubGlobal('OffscreenCanvas', FakeCanvas)
   vi.stubGlobal('createImageBitmap', async () => ({ close() {} }))
   fetchMock = vi.fn(async () => new Response(new Blob(['tile'])))
@@ -188,6 +237,48 @@ describe('renderBasemap', () => {
     const result = await renderer.renderBasemap(frames, 'imagery', options())
     expect(result?.ok).toBe(true)
     expect(fetchMock.mock.calls.length).toBeGreaterThan(requests)
+  })
+})
+
+describe('renderBasemap of the streets', () => {
+  const VECTOR_TILE = readFileSync('src/services/rendering/__tests__/fixtures/openmaptiles-9-320-274.pbf')
+  const EXTENT: ProjectionFrame['extent'] = [[4.3, 4.3], [100.6, 50.6]]
+  const streets = () => ({ ...options(), width: 128, height: 64, pixelRatio: 2 })
+  // Mayotte at the zoom of the sample tile, whose west edge falls between the frame and the edge of its first whole pixel
+  const mayotte = () => ({ code: 'YT', projection: geoMercator().scale(20_000).center([45, -12.78]).translate([4.2, 30]).clipExtent(EXTENT), extent: EXTENT })
+  const calls = (name: string) => drawings.filter(({ call }) => call === name).map(({ args }) => args)
+
+  beforeEach(() => {
+    fetchMock.mockImplementation(async (url: string) => (url.endsWith('/planet') ? Response.json({ tiles: ['https://vector.test/{z}/{x}/{y}.pbf'] }) : new Response(VECTOR_TILE)))
+  })
+
+  it('draws a frame up to its whole pixels, with the tiles that they need, and leaves out a frame beyond the canvas', async () => {
+    const beyond = { ...mayotte(), extent: [[130, 4], [150, 20]] as ProjectionFrame['extent'] }
+    await renderer.renderBasemap([mayotte(), beyond], 'streets', streets())
+
+    expect(calls('rect')).toEqual([[8, 8, 194, 94]])
+    expect(calls('fillRect')).toEqual([[8, 8, 194, 94]])
+    const points = calls('point') as Array<[number, number]>
+    const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)]
+    expect([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]).toEqual([4, 4, 101, 51])
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain('https://vector.test/9/319/274.pbf')
+  })
+
+  it('writes the names of the cities at the scale of the image', async () => {
+    await renderer.renderBasemap([mayotte()], 'streets', streets())
+    const names = drawings.filter(({ call }) => call === 'fillText')
+    expect(names.map(({ args }) => args[0])).toContain('Dzaoudzi')
+    expect(new Set(names.map(({ ratio }) => ratio))).toEqual(new Set([2]))
+  })
+
+  it('gives the projection its own clip back while it waits, and at the end', async () => {
+    const { projection, extent } = mayotte()
+    const seen = new Set<string>()
+    const watch = setInterval(() => seen.add(JSON.stringify(projection.clipExtent())), 0)
+    await renderer.renderBasemap([{ code: 'YT', projection, extent }], 'streets', streets())
+    clearInterval(watch)
+    seen.add(JSON.stringify(projection.clipExtent()))
+    expect([...seen]).toEqual([JSON.stringify(EXTENT)])
   })
 })
 
