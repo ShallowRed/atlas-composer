@@ -9,8 +9,7 @@ import { useCompositionStore } from '@/stores/composition'
 import { useTelemetryStore } from '../telemetry'
 
 const HOST = 'published.test'
-const endpoints = vi.hoisted(() => ({ UMAMI_ORIGIN: 'https://stats.test', UMAMI_WEBSITE_ID: 'site', PUBLISHED_HOSTS: ['published.test'] }))
-vi.mock('@/core/telemetry/endpoints', () => endpoints)
+vi.mock('@/core/telemetry/endpoints', () => ({ UMAMI_ORIGIN: 'https://stats.test', UMAMI_WEBSITE_ID: 'site', PUBLISHED_HOSTS: ['published.test'] }))
 
 const send = vi.fn(async (_url: string, _init: RequestInit) => new Response('{}'))
 const payloads = () => send.mock.calls.map(([, init]) => JSON.parse(init.body as string).payload)
@@ -34,7 +33,6 @@ describe('telemetry store', () => {
   })
 
   afterEach(() => {
-    endpoints.UMAMI_WEBSITE_ID = 'site'
     send.mockClear()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
@@ -75,12 +73,9 @@ describe('telemetry store', () => {
     expect(payloads().map(({ referrer }) => referrer)).toEqual(['https://observablehq.com', ''])
   })
 
-  it('sends nothing from another host, nor without a website', () => {
+  it('sends nothing from another host', () => {
     visitFrom('localhost')
     go('/')
-    visitFrom(HOST)
-    endpoints.UMAMI_WEBSITE_ID = ''
-    go('/about')
 
     expect(send).not.toHaveBeenCalled()
   })

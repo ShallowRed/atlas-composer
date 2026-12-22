@@ -37,7 +37,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
   function visit(): Visit | null {
     readChoice()
     const { hostname } = window.location
-    return isCounted.value && UMAMI_WEBSITE_ID && PUBLISHED_HOSTS.includes(hostname)
+    return isCounted.value && PUBLISHED_HOSTS.includes(hostname)
       ? { website: UMAMI_WEBSITE_ID, hostname, language: navigator.language }
       : null
   }
