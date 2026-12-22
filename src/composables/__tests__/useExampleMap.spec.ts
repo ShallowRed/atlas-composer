@@ -60,14 +60,14 @@ describe('useExampleMap', () => {
 
     resolvers.get('france-pseudo-d3cp')!(ok(mapSource('france-pseudo-d3cp')))
     await flushPromises()
-    const pseudoFrameCount = map.value?.frames.length
+    const pseudoMap = map.value
 
     resolvers.get('france-proportional')!(ok(mapSource('france-proportional')))
     await flushPromises()
 
     expect(isLoading.value).toBe(false)
-    expect(map.value?.frames).toHaveLength(pseudoFrameCount!)
-    expect(map.value?.frames.map(frame => frame.code)).not.toContain('FR-MF')
+    expect(pseudoMap).not.toBeNull()
+    expect(map.value).toBe(pseudoMap)
   })
 
   it('clears the previous map and exposes error when a preset switch fails', async () => {

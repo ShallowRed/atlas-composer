@@ -6,7 +6,7 @@
     "atlasName": "France",
     "exportDate": "2025-10-16T16:00:00.000Z",
     "createdWith": "d3-composite-projections alignment",
-    "notes": "Layout adapted from geoConicConformalFrance of d3-composite-projections; the conic is on an upright globe, with the standard parallels of metropolitan France, and FR-WF has the scale that shows Wallis and Futuna in its frame"
+    "notes": "Layout adapted from geoConicConformalFrance of d3-composite-projections; the conic is on an upright globe, with the standard parallels of metropolitan France, FR-WF has the scale that shows Wallis and Futuna in its frame, and FR-MF and FR-BL split one frame into two halves, at the same scale"
   },
   "referenceScale": 2700,
   "canvasDimensions": {
@@ -236,15 +236,15 @@
       ]
     },
     {
-      "code": "FR-BL",
-      "name": "Saint-Barthélemy",
+      "code": "FR-MF",
+      "name": "Saint-Martin",
       "projection": {
         "id": "mercator",
         "family": "CYLINDRICAL",
         "parameters": {
           "center": [
-            -62.85,
-            17.92
+            -62.95,
+            18.1
           ],
           "scaleMultiplier": 5
         }
@@ -256,6 +256,43 @@
         ],
         "pixelClipExtent": [
           -60,
+          -20,
+          0,
+          30
+        ]
+      },
+      "bounds": [
+        [
+          -63.15,
+          18
+        ],
+        [
+          -63,
+          18.13
+        ]
+      ]
+    },
+    {
+      "code": "FR-BL",
+      "name": "Saint-Barthélemy",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "center": [
+            -62.96,
+            17.93
+          ],
+          "scaleMultiplier": 5
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -320,
+          -120
+        ],
+        "pixelClipExtent": [
+          0,
           -20,
           60,
           30

@@ -2,8 +2,9 @@
 // "fix(registry): declare every preset of configs/presets once", the points of FR-RE in the france/composite-custom key,
 // produced on the commit "fix(atlases): widen the bounds of Réunion to cover the whole island", the points of FR-MET,
 // FR-GP, FR-MQ, FR-GF, FR-WF and FR-NC in this key, produced on the commit
-// "fix(presets): show wallis and cover the coasts of france", the composite-custom keys of Japan, Portugal and Spain,
-// produced on the commit "fix(presets): place the conics of the composite presets on an upright globe", and the
+// "fix(presets): show wallis and cover the coasts of france", the points of FR-MF and FR-BL in this key, produced on the
+// commit "feat(presets): show saint-martin in the default map of france", the composite-custom keys of Japan, Portugal and
+// Spain, produced on the commit "fix(presets): place the conics of the composite presets on an upright globe", and the
 // composite-custom keys of each atlas added since, produced on the commit "feat(atlases): add the <atlas> atlas", and the
 // europe/composite-custom key, produced on the commit
 // "feat(atlases): open the europe and usa atlases on a composite layout"; regenerate a key only on the commit that
