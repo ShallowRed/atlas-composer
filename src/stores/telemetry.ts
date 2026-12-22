@@ -1,10 +1,10 @@
 import type { RouteLocationNormalized } from 'vue-router'
-import type { Visit } from '@/core/telemetry/audience'
+import type { AtlasOpeningVia, AudienceAction, MeasuredMap, Visit } from '@/core/telemetry/audience'
 import type { StorageError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
 import { defineStore } from 'pinia'
 import { readonly, ref } from 'vue'
-import { pageViewEvent } from '@/core/telemetry/audience'
+import { actionEvent, pageViewEvent } from '@/core/telemetry/audience'
 import { PUBLISHED_HOSTS, UMAMI_WEBSITE_ID } from '@/core/telemetry/endpoints'
 import { readAudienceChoice, writeAudienceChoice } from '@/services/storage/audience-choice'
 import { sendAudienceEvent } from '@/services/telemetry/audience-client'
@@ -21,6 +21,7 @@ function pagePath({ name, matched }: VisitedRoute): string {
 export const useTelemetryStore = defineStore('telemetry', () => {
   const isCounted = ref(true)
   let lastPath: string | null = null
+  let hasCountedOpening = false
 
   // Another tab of the site can change the choice at any time. An unreadable one leaves the last known choice
   function readChoice(): void {
@@ -56,6 +57,22 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     }
   }
 
+  function countAction(action: AudienceAction, map: MeasuredMap): void {
+    const from = visit()
+    if (from) {
+      sendAudienceEvent(actionEvent(action, map, lastPath ?? '/', from))
+    }
+  }
+
+  // The editor opens an atlas at each return from another page: an opening that no link and no choice asks for counts only when it is the first of the visit
+  function countOpening(via: AtlasOpeningVia, map: MeasuredMap): void {
+    const isAsked = via === 'link' || via === 'choice'
+    if (isAsked || !hasCountedOpening) {
+      hasCountedOpening = true
+      countAction({ name: 'atlas-opened', via }, map)
+    }
+  }
+
   function setCounted(value: boolean): Result<void, StorageError> {
     const written = writeAudienceChoice(value)
     if (written.ok) {
@@ -64,5 +81,5 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     return written
   }
 
-  return { isCounted: readonly(isCounted), countPageView, setCounted }
+  return { isCounted: readonly(isCounted), countPageView, countAction, countOpening, setCounted }
 })

@@ -1,6 +1,11 @@
+import type { AtlasId } from '@/types/branded'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { startApplication } from '@/__tests__/composite-utils'
+import { err } from '@/core/types/result'
 import router from '@/router'
+import { useAtlasStore } from '@/stores/atlas'
+import { useCompositionStore } from '@/stores/composition'
 import { useTelemetryStore } from '../telemetry'
 
 const HOST = 'published.test'
@@ -9,6 +14,7 @@ vi.mock('@/core/telemetry/endpoints', () => endpoints)
 
 const send = vi.fn(async (_url: string, _init: RequestInit) => new Response('{}'))
 const payloads = () => send.mock.calls.map(([, init]) => JSON.parse(init.body as string).payload)
+const sentVias = () => payloads().map(({ data }) => data.via)
 const sentUrls = () => payloads().map(({ url }) => url)
 
 function visitFrom(hostname: string, referrer = '') {
@@ -90,6 +96,48 @@ describe('telemetry store', () => {
     useTelemetryStore().setCounted(true)
     go('/')
     expect(sentUrls()).toEqual(['/'])
+  })
+
+  it('counts an opening that nobody asks for only as the first one of the visit', () => {
+    const map = { atlasId: 'france' as AtlasId, presetId: null }
+    const { countOpening } = useTelemetryStore()
+    countOpening('default', map)
+    countOpening('default', map)
+    countOpening('saved', map)
+    countOpening('choice', map)
+    countOpening('link', map)
+    countOpening('link', map)
+
+    expect(sentVias()).toEqual(['default', 'choice', 'link', 'link'])
+  })
+
+  it('counts one opening for the returns to the editor, after a failed opening and during another one', async () => {
+    await startApplication('france' as AtlasId)
+    const serveSiteFile = fetch
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => init?.method === 'POST' ? send(url, init) : serveSiteFile(url))
+    const { startMapView } = useCompositionStore()
+    vi.spyOn(useAtlasStore(), 'loadAtlas').mockResolvedValueOnce(err({ code: 'JSON_FILE_UNREACHABLE', path: 'france' }))
+
+    await startMapView()
+    expect(send).not.toHaveBeenCalled()
+
+    await Promise.all([startMapView(), startMapView()])
+    await startMapView()
+    expect(payloads().map(({ data }) => data)).toEqual([{ atlas: 'france', preset: 'france-pseudo-d3cp', via: 'default' }])
+  })
+
+  it('gives an action the path of the page, without its labels', () => {
+    go('/atlas?utm_source=notebook')
+    useTelemetryStore().countAction({ name: 'link-copied' }, { atlasId: 'france' as AtlasId, presetId: null })
+
+    expect(sentUrls()).toEqual(['/atlas?utm_source=notebook', '/atlas'])
+  })
+
+  it('sends no action after a refusal', () => {
+    useTelemetryStore().setCounted(false)
+    useTelemetryStore().countAction({ name: 'link-copied' }, { atlasId: 'france' as AtlasId, presetId: null })
+
+    expect(send).not.toHaveBeenCalled()
   })
 
   it('follows a refusal made in another tab', () => {

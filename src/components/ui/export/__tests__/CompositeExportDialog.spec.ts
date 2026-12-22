@@ -8,6 +8,7 @@ import i18n from '@/i18n'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
 import CompositeExportDialog from '../CompositeExportDialog.vue'
 
@@ -41,9 +42,10 @@ describe('compositeExportDialog', () => {
     writeText.mockClear()
   })
 
-  describe.each(['export.downloadFile', 'export.copyToClipboard'] as const)('%s', (button) => {
+  describe.each([['export.downloadFile', 'download'], ['export.copyToClipboard', 'copy']] as const)('%s', (button, method) => {
     it('shows an error and writes nothing when the export is not available', async () => {
       vi.spyOn(useGeoDataStore(), 'exportConfiguration').mockReturnValue(err({ code: 'EXPORT_NOT_AVAILABLE' }))
+      const countAction = vi.spyOn(useTelemetryStore(), 'countAction')
       const wrapper = open()
 
       await clickButton(wrapper, button)
@@ -51,12 +53,14 @@ describe('compositeExportDialog', () => {
 
       expect(createObjectURL).not.toHaveBeenCalled()
       expect(writeText).not.toHaveBeenCalled()
+      expect(countAction).not.toHaveBeenCalled()
       expect(useUIStore().toasts).toHaveLength(1)
       expect(useUIStore().toasts[0]).toMatchObject({ type: 'error', error: { code: 'EXPORT_NOT_AVAILABLE' } })
     })
 
-    it('reports a success when the export is available', async () => {
+    it('reports and counts a success when the export is available', async () => {
       vi.spyOn(useGeoDataStore(), 'exportConfiguration').mockReturnValue(ok({ version: '1.2' } as CompositeProjectionConfig))
+      const countAction = vi.spyOn(useTelemetryStore(), 'countAction')
       const wrapper = open()
 
       await clickButton(wrapper, button)
@@ -64,6 +68,7 @@ describe('compositeExportDialog', () => {
 
       expect(createObjectURL.mock.calls.length + writeText.mock.calls.length).toBe(1)
       expect(useUIStore().toasts[0]).toMatchObject({ type: 'success' })
+      expect(countAction.mock.calls.map(([action]) => action)).toEqual([{ name: 'map-exported', format: 'json', method }])
     })
   })
 

@@ -3,8 +3,8 @@ import type { AtlasConfigError, PresetError } from '@/core/types/errors'
 import type { AtlasConfig } from '@/types/atlas'
 import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
 import { readFile } from 'node:fs/promises'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildApplicationComposite, openAtlasWithCartographer, openCompositeWithContours, openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { buildApplicationComposite, openAtlasWithCartographer, openCompositeWithContours, openFreeWorldWithCartographer, SAVED_COMPOSITION_KEY, startApplication, startEditor } from '@/__tests__/composite-utils'
 import { readPresetFiles } from '@/__tests__/test-utils'
 import { compositionStateFromConfig } from '@/core/presets/composition-state'
 import { extractTerritoryParameters } from '@/core/presets/converter'
@@ -22,6 +22,8 @@ import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useProjectionStore } from '@/stores/projection'
+import { useSavedCompositionStore } from '@/stores/saved-composition'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
 import { createPresetId } from '@/types/branded'
@@ -1036,5 +1038,107 @@ describe('the free world', () => {
 
     expect(useAtlasStore().selectedAtlasId).toBe(WORLD)
     expect(useCompositionEntriesStore().entries).toEqual([])
+  })
+})
+
+describe('the count of the openings and of the applied presets', () => {
+  const JAPAN = 'japan' as AtlasId
+
+  // Other tests of this file leave a saved composition
+  beforeEach(() => localStorage.clear())
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  })
+
+  function spyOnCounts() {
+    const telemetryStore = useTelemetryStore()
+    return {
+      openings: vi.spyOn(telemetryStore, 'countOpening'),
+      actions: vi.spyOn(telemetryStore, 'countAction'),
+    }
+  }
+
+  it.each([
+    ['default', {}, FRANCE, 'france-pseudo-d3cp'],
+    ['link', { atlas: 'japan' }, JAPAN, 'japan-standard'],
+  ] as const)('gives the origin %s to the opening of the address', async (via, query, atlasId, presetId) => {
+    await startApplication(FRANCE)
+    const { openings } = spyOnCounts()
+
+    await useCompositionStore().startMapView(parseSharedLink(query))
+
+    expect(openings.mock.calls).toEqual([[via, { atlasId, presetId }]])
+  })
+
+  it('gives the origin saved to a resumed composition, and default to one that the editor refuses', async () => {
+    await startEditor(JAPAN)
+    await useCompositionStore().startMapView(parseSharedLink({ atlas: 'japan' }))
+    useParameterStore().setTerritoryParameter('JP-MAIN' as TerritoryCode, 'scaleMultiplier', 2)
+    useSavedCompositionStore().save()
+    const text = localStorage.getItem(SAVED_COMPOSITION_KEY)!
+
+    await startEditor(FRANCE)
+    const resumed = spyOnCounts()
+    await useCompositionStore().startMapView()
+    expect(resumed.openings.mock.calls.map(([via, { atlasId }]) => [via, atlasId])).toEqual([['saved', JAPAN]])
+
+    localStorage.setItem(SAVED_COMPOSITION_KEY, JSON.stringify({ ...JSON.parse(text), unknown: true }))
+    await startEditor(FRANCE)
+    const refused = spyOnCounts()
+    await useCompositionStore().startMapView()
+    expect(refused.openings.mock.calls.map(([via, { atlasId }]) => [via, atlasId])).toEqual([['default', JAPAN]])
+  })
+
+  it('counts a chosen atlas and the free world, which has no preset', async () => {
+    await startApplication(FRANCE)
+    const { openings } = spyOnCounts()
+
+    await useCompositionStore().selectAtlas(JAPAN)
+    await useCompositionStore().openFreeWorld()
+
+    expect(openings.mock.calls).toEqual([
+      ['choice', { atlasId: JAPAN, presetId: 'japan-standard' }],
+      ['choice', { atlasId: 'world', presetId: null }],
+    ])
+  })
+
+  it('counts neither a failed choice nor the restoration of the previous atlas', async () => {
+    await startApplication(FRANCE)
+    const { openings } = spyOnCounts()
+    stubFetchFailingOn('usa')
+
+    await useCompositionStore().selectAtlas('usa' as AtlasId)
+
+    expect(useAtlasStore().selectedAtlasId).toBe(FRANCE)
+    expect(openings).not.toHaveBeenCalled()
+  })
+
+  it('counts the last one of two close openings', async () => {
+    await startApplication(FRANCE)
+    const { openings } = spyOnCounts()
+
+    await Promise.all([
+      useCompositionStore().selectAtlas('usa' as AtlasId),
+      useCompositionStore().selectAtlas(JAPAN),
+    ])
+
+    expect(openings.mock.calls.map(([via, { atlasId }]) => [via, atlasId])).toEqual([['choice', JAPAN]])
+  })
+
+  it('counts an applied preset, and none after a failure or a change of atlas', async () => {
+    await startApplication(FRANCE)
+    const { actions } = spyOnCounts()
+    const presetId = createPresetId('france-proportional')
+
+    await useCompositionStore().loadPreset({ presetId })
+    expect(actions.mock.calls).toEqual([[{ name: 'preset-applied' }, { atlasId: FRANCE, presetId }]])
+
+    vi.spyOn(PresetLoader, 'loadPreset').mockResolvedValueOnce(err({ code: 'PRESET_UNKNOWN', presetId }))
+    await useCompositionStore().loadPreset({ presetId })
+    await Promise.all([useCompositionStore().loadPreset({ presetId }), useCompositionStore().selectAtlas(JAPAN)])
+    expect(actions).toHaveBeenCalledTimes(1)
   })
 })

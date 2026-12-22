@@ -264,6 +264,8 @@ const TABLE: Record<string, StoreEntry> = {
     modifies: {},
     unchanged: {
       countPageView: call(() => useTelemetryStore().countPageView(router.resolve('/about'))),
+      countAction: call(() => useTelemetryStore().countAction({ name: 'link-copied' }, { atlasId: JAPAN, presetId: null })),
+      countOpening: call(() => useTelemetryStore().countOpening('choice', { atlasId: JAPAN, presetId: null })),
       setCounted: call(() => useTelemetryStore().setCounted(false)),
     },
   },
