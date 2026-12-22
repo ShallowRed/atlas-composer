@@ -1,13 +1,10 @@
 import type { StorageError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
 import { err, ok } from '@/core/types/result'
+import { writeFailure } from '@/services/storage/write-failure'
 
 // The origin of the site is shared with the other GitHub Pages of the account, hence the prefix
 const KEY = 'atlas-composer:saved-composition'
-
-function writeFailure(error: unknown): Result<never, StorageError> {
-  return err({ code: 'STORAGE_WRITE_FAILED', quotaExceeded: error instanceof DOMException && error.name === 'QuotaExceededError' })
-}
 
 export function readSavedComposition(): Result<string | null, StorageError> {
   try {

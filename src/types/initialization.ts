@@ -11,6 +11,8 @@ export interface AtlasInitializationOptions {
   saved?: unknown
   // A change of atlas, which the browser storage keeps once it succeeds
   writes?: boolean
+  // What asks for the opening, for the audience measurement: a link, a choice in the editor, or an address that names no atlas. The restoration of the previous atlas gives none
+  askedBy?: 'link' | 'choice' | 'address'
 }
 
 export interface PresetLoadOptions {

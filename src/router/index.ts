@@ -4,6 +4,7 @@ import AtlasesView from '@/views/AtlasesView.vue'
 import ExamplesView from '@/views/ExamplesView.vue'
 import MapView from '@/views/MapView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
+import PrivacyView from '@/views/PrivacyView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -51,6 +52,14 @@ const router = createRouter({
       meta: {
         titleKey: 'nav.about',
         nav: { labelKey: 'nav.about', icon: 'ri-information-line' },
+      },
+    },
+    {
+      path: '/privacy',
+      name: 'privacy',
+      component: PrivacyView,
+      meta: {
+        titleKey: 'privacy.title',
       },
     },
     {

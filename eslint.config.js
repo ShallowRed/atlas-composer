@@ -84,11 +84,11 @@ const ANTFU_PROPERTIES = [
   { property: '__lookupSetter__', message: 'Use `Object.getOwnPropertyDescriptor` instead.' },
 ]
 
-const FETCH_FILES = ['src/services/data/json-file-loader.ts', 'src/services/rendering/basemap-renderer.ts']
-const FETCH_GLOBAL = { name: 'fetch', message: 'src/services/data/json-file-loader.ts reads the JSON files of the site, and src/services/rendering/basemap-renderer.ts the tiles of the basemap.' }
+const FETCH_FILES = ['src/services/data/json-file-loader.ts', 'src/services/rendering/basemap-renderer.ts', 'src/services/telemetry/audience-client.ts']
+const FETCH_GLOBAL = { name: 'fetch', message: 'src/services/data/json-file-loader.ts reads the JSON files of the site, src/services/rendering/basemap-renderer.ts the tiles of the basemap, and src/services/telemetry/audience-client.ts sends the audience events.' }
 
-const STORAGE_FILES = ['src/services/storage/saved-composition.ts', 'src/i18n/index.ts', 'src/main.ts']
-const STORAGE_MESSAGE = 'src/services/storage/saved-composition.ts keeps the composition of the editor in the browser storage, src/i18n/index.ts the locale and src/main.ts the debug flag.'
+const STORAGE_FILES = ['src/services/storage/saved-composition.ts', 'src/services/storage/audience-choice.ts', 'src/i18n/index.ts', 'src/main.ts']
+const STORAGE_MESSAGE = 'src/services/storage/saved-composition.ts keeps the composition of the editor in the browser storage, src/services/storage/audience-choice.ts the refusal to be counted, src/i18n/index.ts the locale and src/main.ts the debug flag.'
 const STORAGE_GLOBALS = ['localStorage', 'sessionStorage'].map(name => ({ name, message: STORAGE_MESSAGE }))
 const STORAGE_PROPERTIES = ['window', 'globalThis'].flatMap(object => ['localStorage', 'sessionStorage'].map(property => ({ object, property, message: STORAGE_MESSAGE })))
 const STORAGE_COMPOSABLES = {

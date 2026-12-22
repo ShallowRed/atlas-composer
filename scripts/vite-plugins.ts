@@ -5,6 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BASEMAP_SOURCE_DEFINITIONS, rasterTilesPrefix } from '../src/core/basemap/sources.js'
 import { EARTHQUAKE_FEED } from '../src/core/examples/earthquake-feed.js'
+import { UMAMI_ORIGIN } from '../src/core/telemetry/endpoints.js'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const configsDir = path.resolve(rootDir, 'configs')
@@ -105,6 +106,7 @@ export function notFoundPagePlugin(): Plugin {
 export function contentSecurityPolicyPlugin(): Plugin {
   // A raster basemap is admitted by the path of its tiles, which leaves out the other buckets of a shared host; a vector basemap fetches its tiles from the template of its TileJSON, admitted here by the origin of the TileJSON
   const connectSources = [...new Set([
+    UMAMI_ORIGIN,
     new URL(EARTHQUAKE_FEED).origin,
     ...Object.values(BASEMAP_SOURCE_DEFINITIONS).map(source => source.kind === 'raster' ? rasterTilesPrefix(source) : new URL(source.tileJson).origin),
   ])]

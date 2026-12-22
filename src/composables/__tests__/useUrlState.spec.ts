@@ -9,6 +9,7 @@ import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { useUrlState } from '../useUrlState'
 
 const route = vi.hoisted(() => ({ name: 'map', query: {} as Record<string, string> }))
@@ -161,6 +162,21 @@ describe('useUrlState', () => {
     await openCompositeWithContours('japan' as AtlasId)
     useCompositionStore().startProposal(['JP-MAIN', 'JP-RYU'] as TerritoryCode[], { arrangement: 'insets-right', scaleMode: 'readable' })
     expect(useUrlState().serializeState().preset).toBeUndefined()
+  })
+
+  it('counts a copied link, and none when the browser refuses the clipboard', async () => {
+    await startApplication('france' as AtlasId)
+    await useCompositionStore().initializeAtlas()
+    const countAction = vi.spyOn(useTelemetryStore(), 'countAction')
+    const writeText = vi.fn(async () => undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+
+    expect(await useUrlState().copyShareableUrl()).toBe(true)
+    writeText.mockRejectedValueOnce(new DOMException('refused', 'NotAllowedError'))
+    expect(await useUrlState().copyShareableUrl()).toBe(false)
+    vi.unstubAllGlobals()
+
+    expect(countAction.mock.calls).toEqual([[{ name: 'link-copied' }, { atlasId: 'france', presetId: 'france-pseudo-d3cp' }]])
   })
 
   describe('traced zones', () => {

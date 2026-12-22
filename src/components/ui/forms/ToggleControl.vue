@@ -34,7 +34,10 @@ const localValue = computed({
 
 <template>
   <fieldset class="fieldset flex flex-col">
-    <label class="label cursor-pointer flex flex-row-reverse justify-end gap-2">
+    <label
+      class="label cursor-pointer flex flex-row-reverse justify-end gap-2"
+      :class="{ 'text-sm font-medium text-base-content': size === 'md' }"
+    >
       <span>{{ label }}</span>
       <input
         v-model="localValue"

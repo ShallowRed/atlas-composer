@@ -1,6 +1,7 @@
 import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/specification'
 import type { CompositionState } from '@/core/presets'
 import type { ProjectionFamilyType } from '@/core/projections/types'
+import type { MeasuredMap } from '@/core/telemetry/audience'
 import type { CompositionProposal, ProposalOptions, ProposedTerritory } from '@/core/territories/proposal'
 import type { TerritoryResetOperation } from '@/core/territories/types'
 import type { GeoDataError, ImportError, InitializationError, PresetApplicationError } from '@/core/types/errors'
@@ -38,6 +39,7 @@ import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useProjectionStore } from '@/stores/projection'
 import { useSavedCompositionStore } from '@/stores/saved-composition'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
 import { logger } from '@/utils/logger'
@@ -62,12 +64,15 @@ export const useCompositionStore = defineStore('composition', () => {
   const presetDefaults = usePresetDefaultsStore()
   const projectionStore = useProjectionStore()
   const savedComposition = useSavedCompositionStore()
+  const telemetryStore = useTelemetryStore()
   const uiStore = useUIStore()
   const viewStore = useViewStore()
 
   let initializationRun = 0
   // From the entry in initializeAtlas to its end, for the most recent initialization: a zone traced then would be cleared
   const isInitializing = ref(false)
+  // The most recent initialization applied the saved composition
+  let hasResumed = false
   // How the most recent initialization ended
   const lastOpening = ref<'none' | 'succeeded' | 'failed'>('none')
   // A change made during an opening, or after a failed one, would be neither saved nor announced as lost
@@ -104,7 +109,7 @@ export const useCompositionStore = defineStore('composition', () => {
       atlasStore.selectedAtlasId = atlasId
     }
 
-    const pending = initializeAtlas({ sharedLink: link, saved: saved?.value, writes: false })
+    const pending = initializeAtlas({ sharedLink: link, saved: saved?.value, writes: false, askedBy: link ? 'link' : 'address' })
     const run = initializationRun
     const result = await pending
 
@@ -113,6 +118,10 @@ export const useCompositionStore = defineStore('composition', () => {
       debug('Initialization error: %O', result.error)
     }
     return result.ok && run === initializationRun
+  }
+
+  function measuredMap(): MeasuredMap {
+    return { atlasId: atlasStore.selectedAtlasId, presetId: presetDefaults.presetId }
   }
 
   async function initializeAtlas(options: AtlasInitializationOptions = {}): Promise<Result<void, InitializationError>> {
@@ -134,7 +143,11 @@ export const useCompositionStore = defineStore('composition', () => {
         if (succeeded) {
           historyStore.start()
         }
-        savedComposition.endOpening({ writes: options.writes === true && succeeded, resumes: options.saved !== undefined && succeeded })
+        savedComposition.endOpening({ writes: options.writes === true && succeeded, resumes: hasResumed && succeeded })
+        if (succeeded && options.askedBy) {
+          const via = options.askedBy === 'address' ? (hasResumed ? 'saved' : 'default') : options.askedBy
+          telemetryStore.countOpening(via, measuredMap())
+        }
       }
     }
   }
@@ -207,6 +220,7 @@ export const useCompositionStore = defineStore('composition', () => {
         return fail(loaded.error)
       }
 
+      hasResumed = resumed !== null
       applyCompositionState(loaded.value.state, { fromLayout: !resumed, presetId: loaded.value.presetId })
 
       // With a link of a proposal, initializeAtlas applies the territories once the geometries, which the proposal reads, are loaded
@@ -284,6 +298,7 @@ export const useCompositionStore = defineStore('composition', () => {
       }
       appStore.setReady()
       updateCartographer(preset.config.referenceScale)
+      telemetryStore.countAction({ name: 'preset-applied' }, measuredMap())
 
       return ok(undefined)
     }
@@ -655,7 +670,7 @@ export const useCompositionStore = defineStore('composition', () => {
 
     savedComposition.save({ leaving: true })
     atlasStore.selectedAtlasId = atlasId
-    const result = await initializeAtlas({ writes: true })
+    const result = await initializeAtlas({ writes: true, askedBy: 'choice' })
 
     if (result.ok) {
       debug('Atlas changed: %s -> %s', previousAtlasId, atlasId)
@@ -669,7 +684,7 @@ export const useCompositionStore = defineStore('composition', () => {
     const previousAtlasId = atlasStore.selectedAtlasId
     savedComposition.save({ leaving: true })
     atlasStore.selectedAtlasId = FREE_WORLD_ATLAS_ID
-    const result = await initializeAtlas({ writes: true })
+    const result = await initializeAtlas({ writes: true, askedBy: 'choice' })
 
     if (result.ok) {
       debug('Free world opened from %s', previousAtlasId)
