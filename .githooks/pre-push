@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Checks the commits that the remote does not have yet
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+
+while read -r _ local_commit _ _; do
+  # A deleted branch has a commit made of zeros
+  if [[ ! $local_commit =~ ^0+$ ]]; then
+    "$root/scripts/check-authorship.sh" "$local_commit" --not --remotes="$1"
+  fi
+done

@@ -33,6 +33,16 @@ scripts/check-gis.sh world.geojson
 
 The workflow also installs `proj-bin` and runs `packages/projection-loader/__tests__/neutral.spec.ts` with `REQUIRE_GIS_TOOLS=1`, checking each `describeComposite` PROJ pipeline via `cct` against d3 (1e-6 pixel tolerance; skipped locally when `cct` is absent).
 
+## Commit authors
+
+Commits carry the person who runs a coding agent, never Claude as author, committer or co-author:
+
+- `.claude/settings.json` turns off the lines that Claude Code adds to commits and pull requests. The GitHub access of cloud sessions still ends the description of a pull request with a footer, which only an edit on GitHub removes. In a cloud session, where Git is configured as Claude, its startup hook sets the name and the `noreply` address of the GitHub account that runs the session, and enables `.githooks/pre-push`.
+- `.githooks/pre-push` refuses to push a commit that names Claude. `git config core.hooksPath .githooks` enables it in a local clone.
+- `.github/workflows/authorship.yml` checks the commits of each pull request.
+
+The last two run `scripts/check-authorship.sh`, which recognizes Claude by its addresses.
+
 ## Publishing packages
 
 Packages in `packages/` are published with [changesets](https://github.com/changesets/changesets). Run `pnpm changeset` for any PR modifying a published package and commit the generated file in `.changeset/`.
