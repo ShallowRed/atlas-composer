@@ -1,6 +1,7 @@
 import { useDebounceFn, useEventListener } from '@vueuse/core'
-import { onBeforeUnmount } from 'vue'
+import { onBeforeUnmount, watch } from 'vue'
 import { useOpenDialogs } from '@/composables/useOpenDialogs'
+import { usePointerHeld } from '@/composables/usePointerHeld'
 import { COMPOSITION_FILE_STORES } from '@/composables/useSavedComposition'
 import { historyShortcut } from '@/core/history'
 import { useCompositionStore } from '@/stores/composition'
@@ -18,11 +19,11 @@ export function useCompositionHistory() {
   const compositionStore = useCompositionStore()
   const historyStore = useHistoryStore()
   const { topDialog } = useOpenDialogs()
+  const isPointerHeld = usePointerHeld()
 
-  const pressedPointers = new Set<number>()
   const recordLater = useDebounceFn(() => {
     // A drag that pauses goes on as the same step
-    if (pressedPointers.size === 0) {
+    if (!isPointerHeld.value) {
       historyStore.record()
     }
   }, STEP_DELAY)
@@ -31,18 +32,15 @@ export function useCompositionHistory() {
     useStore().$subscribe(() => void recordLater())
   }
 
-  // In the capture phase, before the press changes the composition
-  useEventListener(window, 'pointerdown', ({ pointerId }: PointerEvent) => {
-    if (pressedPointers.size === 0) {
+  // Synchronous, to record before the press changes the composition
+  watch(isPointerHeld, (isHeld) => {
+    if (isHeld) {
       historyStore.record()
     }
-    pressedPointers.add(pointerId)
-  }, { capture: true })
-
-  useEventListener(window, ['pointerup', 'pointercancel'], ({ pointerId }: PointerEvent) => {
-    pressedPointers.delete(pointerId)
-    void recordLater()
-  }, { capture: true })
+    else {
+      void recordLater()
+    }
+  }, { flush: 'sync' })
 
   useEventListener(document, 'keydown', (event: KeyboardEvent) => {
     const shortcut = historyShortcut(event)
@@ -51,7 +49,7 @@ export function useCompositionHistory() {
     }
     event.preventDefault()
     // The move of a drag starts from the position before it: a change of the composition under it would come back at the next move
-    if (pressedPointers.size === 0) {
+    if (!isPointerHeld.value) {
       compositionStore[shortcut]()
     }
   })

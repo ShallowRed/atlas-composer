@@ -20,8 +20,8 @@ async function setScale(value: number) {
   await nextTick()
 }
 
-function pointer(type: string, pointerId = 1) {
-  window.dispatchEvent(new PointerEvent(type, { pointerId }))
+function pointer(type: string, { buttons = type === 'pointerdown' ? 1 : 0, pointerId = 1 } = {}) {
+  window.dispatchEvent(new PointerEvent(type, { buttons, pointerId }))
 }
 
 function press(options: KeyboardEventInit, target: Element = document.body) {
@@ -78,6 +78,20 @@ describe('the steps of the history', () => {
     vi.advanceTimersByTime(DELAY)
 
     useCompositionStore().undo()
+    expect(scale()).toBe(initial)
+  })
+
+  it('takes a drag for one step when a second finger touches the screen', async () => {
+    pointer('pointerdown')
+    await setScale(2)
+    pointer('pointerdown', { pointerId: 2 })
+    pointer('pointerup', { pointerId: 2 })
+    pointer('pointermove', { buttons: 1 })
+    await setScale(3)
+    pointer('pointerup')
+
+    useCompositionStore().undo()
+
     expect(scale()).toBe(initial)
   })
 
@@ -163,5 +177,24 @@ describe('the steps of the history', () => {
 
     expect(scale()).toBe(2)
     pointer('pointercancel')
+  })
+
+  it('undoes after a right click, whose release goes to the native menu', async () => {
+    await setScale(2)
+    pointer('pointerdown', { buttons: 2 })
+
+    press({ key: 'z', metaKey: true })
+
+    expect(scale()).toBe(initial)
+  })
+
+  it('undoes after a press whose release was lost, once the pointer moves again', async () => {
+    pointer('pointerdown')
+    await setScale(2)
+    pointer('pointermove')
+
+    press({ key: 'z', metaKey: true })
+
+    expect(scale()).toBe(initial)
   })
 })
