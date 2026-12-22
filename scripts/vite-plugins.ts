@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { BASEMAP_SOURCE_DEFINITIONS, rasterTilesPrefix } from '../src/core/basemap/sources.js'
 import { EARTHQUAKE_FEED } from '../src/core/examples/earthquake-feed.js'
 import { UMAMI_ORIGIN } from '../src/core/telemetry/endpoints.js'
+import { PAGE_PATHS } from '../src/router/page-paths.js'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const configsDir = path.resolve(rootDir, 'configs')
@@ -85,15 +86,29 @@ export function serveConfigsPlugin(): Plugin {
 }
 
 /**
- * GitHub Pages serves 404.html for a path that matches no file: the application then reads the path
- * https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-custom-404-page-for-your-github-pages-site
+ * Writes the built page once per address of the application, whose router then reads the path
+ * GitHub Pages serves about.html for /about with the status 200, even next to a folder of the same name: https://github.com/slorber/trailing-slash-guide
+ * It serves 404.html with the status 404 for a path that matches no file: https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-custom-404-page-for-your-github-pages-site
  */
-export function notFoundPagePlugin(): Plugin {
+export function pageFilesPlugin(): Plugin {
   return {
-    name: 'not-found-page',
+    name: 'page-files',
     apply: 'build',
     writeBundle(options) {
-      fs.copyFileSync(path.join(options.dir!, 'index.html'), path.join(options.dir!, '404.html'))
+      const write = (name: string, html: string) => fs.writeFileSync(path.join(options.dir!, `${name}.html`), html)
+      const home = fs.readFileSync(path.join(options.dir!, 'index.html'), 'utf-8')
+      const homeUrl = home.match(/<link rel="canonical" href="([^"]+)"/)![1]!
+
+      write('404', home)
+      for (const pagePath of Object.values(PAGE_PATHS)) {
+        // The canonical address, a strong signal for a search engine, and those of the social previews: https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls
+        const page = home.replaceAll(`"${homeUrl}"`, `"${new URL(pagePath.slice(1), homeUrl)}"`)
+        write(pagePath, page)
+        // GitHub Pages looks for index.html at the address of a folder, such as /examples/, which holds the data of the examples
+        if (fs.existsSync(path.join(options.dir!, pagePath))) {
+          write(`${pagePath}/index`, page)
+        }
+      }
     },
   }
 }
