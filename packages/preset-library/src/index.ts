@@ -60,16 +60,23 @@ export const catalog: PresetCatalog = {
     atlasId: atlas.id,
     type: toPresetType(preset.type),
     region: atlas.id,
+    revision: preset.revisions.length,
+    revisedOn: preset.revisions.at(-1)!.date,
     tags: preset.isDefault ? ['default'] : [],
   }]))),
 }
+
+const currentIds = new Map(atlases.flatMap(atlas => (atlas.presets ?? []).flatMap(({ id, formerIds = [] }) =>
+  [id, ...formerIds].map((published): [string, string] => [published, id]))))
 
 export function getAllPresets(): PresetMetadata[] {
   return Object.values(catalog.presets)
 }
 
+/** Metadata of a preset, by its identifier or by one of those it was published under before */
 export function getPresetMetadata(id: string): PresetMetadata | undefined {
-  return Object.hasOwn(catalog.presets, id) ? catalog.presets[id] : undefined
+  const currentId = currentIds.get(id)
+  return currentId === undefined ? undefined : catalog.presets[currentId]
 }
 
 export function listPresets(options: PresetFilterOptions = {}): PresetMetadata[] {
@@ -112,7 +119,7 @@ export async function getPreset(id: string): Promise<CompositeProjectionConfig |
   }
 
   try {
-    const module = await import(`../../../configs/presets/${metadata.atlasId}/${id}.json`)
+    const module = await import(`../../../configs/presets/${metadata.atlasId}/${metadata.id}.json`)
     return module.default as CompositeProjectionConfig
   }
   catch {
@@ -123,7 +130,7 @@ export async function getPreset(id: string): Promise<CompositeProjectionConfig |
 
 export function getPresetPath(id: string): string | undefined {
   const metadata = getPresetMetadata(id)
-  return metadata && `${metadata.atlasId}/${id}.json`
+  return metadata && `${metadata.atlasId}/${metadata.id}.json`
 }
 
 export function listAtlases(): string[] {

@@ -165,7 +165,7 @@ export const useCompositionStore = defineStore('composition', () => {
       if (!presetResult.ok) {
         return err(presetResult.error)
       }
-      return ok({ state: compositionStateFromConfig(presetResult.value.config), presetId })
+      return ok({ state: compositionStateFromConfig(presetResult.value.config), presetId: presetResult.value.id })
     }
 
     const savedState = (atlasConfig: AtlasConfig): CompositionState | null => {
@@ -272,7 +272,7 @@ export const useCompositionStore = defineStore('composition', () => {
       const preset = presetResult.value
 
       parameterStore.clearAll()
-      applyCompositionState(compositionStateFromConfig(preset.config), { fromLayout: true, presetId })
+      applyCompositionState(compositionStateFromConfig(preset.config), { fromLayout: true, presetId: preset.id })
       const geoDataResult = await ensureAtlasDataLoaded()
       if (isAtlasChanged()) {
         return ok(undefined)

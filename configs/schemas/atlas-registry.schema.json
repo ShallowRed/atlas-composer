@@ -95,12 +95,46 @@
             "items": {
               "title": "PresetDefinition",
               "type": "object",
-              "required": ["id", "name", "type", "configPath"],
+              "required": ["id", "name", "type", "configPath", "revisions"],
               "properties": {
                 "id": {
                   "type": "string",
                   "description": "Unique preset identifier",
                   "pattern": "^[a-z0-9-]+$"
+                },
+                "formerIds": {
+                  "type": "array",
+                  "description": "Identifiers under which the preset was published before, which still open it",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]+$"
+                  }
+                },
+                "revisions": {
+                  "type": "array",
+                  "description": "Revisions of the drawing, from the oldest to the latest. The number of a revision is its rank, starting from 1",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": ["date"],
+                    "properties": {
+                      "date": {
+                        "type": "string",
+                        "description": "Date of the revision, such as 2026-12-23",
+                        "format": "date"
+                      },
+                      "reason": {
+                        "type": "object",
+                        "description": "What the revision changes in the drawing and why, from the second revision on",
+                        "properties": {
+                          "en": { "type": "string", "minLength": 1 },
+                          "fr": { "type": "string", "minLength": 1 }
+                        },
+                        "required": ["en", "fr"]
+                      }
+                    }
+                  }
                 },
                 "name": {
                   "description": "Display name for the preset (can be i18n object or string)",

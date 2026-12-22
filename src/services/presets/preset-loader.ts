@@ -27,7 +27,7 @@ export class PresetLoader {
     }
 
     return ok({
-      id: presetId,
+      id: presetDef.id as PresetId,
       atlasId,
       type: presetDef.type,
       config: validation.value,
