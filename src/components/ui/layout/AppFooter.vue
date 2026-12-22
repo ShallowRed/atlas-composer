@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 
 const { t } = useI18n()
 </script>
@@ -15,6 +16,12 @@ const { t } = useI18n()
           rel="noopener noreferrer"
           class="link link-hover"
         >GitHub</a>
+        <RouterLink
+          to="/privacy"
+          class="link link-hover"
+        >
+          {{ t('footer.privacy') }}
+        </RouterLink>
         <p>
           {{ t('footer.license') }}
           <a

@@ -359,7 +359,36 @@
   "footer": {
     "builtWith": "Built with Vue 3, D3.js and daisyUI",
     "license": "Source code under the",
-    "licenseName": "MIT License"
+    "licenseName": "MIT License",
+    "privacy": "Privacy"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "intro": "Atlas composer counts its visits and the use of the editor, to learn which atlases and maps are useful. It sets no cookie.",
+    "audience": {
+      "title": "Audience measurement",
+      "tool": "The statistics come from Umami, an open source tool installed on the server of the site's author. They are shared with no one else.",
+      "collected": "Umami records:",
+      "items": {
+        "page": "the pages of the site that you open;",
+        "origin": "the site you come from, and the source or campaign labels carried by the link you followed;",
+        "atlas": "the atlas and the map that you open, and how the atlas was opened: by default, from a link, by your choice or by resuming your last composition;",
+        "actions": "the format of an export, downloaded or copied, and the copy of a share link;",
+        "device": "your browser, system, type of device and language;",
+        "place": "your approximate location, derived from your IP address."
+      },
+      "excluded": "The content of your maps, the names of your zones and your files are not sent. Your IP address is not stored: it is used to compute a fingerprint, renewed every month, that tells one visitor from another.",
+      "retention": "This data is kept for {months} months.",
+      "exemption": "By the author's own assessment, this measurement meets {conditions} to run without your consent: it serves the author only, produces anonymous statistics and does not track you from one site to another.",
+      "exemptionConditions": "the conditions set by the CNIL (the French data protection authority, page in French)",
+      "choice": "Count my visits",
+      "choiceScope": "This choice applies to this site, in this browser.",
+      "choiceLost": "Your browser did not save this choice. The previous setting still applies."
+    },
+    "contact": {
+      "title": "Contact",
+      "description": "For any question about your data or to exercise your rights, write to {address}."
+    }
   },
   "atlases": {
     "intro": "{count} built-in atlases for dispersed countries and regions, plus the free world to compose your own zones.",
