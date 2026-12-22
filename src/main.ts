@@ -5,6 +5,7 @@ import { DEFAULT_ATLAS } from '@/core/atlases/registry'
 import i18n from '@/i18n'
 import router from '@/router'
 import { useAtlasStore } from '@/stores/atlas'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { logger } from '@/utils/logger'
 import '@/styles.css'
 
@@ -25,6 +26,9 @@ const app = createApp(App)
 const pinia = createPinia()
 
 app.use(pinia)
+// Before app.use(router), which starts the first navigation
+const telemetryStore = useTelemetryStore(pinia)
+router.afterEach((to, _from, failure) => telemetryStore.countPageView(to, failure))
 app.use(router)
 app.use(i18n)
 

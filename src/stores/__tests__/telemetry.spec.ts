@@ -1,0 +1,133 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import router from '@/router'
+import { useTelemetryStore } from '../telemetry'
+
+const HOST = 'published.test'
+const endpoints = vi.hoisted(() => ({ UMAMI_ORIGIN: 'https://stats.test', UMAMI_WEBSITE_ID: 'site', PUBLISHED_HOSTS: ['published.test'] }))
+vi.mock('@/core/telemetry/endpoints', () => endpoints)
+
+const send = vi.fn(async (_url: string, _init: RequestInit) => new Response('{}'))
+const payloads = () => send.mock.calls.map(([, init]) => JSON.parse(init.body as string).payload)
+const sentUrls = () => payloads().map(({ url }) => url)
+
+function visitFrom(hostname: string, referrer = '') {
+  vi.stubGlobal('location', { hostname, origin: `https://${hostname}` })
+  vi.spyOn(document, 'referrer', 'get').mockReturnValue(referrer)
+}
+
+function go(address: string, failure?: unknown) {
+  useTelemetryStore().countPageView(router.resolve(address), failure)
+}
+
+describe('telemetry store', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.stubGlobal('fetch', send)
+    visitFrom(HOST)
+  })
+
+  afterEach(() => {
+    endpoints.UMAMI_WEBSITE_ID = 'site'
+    send.mockClear()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  })
+
+  it('sends the declared path of each route, and one name for an unknown address', () => {
+    router.getRoutes().forEach(({ path }) => go(path.startsWith('/:') ? '/someone@example.org' : path))
+
+    expect(sentUrls()).toContain('/not-found')
+    expect(sentUrls()).toHaveLength(router.getRoutes().length)
+    expect(sentUrls().filter(url => /[:@]/.test(url))).toEqual([])
+  })
+
+  it('counts the page once when the link leaves the address', () => {
+    go('/?atlas=france&utm_source=notebook')
+    go('/')
+    go('/about')
+    go('/')
+
+    expect(sentUrls()).toEqual(['/?utm_source=notebook', '/about', '/'])
+  })
+
+  it('skips a refused navigation, and counts the same one once accepted', () => {
+    go('/')
+    go('/about', new Error('refused'))
+    expect(sentUrls()).toEqual(['/'])
+
+    go('/about')
+    expect(sentUrls()).toEqual(['/', '/about'])
+  })
+
+  it('gives the referrer to the first page only', () => {
+    visitFrom(HOST, 'https://observablehq.com/')
+    go('/')
+    go('/about')
+
+    expect(payloads().map(({ referrer }) => referrer)).toEqual(['https://observablehq.com', ''])
+  })
+
+  it('sends nothing from another host, nor without a website', () => {
+    visitFrom('localhost')
+    go('/')
+    visitFrom(HOST)
+    endpoints.UMAMI_WEBSITE_ID = ''
+    go('/about')
+
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing after a refusal, in this visit and in the next ones', () => {
+    expect(useTelemetryStore().setCounted(false)).toEqual({ ok: true, value: undefined })
+    go('/')
+    setActivePinia(createPinia())
+    expect(useTelemetryStore().isCounted).toBe(false)
+    go('/about')
+    expect(send).not.toHaveBeenCalled()
+
+    useTelemetryStore().setCounted(true)
+    go('/')
+    expect(sentUrls()).toEqual(['/'])
+  })
+
+  it('follows a refusal made in another tab', () => {
+    go('/')
+    localStorage.setItem('atlas-composer:audience-choice', 'refused')
+    go('/about')
+
+    expect(sentUrls()).toEqual(['/'])
+    expect(useTelemetryStore().isCounted).toBe(false)
+  })
+
+  it('posts to Umami, and lets the event leave after the page', () => {
+    go('/')
+
+    expect(send).toHaveBeenCalledWith('https://stats.test/api/send', expect.objectContaining({ method: 'POST', keepalive: true }))
+  })
+
+  it('counts when the storage is unreadable, and keeps its state when a choice is not written', () => {
+    const fail = () => {
+      throw new DOMException('refused', 'SecurityError')
+    }
+    vi.stubGlobal('localStorage', { getItem: fail, setItem: fail, removeItem: fail })
+
+    expect(useTelemetryStore().setCounted(false).ok).toBe(false)
+    expect(useTelemetryStore().isCounted).toBe(true)
+  })
+
+  // Not a vi.fn, which observes the promise that it returns and hides an unhandled rejection
+  it.each([
+    ['an unreachable service', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['a fetch that throws', () => {
+      throw new TypeError('blocked')
+    }],
+  ])('ignores %s', async (_title, failingFetch) => {
+    vi.stubGlobal('fetch', failingFetch)
+
+    expect(() => go('/')).not.toThrow()
+    // A rejection left unhandled fails the run of Vitest
+    await new Promise(resolve => setTimeout(resolve))
+  })
+})

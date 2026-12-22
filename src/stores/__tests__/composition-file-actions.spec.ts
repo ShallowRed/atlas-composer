@@ -11,6 +11,7 @@ import { loadAtlasFromConfigs, withSetup } from '@/__tests__/test-utils'
 import { COMPOSITION_FILE_STORES, useSavedComposition } from '@/composables/useSavedComposition'
 import { getAtlasConfig } from '@/core/atlases/registry'
 import { EXAMPLES } from '@/core/examples'
+import router from '@/router'
 import { TerritoryDataLoader } from '@/services/data/territory-data-loader'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
@@ -23,6 +24,7 @@ import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useProjectionStore } from '@/stores/projection'
 import { useSavedCompositionStore } from '@/stores/saved-composition'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
 import { createPresetId } from '@/types/branded'
@@ -255,6 +257,14 @@ const TABLE: Record<string, StoreEntry> = {
       save: call(() => useSavedCompositionStore().save()),
       dismissUnreadable: call(() => useSavedCompositionStore().dismissUnreadable()),
       answerReplacement: call(() => useSavedCompositionStore().answerReplacement('replace')),
+    },
+  },
+  useTelemetryStore: {
+    class: 'outside',
+    modifies: {},
+    unchanged: {
+      countPageView: call(() => useTelemetryStore().countPageView(router.resolve('/about'))),
+      setCounted: call(() => useTelemetryStore().setCounted(false)),
     },
   },
   useUIStore: {
