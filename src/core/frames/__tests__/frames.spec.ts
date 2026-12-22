@@ -2,7 +2,7 @@ import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/speci
 import type { FrameGroup, LongitudeSpan, ProjectionFrame } from '@/core/frames'
 import { geoConicConformal, geoNaturalEarth1, geoOrthographic, geoPath } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
-import { readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
+import { readAtlasContours, readCompositeSources, withEmptyFrame } from '@/__tests__/test-utils'
 import {
   ANTIMERIDIAN_LINE,
   assignContoursToFrames,
@@ -151,8 +151,8 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     expect([...partlyShown]).toEqual(partial)
   })
 
-  it('merges shared frames, excludes empty FR-TF, clamps Portugal and sorts by descending area', () => {
-    const france = presetConfig('france-proportional')
+  it('merges shared frames, excludes an empty frame, clamps Portugal and sorts by descending area', () => {
+    const france = withEmptyFrame(presetConfig('france-proportional'))
     const franceGroups: FrameGroup[] = groupSharedFrames(france, presetFrames(france))
 
     expect(franceGroups.flatMap(group => group.codes)).not.toContain('FR-TF')

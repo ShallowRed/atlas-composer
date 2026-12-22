@@ -465,8 +465,8 @@ describe('composition store', () => {
       const geoDataStore = await openAtlasWithCartographer(FRANCE)
       const viewStore = useViewStore()
       const [unchecked] = viewStore.activeTerritoryCodes
-      useCompositionStore().addTerritoryToComposite('FR-MF' as TerritoryCode)
-      viewStore.removeTerritoryFromComposite('FR-MF' as TerritoryCode)
+      useCompositionStore().addTerritoryToComposite('FR-TF' as TerritoryCode)
+      viewStore.removeTerritoryFromComposite('FR-TF' as TerritoryCode)
       viewStore.removeTerritoryFromComposite(unchecked!)
 
       expect(exportedTerritories(geoDataStore).map(territory => territory.code).sort())
@@ -738,16 +738,17 @@ describe('composition store', () => {
   })
 
   describe('addTerritoryToComposite', () => {
-    const SAINT_MARTIN = 'FR-MF' as TerritoryCode
+    const SOUTHERN_LANDS = 'FR-TF' as TerritoryCode
     const METROPOLE = 'FR-MET' as TerritoryCode
 
     it('gives a territory outside the preset the entry of the catalogue, at its place in the order of the catalogue', async () => {
-      await openAtlasWithCartographer(FRANCE)
+      const ALEUTIANS = 'US-ALEU' as TerritoryCode
+      await openAtlasWithCartographer('usa' as AtlasId)
 
-      useCompositionStore().addTerritoryToComposite(SAINT_MARTIN)
+      useCompositionStore().addTerritoryToComposite(ALEUTIANS)
 
-      expect(entryCodes()).toEqual(['FR-MET', 'FR-GP', 'FR-MQ', 'FR-GF', 'FR-RE', 'FR-YT', 'FR-BL', 'FR-MF', 'FR-PM', 'FR-WF', 'FR-PF', 'FR-PF-2', 'FR-NC'])
-      expect(useCompositionEntriesStore().entries.find(({ code }) => code === SAINT_MARTIN)).toEqual(catalogueEntry(SAINT_MARTIN))
+      expect(entryCodes()).toEqual(['US-CONT', 'US-AK', 'US-ALEU', 'US-HI', 'US-PR', 'US-GU', 'US-AS'])
+      expect(useCompositionEntriesStore().entries.find(({ code }) => code === ALEUTIANS)).toEqual(catalogueEntry(ALEUTIANS))
     })
 
     it('keeps the entry of a territory unchecked then checked again, and asks for a render each time', async () => {
@@ -771,17 +772,17 @@ describe('composition store', () => {
     it('gives the default parameters to a territory outside the preset, and a sub-projection to the cartographer of the initialization', async () => {
       const geoDataStore = await openAtlasWithCartographer(FRANCE)
 
-      useCompositionStore().addTerritoryToComposite(SAINT_MARTIN)
+      useCompositionStore().addTerritoryToComposite(SOUTHERN_LANDS)
 
-      expect(useParameterStore().getTerritoryParameters(SAINT_MARTIN)).toEqual({
+      expect(useParameterStore().getTerritoryParameters(SOUTHERN_LANDS)).toEqual({
         projectionId: FALLBACK_PROJECTION_ID,
-        center: useAtlasStore().territoryCenter(SAINT_MARTIN),
+        center: useAtlasStore().territoryCenter(SOUTHERN_LANDS),
         translateOffset: [0, 0],
         scaleMultiplier: 1,
       })
-      expect(useViewStore().activeTerritoryCodes.has(SAINT_MARTIN)).toBe(true)
+      expect(useViewStore().activeTerritoryCodes.has(SOUTHERN_LANDS)).toBe(true)
       geoDataStore.cartographer!.customComposite!.build(960, 500)
-      expect(geoDataStore.cartographer!.customComposite!.getSubProjectionData(SAINT_MARTIN)).toBeDefined()
+      expect(geoDataStore.cartographer!.customComposite!.getSubProjectionData(SOUTHERN_LANDS)).toBeDefined()
     })
 
     it('keeps the parameters of a territory that has a projection', async () => {
@@ -808,7 +809,7 @@ describe('composition store', () => {
       await openAtlasWithCartographer(FRANCE)
       const expectEveryActiveCodeHasAnEntry = () => expect(entryCodes()).toEqual(expect.arrayContaining([...useViewStore().activeTerritoryCodes]))
 
-      useCompositionStore().addTerritoryToComposite('FR-MF' as TerritoryCode)
+      useCompositionStore().addTerritoryToComposite('FR-TF' as TerritoryCode)
       expectEveryActiveCodeHasAnEntry()
 
       useCompositionStore().resetTransforms()

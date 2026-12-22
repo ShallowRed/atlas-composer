@@ -6,7 +6,7 @@
     "atlasName": "France",
     "exportDate": "2025-10-16T16:00:00.000Z",
     "createdWith": "Atlas composer",
-    "notes": "Every territory has the scale multiplier 1, and FR-TF an empty frame. FR-MET is an upright conic with the standard parallels of its latitudes. At this scale French Polynesia is taller than the canvas: FR-PF frames the Society Islands from Maupiti to Tahiti, and FR-PF-2 the Marquesas"
+    "notes": "Every inhabited territory has the scale multiplier 1. FR-MET and FR-PM are upright conics with the standard parallels of their latitudes. At this scale French Polynesia is taller than the canvas: FR-PF frames the Society Islands from Maupiti to Tahiti, and FR-PF-2 the Marquesas"
   },
   "referenceScale": 2700,
   "canvasDimensions": {
@@ -313,13 +313,12 @@
       "code": "FR-PM",
       "name": "Saint-Pierre-et-Miquelon",
       "projection": {
-        "id": "mercator",
-        "family": "CYLINDRICAL",
+        "id": "conic-conformal",
+        "family": "CONIC",
         "parameters": {
-          "center": [
-            -56.27,
-            46.96
-          ],
+          "rotate": [56.27, 0, 0],
+          "center": [0, 46.96],
+          "parallels": [46.8, 47.1],
           "scaleMultiplier": 1
         }
       },
@@ -491,43 +490,6 @@
         [
           168.2,
           -19.5
-        ]
-      ]
-    },
-    {
-      "code": "FR-TF",
-      "name": "Terres australes et antarctiques françaises",
-      "projection": {
-        "id": "mercator",
-        "family": "CYLINDRICAL",
-        "parameters": {
-          "center": [
-            69.348,
-            -49.28
-          ],
-          "scaleMultiplier": 1
-        }
-      },
-      "layout": {
-        "translateOffset": [
-          0,
-          250
-        ],
-        "pixelClipExtent": [
-          0,
-          -250,
-          0,
-          -250
-        ]
-      },
-      "bounds": [
-        [
-          39,
-          -50
-        ],
-        [
-          77,
-          -37
         ]
       ]
     }

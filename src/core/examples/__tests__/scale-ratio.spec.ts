@@ -2,13 +2,16 @@ import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { GeoStream, GeoStreamWrapper } from 'd3-geo'
 import type { ScaleRatioEntry, TerritoryContours } from '@/core/examples'
 import { describe, expect, it } from 'vitest'
-import { readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
+import { readAtlasContours, readCompositeSources, withEmptyFrame } from '@/__tests__/test-utils'
 import { computeScaleRatios } from '@/core/examples'
 import { unclippedPresetProjections } from '@/services/rendering/preset-frames'
 
+function presetConfig(presetId: string): CompositeProjectionConfig {
+  return readCompositeSources().find(source => source.presetId === presetId)!.config
+}
+
 function unclippedSubProjections(presetId: string): Map<string, GeoStreamWrapper> {
-  const config: CompositeProjectionConfig = readCompositeSources().find(source => source.presetId === presetId)!.config
-  return unclippedPresetProjections(config)
+  return unclippedPresetProjections(presetConfig(presetId))
 }
 
 function constantProjection(x: number, y: number): GeoStreamWrapper {
@@ -24,9 +27,9 @@ function constantProjection(x: number, y: number): GeoStreamWrapper {
 }
 
 describe('computeScaleRatios', () => {
-  it('assigns 1 to FR-MET, omits empty FR-TF and preserves unclipped scale on france-proportional', () => {
+  it('assigns 1 to FR-MET, omits an empty frame and preserves unclipped scale on france-proportional', () => {
     const contours = readAtlasContours('france')
-    const ratios: ScaleRatioEntry[] = computeScaleRatios(unclippedSubProjections('france-proportional'), contours, 'FR-MET')
+    const ratios: ScaleRatioEntry[] = computeScaleRatios(unclippedPresetProjections(withEmptyFrame(presetConfig('france-proportional'))), contours, 'FR-MET')
 
     expect(ratios.map(entry => entry.code)).not.toContain('FR-TF')
     expect(ratios.find(entry => entry.code === 'FR-MET')?.ratio).toBe(1)
@@ -46,7 +49,7 @@ describe('computeScaleRatios', () => {
     const proportionalSpread = proportional[0]!.ratio / proportional[proportional.length - 1]!.ratio
     const pseudoSpread = pseudoD3cp[0]!.ratio / pseudoD3cp[pseudoD3cp.length - 1]!.ratio
 
-    expect(proportionalSpread).toBeLessThan(3)
+    expect(proportionalSpread).toBeLessThan(1.25)
     expect(pseudoSpread).toBeGreaterThan(100)
   })
 

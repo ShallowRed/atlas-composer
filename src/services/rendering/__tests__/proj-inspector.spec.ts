@@ -1,7 +1,7 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import { inExtent } from '@atlas-composer/projection-core'
 import { describe, expect, it } from 'vitest'
-import { readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
+import { readAtlasContours, readCompositeSources, withEmptyFrame } from '@/__tests__/test-utils'
 import { renderProjInspection } from '@/services/rendering/proj-inspector'
 
 const REGISTRY_PRESETS = readCompositeSources().filter(source => source.presetId !== undefined)
@@ -25,7 +25,7 @@ describe('renderProjInspection', () => {
     },
   )
 
-  it('reports emptyClipCodes, separates shared-frame territories and translates labels on france-proportional', () => {
+  it('reports emptyClipCodes, separates shared-frame territories and translates labels', () => {
     const source = REGISTRY_PRESETS.find(candidate => candidate.presetId === 'france-proportional')!
     const labels = new Map<string, string>([
       ['FR-TF', 'Terres australes et antarctiques françaises'],
@@ -37,7 +37,7 @@ describe('renderProjInspection', () => {
       ['mercator', 'Mercator'],
     ])
 
-    const inspection = renderProjInspection(source.config, readAtlasContours('france'), labels, projectionLabels)
+    const inspection = renderProjInspection(withEmptyFrame(source.config), readAtlasContours('france'), labels, projectionLabels)
 
     expect(inspection.emptyClipCodes).toEqual([
       { code: 'FR-TF', label: 'Terres australes et antarctiques françaises' },

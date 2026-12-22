@@ -1,7 +1,7 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { Earthquake } from '@/core/examples'
 import { describe, expect, it } from 'vitest'
-import { readCompositionDemoInput as demoInput } from '@/__tests__/test-utils'
+import { readCompositionDemoInput as demoInput, withEmptyFrame } from '@/__tests__/test-utils'
 import { renderCompositionDemo } from '@/services/rendering/composition-demo'
 
 const earthquake = (longitude: number, latitude: number): Earthquake => ({ longitude, latitude, magnitude: 4, label: `${longitude}, ${latitude}`, time: 0 })
@@ -133,7 +133,7 @@ describe('renderCompositionDemo', () => {
     expect(nz.marks.find(({ label }) => label === 'Wellington')?.territory).toBe('NZ-MAIN')
   })
 
-  it('clamps frames to the canvas on portugal-standard and drops empty frames on france-proportional', () => {
+  it('clamps frames to the canvas on portugal-standard and drops an empty frame', () => {
     const portugal = renderCompositionDemo(demoInput('portugal-standard'), [])
     for (const { extent: [[x0, y0], [x1, y1]] } of portugal.frames) {
       expect(x0).toBeGreaterThanOrEqual(0)
@@ -144,7 +144,8 @@ describe('renderCompositionDemo', () => {
     const coords = portugal.framesPath.match(/-?\d+(?:\.\d+)?/g)!.map(Number)
     expect(Math.min(...coords)).toBeGreaterThanOrEqual(0)
 
-    const franceProportional = renderCompositionDemo(demoInput('france-proportional'), [])
+    const france = demoInput('france-proportional')
+    const franceProportional = renderCompositionDemo({ ...france, config: withEmptyFrame(france.config) }, [])
     expect(franceProportional.frames.map(({ code }) => code)).not.toContain('FR-TF')
     expect(franceProportional.drawnContours.map(({ properties }) => properties.code)).not.toContain('FR-TF')
   })

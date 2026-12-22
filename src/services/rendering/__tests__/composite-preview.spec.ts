@@ -1,6 +1,6 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import { describe, expect, it } from 'vitest'
-import { readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
+import { readAtlasContours, readCompositeSources, withEmptyFrame } from '@/__tests__/test-utils'
 import { renderCompositePreview } from '@/services/rendering/composite-preview'
 
 function presetConfig(presetId: string): CompositeProjectionConfig {
@@ -8,8 +8,8 @@ function presetConfig(presetId: string): CompositeProjectionConfig {
 }
 
 describe('renderCompositePreview', () => {
-  it('merges shared frames, drops empty FR-TF, and formats localized titles and subtitles on france-proportional', () => {
-    const config = presetConfig('france-proportional')
+  it('merges shared frames, drops an empty frame, and formats localized titles and subtitles on france-proportional', () => {
+    const config = withEmptyFrame(presetConfig('france-proportional'))
     const territories = readAtlasContours('france')
     const labels = new Map<string, string>([
       ['FR-MET', 'France métropolitaine'],

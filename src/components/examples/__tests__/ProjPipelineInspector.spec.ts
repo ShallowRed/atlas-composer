@@ -2,7 +2,7 @@ import type { PresetPreviewSource } from '@/stores/examples'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
-import { readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
+import { readAtlasContours, readCompositeSources, withEmptyFrame } from '@/__tests__/test-utils'
 import CompositePreview from '@/components/examples/CompositePreview.vue'
 import ProjPipelineInspector from '@/components/examples/ProjPipelineInspector.vue'
 import { ok } from '@/core/types/result'
@@ -14,10 +14,11 @@ const COMPOSITE_SOURCES = readCompositeSources()
 
 function previewSource(presetId: string): PresetPreviewSource {
   const source = COMPOSITE_SOURCES.find(candidate => candidate.presetId === presetId)!
+  const config = presetId === 'france-proportional' ? withEmptyFrame(source.config) : source.config
   return {
-    config: source.config,
+    config,
     territories: readAtlasContours(source.atlasId),
-    territoryNames: new Map(source.config.territories.map(territory => [territory.code, territory.name])),
+    territoryNames: new Map(config.territories.map(territory => [territory.code, territory.name])),
   }
 }
 

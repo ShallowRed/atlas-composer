@@ -92,6 +92,20 @@ export function readCompositeSources(): CompositeSource[] {
   return [...presets, ...families]
 }
 
+// A copy of a configuration of France with the French Southern Territories in a frame of zero area, a case that no preset holds
+export function withEmptyFrame(config: CompositeProjectionConfig): CompositeProjectionConfig {
+  return {
+    ...config,
+    territories: [...config.territories, {
+      code: 'FR-TF',
+      name: 'Terres australes et antarctiques françaises',
+      projection: { id: 'mercator', family: 'CYLINDRICAL', parameters: { center: [69.348, -49.28], scaleMultiplier: 1 } },
+      layout: { translateOffset: [0, 0], pixelClipExtent: [0, 0, 0, 0] },
+      bounds: [[39, -50], [77, -37]],
+    }],
+  }
+}
+
 // The configuration of an atlas, as configs/ holds it
 export function readAtlasConfig<T>(atlasId: string): T {
   return JSON.parse(readFileSync(`configs/${getAtlasConfigPath(atlasId as AtlasId)!.replace('./', '')}`, 'utf8')) as T
