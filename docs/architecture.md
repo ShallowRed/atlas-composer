@@ -17,7 +17,7 @@ Priorities by part:
 - Runtime libraries (`@atlas-composer/projection-core`, `@atlas-composer/projection-loader`): accuracy, compatibility and dependency safety. They have no production dependencies beyond `d3-geo` as a loader peer dependency; adding one requires maintainer approval. `size-limit` stays an error in `pnpm check`; raising the limit for a justified feature is allowed and documented in its changeset.
 - Data and CLI (`@atlas-composer/preset-library`, `@atlas-composer/cli`): accuracy (verified by `.github/workflows/gis.yml`), compatibility of public preset IDs and CLI options, and CLI dependency safety.
 
-The app is layered by technical role ([Layers and boundaries](#layers-and-boundaries)); a feature touching every layer is the signal to revisit that split at the next audit. The loader is a microkernel: its core validates configs and composes sub-projections while callers register projection factories. Data preparation is a pipeline from `configs/atlases/` and `world-atlas` to site topologies and CLI GeoJSON; defects are fixed in the step that produces them.
+The app is layered by technical role ([Layers and boundaries](#layers-and-boundaries)); a feature touching every layer is the signal to revisit that split at the next audit. The loader is a microkernel: its core validates configs and composes sub-projections while callers register projection factories. Data preparation is a pipeline from `configs/atlases/`, `configs/coastlines.json` and `world-atlas` to site topologies and CLI GeoJSON; defects are fixed in the step that produces them.
 
 ## Layers and boundaries
 
@@ -46,7 +46,7 @@ The app uses daisyUI 5 components first, then Tailwind utilities with daisyUI co
 
 ## Workspace packages
 
-The app depends at runtime on `@atlas-composer/specification` (schema, types, `validateConfig`), `@atlas-composer/projection-core` (sub-projection composition) and `@atlas-composer/projection-loader` (examples page; its bundle includes the first two). `@atlas-composer/preset-library` publishes a catalog built from `configs/atlas-registry.json`, the atlas configs and schema, the presets and `buildTerritories`. `@atlas-composer/cli` writes GeoJSON and PROJ pipelines from them.
+The app depends at runtime on `@atlas-composer/specification` (schema, types, `validateConfig`), `@atlas-composer/projection-core` (sub-projection composition) and `@atlas-composer/projection-loader` (examples page; its bundle includes the first two). `@atlas-composer/preset-library` publishes a catalog built from `configs/atlas-registry.json`, the atlas configs and schema, the presets, the coasts of the islands and `buildTerritories`. `@atlas-composer/cli` writes GeoJSON and PROJ pipelines from them.
 
 Workspace imports resolve through each package's `exports` field (`dist/`). Run `pnpm build:packages` after editing a package.
 

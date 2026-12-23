@@ -67,19 +67,19 @@
         "family": "CONIC",
         "parameters": {
           "rotate": [
-            29.38,
+            29.346,
             0,
             0
           ],
           "center": [
             0,
-            0.86
+            0.917
           ],
           "parallels": [
             -22,
             -2
           ],
-          "scaleMultiplier": 40
+          "scaleMultiplier": 700
         }
       },
       "layout": {

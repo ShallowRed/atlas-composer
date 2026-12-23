@@ -2,36 +2,36 @@
 
 exports[`prepareAtlasData > prepares the territories and the metadata of europe in 10m 1`] = `
 {
-  "metadata": "de44daa48c4b1bd5966d2cb5e155ef96ca5732b146b3727d3cbdb23e6fbb618a",
-  "territories": "e66b90f1234e820272444ec007902c3b24a06cb3eede3b46102676bac60ac424",
+  "metadata": "99d5e01e2995eac5d62d7041c5a580e0b39b1cd436399fa6b40d89075f928563",
+  "territories": "778f0bc64460ea009ca580e3525820459876124a8d1e449af14cfad2c864e078",
 }
 `;
 
 exports[`prepareAtlasData > prepares the territories and the metadata of europe in 50m 1`] = `
 {
-  "metadata": "19c31dd4970e152ed1c8e9b5a0e4c83c06d60bbf357b9bd96a982d8928fdea0c",
+  "metadata": "209b2053549093ee36492312285bfe2962df81516eb19e0f9c55e038f6fc654f",
   "territories": "ea0a12b7c4e28040f06c9a27aac8a7bbc1c52353fa47fb18c8e16019b7c65610",
 }
 `;
 
 exports[`prepareAtlasData > prepares the territories and the metadata of france in 10m 1`] = `
 {
-  "metadata": "1502864ff55373d2178d0a623db2f9504d69352753085a0f0d2c8b61aa910ec1",
-  "territories": "671a1160f0c8acbe2ee1ac1507987e18cd8c383e81f4d918cd098972864b83c9",
+  "metadata": "0713b698176278ca940b258627dcb0d5bf7bfbc6650b5a96346a3cc76da0a17c",
+  "territories": "ed323dd1020c5fc3819bff139b418ec0fbe1fce19bf456bdf1a2b197c3f66a7a",
 }
 `;
 
 exports[`prepareAtlasData > prepares the territories and the metadata of france in 50m 1`] = `
 {
-  "metadata": "4ea9ee79863aab4c9c8818bedca7390e667616c5095a54956be4e4baed1eda05",
+  "metadata": "58280ca6e1f87dc70ff679651b7974d5886f56f5172d410053d8c8e926b3e67a",
   "territories": "a4c70cd4495d573a48d80ccb1fa3971542a993e95b56c84a6b31f9a1d7557421",
 }
 `;
 
 exports[`prepareAtlasData > prepares the territories and the metadata of portugal in 10m 1`] = `
 {
-  "metadata": "068714aeeb7ddceb312e32e0fca1ac03781a8b8f41af5f5b6b5c2b3b1cefce59",
-  "territories": "5658b3dd5948325a3b5d9d0a123d0f6431b0e09131ec25732cbd5a0af83f200d",
+  "metadata": "2064e15d02a5974e2af1fac50627ee09da20ca47076ebadd6a971ce0f5e462e2",
+  "territories": "c89c25be9af2491a745928ee04e0616cff96aa8d3ccc48956fa77b9e61488611",
 }
 `;
 
@@ -44,28 +44,28 @@ exports[`prepareAtlasData > prepares the territories and the metadata of portuga
 
 exports[`prepareAtlasData > prepares the territories and the metadata of spain in 10m 1`] = `
 {
-  "metadata": "085fce64918d1daa8d1f270fd78ecd33f86b1f9d052be074f448b734ef0f02fb",
-  "territories": "3f66784089158f6c1b20d652a90ed6b3724cf3376f875fba1b5b34c12045d7d9",
+  "metadata": "131980371a59e049df70d5c49a7a2cb94852e2e1cf8e8185011d3c83ff48b637",
+  "territories": "dbaca156e28fd71f7ea3b39c635e625b417c13e3cce493d8ee967af42bdf3af9",
 }
 `;
 
 exports[`prepareAtlasData > prepares the territories and the metadata of spain in 50m 1`] = `
 {
-  "metadata": "a439d644280e204e1ff74058805f6e2273330dddec6d03bd6bffcfd6d6ca4eda",
+  "metadata": "83c5ac9adbf4179fcb607751c6c050a3983c4397a6280829c510af74a326d47c",
   "territories": "06ca1a1c08321059b6062f7af7662f4a994abac16cb44c4d7751d1afccf14d72",
 }
 `;
 
 exports[`prepareAtlasData > prepares the territories and the metadata of usa in 10m 1`] = `
 {
-  "metadata": "496449328e9bdcab7fc32fce7221777c56e4e8e5ab8ec4b4df743ca506bb34ad",
-  "territories": "1cb4786a96a536e8c4398e83e95fedd34b3834a27aad08067ec83d4e90ccca11",
+  "metadata": "1199ce990ffe01768ed4b723d2d882d9744fd6767cbf2e22ad37b6a22283bd55",
+  "territories": "0eeac1f6012b2169019f1e57d9daa14824ff75ee27ba0c9edaa82da6d8258ca5",
 }
 `;
 
 exports[`prepareAtlasData > prepares the territories and the metadata of usa in 50m 1`] = `
 {
-  "metadata": "8869f0def7e9637a7befa96ada2c5763f24189b191bb140ef4458e9859ba18d1",
+  "metadata": "5db706bb80a8b945ca956687c63e0c87d9e4597fc83531d436b5987e26d1cd42",
   "territories": "28085832f879a9caf9fb094025ef5f49127bfb61de345191b5af0f1a99cbdbb2",
 }
 `;

@@ -60,7 +60,7 @@ guyane
 
 `geodata:*` scripts in `package.json` read `world-atlas` 2.0.2 through `buildTerritories` in `@atlas-composer/preset-library`. Pass `--help` to any script for its flags.
 
-`pnpm geodata:prepare <atlas>` writes the gitignored TopoJSON (quantized at 1e5) and metadata files declared in `dataSources` under `src/public/data/`. Resolution precedence: `--resolution`, then `NE_RESOLUTION`, then the filename suffix in `dataSources`.
+`pnpm geodata:prepare <atlas>` writes the gitignored TopoJSON (on a grid of 1e7 steps across the extent of the atlas, 4 m at most) and metadata files declared in `dataSources` under `src/public/data/`. Resolution precedence: `--resolution`, then `NE_RESOLUTION`, then the filename suffix in `dataSources`.
 
 Territory `extraction` rules (`configs/schemas/atlas.schema.json`):
 
@@ -70,4 +70,9 @@ Territory `extraction` rules (`configs/schemas/atlas.schema.json`):
 
 See [packages/preset-library/README.md](../packages/preset-library/README.md#atlases) for how `buildTerritories` maps 10m and 110m polygons onto 50m rules.
 
-`pnpm geodata:validate <atlas>` checks configs, presets and any files present in `src/public/data/` (missing generated files warn so `pnpm check` works on a fresh clone). `--all` also validates the registry schema and checks that every file in `configs/presets/` is registered once.
+`configs/coastlines.json` holds the coasts of the territories made of islands smaller than 20,000 km² together, which replace the polygons of Natural Earth at 10m: Natural Earth draws some small islands several kilometers away from their place. The coasts of `BR-SPP` and `FJ-CR` do so at every resolution (`atEveryResolution`). `pnpm geodata:coastlines` writes the file from [USGS Global Islands](https://doi.org/10.5066/P91ZCSGM), OpenStreetMap (`BR-SPP`, `FJ-CR`) and Natural Earth (the islands that the USGS lacks or draws incompletely). `FR-MF`, `TK` and `CL-JF` stay with Natural Earth: the first has a land border, and the service holds the main islands of the two others under another license than the coasts of the USGS. The script calls the services of the USGS and of OpenStreetMap, so run it by hand and commit the file:
+
+- Add a territory to `TERRITORIES` in `scripts/dev/fetch-coastlines.ts` with its Natural Earth country and the zone that holds its islands, then run `pnpm geodata:coastlines <code>`. Without a code, the script writes every territory.
+- Check that the log gives the territory its islands and leaves those of a neighbor to the neighbor, then run `pnpm test`, which names the bounds and the frames that the new coast exceeds.
+
+`pnpm geodata:validate <atlas>` checks configs, presets and any files present in `src/public/data/` (missing generated files warn so `pnpm check` works on a fresh clone). `--all` also validates the registry schema and `configs/coastlines.json`, and checks that every file in `configs/presets/` is registered once.

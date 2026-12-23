@@ -201,9 +201,9 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
 
   // The composite projects a point with the first entry whose bounds contain it: these territories overlap an earlier entry
   const pointsPlacedByEarlierEntry: Record<string, Record<string, number>> = {
-    'europe-pseudo-d3cp': { MT: 55 },
-    'europe-standard': { MT: 55 },
-    'france-pseudo-d3cp': { 'FR-PF-2': 192 },
+    'europe-pseudo-d3cp': { MT: 239 },
+    'europe-standard': { MT: 239 },
+    'france-pseudo-d3cp': { 'FR-PF-2': 1460 },
     'japan-standard': { 'JP-01': 34 },
   }
 
@@ -255,6 +255,13 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     expect([...unplaced]).toEqual([])
     expect(misplaced).toEqual(pointsPlacedByEarlierEntry[presetId!] ?? {})
     expect([...partlyShown]).toEqual(partlyShownByPreset[presetId!] ?? [])
+  })
+
+  it.each([['fiji-standard', 'fiji', 'FJ-CR'], ['brazil-standard', 'brazil', 'BR-SPP']])('draws at least 8 px wide in %s, on the atlas %s, the territory %s', (presetId, atlasId, code) => {
+    const territory = readAtlasContours(atlasId, '10m').features.find(({ properties }) => properties.code === code)!
+    const [[left], [right]] = geoPath(unclippedPresetProjections(presetConfig(presetId)).get(code)!).bounds(territory)
+
+    expect(right - left).toBeGreaterThanOrEqual(8)
   })
 
   it('merges shared frames, excludes an empty frame, clamps Portugal and sorts by descending area', () => {

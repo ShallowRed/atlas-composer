@@ -88,3 +88,7 @@ function listSchemaErrors(validate: ValidateFunction, value: unknown): string[] 
 export async function validateRegistrySchema(registry: unknown): Promise<string[]> {
   return listSchemaErrors(await getSchemaValidator('atlas-registry.schema.json'), registry)
 }
+
+export async function validateCoastlinesSchema(coastlines: unknown): Promise<string[]> {
+  return listSchemaErrors(await getSchemaValidator('coastlines.schema.json'), coastlines)
+}
