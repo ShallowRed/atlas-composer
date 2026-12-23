@@ -1,4 +1,4 @@
-import type { BasemapSource } from '@/core/basemap'
+import type { DrawnBasemapSource } from '@/core/basemap'
 import type { ProjectionFrame } from '@/core/frames'
 import type { BasemapError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
@@ -106,14 +106,19 @@ export function useMapRender() {
   // The image of the basemap on the map, with what produced it: two images of the same key differ by their projections only; a complete image of a raster basemap keeps its fingerprint
   let shown: { url: string, key: string, fingerprint: string | null, frames: ProjectionFrame[], view: number[] } | null = null
 
-  function replaceShown(next: typeof shown) {
-    if (shown) {
-      URL.revokeObjectURL(shown.url)
-    }
+  // The previous image stays on the map, where an export reads it, until the next one is decoded
+  async function replaceShown(next: typeof shown, decoded?: Promise<void>) {
+    const previous = shown
     shown = next
+    if (decoded) {
+      await decoded
+    }
+    if (previous) {
+      URL.revokeObjectURL(previous.url)
+    }
   }
 
-  function basemapKey(basemap: Exclude<BasemapSource, 'none'>): string {
+  function basemapKey(basemap: DrawnBasemapSource): string {
     return BASEMAP_SOURCE_DEFINITIONS[basemap].kind === 'raster' ? basemap : `${basemap} ${locale.value}`
   }
 
@@ -141,7 +146,7 @@ export function useMapRender() {
       : null
     // The graticule or the borders draw the map again without changing its basemap
     if (fingerprint && shown?.fingerprint === fingerprint) {
-      void MapRenderCoordinator.insertBasemap(svg, shown.url, { fingerprint })
+      void MapRenderCoordinator.insertBasemap(svg, { url: shown.url, source: basemap }, { fingerprint })
       return
     }
     const controller = new AbortController()
@@ -149,13 +154,13 @@ export function useMapRender() {
     basemapLoading.value = true
     const placements = shown?.key === key ? provisionalPlacements(shown.frames, renderedFrames) : []
     if (shown && placements.length > 0) {
-      void MapRenderCoordinator.insertBasemap(svg, shown.url, { placements, view: shown.view })
+      void MapRenderCoordinator.insertBasemap(svg, { url: shown.url, source: basemap }, { placements, view: shown.view })
     }
     const scheduledAt = Date.now()
     const show = (image: Blob, complete: boolean) => {
       const url = URL.createObjectURL(image)
-      const decoded = MapRenderCoordinator.insertBasemap(svg, url, complete && fingerprint ? { fingerprint } : {})
-      replaceShown({ url, key, fingerprint: complete ? fingerprint : null, frames: renderedFrames, view })
+      const decoded = MapRenderCoordinator.insertBasemap(svg, { url, source: basemap }, complete && fingerprint ? { fingerprint } : {})
+      replaceShown({ url, key, fingerprint: complete ? fingerprint : null, frames: renderedFrames, view }, decoded)
       return decoded
     }
 

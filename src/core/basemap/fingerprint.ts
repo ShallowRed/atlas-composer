@@ -1,4 +1,4 @@
-import type { BasemapSource } from './sources'
+import type { DrawnBasemapSource } from './sources'
 import type { Extent, InvertibleProjection } from '@/core/frames'
 import { invertOnGlobe } from '@/core/frames'
 
@@ -43,6 +43,6 @@ function hash(text: string): string {
 }
 
 // What the image of a raster basemap depends on, besides the code that draws it: a number near a rounding limit may change the fingerprint, which only costs a render
-export function basemapFingerprint(source: Exclude<BasemapSource, 'none'>, frames: FingerprintFrame[], { width, height, pixelRatio }: FingerprintOptions): string {
+export function basemapFingerprint(source: DrawnBasemapSource, frames: FingerprintFrame[], { width, height, pixelRatio }: FingerprintOptions): string {
   return `${source}-${hash([width, height, pixelRatio, ...frames.map(describeFrame)].join('|'))}`
 }

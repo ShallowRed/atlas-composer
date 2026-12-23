@@ -1,7 +1,11 @@
+import type { DrawnBasemapSource } from '@/core/basemap'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { BASEMAP_SOURCE_DEFINITIONS } from '@/core/basemap'
 import { ImageExportService } from '../image-export-service'
+import { MapRenderCoordinator } from '../map-render-coordinator'
 
-function createTestSvg(): SVGSVGElement {
+// The map with an image of each of these basemaps, none of them decoded yet
+function createTestSvg(...basemaps: DrawnBasemapSource[]): SVGSVGElement {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   svg.setAttribute('viewBox', '0 0 960 500')
 
@@ -10,8 +14,21 @@ function createTestSvg(): SVGSVGElement {
   path.setAttribute('stroke', 'currentColor')
   svg.appendChild(path)
 
+  for (const source of basemaps) {
+    void MapRenderCoordinator.insertBasemap(svg, { url: `https://example.org/${source}.png`, source })
+  }
+
   document.body.appendChild(svg)
   return svg
+}
+
+// happy-dom serializes a no-break space as an entity of HTML, which XML does not define
+function parse(markup: string): Element {
+  return new DOMParser().parseFromString(markup.replaceAll('&nbsp;', '\u00A0'), 'image/svg+xml').documentElement
+}
+
+function attributionOf(root: Element): string {
+  return [...root.querySelectorAll('text tspan')].map(line => line.textContent).join(' ')
 }
 
 describe('imageExportService', () => {
@@ -31,6 +48,46 @@ describe('imageExportService', () => {
     expect(result).toContain('<path')
     expect(result).toContain('width="960"')
     expect(result).toContain('height="500"')
+  })
+
+  it('writes the attribution of the drawn basemap under the map, on lines that fit the canvas, and keeps the map clipped to its canvas', async () => {
+    const root = parse(await ImageExportService.toSvgString(createTestSvg('relief')))
+    const map = root.querySelector('svg')!
+    const lines = [...root.querySelectorAll('text tspan')]
+
+    expect([map.getAttribute('viewBox'), map.getAttribute('width'), map.getAttribute('height')]).toEqual(['0 0 960 500', '960', '500'])
+    expect(map.querySelector('path')).not.toBeNull()
+    const characterWidth = 0.5 * Number(root.querySelector('text')!.getAttribute('font-size'))
+    expect(Math.max(...lines.map(line => line.textContent.length * characterWidth))).toBeLessThanOrEqual(960)
+    expect(lines.length).toBeGreaterThan(1)
+    expect(attributionOf(root)).toBe(BASEMAP_SOURCE_DEFINITIONS.relief.attribution)
+    const baselines = lines.map(line => Number(line.getAttribute('y')))
+    expect(baselines[0]).toBeGreaterThan(500)
+    expect(Number(root.getAttribute('height'))).toBeGreaterThan(baselines.at(-1)!)
+    expect(root.getAttribute('viewBox')).toBe(`0 0 960 ${root.getAttribute('height')}`)
+  })
+
+  it('names both sources while a basemap replaces another one', async () => {
+    const root = parse(await ImageExportService.toSvgString(createTestSvg('relief', 'relief', 'imagery')))
+
+    expect(attributionOf(root)).toBe(`${BASEMAP_SOURCE_DEFINITIONS.relief.attribution} · ${BASEMAP_SOURCE_DEFINITIONS.imagery.attribution}`)
+  })
+
+  it('rasterizes the map with its attribution, at twice its size', async () => {
+    const svg = createTestSvg('relief')
+    const blobs = vi.spyOn(URL, 'createObjectURL')
+    vi.spyOn(HTMLImageElement.prototype, 'src', 'set').mockImplementation(function (this: HTMLImageElement) {
+      queueMicrotask(() => this.onload?.(new Event('load')))
+    })
+    const drawImage = vi.fn()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(callback => callback(new Blob()))
+
+    await ImageExportService.svgToPngBlob(svg)
+
+    const root = parse(await (blobs.mock.calls[0]![0] as Blob).text())
+    expect(attributionOf(root)).toBe(BASEMAP_SOURCE_DEFINITIONS.relief.attribution)
+    expect(drawImage.mock.calls[0]!.slice(1)).toEqual([0, 0, 1920, 2 * Number(root.getAttribute('height'))])
   })
 
   it('writes the computed colors in the style of each element, readable outside the page', async () => {
