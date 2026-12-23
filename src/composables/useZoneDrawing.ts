@@ -54,6 +54,7 @@ export function useZoneDrawing(view: MaybeRefOrGetter<DrawingView>, onScreen: ()
       .filter(({ code, bounds }) => bounds && viewStore.activeTerritoryCodes.has(code))
       .flatMap(entry => boxRects(zoneBox(entry)!).map((box, index) => ({
         key: `${entry.code}-${index}`,
+        code: entry.code,
         name: territoryName(entry.code, entry.name),
         rect: drawing.boxRect(box),
       })))

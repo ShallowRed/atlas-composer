@@ -563,6 +563,12 @@
       "unsaved": "The latest changes could not be saved in this browser. Leaving the page loses them.",
       "notReplaced": "The latest changes do not replace the composition saved on {date}. Leaving the page loses them."
     },
+    "bounds": {
+      "north": "N",
+      "south": "S",
+      "east": "E",
+      "west": "W"
+    },
     "drawing": {
       "label": "Map of the world to trace a zone on",
       "tools": "Tool",
@@ -572,7 +578,7 @@
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "reset": "See the whole world",
-      "hint": "Drag on the map to trace a zone. The wheel, + and - change the zoom.",
+      "hint": "Drag to trace a zone. Hold Space to pan; wheel, + and - to zoom.",
       "panHint": "Drag to move the map. The wheel, + and - change the zoom, the arrows move the map.",
       "loading": "Loading the world"
     },

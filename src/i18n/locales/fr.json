@@ -563,6 +563,12 @@
       "unsaved": "Les dernières modifications n'ont pas pu être gardées dans ce navigateur. Quitter la page les perd.",
       "notReplaced": "Les dernières modifications ne remplacent pas la composition gardée le {date}. Quitter la page les perd."
     },
+    "bounds": {
+      "north": "N",
+      "south": "S",
+      "east": "E",
+      "west": "O"
+    },
     "drawing": {
       "label": "Carte du monde où tracer une zone",
       "tools": "Outil",
@@ -572,7 +578,7 @@
       "zoomIn": "Zoomer",
       "zoomOut": "Dézoomer",
       "reset": "Voir le monde entier",
-      "hint": "Faites glisser sur la carte pour tracer une zone. La molette, + et - changent le zoom.",
+      "hint": "Faites glisser pour tracer une zone. Maintenez Espace pour déplacer ; molette, + et - pour zoomer.",
       "panHint": "Faites glisser pour déplacer la carte. La molette, + et - changent le zoom, les flèches déplacent la carte.",
       "loading": "Chargement du monde"
     },

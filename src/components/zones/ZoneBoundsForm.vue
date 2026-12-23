@@ -14,16 +14,16 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const sides = reactive<Record<'west' | 'south' | 'east' | 'north', number | string | null>>({
+const sides = reactive<Record<'west' | 'east' | 'south' | 'north', number | string | null>>({
   west: null,
-  south: null,
   east: null,
+  south: null,
   north: null,
 })
 const fields = [
   { side: 'west', min: -180, max: 180 },
-  { side: 'south', min: -90, max: 90 },
   { side: 'east', min: -180, max: 180 },
+  { side: 'south', min: -90, max: 90 },
   { side: 'north', min: -90, max: 90 },
 ] as const
 

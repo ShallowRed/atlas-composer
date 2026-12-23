@@ -8,25 +8,29 @@ function mountForm(disabled = false) {
   return mount(ZoneBoundsForm, { props: { disabled }, global: { plugins: [i18n] }, attachTo: document.body })
 }
 
-async function fill(wrapper: ReturnType<typeof mountForm>, [west, south, east, north]: number[]) {
+async function fill(wrapper: ReturnType<typeof mountForm>, [west, east, south, north]: number[]) {
   const inputs = wrapper.findAll('input')
-  for (const [index, value] of [west, south, east, north].entries()) {
-    await inputs[index]!.setValue(value)
+  for (const [index, value] of [west, east, south, north].entries()) {
+    await inputs[index]?.setValue(value)
   }
 }
 
 describe('zoneBoundsForm', () => {
-  it('reaches the four fields and the button with the tab key, in their order', () => {
+  it('orders the four fields as longitude pairs then latitude pairs, reachable with Tab in order', () => {
     const wrapper = mountForm()
     const focusable = wrapper.findAll('input, button')
+    const labels = wrapper.findAll('label span').map(label => label.text())
+    const ranges = wrapper.findAll('input').map(input => [input.attributes('min'), input.attributes('max')])
 
+    expect(labels).toEqual(['West (°)', 'East (°)', 'South (°)', 'North (°)'])
+    expect(ranges).toEqual([['-180', '180'], ['-180', '180'], ['-90', '90'], ['-90', '90']])
     expect(focusable.map(element => element.element.tagName)).toEqual(['INPUT', 'INPUT', 'INPUT', 'INPUT', 'BUTTON'])
     expect(focusable.every(element => element.attributes('tabindex') === undefined)).toBe(true)
   })
 
   it('adds a valid box, normalized, and resets its fields', async () => {
     const wrapper = mountForm()
-    await fill(wrapper, [5.004, 43.5, 16, 48.5])
+    await fill(wrapper, [5.004, 16, 43.5, 48.5])
     await wrapper.find('form').trigger('submit')
 
     expect(wrapper.emitted('add')).toEqual([[[[5, 43.5], [16, 48.5]]]])
@@ -38,10 +42,10 @@ describe('zoneBoundsForm', () => {
     const wrapper = mountForm()
     const button = () => wrapper.find('button').element as HTMLButtonElement
 
-    await fill(wrapper, [-5, 41, 10, 51])
+    await fill(wrapper, [-5, 10, 41, 51])
     expect(button().disabled).toBe(false)
 
-    await wrapper.findAll('input')[0]!.setValue('')
+    await wrapper.findAll('input')[0]?.setValue('')
     expect(button().disabled).toBe(true)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
@@ -50,15 +54,15 @@ describe('zoneBoundsForm', () => {
     const wrapper = mountForm()
     const button = () => wrapper.find('button').element as HTMLButtonElement
 
-    await fill(wrapper, [16, 43.5, 5, 48.5])
+    await fill(wrapper, [16, 5, 43.5, 48.5])
     expect(button().disabled).toBe(true)
     expect(wrapper.get('[role="alert"]').text()).toContain('West longitude must be less than east')
 
-    await fill(wrapper, [5, 43.5, 5.1, 48.5])
+    await fill(wrapper, [5, 5.1, 43.5, 48.5])
     expect(button().disabled).toBe(true)
     expect(wrapper.get('[role="alert"]').text()).toContain('0.2°')
 
-    await fill(wrapper, [5, 43.5, 16, 48.5])
+    await fill(wrapper, [5, 16, 43.5, 48.5])
     expect(button().disabled).toBe(false)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
 

@@ -48,6 +48,31 @@ export function isZoneLargeEnough([[west, south], [east, north]]: GeoBounds): bo
   return east - west >= MIN_ZONE_SPAN && north - south >= MIN_ZONE_SPAN
 }
 
+export interface CardinalLabels {
+  north: string
+  south: string
+  east: string
+  west: string
+}
+
+function formatCoordinate(value: number, positive: string, negative: string, numberFormat: Intl.NumberFormat): string {
+  const rounded = Math.round(value * 10) / 10
+  if (rounded === 0) {
+    return `${numberFormat.format(0)}°`
+  }
+  const direction = rounded > 0 ? positive : negative
+  return `${numberFormat.format(Math.abs(rounded))}° ${direction}`
+}
+
+export function formatGeoBounds([[west, south], [east, north]]: GeoBounds, locale: string, cardinals: CardinalLabels): string {
+  const numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, useGrouping: false })
+  const westText = formatCoordinate(west, cardinals.east, cardinals.west, numberFormat)
+  const eastText = formatCoordinate(east, cardinals.east, cardinals.west, numberFormat)
+  const southText = formatCoordinate(south, cardinals.north, cardinals.south, numberFormat)
+  const northText = formatCoordinate(north, cardinals.north, cardinals.south, numberFormat)
+  return `${westText} – ${eastText} · ${southText} – ${northText}`
+}
+
 // The box as a polygon of d3, whose exterior ring turns clockwise, with points along the parallels
 export function boxPolygon([[west, south], [east, north]]: GeoBounds): GeoJSON.Polygon {
   const steps = Math.max(1, Math.ceil((east - west) / EDGE_STEP))
