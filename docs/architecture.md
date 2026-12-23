@@ -4,11 +4,11 @@ Atlas Composer combines a Vue 3, Pinia and d3 editor with five npm packages in `
 
 ## Framing
 
-The maintainer set this framing on 2026-11-27 as a working hypothesis, to revisit when one of the triggers below appears or at the next architecture audit (including the split into four parts).
+The maintainer set this framing on 2026-11-27, and its rule on aberrant files on 2026-12-23, as a working hypothesis, to revisit when one of the triggers below appears or at the next architecture audit (including the split into four parts).
 
 The critical characteristics are geometric accuracy, format compatibility, dependency safety, module boundaries, maintainability and rendering speed. A bilingual interface is maintained; accessibility is a target; loader bundle weight is secondary; privacy is not critical.
 
-Format compatibility has two stages. While adoption is low, breaking changes are allowed and announced in the changelog. Each file carries its format `version` (`1.x` in `packages/specification/schemas/composite-projection.schema.json`), separate from `@atlas-composer/specification`'s npm version: a change that makes the new schema reject a valid file, or changes the meaning of an accepted file, bumps both major versions; an optional addition bumps both minor versions. Production use, downstream dependence on the format or recurring compatibility work moves the project to a stable stage with a deprecation window.
+Format compatibility has two stages. While adoption is low, breaking changes are allowed and announced in the changelog. Each file carries its format `version` (`1.x` in `packages/specification/schemas/composite-projection.schema.json`), separate from `@atlas-composer/specification`'s npm version: a change that makes the new schema reject a valid file, or changes the meaning of an accepted file, bumps both major versions; an optional addition bumps both minor versions. A file is aberrant when it holds a coordinate that designates no place on the globe, such as bounds beyond 180° of longitude, or a size that no real composition reaches, such as more than 1000 territories. Rejecting it is a fix: it bumps the npm major version alone, and the changelog names what is rejected. The files of `packages/specification/__tests__/fixtures/valid` are the reference for this distinction: a change that rejects one of them bumps both major versions. Production use, downstream dependence on the format or recurring compatibility work moves the project to a stable stage with a deprecation window.
 
 Priorities by part:
 
