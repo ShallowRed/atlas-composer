@@ -162,9 +162,9 @@
   max-width: var(--breakpoint-2xl);
 }
 
-/* A short text laid over a map: the loading of the basemap, its missing tiles, its full attribution */
+/* A short text laid over the lower left of a map. In portrait below lg, its width leaves room for a small button and its margins, because MapView puts the history buttons in the lower right corner */
 @utility map-note {
-  @apply pointer-events-none absolute rounded-field bg-base-100/80 px-1.5 text-xs;
+  @apply pointer-events-none absolute rounded-field bg-base-100/80 px-1.5 text-xs max-lg:portrait:max-w-[calc(100%-(--spacing(13)))];
 }
 
 /* A loading marker shows only when the loading lasts, so that a quick one does not blink */
