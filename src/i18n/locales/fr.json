@@ -359,7 +359,36 @@
   "footer": {
     "builtWith": "Construit avec Vue 3, D3.js et daisyUI",
     "license": "Code source sous",
-    "licenseName": "licence MIT"
+    "licenseName": "licence MIT",
+    "privacy": "Confidentialité"
+  },
+  "privacy": {
+    "title": "Confidentialité",
+    "intro": "Atlas composer compte ses visites et l'usage de l'éditeur, pour savoir quels atlas et quelles cartes sont utiles. Il ne dépose aucun cookie.",
+    "audience": {
+      "title": "Mesure d'audience",
+      "tool": "Les statistiques sont produites par Umami, un logiciel libre installé sur le serveur de l'auteur du site. Elles ne sont transmises à personne d'autre.",
+      "collected": "Umami enregistre :",
+      "items": {
+        "page": "les pages du site que vous ouvrez ;",
+        "origin": "le site d'où vous venez, et les étiquettes de provenance ou de campagne que porte le lien suivi ;",
+        "atlas": "l'atlas et la carte que vous ouvrez, et la façon dont l'atlas s'est ouvert : par défaut, par un lien, par votre choix ou en reprenant votre dernière composition ;",
+        "actions": "le format d'un export, téléchargé ou copié, et la copie d'un lien de partage ;",
+        "device": "votre navigateur, votre système, votre type d'appareil et votre langue ;",
+        "place": "votre lieu approximatif, déduit de votre adresse IP."
+      },
+      "excluded": "Le contenu de vos cartes, le nom de vos zones et vos fichiers ne sont pas envoyés. Votre adresse IP n'est pas enregistrée : elle entre dans le calcul d'une empreinte, renouvelée chaque mois, qui distingue un visiteur d'un autre.",
+      "retention": "Ces données sont conservées {months} mois.",
+      "exemption": "D'après l'évaluation de l'auteur du site, cette mesure remplit {conditions} pour se passer de votre consentement : elle sert à lui seul, produit des statistiques anonymes et ne vous suit pas d'un site à l'autre.",
+      "exemptionConditions": "les conditions fixées par la CNIL",
+      "choice": "Compter mes visites",
+      "choiceScope": "Ce choix vaut pour ce site, dans ce navigateur.",
+      "choiceLost": "Votre navigateur n'a pas enregistré ce choix. Le réglage précédent reste en place."
+    },
+    "contact": {
+      "title": "Contact",
+      "description": "Pour toute question sur vos données ou pour exercer vos droits, écrivez à {address}."
+    }
   },
   "atlases": {
     "intro": "{count} atlas intégrés pour des pays et régions dispersés, plus le Monde libre pour composer vos propres zones.",

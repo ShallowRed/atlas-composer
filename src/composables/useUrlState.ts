@@ -3,6 +3,7 @@ import type { TerritoryCode } from '@/types'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { useActionCount } from '@/composables/useActionCount'
 import { parameterRegistry } from '@/core/parameters'
 import { parseSharedLink, serializeSharedLink } from '@/core/view'
 import { isZoneCode } from '@/core/zones'
@@ -25,6 +26,7 @@ export function useUrlState() {
   const geoDataStore = useGeoDataStore()
   const presetDefaults = usePresetDefaultsStore()
   const entriesStore = useCompositionEntriesStore()
+  const { countAction } = useActionCount()
 
   function serializeState() {
     debug('Serializing state...')
@@ -86,6 +88,7 @@ export function useUrlState() {
   async function copyShareableUrl() {
     try {
       await navigator.clipboard.writeText(shareableUrl.value)
+      countAction({ name: 'link-copied' })
       return true
     }
     catch (error) {

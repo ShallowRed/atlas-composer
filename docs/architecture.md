@@ -24,8 +24,8 @@ The app is layered by technical role ([Layers and boundaries](#layers-and-bounda
 `eslint.config.js` enforces one-way dependencies from UI down to domain:
 
 - `src/core/`: framework-free domain logic without I/O (registries, projections, positioning, preset conversion, zones, geometry, basemap math). No Vue, vue-i18n, Pinia, stores, services, `fetch`, `localStorage` or `sessionStorage`.
-- `src/services/`: I/O and rendering (configs, geodata, d3 rendering, files). No Pinia, stores, `src/i18n/`, vue-i18n or UI imports; actions pass the locale as an argument. `JsonFileLoader` reads the site's JSON files, and `src/services/storage/` reads and writes the saved composition in the browser storage.
-- `src/stores/`: Pinia state and use cases (one concept per store), reading locale from `src/i18n/`. Cross-store actions are in `src/stores/composition.ts`, which imports the other stores; cycles fail `pnpm check:dead-code`. `src/stores/saved-composition.ts` reads the `geoData` and `ui` stores to write the saved composition; `src/stores/composition.ts` imports it, and the reverse import would form a cycle. `src/stores/history.ts` holds the steps of undo and redo under the same constraint. `exportConfiguration` in `src/stores/geoData.ts` reads the stores whose state makes up the composition file.
+- `src/services/`: I/O and rendering (configs, geodata, d3 rendering, files). No Pinia, stores, `src/i18n/`, vue-i18n or UI imports; actions pass the locale as an argument. `JsonFileLoader` reads the site's JSON files, `src/services/storage/` reads and writes the saved composition and the refusal to be counted in the browser storage, and `src/services/telemetry/` sends the audience events.
+- `src/stores/`: Pinia state and use cases (one concept per store), reading locale from `src/i18n/`. Cross-store actions are in `src/stores/composition.ts`, which imports the other stores; cycles fail `pnpm check:dead-code`. `src/stores/saved-composition.ts` reads the `geoData` and `ui` stores to write the saved composition; `src/stores/composition.ts` imports it, and the reverse import would form a cycle. `src/stores/history.ts` holds the steps of undo and redo under the same constraint. `src/stores/telemetry.ts` is the only way to the audience measurement for the other layers, and imports no store. `exportConfiguration` in `src/stores/geoData.ts` reads the stores whose state makes up the composition file.
 - `src/composables/`: UI logic; may call `src/services/rendering/` only.
 - `src/components/` and `src/views/`: DOM rendering; no service imports.
 
@@ -69,6 +69,10 @@ In `@atlas-composer/projection-loader`, `invert` picks the last frame covering a
 A step of the history is a `CompositionState`, read from the stores by `src/stores/history.ts` and applied by `applyCompositionState`, as for a preset, a file or the saved composition. State added to the composition file must enter both: `src/stores/__tests__/composition-file-actions.spec.ts` checks that undo and redo give back the exact file around each action that changes it.
 
 `useCompositionHistory` records a step 400 ms after the last change, and before each press of the pointer; a whole drag is one step. The history belongs to the open composition: each opening of an atlas or of the free world starts another one, and the browser storage does not keep it.
+
+### Audience measurement
+
+The published site posts its page views and the actions of the `AudienceAction` catalogue (`src/core/telemetry/audience.ts`) to the author's Umami server, without cookie or script. It sends the declared path of the route, the `utm_source` and `utm_campaign` labels, the origin of the previous site, the language of the browser, identifiers of the registry and listed values: the address of a shared link, a zone name or a file name never enters an event. `src/core/telemetry/endpoints.ts` holds the server, the website identifier and the hosts whose visits count, and `scripts/vite-plugins.ts` reads the server for the Content Security Policy. A new measured value also enters the list of `src/views/PrivacyView.vue`, where a visitor can refuse to be counted.
 
 ### Import, export and shared links
 

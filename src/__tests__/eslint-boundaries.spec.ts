@@ -3,10 +3,10 @@ import antfu from '@antfu/eslint-config'
 import { ESLint } from 'eslint'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-const STORAGE_MESSAGE = 'src/services/storage/saved-composition.ts keeps the composition of the editor in the browser storage, src/i18n/index.ts the locale and src/main.ts the debug flag.'
+const STORAGE_MESSAGE = 'src/services/storage/saved-composition.ts keeps the composition of the editor in the browser storage, src/services/storage/audience-choice.ts the refusal to be counted, src/i18n/index.ts the locale and src/main.ts the debug flag.'
 const CORE_STORAGE_MESSAGE = 'src/core/ has no I/O: read the stored value in a store and pass it as an argument.'
-const STORAGE_FILES = ['src/services/storage/saved-composition.ts', 'src/i18n/index.ts', 'src/main.ts']
-const FETCH_FILES = ['src/services/data/json-file-loader.ts', 'src/services/rendering/basemap-renderer.ts']
+const STORAGE_FILES = ['src/services/storage/saved-composition.ts', 'src/services/storage/audience-choice.ts', 'src/i18n/index.ts', 'src/main.ts']
+const FETCH_FILES = ['src/services/data/json-file-loader.ts', 'src/services/rendering/basemap-renderer.ts', 'src/services/telemetry/audience-client.ts']
 const LAYER_FILES = [
   'src/core/zones/example.ts',
   'src/core/projections/example.ts',
@@ -67,7 +67,7 @@ describe('browser storage', () => {
     expect(await messagesOf(filePath, 'export const response = fetch(\'data.json\')', 'no-restricted-globals')).toHaveLength(1)
   })
 
-  it.each(FETCH_FILES)('is refused in %s, which reads by fetch', async (filePath) => {
+  it.each(FETCH_FILES)('is refused in %s, which calls fetch', async (filePath) => {
     expect(await messagesOf(filePath, 'export const response = fetch(\'data.json\')', 'no-restricted-globals')).toEqual([])
     expect(await messagesOf(filePath, 'export const locale = localStorage.getItem(\'locale\')', 'no-restricted-globals'))
       .toEqual([`Unexpected use of 'localStorage'. ${STORAGE_MESSAGE}`])

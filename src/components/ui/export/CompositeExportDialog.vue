@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LabelWithIcon from '@/components/ui/primitives/LabelWithIcon.vue'
 import Modal from '@/components/ui/primitives/Modal.vue'
+import { useActionCount } from '@/composables/useActionCount'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { exportedFile } from '@/core/presets/composition-state'
 import { ok } from '@/core/types/result'
@@ -29,6 +30,7 @@ interface Emits {
 
 const { t } = useI18n()
 const { errorMessage } = useErrorMessage()
+const { countAction } = useActionCount()
 
 const atlasStore = useAtlasStore()
 const geoDataStore = useGeoDataStore()
@@ -64,6 +66,7 @@ function downloadFile() {
     const content = exportContent.value
     downloadBlob(new Blob([content], { type: 'application/json;charset=utf-8' }), fileName.value)
     downloadSuccess()
+    countAction({ name: 'map-exported', format: 'json', method: 'download' })
   }
   catch (error) {
     debug('Failed to download file: %o', error)
@@ -80,6 +83,7 @@ async function copyToClipboard() {
   try {
     await navigator.clipboard.writeText(exportContent.value)
     uiStore.showToast(t('export.copySuccess'), 'success')
+    countAction({ name: 'map-exported', format: 'json', method: 'copy' })
   }
   catch (error) {
     debug('Failed to copy to clipboard: %o', error)
