@@ -2,6 +2,8 @@ import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { afterEach, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { BASEMAP_SOURCE_DEFINITIONS } from '@/core/basemap'
+import { EARTHQUAKE_FEED } from '@/core/examples'
 import i18n from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import PrivacyView from '../PrivacyView.vue'
@@ -43,6 +45,23 @@ it('puts the toggle back and says it when the browser refuses the choice', async
   expect(toggle.element.checked).toBe(true)
   expect(store.isCounted).toBe(true)
   expect(wrapper.find('[role="alert"]').text()).toBe(lostMessage())
+})
+
+it('names each service that the browser contacts', () => {
+  const nameByHost: Record<string, string> = {
+    's3.amazonaws.com': 'Amazon Web Services',
+    'tiles.maps.eox.at': 'EOX',
+    'tiles.openfreemap.org': 'OpenFreeMap',
+    'earthquake.usgs.gov': 'USGS',
+  }
+  const addresses = Object.values(BASEMAP_SOURCE_DEFINITIONS).map(source => source.kind === 'raster' ? source.tiles : source.tileJson)
+  const text = mountPage().wrapper.text()
+
+  for (const address of [...addresses, EARTHQUAKE_FEED]) {
+    const { host } = new URL(address)
+    expect(nameByHost, `${host} is a new service: name it in the page`).toHaveProperty([host])
+    expect(text).toContain(nameByHost[host])
+  }
 })
 
 it('gives the contact address', () => {

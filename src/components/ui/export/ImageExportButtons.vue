@@ -2,12 +2,14 @@
 import type { MapImageFormat } from '@/composables/useMapImageExport'
 import { useI18n } from 'vue-i18n'
 import { useMapImageExport } from '@/composables/useMapImageExport'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
 import { logger } from '@/utils/logger'
 
 const debug = logger.vue.component
 
 const { t } = useI18n()
+const telemetryStore = useTelemetryStore()
 const uiStore = useUIStore()
 const { downloadMapImage } = useMapImageExport()
 
@@ -19,6 +21,7 @@ async function download(format: MapImageFormat) {
   }
   catch (error) {
     debug('Failed to export the map as %s: %o', format, error)
+    telemetryStore.reportError(error)
     uiStore.showToast(t('export.downloadError'), 'error')
   }
 }

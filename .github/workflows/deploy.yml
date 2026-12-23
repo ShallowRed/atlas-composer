@@ -56,7 +56,7 @@ jobs:
       - name: Build
         run: pnpm build
         env:
-          VITE_BASEMAP_BUILD_ID: ${{ github.sha }}
+          VITE_COMMIT_SHA: ${{ github.sha }}
 
       # The relief of the initial view of each atlas; without it, the site draws its basemaps, so none of these steps stops the deployment
       - name: Install Chromium

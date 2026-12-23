@@ -29,6 +29,15 @@ app.use(pinia)
 // Before app.use(router), which starts the first navigation
 const telemetryStore = useTelemetryStore(pinia)
 router.afterEach((to, _from, failure) => telemetryStore.countPageView(to, failure))
+
+// Vue writes nothing in the console once this handler is set
+app.config.errorHandler = (error) => {
+  console.error(error)
+  telemetryStore.reportError(error)
+}
+window.addEventListener('error', ({ error }) => telemetryStore.reportError(error))
+window.addEventListener('unhandledrejection', ({ reason }) => telemetryStore.reportError(reason))
+
 app.use(router)
 app.use(i18n)
 
@@ -37,5 +46,6 @@ useAtlasStore(pinia).loadAtlas(DEFAULT_ATLAS).then((result) => {
   app.mount('#app')
 }).catch((error) => {
   debug('Failed to preload default atlas: %O', error)
+  telemetryStore.reportError(error)
   app.mount('#app')
 })

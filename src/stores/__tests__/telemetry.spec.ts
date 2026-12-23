@@ -4,12 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { startApplication } from '@/__tests__/composite-utils'
 import { err } from '@/core/types/result'
 import router from '@/router'
+import { sendErrorReport } from '@/services/telemetry/error-reporting'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
 import { useTelemetryStore } from '../telemetry'
 
 const HOST = 'published.test'
 vi.mock('@/core/telemetry/endpoints', () => ({ UMAMI_ORIGIN: 'https://stats.test', UMAMI_WEBSITE_ID: 'site', PUBLISHED_HOSTS: ['published.test'] }))
+
+vi.mock('@/services/telemetry/error-reporting', () => ({ sendErrorReport: vi.fn() }))
 
 const send = vi.fn(async (_url: string, _init: RequestInit) => new Response('{}'))
 const payloads = () => send.mock.calls.map(([, init]) => JSON.parse(init.body as string).payload)
@@ -142,6 +145,19 @@ describe('telemetry store', () => {
 
     expect(sentUrls()).toEqual(['/'])
     expect(useTelemetryStore().isCounted).toBe(false)
+  })
+
+  it('reports an error with the declared path of the page, whatever the choice about the audience', () => {
+    const error = new Error('Unexpected')
+    useTelemetryStore().setCounted(false)
+    useTelemetryStore().reportError(error)
+    go('/about?atlas=france')
+    useTelemetryStore().reportError(error)
+    expect(vi.mocked(sendErrorReport).mock.calls).toEqual([[error, '/'], [error, '/about']])
+
+    visitFrom('localhost')
+    useTelemetryStore().reportError(error)
+    expect(sendErrorReport).toHaveBeenCalledTimes(2)
   })
 
   it('posts to Umami, and lets the event leave after the page', () => {

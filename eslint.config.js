@@ -50,6 +50,16 @@ const COMPOSITE_PROJECTIONS_LIBRARY = {
   message: 'The site draws each composite from the territories of its preset with CompositeProjection, and the composite-custom presets carry the layouts of d3-composite-projections (docs/contributing.md): the library is no dependency of the site.',
 }
 
+const ERROR_LIBRARY_MESSAGE = 'src/services/telemetry/error-client.ts is the only file that imports the library of the error reports: report an error through the telemetry store.'
+const ERROR_LIBRARY = [
+  { group: ['@sentry/*'], message: ERROR_LIBRARY_MESSAGE },
+  {
+    group: ['**/error-client'],
+    message: 'src/services/telemetry/error-reporting.ts loads this file by import() at the first error: a static import puts its library in the first load of the site.',
+  },
+]
+const ERROR_LIBRARY_LOAD = { selector: 'ImportExpression[source.value=/^@sentry|error-client(\\.ts)?$/]', message: `${ERROR_LIBRARY_MESSAGE} src/services/telemetry/error-reporting.ts is the only file that loads this client, after its sorting and its limit.` }
+
 const ATLASES_FROM_PROJECTIONS = {
   group: folders('atlases'),
   message: 'A caller passes the projections that an atlas recommends through ProjectionFilterContext.recommended.',
@@ -225,7 +235,7 @@ export default antfu({
   files: ['src/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [AJV, COMPOSITE_PROJECTIONS_LIBRARY] }],
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [AJV, COMPOSITE_PROJECTIONS_LIBRARY, ...ERROR_LIBRARY] }],
   },
 }, {
   files: ['packages/*/src/**'],
@@ -259,24 +269,30 @@ export default antfu({
   files: ['src/core/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [...CORE_RESTRICTIONS, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY] }],
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [...CORE_RESTRICTIONS, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY, ...ERROR_LIBRARY] }],
     'no-restricted-globals': ['error', ...CORE_GLOBALS],
   },
 }, {
   files: ['src/core/projections/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [...CORE_RESTRICTIONS, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY, ATLASES_FROM_PROJECTIONS] }],
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [...CORE_RESTRICTIONS, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY, ...ERROR_LIBRARY, ATLASES_FROM_PROJECTIONS] }],
   },
 }, {
   files: ['src/core/projections/definitions/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [...CORE_RESTRICTIONS, COMPOSITE_PROJECTIONS_LIBRARY, ATLASES_FROM_PROJECTIONS] }],
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [...CORE_RESTRICTIONS, COMPOSITE_PROJECTIONS_LIBRARY, ...ERROR_LIBRARY, ATLASES_FROM_PROJECTIONS] }],
   },
 }, {
   files: ['src/services/**'],
   ignores: ['**/__tests__/**'],
+  rules: {
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [AJV, UI, STORES_FROM_IO, LOCALE_FROM_IO, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY, ...ERROR_LIBRARY, COMPOSITE_TERRITORIES_IN_SERVICES] }],
+  },
+}, {
+  // The list of the services, without the refusal of the library that this file imports
+  files: ['src/services/telemetry/error-client.ts'],
   rules: {
     'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [AJV, UI, STORES_FROM_IO, LOCALE_FROM_IO, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY, COMPOSITE_TERRITORIES_IN_SERVICES] }],
   },
@@ -284,7 +300,7 @@ export default antfu({
   files: ['src/stores/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [AJV, UI, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY] }],
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [AJV, UI, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY, ...ERROR_LIBRARY] }],
   },
 }, {
   files: ['src/composables/**'],
@@ -296,19 +312,20 @@ export default antfu({
       SERVICES_FROM_COMPOSABLES,
       PROJECTION_LIBRARIES,
       COMPOSITE_PROJECTIONS_LIBRARY,
+      ...ERROR_LIBRARY,
     ] }],
   },
 }, {
   files: ['src/components/**', 'src/views/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [AJV, SERVICES_FROM_UI, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY] }],
+    'no-restricted-imports': ['error', { paths: [STORAGE_COMPOSABLES], patterns: [AJV, SERVICES_FROM_UI, PROJECTION_LIBRARIES, COMPOSITE_PROJECTIONS_LIBRARY, ...ERROR_LIBRARY] }],
   },
 }, {
   files: ['src/**/*.ts', 'src/**/*.vue'],
   ignores: ['src/core/positioning/**', '**/__tests__/**', '**/*.d.ts'],
   rules: {
-    'no-restricted-syntax': ['error', ...ANTFU_RESTRICTED_SYNTAX, ...DEPRECATED_POSITIONING, DEFAULT_REFERENCE_SCALE, MERCATOR_LITERAL, ...PARAMETER_DEFAULT_LITERALS, ...RESULT_FIELDS, ...ZONE_CODE_LITERAL],
+    'no-restricted-syntax': ['error', ...ANTFU_RESTRICTED_SYNTAX, ERROR_LIBRARY_LOAD, ...DEPRECATED_POSITIONING, DEFAULT_REFERENCE_SCALE, MERCATOR_LITERAL, ...PARAMETER_DEFAULT_LITERALS, ...RESULT_FIELDS, ...ZONE_CODE_LITERAL],
     'vue/no-restricted-syntax': ['error', ...ANTFU_VUE_RESTRICTED_SYNTAX, ...DEPRECATED_POSITIONING, DEFAULT_REFERENCE_SCALE, MERCATOR_LITERAL, ...PARAMETER_DEFAULT_LITERALS, ...RESULT_FIELDS, ...ZONE_CODE_LITERAL],
   },
 }, {
@@ -316,32 +333,32 @@ export default antfu({
   files: ['src/core/zones/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-syntax': ['error', ...ANTFU_RESTRICTED_SYNTAX, ...DEPRECATED_POSITIONING, DEFAULT_REFERENCE_SCALE, MERCATOR_LITERAL, ...PARAMETER_DEFAULT_LITERALS, ...RESULT_FIELDS],
+    'no-restricted-syntax': ['error', ...ANTFU_RESTRICTED_SYNTAX, ERROR_LIBRARY_LOAD, ...DEPRECATED_POSITIONING, DEFAULT_REFERENCE_SCALE, MERCATOR_LITERAL, ...PARAMETER_DEFAULT_LITERALS, ...RESULT_FIELDS],
   },
 }, {
   files: ['src/core/territories/**', 'src/stores/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-syntax': ['error', ...ANTFU_RESTRICTED_SYNTAX, ...DEPRECATED_POSITIONING, DEFAULT_REFERENCE_SCALE, MERCATOR_LITERAL, ...PARAMETER_DEFAULT_LITERALS, ...RESULT_FIELDS, ...ZONE_CODE_LITERAL, FIT_CALLS],
+    'no-restricted-syntax': ['error', ...ANTFU_RESTRICTED_SYNTAX, ERROR_LIBRARY_LOAD, ...DEPRECATED_POSITIONING, DEFAULT_REFERENCE_SCALE, MERCATOR_LITERAL, ...PARAMETER_DEFAULT_LITERALS, ...RESULT_FIELDS, ...ZONE_CODE_LITERAL, FIT_CALLS],
   },
 }, {
   files: ['src/core/positioning/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-syntax': ['error', ...ANTFU_RESTRICTED_SYNTAX, ...PARAMETER_DEFAULT_LITERALS, ...RESULT_FIELDS, ...ZONE_CODE_LITERAL],
+    'no-restricted-syntax': ['error', ...ANTFU_RESTRICTED_SYNTAX, ERROR_LIBRARY_LOAD, ...PARAMETER_DEFAULT_LITERALS, ...RESULT_FIELDS, ...ZONE_CODE_LITERAL],
   },
 }, {
   files: ['src/composables/**', 'src/components/**', 'src/views/**'],
   ignores: ['**/__tests__/**', '**/*.d.ts'],
   rules: {
-    'no-restricted-syntax': ['error', ...ANTFU_RESTRICTED_SYNTAX, ...DEPRECATED_POSITIONING, DEFAULT_REFERENCE_SCALE, CARTOGRAPHER_DATA, ...SELECTION_WRITES, MERCATOR_LITERAL, ...PARAMETER_DEFAULT_LITERALS, ...RESULT_FIELDS, ...ZONE_CODE_LITERAL, PRESET_COMPARISON, FIT_CALLS],
+    'no-restricted-syntax': ['error', ...ANTFU_RESTRICTED_SYNTAX, ERROR_LIBRARY_LOAD, ...DEPRECATED_POSITIONING, DEFAULT_REFERENCE_SCALE, CARTOGRAPHER_DATA, ...SELECTION_WRITES, MERCATOR_LITERAL, ...PARAMETER_DEFAULT_LITERALS, ...RESULT_FIELDS, ...ZONE_CODE_LITERAL, PRESET_COMPARISON, FIT_CALLS],
     'vue/no-restricted-syntax': ['error', ...ANTFU_VUE_RESTRICTED_SYNTAX, ...DEPRECATED_POSITIONING, DEFAULT_REFERENCE_SCALE, CARTOGRAPHER_DATA, ...SELECTION_WRITES, MERCATOR_LITERAL, ...PARAMETER_DEFAULT_LITERALS, ...RESULT_FIELDS, ...ZONE_CODE_LITERAL, FIT_CALLS],
   },
 }, {
   files: ['src/core/projections/**'],
   ignores: ['**/__tests__/**'],
   rules: {
-    'no-restricted-syntax': ['error', ...ANTFU_RESTRICTED_SYNTAX, ...DEPRECATED_POSITIONING, DEFAULT_REFERENCE_SCALE, ...PARAMETER_DEFAULT_LITERALS, ...RESULT_FIELDS, ...ZONE_CODE_LITERAL, ...PARALLELS_LITERALS],
+    'no-restricted-syntax': ['error', ...ANTFU_RESTRICTED_SYNTAX, ERROR_LIBRARY_LOAD, ...DEPRECATED_POSITIONING, DEFAULT_REFERENCE_SCALE, ...PARAMETER_DEFAULT_LITERALS, ...RESULT_FIELDS, ...ZONE_CODE_LITERAL, ...PARALLELS_LITERALS],
   },
 }, {
   files: ['packages/projection-loader/src/**'],

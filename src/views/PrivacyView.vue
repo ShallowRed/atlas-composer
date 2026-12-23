@@ -3,6 +3,7 @@ import { nextTick, ref } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import ToggleControl from '@/components/ui/forms/ToggleControl.vue'
 import Alert from '@/components/ui/primitives/Alert.vue'
+import { BASEMAP_SOURCES } from '@/core/basemap'
 import { useTelemetryStore } from '@/stores/telemetry'
 
 const { t } = useI18n()
@@ -13,6 +14,10 @@ const CONTACT = 'atlas-composer@lucaspoulain.com'
 const RETENTION_MONTHS = 25
 const CNIL_CONDITIONS = 'https://www.cnil.fr/fr/cookies-solutions-pour-les-outils-de-mesure-daudience'
 const COLLECTED = ['page', 'origin', 'atlas', 'actions', 'device', 'place'] as const
+// GLITCHTIP_EVENT_RETENTION_DAYS of the server
+const ERROR_RETENTION_DAYS = 30
+const REPORTED = ['error', 'page', 'device'] as const
+const BASEMAPS = BASEMAP_SOURCES.filter(source => source !== 'none')
 
 const isCounted = ref(telemetryStore.isCounted)
 const isChoiceLost = ref(false)
@@ -88,6 +93,51 @@ async function choose(value: boolean) {
           >
             {{ t('privacy.audience.choiceLost') }}
           </Alert>
+        </div>
+      </div>
+    </section>
+
+    <section class="card card-border bg-base-100">
+      <div class="card-body gap-4">
+        <h2 class="card-title text-xl">
+          {{ t('privacy.errors.title') }}
+        </h2>
+        <div class="flex max-w-2xl flex-col gap-3 text-base-content/80">
+          <p>{{ t('privacy.errors.tool') }}</p>
+          <p>{{ t('privacy.errors.reported') }}</p>
+          <ul class="list-disc space-y-1 pl-5">
+            <li
+              v-for="item in REPORTED"
+              :key="item"
+            >
+              {{ t(`privacy.errors.items.${item}`) }}
+            </li>
+          </ul>
+          <p>{{ t('privacy.errors.excluded') }}</p>
+          <p>{{ t('privacy.errors.retention', { days: ERROR_RETENTION_DAYS }) }}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card card-border bg-base-100">
+      <div class="card-body gap-4">
+        <h2 class="card-title text-xl">
+          {{ t('privacy.services.title') }}
+        </h2>
+        <div class="flex max-w-2xl flex-col gap-3 text-base-content/80">
+          <p>{{ t('privacy.services.description') }}</p>
+          <ul class="list-disc space-y-1 pl-5">
+            <li>{{ t('privacy.services.hosting') }}</li>
+            <li
+              v-for="basemap in BASEMAPS"
+              :key="basemap"
+            >
+              {{ t(`privacy.services.basemaps.${basemap}`, { basemap: t(`basemap.sources.${basemap}`) }) }}
+            </li>
+            <li>{{ t('privacy.services.earthquakes') }}</li>
+          </ul>
+          <p>{{ t('privacy.services.regions') }}</p>
+          <p>{{ t('privacy.services.choice') }}</p>
         </div>
       </div>
     </section>

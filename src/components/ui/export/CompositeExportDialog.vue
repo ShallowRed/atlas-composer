@@ -10,6 +10,7 @@ import { exportedFile } from '@/core/presets/composition-state'
 import { ok } from '@/core/types/result'
 import { useAtlasStore } from '@/stores/atlas'
 import { useGeoDataStore } from '@/stores/geoData'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
 import { downloadBlob } from '@/utils/download'
 import { logger } from '@/utils/logger'
@@ -34,6 +35,7 @@ const { countAction } = useActionCount()
 
 const atlasStore = useAtlasStore()
 const geoDataStore = useGeoDataStore()
+const telemetryStore = useTelemetryStore()
 const uiStore = useUIStore()
 
 const showPreview = ref(false)
@@ -70,6 +72,7 @@ function downloadFile() {
   }
   catch (error) {
     debug('Failed to download file: %o', error)
+    telemetryStore.reportError(error)
     uiStore.showToast(t('export.downloadError'), 'error')
   }
 }

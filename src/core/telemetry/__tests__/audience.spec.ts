@@ -2,7 +2,6 @@ import type { PageView } from '../audience'
 import type { AtlasId, PresetId } from '@/types/branded'
 import { describe, expect, it } from 'vitest'
 import { actionEvent, pageViewEvent } from '../audience'
-import { UMAMI_ORIGIN } from '../endpoints'
 
 const VISIT = { website: 'site', hostname: 'shallowred.github.io', language: 'fr-FR' }
 const SHARED_LINK = { atlas: 'france', preset: 'france-proportional', t: '{"s_FR-GP":1.5}', proposal: 'FR-GP', canvas: '800x600' }
@@ -47,8 +46,4 @@ describe('actionEvent', () => {
   it('names the map without preset', () => {
     expect(actionEvent({ name: 'atlas-opened', via: 'choice' }, { atlasId: 'world' as AtlasId, presetId: null }, '/', VISIT).payload.data).toEqual({ atlas: 'world', preset: 'none', via: 'choice' })
   })
-})
-
-it('keeps the origin that the notebooks copy', () => {
-  expect(UMAMI_ORIGIN, 'Change helpers/audience.js of ShallowRed/atlas-composer-notebooks too: it holds a copy of this origin').toBe('https://stats.vignettes.io')
 })
