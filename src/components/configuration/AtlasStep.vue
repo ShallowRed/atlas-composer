@@ -28,6 +28,7 @@ const compositionStore = useCompositionStore()
 const pickerOpen = ref(false)
 const showImport = ref(false)
 const showNewComposition = ref(false)
+const loadingWorld = ref(false)
 
 async function selectAtlas(atlasId: AtlasId) {
   if (await confirmLoss(t('zones.loss.openAtlas'))) {
@@ -40,9 +41,15 @@ async function openFreeWorld() {
   if (isFreeWorldMode.value || !await confirmLoss(t('zones.loss.openFreeWorld'))) {
     return
   }
-  await compositionStore.openFreeWorld()
-  if (isFreeWorldMode.value) {
-    emit('leave')
+  loadingWorld.value = true
+  try {
+    await compositionStore.openFreeWorld()
+    if (isFreeWorldMode.value) {
+      emit('leave')
+    }
+  }
+  finally {
+    loadingWorld.value = false
   }
 }
 
@@ -54,7 +61,9 @@ const choices = computed(() => [
     current: isFreeWorldMode.value ? undefined : currentAtlasName.value,
     detail: isFreeWorldMode.value ? t('start.pickAtlas') : t('steps.atlas.change'),
     chosen: !isFreeWorldMode.value,
-    loading: appStore.showSkeleton,
+    loading: appStore.showSkeleton && !isFreeWorldMode.value && !loadingWorld.value,
+    opensDialog: true,
+    inactiveClick: false,
     choose: () => { pickerOpen.value = true },
   },
   {
@@ -63,6 +72,9 @@ const choices = computed(() => [
     title: t('start.world'),
     detail: t('steps.atlas.worldHint'),
     chosen: isFreeWorldMode.value,
+    loading: loadingWorld.value || (appStore.showSkeleton && isFreeWorldMode.value),
+    opensDialog: false,
+    inactiveClick: isFreeWorldMode.value,
     choose: openFreeWorld,
   },
   {
@@ -70,6 +82,10 @@ const choices = computed(() => [
     icon: 'ri-upload-2-line',
     title: t('steps.atlas.file'),
     detail: t('steps.atlas.fileHint'),
+    chosen: false,
+    loading: false,
+    opensDialog: true,
+    inactiveClick: false,
     choose: () => { showImport.value = true },
   },
 ])
@@ -77,6 +93,9 @@ const choices = computed(() => [
 
 <template>
   <CardContainer class="min-w-0">
+    <h2 class="sr-only">
+      {{ t('steps.atlas.title') }}
+    </h2>
     <div class="mx-auto flex w-full max-w-4xl flex-col gap-8 py-2 lg:py-8">
       <PanelSection :title="t('steps.atlas.source')">
         <ul class="menu w-full gap-1 p-0 sm:grid sm:grid-cols-3">
@@ -87,7 +106,9 @@ const choices = computed(() => [
             <button
               type="button"
               class="flex h-full flex-col items-start gap-0.5"
+              :class="{ 'cursor-default': choice.inactiveClick }"
               :aria-current="choice.chosen ? 'true' : undefined"
+              :aria-haspopup="choice.opensDialog ? 'dialog' : undefined"
               @click="choice.choose"
             >
               <span class="flex items-center gap-1 font-semibold">
@@ -98,8 +119,15 @@ const choices = computed(() => [
                 {{ choice.title }}
                 <span
                   v-if="choice.loading"
-                  class="loading loading-spinner loading-xs"
-                />
+                  role="status"
+                  class="inline-flex items-center"
+                >
+                  <span
+                    class="loading loading-spinner loading-xs"
+                    aria-hidden="true"
+                  />
+                  <span class="sr-only">{{ t('actions.loading') }}</span>
+                </span>
               </span>
               <span>
                 <template v-if="choice.current">{{ choice.current }} · </template>
@@ -115,13 +143,13 @@ const choices = computed(() => [
         :title="t('steps.atlas.layout')"
       >
         <fieldset
-          class="grid min-w-0 items-end gap-3 sm:grid-cols-2"
+          class="grid min-w-0 items-start gap-3 sm:grid-cols-2"
           :disabled="appStore.showSkeleton || !compositionStore.isEditable"
         >
           <PresetSelector hide-label />
           <button
             type="button"
-            class="btn"
+            class="btn btn-sm"
             @click="showNewComposition = true"
           >
             <i

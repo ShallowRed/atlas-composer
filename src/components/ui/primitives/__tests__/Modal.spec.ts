@@ -30,8 +30,28 @@ describe('modal', () => {
     const { dialog } = await openFromButton()
 
     expect(dialog.open).toBe(true)
-    expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)!.textContent).toContain('Atlases')
+    const title = document.getElementById(dialog.getAttribute('aria-labelledby')!)!
+    expect(title.tagName).toBe('H2')
+    expect(title.textContent).toContain('Atlases')
+    expect(dialog.querySelector('button[aria-label]')!.getAttribute('type')).toBe('button')
     expect(dialog.contains(document.activeElement)).toBe(true)
+  })
+
+  it('does not close when a pointer drag starts inside the modal box and releases on the backdrop', async () => {
+    const { wrapper, dialog } = await openFromButton()
+    const inside = dialog.querySelector<HTMLButtonElement>('#inside')!
+
+    inside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+
+    expect(wrapper.vm.open).toBe(true)
+
+    dialog.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+
+    expect(wrapper.vm.open).toBe(false)
   })
 
   it('closes on the close event of the dialog, which Escape sends', async () => {

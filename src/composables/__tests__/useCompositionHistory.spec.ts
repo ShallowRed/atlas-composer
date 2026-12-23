@@ -54,6 +54,28 @@ describe('the steps of the history', () => {
     localStorage.clear()
   })
 
+  it('enables undo immediately on a committed edit and on pointer release while still grouping edits within the delay', async () => {
+    expect(useCompositionStore().canUndo).toBe(false)
+
+    await setScale(2)
+    expect(useCompositionStore().canUndo).toBe(true)
+
+    vi.advanceTimersByTime(DELAY - 1)
+    await setScale(3)
+    expect(useCompositionStore().canUndo).toBe(true)
+
+    useCompositionStore().undo()
+    expect(scale()).toBe(initial)
+    expect(useCompositionStore().canUndo).toBe(false)
+
+    // During a drag canUndo stays false, then turns true immediately on pointerup
+    pointer('pointerdown')
+    await setScale(4)
+    expect(useCompositionStore().canUndo).toBe(false)
+    pointer('pointerup')
+    expect(useCompositionStore().canUndo).toBe(true)
+  })
+
   it('groups the changes that follow each other within the delay', async () => {
     await setScale(2)
     vi.advanceTimersByTime(DELAY - 1)

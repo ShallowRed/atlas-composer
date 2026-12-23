@@ -20,7 +20,7 @@ describe('step nav', () => {
     const wrapper = mountNav()
     const buttons = wrapper.findAll('nav ol li button')
 
-    expect(buttons.map(button => button.find('span').text())).toEqual(['Atlas', '1 · Zones', '2 · Composition', 'Export'])
+    expect(buttons.map(button => button.find('span').text())).toEqual(['Atlas', 'Zones', 'Composition', 'Export'])
     expect(buttons.map(button => button.attributes('aria-current'))).toEqual([undefined, undefined, 'step', undefined])
     expect(buttons.every(button => button.attributes('type') === 'button' && button.attributes('tabindex') === undefined)).toBe(true)
 

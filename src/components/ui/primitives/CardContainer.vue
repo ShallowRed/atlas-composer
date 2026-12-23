@@ -16,7 +16,7 @@ defineExpose({ focusTitle: () => heading.value?.focus() })
         v-if="title"
         ref="heading"
         tabindex="-1"
-        class="card-title px-2 mb-4 min-h-10 max-lg:mb-2 max-lg:px-0"
+        class="card-title mb-4 min-h-10 px-2 focus:outline-none max-lg:mb-2 max-lg:px-0"
       >
         {{ title }}
         <div class="ml-auto">

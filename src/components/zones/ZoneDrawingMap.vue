@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { GeoBounds } from '@atlas-composer/specification'
 import type { DrawingOnScreen } from '@/composables/useZoneDrawing'
-import { useElementBounding } from '@vueuse/core'
+import { useElementBounding, useEventListener } from '@vueuse/core'
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useErrorMessage } from '@/composables/useErrorMessage'
@@ -95,8 +95,13 @@ function onWheel(event: WheelEvent) {
   zoomAround(viewBoxPoint(event), Math.exp(-event.deltaY * 0.002))
 }
 
-// The arrows move the view, + and - change the zoom
+// The arrows move the view, + and - change the zoom, Escape cancels a draft
 function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && draft.value) {
+    event.preventDefault()
+    draft.value = null
+    return
+  }
   const step = map.value!.width * PAN_STEP
   const moves: Record<string, Point> = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }
   const move = moves[event.key]
@@ -105,12 +110,21 @@ function onKeydown(event: KeyboardEvent) {
     view.value = clamped(view.value.k, view.value.x + move[0], view.value.y + move[1])
   }
   else if (event.key === '+' || event.key === '=') {
+    event.preventDefault()
     zoomCenter(ZOOM_STEP)
   }
   else if (event.key === '-') {
+    event.preventDefault()
     zoomCenter(1 / ZOOM_STEP)
   }
 }
+
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && draft.value) {
+    event.preventDefault()
+    draft.value = null
+  }
+})
 
 function onPointerDown(event: PointerEvent) {
   if (event.button !== 0) {
@@ -156,6 +170,14 @@ const draftRect = computed(() => {
   return { x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) }
 })
 
+const zoomControlItems = computed(() => [
+  { label: 'zoomIn', icon: 'ri-add-line', disabled: view.value.k >= MAX_ZOOM, action: () => zoomCenter(ZOOM_STEP) },
+  { label: 'zoomOut', icon: 'ri-subtract-line', disabled: view.value.k <= MIN_ZOOM, action: () => zoomCenter(1 / ZOOM_STEP) },
+  { label: 'reset', icon: 'ri-earth-line', disabled: view.value.k === MIN_ZOOM && view.value.x === 0 && view.value.y === 0, action: () => { view.value = { k: 1, x: 0, y: 0 } } },
+])
+
+const nameStrokeWidth = computed(() => 3 / view.value.k)
+
 const transform = computed(() => `translate(${view.value.x},${view.value.y}) scale(${view.value.k})`)
 </script>
 
@@ -166,7 +188,7 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
       <div
         v-if="map"
         ref="tools"
-        class="tabs tabs-box tabs-sm absolute left-2 top-2 z-10"
+        class="tabs tabs-box tabs-sm absolute left-2 top-2 z-10 border-(length:--border) border-base-300 p-[calc(0.1875rem-var(--border))]"
         role="group"
         :aria-label="t('zones.drawing.tools')"
       >
@@ -174,7 +196,7 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
           v-for="option in (['draw', 'pan'] as const)"
           :key="option"
           type="button"
-          class="tab gap-1"
+          class="tab flex-nowrap whitespace-nowrap"
           :class="{ 'tab-active': tool === option }"
           :aria-pressed="tool === option"
           @click="tool = option"
@@ -190,22 +212,22 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
       <div
         v-if="map"
         ref="zoomControls"
-        class="absolute right-2 top-2 z-10 join join-vertical"
+        role="group"
+        :aria-label="t('zones.drawing.zoomControls')"
+        class="join join-vertical absolute right-2 top-2 z-10 rounded-field bg-base-100"
       >
         <button
-          v-for="control in [
-            { label: 'zoomIn', icon: 'ri-add-line', action: () => zoomCenter(ZOOM_STEP) },
-            { label: 'zoomOut', icon: 'ri-subtract-line', action: () => zoomCenter(1 / ZOOM_STEP) },
-            { label: 'reset', icon: 'ri-earth-line', action: () => (view = { k: 1, x: 0, y: 0 }) },
-          ]"
+          v-for="control in zoomControlItems"
           :key="control.label"
           type="button"
           class="btn btn-sm btn-square join-item"
           :aria-label="t(`zones.drawing.${control.label}`)"
           :title="t(`zones.drawing.${control.label}`)"
+          :disabled="control.disabled"
           @click="control.action"
         >
           <i
+            class="text-base"
             :class="control.icon"
             aria-hidden="true"
           />
@@ -243,7 +265,7 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
       <svg
         v-else-if="map"
         ref="svg"
-        class="block h-full w-full touch-none select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+        class="block h-full w-full touch-none select-none focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         :class="tool === 'pan' ? 'cursor-grab active:cursor-grabbing' : disabled ? 'cursor-wait' : 'cursor-crosshair'"
         :viewBox="`0 0 ${map.width} ${map.height}`"
         preserveAspectRatio="xMidYMid meet"
@@ -295,7 +317,10 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
               :x="namePlace[0]"
               :y="namePlace[1]"
               :font-size="nameFontSize"
-              class="fill-base-content font-medium"
+              :stroke-width="nameStrokeWidth"
+              paint-order="stroke"
+              stroke-linejoin="round"
+              class="fill-base-content stroke-base-100 font-medium"
             >{{ name }}</text>
           </g>
           <rect

@@ -68,6 +68,38 @@ describe('editor panel', () => {
     expect(freeWorld.findComponent(ZoneBoundsForm).exists()).toBe(true)
   })
 
+  it('shows a Continue button in the Zones footer only, disabled when empty or not editable', async () => {
+    await openCompositeWithContours(FRANCE)
+    const { wrapper } = mountPanel('zones')
+    const continueButton = () => wrapper.findAll('button').find(button => button.text().includes('Continue'))
+
+    expect(continueButton()?.attributes('disabled')).toBeUndefined()
+    await continueButton()!.trigger('click')
+    expect(wrapper.emitted('continue')).toEqual([[]])
+
+    useCompositionStore().isInitializing = true
+    await nextTick()
+    expect(continueButton()?.attributes('disabled')).toBeDefined()
+
+    useCompositionStore().isInitializing = false
+    await wrapper.setProps({ step: 'composition' })
+    expect(continueButton()).toBeUndefined()
+
+    await wrapper.setProps({ step: 'export' })
+    expect(continueButton()).toBeUndefined()
+    wrapper.unmount()
+
+    await openFreeWorldWithCartographer()
+    await vi.waitFor(() => expect(useAppStore().showSkeleton).toBe(false))
+    const emptyWorld = mountPanel('zones').wrapper
+    const emptyContinue = emptyWorld.findAll('button').find(button => button.text().includes('Continue'))!
+    expect(emptyContinue.attributes('disabled')).toBeDefined()
+
+    useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+    await nextTick()
+    expect(emptyContinue.attributes('disabled')).toBeUndefined()
+  })
+
   it('disables the form of the bounds while an atlas initializes', async () => {
     await openFreeWorldWithCartographer()
     const { wrapper } = mountPanel('zones')
@@ -170,5 +202,13 @@ describe('editor panel', () => {
     await wrapper.findAll('button').find(button => button.text() === 'Export')!.trigger('click')
     await flushPromises()
     expect(wrapper.findComponent(CompositeExportDialog).props('modelValue')).toBe(true)
+  })
+
+  it('shows a visible warning in Export Link when the composition holds traced zones', async () => {
+    await openFreeWorldWithCartographer()
+    useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+    const { wrapper } = mountPanel('export')
+
+    expect(wrapper.get('[role="alert"]').text()).toContain('The link does not hold the traced zones.')
   })
 })

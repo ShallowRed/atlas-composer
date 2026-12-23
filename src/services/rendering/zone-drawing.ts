@@ -55,9 +55,9 @@ const rectOf = ({ x, y, width, height }: Rect): CanvasRect => ({ left: x, top: y
 
 // The baseline of the name of each frame, null where no place is free. The larger frames are named
 // first, at the first place that stays in the area, the part of the map in view, and keeps clear of the
-// controls that cover it and of the names already placed: above the top left corner, below the bottom
-// left corner, right of the frame, left of the frame. A place that also keeps clear of the other frames
-// comes first; a frame that contains the named one is no obstacle to it.
+// controls that cover it, of the names already placed, and of the other frames (a frame that contains
+// the named one is no obstacle to it): above the top left corner, below the bottom left corner, right
+// of the frame, left of the frame.
 export function placeFrameNames(
   frames: NamedFrame[],
   k: number,
@@ -85,7 +85,7 @@ export function placeFrameNames(
       .filter(box => contains(area, box) && !taken.some(other => rectsOverlap(box, other, margin)))
     const own = rectOf(rect)
     const obstacles = frames.filter(other => other.key !== key).map(other => rectOf(other.rect)).filter(other => !contains(other, own))
-    const free = boxes.find(box => !obstacles.some(other => rectsOverlap(box, other, margin))) ?? boxes[0]
+    const free = boxes.find(box => !obstacles.some(other => rectsOverlap(box, other, margin)))
     if (free) {
       taken.push(free)
     }

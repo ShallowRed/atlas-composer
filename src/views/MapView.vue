@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { breakpointsTailwind, useActiveElement, useBreakpoints, useElementSize, useMediaQuery } from '@vueuse/core'
+import { breakpointsTailwind, onClickOutside, useActiveElement, useBreakpoints, useElementSize, useMediaQuery } from '@vueuse/core'
 import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -48,10 +48,23 @@ const isPortrait = useMediaQuery('(orientation: portrait)')
 const isHistoryOverMap = computed(() => isBelowLg.value && isPortrait.value)
 const mapCard = useTemplateRef<InstanceType<typeof CardContainer>>('mapCard')
 const panel = useTemplateRef<InstanceType<typeof EditorPanel>>('panel')
+const attributionDetails = useTemplateRef<HTMLDetailsElement>('attributionDetails')
+const attributionSummary = useTemplateRef<HTMLElement>('attributionSummary')
 const { height: mapCardHeight } = useElementSize(mapCard, undefined, { box: 'border-box' })
-const panelStyle = computed(() => isBelowLg.value
+const panelStyle = computed(() => isBelowLg.value && isPortrait.value
   ? { scrollMarginTop: `${mapCardHeight.value}px` }
   : undefined)
+
+function closeAttribution(returnFocus = false) {
+  if (attributionDetails.value?.open) {
+    attributionDetails.value.open = false
+    if (returnFocus) {
+      attributionSummary.value?.focus()
+    }
+  }
+}
+
+onClickOutside(attributionDetails, () => closeAttribution(false))
 
 watch(hasSelectedTerritory, async (selected) => {
   if (!selected || !isBelowLg.value) {
@@ -90,6 +103,9 @@ watch(step, async () => {
 
 <template>
   <div class="editor-column flex min-h-0 flex-col">
+    <h1 class="sr-only">
+      {{ t('app.title') }}
+    </h1>
     <div class="flex flex-none items-end justify-between md:gap-2">
       <StepNav
         class="min-w-0"
@@ -142,7 +158,10 @@ watch(step, async () => {
                   :key="contentKey"
                   class="relative min-h-0 flex-1"
                 >
-                  <MapRenderer :inert="!compositionStore.isEditable" />
+                  <MapRenderer
+                    :inert="!compositionStore.isEditable"
+                    :editable="step !== 'export'"
+                  />
                   <HistoryControls
                     v-if="isHistoryOverMap"
                     class="absolute bottom-2 right-2 z-10"
@@ -168,16 +187,21 @@ watch(step, async () => {
                   <DisplayOptionsSection />
                   <details
                     v-if="basemapSource"
+                    ref="attributionDetails"
                     class="ml-auto max-lg:ml-0"
+                    @keydown.escape.stop="closeAttribution(true)"
                   >
-                    <summary class="flex cursor-pointer list-none items-center gap-1 hover:text-base-content [&::-webkit-details-marker]:hidden">
+                    <summary
+                      ref="attributionSummary"
+                      class="flex cursor-pointer list-none items-center gap-1 rounded-field hover:text-base-content [&::-webkit-details-marker]:hidden"
+                    >
                       {{ basemapSource.attributionSummary }}
                       <i
                         class="ri-information-line"
                         aria-hidden="true"
                       />
                     </summary>
-                    <p class="map-note inset-x-0 bottom-full z-10 mb-1 bg-base-100 py-0.5 text-left">
+                    <p class="absolute inset-x-0 bottom-full z-10 mb-1 rounded-field border-(length:--border) border-base-300 bg-base-100 px-2 py-1 text-left text-xs text-base-content shadow-sm">
                       {{ basemapSource.attribution }}
                     </p>
                   </details>
@@ -201,6 +225,7 @@ watch(step, async () => {
             class="flex-1 min-w-0"
             :style="panelStyle"
             :step="step"
+            @continue="go('composition')"
           />
         </template>
       </MainLayout>

@@ -38,9 +38,21 @@ const MAX_WIDTH_CLASSES: Record<NonNullable<Props['maxWidth']>, string> = {
 const titleId = useId()
 const dialogRef = ref<HTMLDialogElement | null>(null)
 const modalBoxRef = ref<HTMLElement | null>(null)
+let pointerStartedInside = false
 
 function close() {
   emit('update:modelValue', false)
+}
+
+function handleBackdropMousedown(event: MouseEvent) {
+  pointerStartedInside = event.target !== dialogRef.value
+}
+
+function handleBackdropClick() {
+  if (!pointerStartedInside) {
+    close()
+  }
+  pointerStartedInside = false
 }
 
 // The close event of a dialog closed by Escape; the one of a dialog already removed from the page comes too late
@@ -81,47 +93,55 @@ onBeforeUnmount(closeDialog)
       ref="dialogRef"
       class="modal modal-open modal-bottom lg:modal-middle"
       :aria-labelledby="titleId"
-      @click.self="close"
+      @mousedown="handleBackdropMousedown"
+      @click.self="handleBackdropClick"
       @close="handleClose"
     >
       <div
         ref="modalBoxRef"
-        class="modal-box max-h-60vh"
+        class="modal-box flex max-h-[calc(100dvh-5rem)] flex-col overflow-hidden p-0 focus:outline-none"
         :class="MAX_WIDTH_CLASSES[maxWidth]"
         tabindex="-1"
       >
         <!-- Header -->
-        <div class="mb-4 flex items-center justify-between">
-          <h3
+        <div class="flex flex-none items-center justify-between gap-2 border-b-(length:--border) border-base-300 px-6 py-4">
+          <h2
             :id="titleId"
-            class="text-lg font-bold"
+            class="text-lg font-semibold"
           >
             <slot name="title">
               <i
                 v-if="icon"
                 class="mr-1"
                 :class="icon"
+                aria-hidden="true"
               />
               {{ title }}
             </slot>
-          </h3>
+          </h2>
           <button
             v-if="showCloseButton"
+            type="button"
             class="btn btn-circle btn-ghost btn-sm"
             :aria-label="t('actions.close')"
             @click="close"
           >
-            <i class="ri-close-line" />
+            <i
+              class="ri-close-line"
+              aria-hidden="true"
+            />
           </button>
         </div>
 
         <!-- Content -->
-        <slot />
+        <div class="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+          <slot />
+        </div>
 
         <!-- Actions, kept in view at the bottom of a window whose content scrolls -->
         <div
           v-if="$slots.actions"
-          class="modal-action flex-wrap sticky -bottom-6 -mx-6 -mb-6 bg-base-100 px-6 pb-6 pt-3"
+          class="modal-action mt-0 flex-none flex-wrap border-t-(length:--border) border-base-300 px-6 py-4"
         >
           <slot name="actions" />
         </div>

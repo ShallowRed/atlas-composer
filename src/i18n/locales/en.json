@@ -4,11 +4,15 @@
     "subtitle": "JSON-based composite projections"
   },
   "nav": {
-    "map": "App",
+    "map": "Editor",
     "about": "About",
     "openApp": "Open the app",
     "atlases": "Atlases",
-    "examples": "Examples"
+    "examples": "Examples",
+    "skipToContent": "Skip to main content"
+  },
+  "notifications": {
+    "label": "Notifications"
   },
   "projection": {
     "cartographic": "Cartographic projection"
@@ -93,10 +97,11 @@
     "bottom": "Bottom limit"
   },
   "actions": {
-    "loading": "Loading...",
+    "loading": "Loading…",
     "close": "Close",
     "retry": "Try again",
-    "export": "Export"
+    "export": "Export",
+    "continue": "Continue"
   },
   "history": {
     "label": "History",
@@ -105,14 +110,14 @@
   },
   "share": {
     "button": "Share",
-    "copied": "Copied!",
+    "copied": "Copied",
     "error": "Failed to copy",
     "withoutZones": "The link does not hold the traced zones.",
     "copiedWithoutZones": "Copied, without the traced zones"
   },
   "presets": {
     "label": "Preset layout",
-    "loading": "Loading preset..."
+    "loading": "Loading preset…"
   },
   "proposal": {
     "newComposition": "New composition",
@@ -146,15 +151,16 @@
     "jsonDescription": "JSON configuration containing all projection parameters for your custom composite.",
     "showPreview": "Show preview",
     "hidePreview": "Hide preview",
+    "previewLines": "{count} line | {count} lines",
     "howToUse": "How to use this configuration",
-    "usageDescription": "Use this JSON configuration with the projection loader package to create your composite projection in D3.js or Observable Plot.",
-    "npmPackage": "NPM Package Documentation",
-    "observableNotebook": "Observable Notebook Example",
+    "usageDescription": "Use this JSON configuration with {'@'}atlas-composer/projection-loader to create your composite projection in D3.js or Observable Plot.",
+    "npmPackage": "npm package documentation",
+    "observableNotebook": "Observable notebook example",
     "copyToClipboard": "Copy JSON",
     "downloadFile": "Download",
-    "copySuccess": "Configuration copied to clipboard!",
+    "copySuccess": "Configuration copied to clipboard.",
     "copyError": "Failed to copy to clipboard. Please try again.",
-    "downloadSuccess": "File downloaded successfully!",
+    "downloadSuccess": "File downloaded.",
     "downloadError": "Failed to download file. Please try again."
   },
   "import": {
@@ -164,7 +170,8 @@
     "or": "or",
     "chooseFile": "Choose a file",
     "removeFile": "Remove",
-    "processing": "Reading the file...",
+    "kb": "KB",
+    "processing": "Reading the file…",
     "valid": "The configuration is valid and ready to import",
     "errorsTitle": "Validation errors",
     "detailsTitle": "Configuration details",
@@ -561,10 +568,11 @@
       "tools": "Tool",
       "draw": "Trace",
       "pan": "Move",
+      "zoomControls": "Zoom controls",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "reset": "See the whole world",
-      "hint": "Drag on the map to trace a zone.",
+      "hint": "Drag on the map to trace a zone. The wheel, + and - change the zoom.",
       "panHint": "Drag to move the map. The wheel, + and - change the zoom, the arrows move the map.",
       "loading": "Loading the world"
     },
@@ -574,6 +582,8 @@
       "south": "South (°)",
       "east": "East (°)",
       "north": "North (°)",
+      "westEastError": "West longitude must be less than east.",
+      "tooSmallError": "The zone must span at least 0.2° in longitude and latitude.",
       "add": "Add the zone"
     },
     "detail": {
@@ -625,7 +635,7 @@
       "title": "Export",
       "hint": "File · image · link",
       "file": "File",
-      "fileHint": "The composition as JSON or code, to load with the loader.",
+      "fileHint": "The composition as JSON, to load with the loader.",
       "link": "Link",
       "linkHint": "A link that opens this map in the editor again.",
       "image": "Image",

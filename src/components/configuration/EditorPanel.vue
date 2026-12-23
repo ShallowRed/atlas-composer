@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { EditorStep } from '@/composables/useEditorStep'
-import { ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ProposalControls from '@/components/configuration/ProposalControls.vue'
 import CompositeExportDialog from '@/components/ui/export/CompositeExportDialog.vue'
@@ -19,15 +19,22 @@ import { useTerritoryVisibility } from '@/composables/useTerritoryVisibility'
 import { useViewState } from '@/composables/useViewState'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 
 defineProps<{ step: Exclude<EditorStep, 'atlas'> }>()
+
+const emit = defineEmits<{
+  continue: []
+}>()
 
 const { t } = useI18n()
 const atlasStore = useAtlasStore()
 const compositionStore = useCompositionStore()
+const entriesStore = useCompositionEntriesStore()
 const { isFreeWorldMode } = useViewState()
 const { hasSelectedTerritory } = useSelectedTerritory()
 const { shouldShowEmptyState } = useTerritoryVisibility()
+const hasTracedZones = computed(() => entriesStore.tracedZoneCodes.length > 0)
 
 const showExport = ref(false)
 
@@ -101,9 +108,33 @@ defineExpose({ focusTitle: () => card.value?.focusTitle() })
           <p class="text-xs text-base-content/70">
             {{ t('steps.export.linkHint') }}
           </p>
+          <Alert
+            v-if="hasTracedZones"
+            type="warning"
+            size="xs"
+          >
+            {{ t('share.withoutZones') }}
+          </Alert>
           <ShareButton class="self-start" />
         </PanelSection>
       </template>
     </fieldset>
+    <template
+      v-if="step === 'zones'"
+      #footer
+    >
+      <button
+        type="button"
+        class="btn btn-primary w-full"
+        :disabled="shouldShowEmptyState || !compositionStore.isEditable"
+        @click="emit('continue')"
+      >
+        {{ t('actions.continue') }}
+        <i
+          class="ri-arrow-right-line"
+          aria-hidden="true"
+        />
+      </button>
+    </template>
   </CardContainer>
 </template>

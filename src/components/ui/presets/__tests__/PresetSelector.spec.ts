@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { openCompositeWithContours, startApplication } from '@/__tests__/composite-utils'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
-import { ok } from '@/core/types/result'
+import { err, ok } from '@/core/types/result'
 import { parseSharedLink } from '@/core/view'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
@@ -99,5 +99,18 @@ describe('presetSelector', () => {
     useCompositionLossGuard().answer(true)
     await flushPromises()
     expect(loadPreset).toHaveBeenCalledOnce()
+  })
+
+  it('clears a previous load error when the selected atlas changes', async () => {
+    await startApplication(FRANCE)
+    vi.spyOn(useCompositionStore(), 'loadPreset').mockResolvedValue(err({ code: 'PRESET_UNKNOWN', presetId: PRESET }))
+    const wrapper = mount(PresetSelector)
+    wrapper.findComponent(DropdownControl).vm.$emit('update:modelValue', PRESET)
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+
+    useAtlasStore().selectedAtlasId = 'japan' as AtlasId
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 })

@@ -17,19 +17,22 @@ const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
     <!-- Navigation Bar -->
     <div class="border-b-(length:--border) border-base-300 bg-base-100">
       <nav class="navbar px-1 sm:px-2">
-        <div class="flex-1">
-          <div class="flex flex-col items-start justify-center px-2 py-2 gap-0 h-12 box-content size-auto whitespace-nowrap">
-            <span class="text-lg font-bold flex items-center gap-2">
-              <i class="ri-map-2-fill" />
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-col items-start justify-center px-1.5 py-1.5 whitespace-nowrap sm:px-2">
+            <span class="flex items-center gap-1.5 text-base font-bold leading-tight sm:gap-2 sm:text-lg">
+              <i
+                class="ri-map-2-fill"
+                aria-hidden="true"
+              />
               {{ t('app.title') }}
             </span>
-            <span class="text-xs opacity-70 font-normal hidden sm:inline">
+            <span class="hidden text-xs font-normal text-base-content/70 sm:inline">
               {{ t('app.subtitle') }}
             </span>
           </div>
         </div>
         <div class="flex-none">
-          <ul class="menu menu-horizontal items-center gap-0 md:gap-2 flex-nowrap px-0 md:px-1 max-md:[&>li>:not(div)]:px-1.5 [&>li>div]:p-0 max-md:[&>li_.btn]:px-1.5">
+          <ul class="menu menu-horizontal flex-nowrap items-center gap-0.5 px-0 sm:gap-1 md:gap-2 md:px-1 max-lg:[&>li>:not(div)]:min-h-9 max-sm:[&>li>:not(div)]:min-w-8 max-sm:[&>li>:not(div)]:p-1.5 sm:max-lg:[&>li>:not(div)]:min-w-9 sm:max-lg:[&>li>:not(div)]:p-2 [&>li>div]:p-0 max-lg:[&>li_.btn]:min-h-9 max-sm:[&>li_.btn]:min-w-8 max-sm:[&>li_.btn]:px-1.5 sm:max-lg:[&>li_.btn]:min-w-9 sm:max-lg:[&>li_.btn]:px-2">
             <li
               v-for="link in NAV_LINKS"
               :key="link.path"
@@ -37,17 +40,25 @@ const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
               <RouterLink
                 v-if="route.path !== link.path"
                 :to="link.path"
+                :title="t(link.labelKey)"
                 class="flex items-center justify-center gap-2"
               >
-                <i :class="link.icon" />
+                <i
+                  :class="link.icon"
+                  aria-hidden="true"
+                />
                 <span class="sr-only lg:not-sr-only">{{ t(link.labelKey) }}</span>
               </RouterLink>
               <span
                 v-else
                 aria-current="page"
+                :title="t(link.labelKey)"
                 class="flex items-center justify-center gap-2"
               >
-                <i :class="link.icon" />
+                <i
+                  :class="link.icon"
+                  aria-hidden="true"
+                />
                 <span class="sr-only lg:not-sr-only">{{ t(link.labelKey) }}</span>
               </span>
             </li>
@@ -56,8 +67,13 @@ const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
                 href="https://github.com/shallowred/atlas-composer"
                 target="_blank"
                 rel="noopener noreferrer"
+                title="GitHub"
+                class="flex items-center justify-center gap-2"
               >
-                <i class="ri-github-line" />
+                <i
+                  class="ri-github-line"
+                  aria-hidden="true"
+                />
                 <span class="sr-only lg:not-sr-only">GitHub</span>
               </a>
             </li>

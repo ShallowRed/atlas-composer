@@ -35,4 +35,20 @@ describe('zone list', () => {
     expect(document.activeElement).toBe(wrapper.get('h3').element)
     expect(wrapper.text()).toContain('Trace a rectangle on the map or enter its bounds.')
   })
+
+  it('focuses the preceding zone when the last zone in a list is removed', async () => {
+    i18n.global.locale.value = 'en'
+    await openFreeWorldWithCartographer()
+    const compositionStore = useCompositionStore()
+    const first = compositionStore.addZone([[5, 43.5], [16, 48.5]])
+    const second = compositionStore.addZone([[-62, 15.8], [-61, 16.6]])
+    const wrapper = mount(ZoneList, { global: { plugins: [i18n] }, attachTo: document.body })
+    const removeButton = (code: string) => wrapper.find(`button[data-zone="${code}"]`)
+
+    // Order is [second, first]; removing the last item focuses the preceding item
+    await removeButton(first).trigger('click')
+    await nextTick()
+
+    expect(document.activeElement).toBe(removeButton(second).element)
+  })
 })

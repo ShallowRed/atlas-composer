@@ -154,4 +154,31 @@ describe('steps of the editor', () => {
     expect(document.activeElement).toBe(wrapper.get('h2').element)
     expect(wrapper.get('h2').text()).toBe('Zones')
   })
+
+  it('renders a top-level heading and sets MapRenderer editable to false on Export', async () => {
+    await openCompositeWithContours('france' as AtlasId)
+    const wrapper = await mountView()
+
+    expect(wrapper.find('h1').exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'MapRenderer' }).attributes('editable')).toBe('true')
+
+    await wrapper.findAll('nav button')[3]!.trigger('click')
+    expect(wrapper.findComponent({ name: 'MapRenderer' }).attributes('editable')).toBe('false')
+  })
+
+  it('moves from Zones to Composition through the Zones footer Continue button and focuses the panel heading', async () => {
+    await openCompositeWithContours('france' as AtlasId)
+    const wrapper = await mountView()
+    await wrapper.findAll('nav button')[1]!.trigger('click')
+    expect(currentStep(wrapper)).toContain('Zones')
+
+    const continueButton = wrapper.findAll('button').find(button => button.text().includes('Continue'))!
+    ;(continueButton.element as HTMLButtonElement).focus()
+    await continueButton.trigger('click')
+    await flushPromises()
+
+    expect(currentStep(wrapper)).toContain('Composition')
+    expect(document.activeElement).toBe(wrapper.get('h2').element)
+    expect(wrapper.get('h2').text()).toBe('Composition')
+  })
 })

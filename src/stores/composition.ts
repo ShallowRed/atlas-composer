@@ -82,7 +82,10 @@ export const useCompositionStore = defineStore('composition', () => {
   const isSettled = computed(() => isEditable.value && !appStore.showSkeleton)
   // A zone traced during the load of a layout would be cleared
   const zoneTracingDisabled = computed(() => !isSettled.value)
-  const canUndo = computed(() => isSettled.value && historyStore.hasPast)
+  // True between a committed edit and the end of the debounce that records it as a history step
+  const hasPendingHistory = ref(false)
+  const isApplyingHistory = ref(false)
+  const canUndo = computed(() => isSettled.value && (historyStore.hasPast || hasPendingHistory.value))
   const canRedo = computed(() => isSettled.value && historyStore.hasFuture)
 
   // The list of the panel: the active entries in their order, zones included
@@ -126,6 +129,7 @@ export const useCompositionStore = defineStore('composition', () => {
 
   async function initializeAtlas(options: AtlasInitializationOptions = {}): Promise<Result<void, InitializationError>> {
     isInitializing.value = true
+    hasPendingHistory.value = false
     historyStore.stop()
     savedComposition.beginOpening()
     const pending = initialize(options)
@@ -139,6 +143,7 @@ export const useCompositionStore = defineStore('composition', () => {
     finally {
       if (run === initializationRun) {
         isInitializing.value = false
+        hasPendingHistory.value = false
         lastOpening.value = succeeded ? 'succeeded' : 'failed'
         if (succeeded) {
           historyStore.start()
@@ -583,10 +588,17 @@ export const useCompositionStore = defineStore('composition', () => {
 
   // A state of the history replaces the composition of the open atlas, which only an opening changes
   function applyHistoryState(state: CompositionState | null): void {
+    hasPendingHistory.value = false
     if (state) {
-      parameterStore.clearAll()
-      applyCompositionState(state)
-      updateCartographer(state.canvas!.referenceScale)
+      isApplyingHistory.value = true
+      try {
+        parameterStore.clearAll()
+        applyCompositionState(state)
+        updateCartographer(state.canvas!.referenceScale)
+      }
+      finally {
+        isApplyingHistory.value = false
+      }
     }
   }
 
@@ -718,6 +730,8 @@ export const useCompositionStore = defineStore('composition', () => {
     isEditable,
     hasOpeningFailed,
     zoneTracingDisabled,
+    hasPendingHistory,
+    isApplyingHistory,
     canUndo,
     canRedo,
     listedEntries,

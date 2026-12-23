@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AlertType } from '@/components/ui/primitives/Alert.vue'
+import { useI18n } from 'vue-i18n'
 import Alert from '@/components/ui/primitives/Alert.vue'
 import { useOpenDialogs } from '@/composables/useOpenDialogs'
 
@@ -20,6 +21,7 @@ const emit = defineEmits<{
   action: [id: string]
 }>()
 
+const { t } = useI18n()
 const { topDialog } = useOpenDialogs()
 </script>
 
@@ -27,9 +29,11 @@ const { topDialog } = useOpenDialogs()
   <Teleport :to="topDialog ?? 'body'">
     <TransitionGroup
       tag="div"
-      class="toast toast-top toast-end z-[1000] max-w-[calc(100vw-2rem)] whitespace-normal"
-      enter-active-class="transition-all duration-300"
-      leave-active-class="transition-all duration-300"
+      role="region"
+      :aria-label="t('notifications.label')"
+      class="toast toast-top toast-end z-50 max-w-[calc(100vw-2rem)] whitespace-normal"
+      enter-active-class="transition-[opacity,transform] duration-(--transition-fade) ease-out motion-reduce:transition-none"
+      leave-active-class="transition-[opacity,transform] duration-(--transition-fade) ease-out motion-reduce:transition-none"
       enter-from-class="opacity-0 -translate-y-2"
       leave-to-class="opacity-0 -translate-y-2"
     >
