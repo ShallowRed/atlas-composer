@@ -36,17 +36,26 @@ const badgeClasses = computed(() => {
     <i
       v-if="showBadge && selectedOption.badge && isBadgeIcon"
       :class="badgeClasses"
-      class="text-sm"
+      class="text-sm shrink-0"
+      :title="selectedOption.badgeLabel"
+      aria-hidden="true"
     />
     <span
       v-else-if="showBadge && selectedOption.badge"
       class="badge badge-soft badge-xs"
+      :title="selectedOption.badgeLabel"
     >{{ selectedOption.badge }}</span>
     <span class="min-w-0 truncate">{{ selectedOption.label }}</span>
+    <span
+      v-if="showBadge && selectedOption.badgeLabel"
+      class="sr-only"
+    >
+      ({{ selectedOption.badgeLabel }})
+    </span>
   </span>
   <span
     v-else
-    class="text-base-content/50"
+    class="text-base-content/70"
   >
     {{ t('common.select') }}
   </span>

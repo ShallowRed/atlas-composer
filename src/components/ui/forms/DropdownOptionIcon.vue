@@ -15,6 +15,7 @@ function isEmojiIcon(icon?: string): boolean {
   <span
     v-if="isEmojiIcon(icon)"
     class="text-base"
+    aria-hidden="true"
   >
     {{ icon }}
   </span>
@@ -22,5 +23,6 @@ function isEmojiIcon(icon?: string): boolean {
   <i
     v-else-if="icon"
     :class="icon"
+    aria-hidden="true"
   />
 </template>

@@ -113,7 +113,10 @@ const hasCustomValues = computed(() => presetDefaults.canvasDiffersFromPreset({
         :disabled="!hasCustomValues"
         @click="resetToDefaults"
       >
-        <i class="ri-restart-line" />
+        <i
+          class="ri-restart-line"
+          aria-hidden="true"
+        />
         {{ t('projectionControls.global.resetToDefaults') }}
       </button>
     </template>
@@ -124,7 +127,7 @@ const hasCustomValues = computed(() => presetDefaults.canvasDiffersFromPreset({
         <NumberField
           :model-value="canvasWidth"
           :label="t('projectionControls.global.canvasWidth')"
-          prefix="L"
+          :prefix="t('projectionControls.global.widthPrefix')"
           scrub
           :control="CANVAS_LENGTH_CONTROL"
           @update:model-value="updateCanvasWidth"
@@ -137,12 +140,15 @@ const hasCustomValues = computed(() => presetDefaults.canvasDiffersFromPreset({
           :title="t('projectionControls.global.lockAspectRatio')"
           @click="toggleAspectRatioLock"
         >
-          <i :class="aspectRatioLocked ? 'ri-link' : 'ri-link-unlink'" />
+          <i
+            :class="aspectRatioLocked ? 'ri-link' : 'ri-link-unlink'"
+            aria-hidden="true"
+          />
         </button>
         <NumberField
           :model-value="canvasHeight"
           :label="t('projectionControls.global.canvasHeight')"
-          prefix="H"
+          :prefix="t('projectionControls.global.heightPrefix')"
           scrub
           :control="CANVAS_LENGTH_CONTROL"
           @update:model-value="updateCanvasHeight"

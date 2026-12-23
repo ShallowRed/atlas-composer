@@ -57,4 +57,16 @@ describe('display options section', () => {
     expect([outlines.element.checked, outlines.element.disabled]).toEqual([true, true])
     expect(uiStore.showOutlines).toBe(false)
   })
+
+  it('renders toggles without unnamed fieldsets at full contrast and compact mobile basemap tabs', () => {
+    const wrapper = mountSection()
+
+    expect(wrapper.find('fieldset').exists()).toBe(false)
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['min-w-0', 'max-w-full']))
+    expect(wrapper.findAll('[role="radiogroup"] label.tab').every(tab => tab.classes().includes('flex-nowrap') && tab.classes().includes('whitespace-nowrap') && tab.classes().includes('max-sm:px-2'))).toBe(true)
+
+    const toggles = wrapper.findAll('input[type="checkbox"]')
+    expect(toggles.every(toggle => toggle.classes().includes('toggle-sm'))).toBe(true)
+    expect(toggles.every(toggle => toggle.element.parentElement?.classList.contains('text-base-content'))).toBe(true)
+  })
 })

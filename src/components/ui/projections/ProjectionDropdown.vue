@@ -48,7 +48,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const { getBadge, getCssClass } = useProjectionRecommendations(
+const { getBadge, getCssClass, getLevel } = useProjectionRecommendations(
   toRef(props, 'recommendations'),
 )
 
@@ -61,8 +61,10 @@ const projectionGroupsWithBadges = computed(() => {
     label: t(`projections.categories.${group.category}`),
     icon: getCategoryIcon(group.category as ProjectionCategoryType),
     options: group.options?.map((option) => {
-      const badge = props.showRecommendations ? getBadge(option.value as ProjectionId) : undefined
-      const cssClass = badge ? getCssClass(option.value as ProjectionId) : undefined
+      const projectionId = option.value as ProjectionId
+      const badge = props.showRecommendations ? getBadge(projectionId) : undefined
+      const cssClass = badge ? getCssClass(projectionId) : undefined
+      const level = props.showRecommendations ? getLevel(projectionId) : undefined
 
       const badgeWithClass = badge && cssClass ? `${badge} ${cssClass}` : badge
 
@@ -70,6 +72,7 @@ const projectionGroupsWithBadges = computed(() => {
         ...option,
         label: t(option.label),
         badge: badgeWithClass,
+        badgeLabel: level ? t(`projections.recommendation.${level}`) : undefined,
       }
     }),
   }))
@@ -96,7 +99,7 @@ function handleUpdate(value: string) {
 </script>
 
 <template>
-  <div class="relative">
+  <div>
     <!-- Loading skeleton -->
     <div
       v-if="loading"
@@ -112,19 +115,23 @@ function handleUpdate(value: string) {
       :disabled="disabled"
       :option-groups="projectionGroupsWithBadges"
       @update:model-value="handleUpdate"
-    />
-
-    <!-- Info button -->
-    <button
-      v-if="!loading"
-      type="button"
-      class="btn btn-ghost btn-xs btn-circle absolute top-0 right-1"
-      :aria-label="t('common.showProjectionInformation')"
-      :disabled="!modelValue"
-      @click="showProjectionInfo"
     >
-      <i class="text-base ri-information-line" />
-    </button>
+      <template #label-action>
+        <button
+          type="button"
+          class="btn btn-ghost btn-xs btn-circle shrink-0"
+          :title="t('common.showProjectionInformation')"
+          :aria-label="t('common.showProjectionInformation')"
+          :disabled="!modelValue"
+          @click="showProjectionInfo"
+        >
+          <i
+            class="text-base ri-information-line"
+            aria-hidden="true"
+          />
+        </button>
+      </template>
+    </DropdownControl>
 
     <!-- Projection info modal -->
     <Modal
@@ -141,6 +148,7 @@ function handleUpdate(value: string) {
 
       <template #actions>
         <button
+          type="button"
           class="btn btn-ghost"
           @click="closeInfoModal"
         >
@@ -150,19 +158,3 @@ function handleUpdate(value: string) {
     </Modal>
   </div>
 </template>
-
-<style scoped>
-/* Loading skeleton animation */
-.skeleton {
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
-</style>

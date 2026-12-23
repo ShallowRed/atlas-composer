@@ -14,13 +14,13 @@ const { parameterIssueMessage } = useErrorMessage()
 </script>
 
 <template>
-  <div class="parameter-validation-feedback mb-3">
+  <div class="parameter-validation-feedback">
     <Alert
       type="error"
     >
-      <h3 class="font-bold">
+      <p class="font-semibold">
         {{ t('validation.errors.title') }}
-      </h3>
+      </p>
       <ul class="list-disc list-inside mt-1">
         <li
           v-for="issue in issues"

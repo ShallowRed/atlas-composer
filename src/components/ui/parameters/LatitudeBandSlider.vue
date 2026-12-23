@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AxisControl, LatitudeBand } from '@/core/parameters'
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSliderState } from '@/composables/useSliderState'
 import { boundDomain, formatValue, orderedPairLimits, roundToStep, toDomain } from '@/core/parameters'
@@ -23,6 +23,8 @@ const { setSliderActive, setSliderInactive } = useSliderState()
 
 // Degrees shown beyond the band, and beyond the parallels when they lie outside it
 const MARGIN = 5
+// Minimum percentage separation for independent centered south/north tick labels
+const MIN_TICK_GAP_PERCENT = 22
 
 const track = ref<HTMLElement>()
 
@@ -47,6 +49,7 @@ const bandStyle = computed(() => ({ left: `${percent(props.band[0])}%`, width: `
 const rangeStyle = computed(() => ({ left: `${percent(props.modelValue[0])}%`, width: `${percent(props.modelValue[1]) - percent(props.modelValue[0])}%` }))
 
 let activeIndex: 0 | 1 = 0
+let isDragging = false
 
 function latitudeAt(clientX: number): number {
   const rect = track.value!.getBoundingClientRect()
@@ -58,43 +61,97 @@ function update(latitude: number) {
   const [south, north] = props.modelValue
   const domain = boundDomain(props.control.domain, orderedPairLimits(props.modelValue, props.control.format)[activeIndex])
   const value = toDomain(roundToStep(latitude, props.control.step), domain, props.control.format)
-  emit('update:modelValue', activeIndex === 0 ? [value, north] : [south, value])
+  const next: LatitudeBand = activeIndex === 0 ? [value, north] : [south, value]
+  if (next[0] !== south || next[1] !== north) {
+    emit('update:modelValue', next)
+  }
 }
 
 function onPointerDown(event: PointerEvent) {
+  if (event.button !== 0) {
+    return
+  }
   event.preventDefault()
   const latitude = latitudeAt(event.clientX)
   activeIndex = Math.abs(latitude - props.modelValue[0]) <= Math.abs(latitude - props.modelValue[1]) ? 0 : 1
   dragExtent.value = extent.value
   track.value!.setPointerCapture(event.pointerId)
-  setSliderActive()
+  if (!isDragging) {
+    isDragging = true
+    setSliderActive()
+  }
   update(latitude)
 }
 
 function onPointerMove(event: PointerEvent) {
-  if (track.value?.hasPointerCapture(event.pointerId)) {
+  if (isDragging && track.value?.hasPointerCapture(event.pointerId)) {
     update(latitudeAt(event.clientX))
   }
 }
 
-function onPointerUp(event: PointerEvent) {
-  if (track.value?.hasPointerCapture(event.pointerId)) {
+function endDrag(event?: PointerEvent) {
+  if (event && track.value?.hasPointerCapture?.(event.pointerId)) {
     track.value.releasePointerCapture(event.pointerId)
+  }
+  if (isDragging) {
+    isDragging = false
     setSliderInactive()
   }
   dragExtent.value = null
 }
 
-const ticks = computed(() => props.band.map(latitude => ({
-  latitude,
-  label: `${formatValue(latitude, props.control.format, locale.value)}${props.control.symbol}`,
-  style: { left: `${percent(latitude)}%` },
-})))
+onUnmounted(() => {
+  endDrag()
+})
+
+function formatLatitude(latitude: number): string {
+  return `${formatValue(latitude, props.control.format, locale.value)}${props.control.symbol}`
+}
+
+function edgeShift(at: number): string {
+  return at < 5 ? '0' : at > 95 ? '-100%' : '-50%'
+}
+
+const ticks = computed(() => {
+  const [south, north] = props.band
+  const southPct = percent(south)
+  const northPct = percent(north)
+  const southLabel = formatLatitude(south)
+  const northLabel = formatLatitude(north)
+
+  if (south === north) {
+    return [{
+      label: southLabel,
+      style: { left: `${southPct}%`, transform: `translateX(${edgeShift(southPct)})` },
+      extraClass: '',
+    }]
+  }
+
+  if (northPct - southPct < MIN_TICK_GAP_PERCENT) {
+    if (southPct >= 25 && northPct <= 75) {
+      return [
+        { label: southLabel, style: { left: `${southPct}%`, transform: 'translateX(-100%)' }, extraClass: 'pr-1' },
+        { label: northLabel, style: { left: `${northPct}%`, transform: 'translateX(0)' }, extraClass: 'pl-1' },
+      ]
+    }
+    const midPct = (southPct + northPct) / 2
+    return [{
+      label: `${southLabel} – ${northLabel}`,
+      style: { left: `${midPct}%`, transform: `translateX(${edgeShift(midPct)})` },
+      extraClass: '',
+    }]
+  }
+
+  return [
+    { label: southLabel, style: { left: `${southPct}%`, transform: `translateX(${edgeShift(southPct)})` }, extraClass: '' },
+    { label: northLabel, style: { left: `${northPct}%`, transform: `translateX(${edgeShift(northPct)})` }, extraClass: '' },
+  ]
+})
 </script>
 
 <template>
   <div
-    class="pb-4"
+    class="pb-5"
     aria-hidden="true"
   >
     <!-- The two fields of the parallels take the keyboard and the assistive technologies -->
@@ -103,8 +160,9 @@ const ticks = computed(() => props.band.map(latitude => ({
       class="relative h-5 cursor-pointer touch-none"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
-      @pointerup="onPointerUp"
-      @pointercancel="onPointerUp"
+      @pointerup="endDrag"
+      @pointercancel="endDrag"
+      @lostpointercapture="endDrag"
     >
       <div class="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-base-300" />
       <div
@@ -124,9 +182,10 @@ const ticks = computed(() => props.band.map(latitude => ({
     </div>
     <div class="relative">
       <span
-        v-for="tick in ticks"
-        :key="tick.latitude"
-        class="absolute top-0.5 -translate-x-1/2 text-[10px] leading-none text-base-content/50 tabular-nums"
+        v-for="(tick, index) in ticks"
+        :key="index"
+        class="absolute top-0.5 whitespace-nowrap text-xs leading-none text-base-content/70 tabular-nums"
+        :class="tick.extraClass"
         :style="tick.style"
       >{{ tick.label }}</span>
     </div>

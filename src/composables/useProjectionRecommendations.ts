@@ -21,6 +21,10 @@ export function useProjectionRecommendations(
     return recommendationMap.value.get(projectionId)
   }
 
+  function getLevel(projectionId: ProjectionId): ProjectionRecommendation['level'] | undefined {
+    return getRecommendation(projectionId)?.level
+  }
+
   function getBadge(projectionId: ProjectionId): string {
     const rec = getRecommendation(projectionId)
     if (!rec)
@@ -30,9 +34,9 @@ export function useProjectionRecommendations(
       case 'excellent':
         return 'ri-star-fill'
       case 'good':
-        return 'ri-star-line'
-      case 'usable':
         return 'ri-star-half-line'
+      case 'usable':
+        return 'ri-star-line'
     }
   }
 
@@ -47,12 +51,13 @@ export function useProjectionRecommendations(
       case 'good':
         return 'text-info'
       case 'usable':
-        return 'text-base-content opacity-60'
+        return 'text-base-content/70'
     }
   }
 
   return {
     getBadge,
     getCssClass,
+    getLevel,
   }
 }

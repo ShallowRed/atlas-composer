@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AxisControl } from '@/core/parameters'
-import { computed } from 'vue'
+import { computed, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSliderState } from '@/composables/useSliderState'
 import { formatValue, isOutsideTrack, toDomain, trackScale, valueAtTrackPosition } from '@/core/parameters'
@@ -35,15 +35,41 @@ const position = computed(() => Math.round(scale.value(props.modelValue) * RESOL
 
 const outside = computed(() => isOutsideTrack(props.modelValue, track.value))
 
+let isDragging = false
+
 // The capture keeps the end of the drag when the pointer is released beyond the track
 function onPointerDown(event: PointerEvent) {
+  if (event.button !== 0) {
+    return
+  }
   ;(event.currentTarget as Element).setPointerCapture(event.pointerId)
-  setSliderActive()
+  if (!isDragging) {
+    isDragging = true
+    setSliderActive()
+  }
 }
+
+function endDrag(event?: PointerEvent) {
+  const target = event?.currentTarget as Element | null
+  if (target && event && target.hasPointerCapture?.(event.pointerId)) {
+    target.releasePointerCapture(event.pointerId)
+  }
+  if (isDragging) {
+    isDragging = false
+    setSliderInactive()
+  }
+}
+
+onUnmounted(() => {
+  endDrag()
+})
 
 function onInput(event: Event) {
   const value = valueAtTrackPosition(track.value, Number((event.target as HTMLInputElement).value) / RESOLUTION)
-  emit('update:modelValue', toDomain(value, props.control.domain, props.control.format))
+  const next = toDomain(value, props.control.domain, props.control.format)
+  if (next !== props.modelValue) {
+    emit('update:modelValue', next)
+  }
 }
 
 // The ticks at the ends align on the edges of the track
@@ -59,7 +85,7 @@ const ticks = computed(() => track.value.ticks.map((value) => {
 </script>
 
 <template>
-  <div class="relative pb-4">
+  <div class="relative pb-5">
     <!-- The field next to the track takes the keyboard and the assistive technologies -->
     <input
       type="range"
@@ -73,12 +99,14 @@ const ticks = computed(() => track.value.ticks.map((value) => {
       aria-hidden="true"
       @input="onInput"
       @pointerdown="onPointerDown"
-      @lostpointercapture="setSliderInactive"
+      @pointerup="endDrag"
+      @pointercancel="endDrag"
+      @lostpointercapture="endDrag"
     >
     <span
       v-for="tick in ticks"
       :key="tick.value"
-      class="absolute bottom-0 text-[10px] leading-none text-base-content/50 tabular-nums"
+      class="absolute bottom-0 text-xs leading-none text-base-content/70 tabular-nums"
       :style="tick.style"
       aria-hidden="true"
     >{{ tick.label }}</span>

@@ -21,6 +21,7 @@
     "territories": "Territoires",
     "empty": "Aucun territoire dans la composition. À l'étape Zones, ajoutez un territoire dans « Territoires à inclure » ou tracez une zone.",
     "parameters": {
+      "groupsLabel": "Catégories de paramètres",
       "position": "Position",
       "layout": "Mise en page",
       "noRelevantParameters": "Aucun paramètre ajustable",
@@ -29,12 +30,13 @@
       "advancedShort": "Avancés"
     },
     "setManager": {
-      "remove": "Supprimer le territoire",
-      "add": "Cliquer pour ajouter",
       "noCollections": "Aucune collection de territoires disponible",
       "groupingLogic": "Logique de regroupement"
     },
-    "resetOne": "Réinitialiser ce territoire"
+    "resetOne": "Réinitialiser ce territoire",
+    "previous": "Territoire précédent",
+    "next": "Territoire suivant",
+    "modified": "Modifié par rapport à la référence"
   },
   "common": {
     "select": "Sélectionner…",
@@ -54,6 +56,7 @@
   "projectionParams": {
     "rotateLongitude": "Longitude",
     "rotateLatitude": "Latitude",
+    "rotateRoll": "Roulis",
     "rotation": "Rotation",
     "centerLongitude": "Centre longitude",
     "centerLatitude": "Centre latitude",
@@ -76,6 +79,8 @@
       "canvasDimensions": "Dimensions du canevas",
       "canvasWidth": "Largeur du canevas",
       "canvasHeight": "Hauteur du canevas",
+      "widthPrefix": "L",
+      "heightPrefix": "H",
       "lockAspectRatio": "Verrouiller les proportions",
       "referenceScale": "Échelle de référence",
       "resetToDefaults": "Réinitialiser"
@@ -277,6 +282,11 @@
     "info": {
       "preserves": "Préserve",
       "distorts": "Déforme"
+    },
+    "recommendation": {
+      "excellent": "Recommandée",
+      "good": "Adaptée",
+      "usable": "Utilisable"
     }
   },
   "validation": {

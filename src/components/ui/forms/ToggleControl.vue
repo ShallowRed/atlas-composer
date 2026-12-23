@@ -3,14 +3,12 @@ import { computed } from 'vue'
 
 interface Props {
   label: string
-  icon?: string
   modelValue?: boolean
   disabled?: boolean
   size?: 'xs' | 'sm' | 'md' | 'lg'
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  icon: undefined,
   modelValue: false,
   disabled: false,
   size: 'sm',
@@ -20,6 +18,20 @@ const emit = defineEmits<{
   'update:modelValue': [value: boolean]
   'change': [value: boolean]
 }>()
+
+const sizeClasses: Record<NonNullable<Props['size']>, string> = {
+  xs: 'toggle-xs',
+  sm: 'toggle-sm',
+  md: 'toggle-md',
+  lg: 'toggle-lg',
+}
+
+const textClasses: Record<NonNullable<Props['size']>, string> = {
+  xs: 'text-xs',
+  sm: 'text-xs',
+  md: 'text-sm font-medium',
+  lg: 'text-sm font-medium',
+}
 
 const localValue = computed({
   get: () => props.modelValue,
@@ -33,24 +45,20 @@ const localValue = computed({
 </script>
 
 <template>
-  <fieldset class="fieldset flex flex-col">
-    <label
-      class="label flex flex-row-reverse justify-end gap-2"
-      :class="[disabled ? 'cursor-not-allowed' : 'cursor-pointer', { 'text-sm font-medium text-base-content': size === 'md' }]"
+  <label
+    class="inline-flex items-center gap-2 py-1 text-base-content select-none"
+    :class="[
+      textClasses[size],
+      disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+    ]"
+  >
+    <input
+      v-model="localValue"
+      type="checkbox"
+      :disabled="disabled"
+      class="toggle"
+      :class="sizeClasses[size]"
     >
-      <span>{{ label }}</span>
-      <input
-        v-model="localValue"
-        type="checkbox"
-        :disabled="disabled"
-        class="toggle"
-        :class="{
-          'toggle-xs': size === 'xs',
-          'toggle-sm': size === 'sm',
-          'toggle-md': size === 'md',
-          'toggle-lg': size === 'lg',
-        }"
-      >
-    </label>
-  </fieldset>
+    <span>{{ label }}</span>
+  </label>
 </template>

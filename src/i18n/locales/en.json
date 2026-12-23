@@ -21,6 +21,7 @@
     "territories": "Territories",
     "empty": "No territory in the composition. In the Zones step, add a territory in \"Territories to include\" or trace a zone.",
     "parameters": {
+      "groupsLabel": "Parameter groups",
       "position": "Position",
       "layout": "Layout",
       "noRelevantParameters": "No adjustable parameters",
@@ -29,12 +30,13 @@
       "advancedShort": "Advanced"
     },
     "setManager": {
-      "remove": "Remove territory",
-      "add": "Click to add",
       "noCollections": "No territory collections available",
       "groupingLogic": "Grouping logic"
     },
-    "resetOne": "Reset this territory"
+    "resetOne": "Reset this territory",
+    "previous": "Previous territory",
+    "next": "Next territory",
+    "modified": "Modified from reference"
   },
   "settings": {
     "language": "Language",
@@ -54,16 +56,17 @@
   "projectionParams": {
     "rotateLongitude": "Longitude",
     "rotateLatitude": "Latitude",
+    "rotateRoll": "Roll",
     "rotation": "Rotation",
     "centerLongitude": "Center longitude",
     "centerLatitude": "Center latitude",
-    "parallels": "Standard Parallels",
+    "parallels": "Standard parallels",
     "parallel1": "Standard parallel 1",
     "parallel2": "Standard parallel 2",
-    "scaleMultiplier": "Scale Factor",
+    "scaleMultiplier": "Scale factor",
     "translateX": "Translate X",
     "translateY": "Translate Y",
-    "clipAngle": "Clip Angle",
+    "clipAngle": "Clip angle",
     "precision": "Precision",
     "center": "Center",
     "frame": "Clip frame",
@@ -74,10 +77,12 @@
     "global": {
       "title": "Canvas",
       "canvasDimensions": "Canvas dimensions",
-      "canvasWidth": "Canvas Width",
-      "canvasHeight": "Canvas Height",
+      "canvasWidth": "Canvas width",
+      "canvasHeight": "Canvas height",
+      "widthPrefix": "W",
+      "heightPrefix": "H",
       "lockAspectRatio": "Lock the aspect ratio",
-      "referenceScale": "Reference Scale",
+      "referenceScale": "Reference scale",
       "resetToDefaults": "Reset"
     }
   },
@@ -277,6 +282,11 @@
     "info": {
       "preserves": "Preserves",
       "distorts": "Distorts"
+    },
+    "recommendation": {
+      "excellent": "Recommended",
+      "good": "Suitable",
+      "usable": "Usable"
     }
   },
   "errors": {

@@ -28,4 +28,13 @@ describe('parameter input', () => {
     await wrapper.find('input[type="range"]').setValue('750')
     expect(wrapper.emitted('update:modelValue')).toEqual([[4.47]])
   })
+
+  it('links its visible label to the spinbutton input', () => {
+    const [scaleMultiplier] = parameterRegistry.getAxisControls('scaleMultiplier', 'CONIC')!
+    const wrapper = mountInput(scaleMultiplier!)
+    const label = wrapper.find('label[for]')
+    const input = wrapper.find('[role="spinbutton"]')
+    expect(label.exists()).toBe(true)
+    expect(label.attributes('for')).toBe(input.attributes('id'))
+  })
 })

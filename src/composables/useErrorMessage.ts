@@ -61,13 +61,33 @@ export const PARAMETER_ISSUE_MESSAGE_KEYS = {
   PARAMETER_PARALLELS_ORDER: 'errors.parameterIssue.parallelsOrder',
 } as const satisfies Record<ParameterIssue['code'], MessageKey>
 
+const PARAMETER_LABEL_KEYS: Record<string, MessageKey> = {
+  center: 'projectionParams.center',
+  rotate: 'projectionParams.rotation',
+  parallels: 'projectionParams.parallels',
+  scaleMultiplier: 'projectionParams.scaleMultiplier',
+  translateOffset: 'territory.parameters.position',
+  clipAngle: 'projectionParams.clipAngle',
+  precision: 'projectionParams.precision',
+  pixelClipExtent: 'projectionParams.frame',
+  projectionId: 'projection.cartographic',
+}
+
 export function useErrorMessage() {
   const { t } = useI18n()
 
+  function parameterLabel(parameter: string): string {
+    const key = PARAMETER_LABEL_KEYS[parameter]
+    return key ? t(key) : parameter
+  }
+
   function issueMessage(issue: PresetIssue): string {
     const { code, ...fields } = issue
-    const { territory, ...parameters } = fields as typeof fields & { territory?: string | null }
-    const message = t(ISSUE_MESSAGE_KEYS[code], parameters)
+    const { territory, ...parameters } = fields as typeof fields & { territory?: string | null, parameter?: string }
+    const translatedParameters = parameters.parameter
+      ? { ...parameters, parameter: parameterLabel(parameters.parameter) }
+      : parameters
+    const message = t(ISSUE_MESSAGE_KEYS[code], translatedParameters)
     return territory ? t('errors.presetIssue.inTerritory', { territory, message }) : message
   }
 
@@ -86,8 +106,8 @@ export function useErrorMessage() {
     return 'issues' in error ? error.issues.map(issueMessage) : [errorMessage(error)]
   }
 
-  function parameterIssueMessage({ code, ...fields }: ParameterIssue): string {
-    return t(PARAMETER_ISSUE_MESSAGE_KEYS[code], fields)
+  function parameterIssueMessage({ code, parameter, ...fields }: ParameterIssue): string {
+    return t(PARAMETER_ISSUE_MESSAGE_KEYS[code], { ...fields, parameter: parameterLabel(parameter) })
   }
 
   return { errorMessage, errorMessages, parameterIssueMessage }

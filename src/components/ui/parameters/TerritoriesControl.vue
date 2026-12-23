@@ -14,6 +14,7 @@ import { isZoneCode } from '@/core/zones'
 import { useCompositionStore } from '@/stores/composition'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
+import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
 
 const { t } = useI18n()
@@ -29,6 +30,8 @@ const parameterStore = useParameterStore()
 const presetDefaults = usePresetDefaultsStore()
 
 const compositionStore = useCompositionStore()
+
+const uiStore = useUIStore()
 
 const viewStore = useViewStore()
 
@@ -49,6 +52,14 @@ function renameSelectedZone(event: Event) {
   else if (selectedZone.value) {
     input.value = selectedZone.value.name
   }
+}
+
+function cancelRenameZone(event: KeyboardEvent) {
+  const input = event.target as HTMLInputElement
+  if (selectedZone.value) {
+    input.value = selectedZone.value.name
+  }
+  input.blur()
 }
 
 // The focus goes to the first row of the list, or to its heading when no territory remains
@@ -76,10 +87,21 @@ const projectionReason = computed(() => {
     : null
 })
 
+const selectedTerritoryIndex = computed(() => {
+  const territory = selectedTerritory.value
+  return territory ? territories.value.findIndex(({ code }) => code === territory.code) : -1
+})
+
 const selectedTerritoryDiffers = computed(() => {
   const territory = selectedTerritory.value
   return territory !== null && presetDefaults.territoryDiffersFromPreset(territory.code, parameterStore.getTerritoryParameters(territory.code))
 })
+
+const modifiedTerritoryCodes = computed(() => new Set(
+  territories.value
+    .filter(territory => presetDefaults.territoryDiffersFromPreset(territory.code, parameterStore.getTerritoryParameters(territory.code)))
+    .map(territory => territory.code),
+))
 
 function getTerritoryProjection(territoryCode: TerritoryCode): ProjectionId {
   return parameterStore.getTerritoryProjection(territoryCode) || DEFAULT_TERRITORY_PROJECTION_ID
@@ -96,7 +118,28 @@ function changeSelectedTerritoryProjection(projectionId: ProjectionId) {
   }
 }
 
+function hoverTerritory(territoryCode: TerritoryCode) {
+  uiStore.setHoveredTerritory(territoryCode)
+}
+
+function unhoverTerritory(territoryCode: TerritoryCode) {
+  uiStore.clearHoveredTerritory(territoryCode)
+}
+
+function selectAdjacentTerritory(delta: -1 | 1) {
+  const count = territories.value.length
+  if (count <= 1 || selectedTerritoryIndex.value < 0) {
+    return
+  }
+  const nextIndex = (selectedTerritoryIndex.value + delta + count) % count
+  const target = territories.value[nextIndex]
+  if (target) {
+    selectTerritory(target.code)
+  }
+}
+
 async function openTerritory(territoryCode: TerritoryCode) {
+  uiStore.clearHoveredTerritory()
   selectTerritory(territoryCode)
   await nextTick()
   backButton.value?.focus()
@@ -115,7 +158,10 @@ watch(selectedTerritory, (territory) => {
   }
 })
 
-onUnmounted(clearSelection)
+onUnmounted(() => {
+  uiStore.clearHoveredTerritory()
+  clearSelection()
+})
 </script>
 
 <template>
@@ -131,7 +177,10 @@ onUnmounted(clearSelection)
         :disabled="!compositionStore.differsFromReference"
         @click="compositionStore.resetTransforms"
       >
-        <i class="ri-restart-line" />
+        <i
+          class="ri-restart-line"
+          aria-hidden="true"
+        />
         {{ t('territory.reset') }}
       </button>
     </template>
@@ -144,15 +193,35 @@ onUnmounted(clearSelection)
           ref="rowButtons"
           type="button"
           class="flex items-center gap-3 px-2 text-left whitespace-normal"
+          :class="{ 'bg-base-content/10': uiStore.hoveredTerritoryCode === territory.code }"
           :data-territory="territory.code"
           @click="openTerritory(territory.code)"
+          @pointerenter="hoverTerritory(territory.code)"
+          @pointerleave="unhoverTerritory(territory.code)"
+          @focus="hoverTerritory(territory.code)"
+          @blur="unhoverTerritory(territory.code)"
         >
           <span class="flex-1 min-w-0">
             <span class="block text-sm font-medium">{{ territory.name }}</span>
             <span class="block text-xs text-base-content/70">{{ getProjectionLabel(territory.code) }}</span>
           </span>
-          <span class="badge badge-sm badge-ghost">{{ territory.code }}</span>
-          <i class="ri-arrow-right-s-line text-lg opacity-70" />
+          <span class="flex shrink-0 items-center gap-2">
+            <span
+              v-if="modifiedTerritoryCodes.has(territory.code)"
+              class="size-1.5 shrink-0 rounded-full bg-primary"
+              :title="t('territory.modified')"
+              aria-hidden="true"
+            />
+            <span
+              v-if="modifiedTerritoryCodes.has(territory.code)"
+              class="sr-only"
+            >{{ t('territory.modified') }}</span>
+            <span class="badge badge-sm badge-ghost">{{ territory.code }}</span>
+          </span>
+          <i
+            class="ri-arrow-right-s-line text-lg text-base-content/70"
+            aria-hidden="true"
+          />
         </button>
       </li>
     </ul>
@@ -162,15 +231,54 @@ onUnmounted(clearSelection)
     v-else
     class="flex flex-col gap-1"
   >
-    <button
-      ref="backButton"
-      type="button"
-      class="btn btn-ghost btn-sm -ml-2 self-start px-2"
-      @click="closeTerritory"
-    >
-      <i class="ri-arrow-left-s-line text-lg" />
-      {{ t('territory.territories') }}
-    </button>
+    <div class="flex items-center justify-between gap-2">
+      <button
+        ref="backButton"
+        type="button"
+        class="btn btn-ghost btn-sm -ml-2 px-2"
+        @click="closeTerritory"
+      >
+        <i
+          class="ri-arrow-left-s-line text-lg"
+          aria-hidden="true"
+        />
+        {{ t('territory.territories') }}
+      </button>
+      <div
+        v-if="territories.length > 1 && selectedTerritoryIndex >= 0"
+        class="flex items-center gap-1.5"
+      >
+        <span class="text-xs text-base-content/60 tabular-nums">
+          {{ selectedTerritoryIndex + 1 }} / {{ territories.length }}
+        </span>
+        <div class="join">
+          <button
+            type="button"
+            class="btn btn-ghost btn-xs btn-square join-item"
+            :title="t('territory.previous')"
+            :aria-label="t('territory.previous')"
+            @click="selectAdjacentTerritory(-1)"
+          >
+            <i
+              class="ri-arrow-left-s-line text-base"
+              aria-hidden="true"
+            />
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-xs btn-square join-item"
+            :title="t('territory.next')"
+            :aria-label="t('territory.next')"
+            @click="selectAdjacentTerritory(1)"
+          >
+            <i
+              class="ri-arrow-right-s-line text-base"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </div>
+    </div>
     <PanelSection :title="selectedTerritory.name">
       <template #action>
         <span class="badge badge-sm badge-ghost ml-auto shrink-0">{{ selectedTerritory.code }}</span>
@@ -182,7 +290,10 @@ onUnmounted(clearSelection)
           :disabled="!selectedTerritoryDiffers"
           @click="compositionStore.resetTerritoryToDefaults(selectedTerritory.code)"
         >
-          <i class="ri-restart-line text-base" />
+          <i
+            class="ri-restart-line text-base"
+            aria-hidden="true"
+          />
         </button>
       </template>
 
@@ -197,6 +308,7 @@ onUnmounted(clearSelection)
             class="input input-sm w-full"
             :value="selectedZone.name"
             @change="renameSelectedZone"
+            @keydown.escape="cancelRenameZone"
           >
         </label>
         <button

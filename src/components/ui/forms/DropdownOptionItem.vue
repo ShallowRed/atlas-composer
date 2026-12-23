@@ -42,11 +42,13 @@ function handleKeyDown(event: KeyboardEvent, value: string) {
     :id="optionId"
     type="button"
     role="option"
+    tabindex="-1"
     :aria-selected="isSelected"
     :class="{
       'menu-active': isSelected,
-      'menu-focus': isFocused,
+      'menu-focus outline-2 -outline-offset-2 outline-base-content': isFocused,
     }"
+    @mousedown.prevent
     @click="handleClick(option.value)"
     @keydown="handleKeyDown($event, option.value)"
   >
@@ -55,19 +57,28 @@ function handleKeyDown(event: KeyboardEvent, value: string) {
     <!-- Badge shown inline with label (for option groups) -->
     <div
       v-if="option.badge && showBadgeInline"
-      class="width-full flex items-center justify-between gap-2"
+      class="w-full flex items-center justify-between gap-2"
     >
       <span class="flex items-center gap-1.5">
         <i
           v-if="isBadgeIcon"
           :class="badgeClasses"
-          class="text-sm"
+          class="text-sm shrink-0"
+          :title="option.badgeLabel"
+          aria-hidden="true"
         />
         <span
           v-else
           class="badge badge-soft badge-xs"
+          :title="option.badgeLabel"
         >{{ option.badge }}</span>
-        {{ option.label }}
+        <span>{{ option.label }}</span>
+        <span
+          v-if="option.badgeLabel"
+          class="sr-only"
+        >
+          ({{ option.badgeLabel }})
+        </span>
       </span>
     </div>
 
@@ -77,12 +88,21 @@ function handleKeyDown(event: KeyboardEvent, value: string) {
         v-if="option.badge && isBadgeIcon"
         :class="badgeClasses"
         class="text-sm shrink-0"
+        :title="option.badgeLabel"
+        aria-hidden="true"
       />
       <span
         v-else-if="option.badge"
         class="badge badge-soft badge-xs"
+        :title="option.badgeLabel"
       >{{ option.badge }}</span>
       {{ option.label }}
+      <span
+        v-if="option.badgeLabel"
+        class="sr-only"
+      >
+        ({{ option.badgeLabel }})
+      </span>
     </template>
   </button>
 </template>

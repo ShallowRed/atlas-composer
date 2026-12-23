@@ -21,8 +21,10 @@ describe('parameterValidationFeedback', () => {
     })
 
     expect(wrapper.findAll('li').map(item => item.text())).toEqual([
-      'Le paramètre scaleMultiplier doit valoir plus de 0',
-      'Le paramètre center doit avoir 2 nombres',
+      'Le paramètre Facteur d\'échelle doit valoir plus de 0',
+      'Le paramètre Centre doit avoir 2 nombres',
     ])
+    expect(wrapper.find('h3').exists()).toBe(false)
+    expect(wrapper.find('p.font-semibold').text()).toBe('Erreur de validation')
   })
 })

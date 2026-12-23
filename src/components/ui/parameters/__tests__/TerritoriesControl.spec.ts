@@ -9,6 +9,7 @@ import i18n from '@/i18n'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useParameterStore } from '@/stores/parameters'
+import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
 import TerritoriesControl from '../TerritoriesControl.vue'
 
@@ -106,6 +107,12 @@ describe('territoriesControl', () => {
     await rule.trigger('click')
     expect(useParameterStore().getTerritoryParameters(zone).parallels).toEqual(parallelsForBand([40, 50]))
     const name = wrapper.find('input[type="text"]')
+    ;(name.element as HTMLInputElement).value = 'Temporary'
+    await name.trigger('input')
+    await name.trigger('keydown', { key: 'Escape' })
+    expect((name.element as HTMLInputElement).value).toBe('Zone 1')
+    expect(useCompositionEntriesStore().entries.find(entry => entry.code === zone)?.name).toEqual({ en: 'Zone 1', fr: 'Zone 1' })
+
     await name.setValue('  ')
     await name.trigger('change')
     expect((name.element as HTMLInputElement).value).toBe('Zone 1')
@@ -151,6 +158,91 @@ describe('territoriesControl', () => {
     await nextTick()
 
     expect(document.activeElement).toBe(wrapper.find('h3').element)
+    wrapper.unmount()
+  })
+
+  it('cycles through territories with previous and next buttons and hides navigation for a single territory', async () => {
+    const wrapper = await mountList()
+    const total = wrapper.findAll('button[data-territory]').length
+    expect(total).toBeGreaterThan(2)
+
+    await wrapper.findAll('button[data-territory]')[0]!.trigger('click')
+    await nextTick()
+    expect(wrapper.text()).toContain(`1 / ${total}`)
+
+    const previousButton = () => wrapper.get(`button[aria-label="${i18n.global.t('territory.previous')}"]`)
+    const nextButton = () => wrapper.get(`button[aria-label="${i18n.global.t('territory.next')}"]`)
+
+    await previousButton().trigger('click')
+    await nextTick()
+    expect(wrapper.text()).toContain(`${total} / ${total}`)
+
+    await nextButton().trigger('click')
+    await nextTick()
+    expect(wrapper.text()).toContain(`1 / ${total}`)
+
+    await nextButton().trigger('click')
+    await nextTick()
+    expect(wrapper.text()).toContain(`2 / ${total}`)
+    wrapper.unmount()
+
+    i18n.global.locale.value = 'en'
+    await openFreeWorldWithCartographer()
+    const singleZone = useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
+    const single = mount(TerritoriesControl, { global: { plugins: [i18n] }, attachTo: document.body })
+    await single.find(`button[data-territory="${singleZone}"]`).trigger('click')
+    await nextTick()
+
+    expect(single.find(`button[aria-label="${i18n.global.t('territory.previous')}"]`).exists()).toBe(false)
+    expect(single.find(`button[aria-label="${i18n.global.t('territory.next')}"]`).exists()).toBe(false)
+    single.unmount()
+  })
+
+  it('shows a modified indicator only for territories that differ from the reference', async () => {
+    const wrapper = await mountList()
+    const guadeloupe = 'FR-GP' as TerritoryCode
+    const modifiedLabel = i18n.global.t('territory.modified')
+
+    expect(wrapper.get(`button[data-territory="${MARTINIQUE}"]`).text()).not.toContain(modifiedLabel)
+    expect(wrapper.get(`button[data-territory="${guadeloupe}"]`).text()).not.toContain(modifiedLabel)
+
+    useParameterStore().setTerritoryParameter(MARTINIQUE, 'scaleMultiplier', 2.5)
+    await nextTick()
+
+    const martiniqueRow = wrapper.get(`button[data-territory="${MARTINIQUE}"]`)
+    expect(martiniqueRow.find('.bg-primary.rounded-full').exists()).toBe(true)
+    expect(martiniqueRow.find('.sr-only').text()).toBe(modifiedLabel)
+    expect(wrapper.get(`button[data-territory="${guadeloupe}"]`).find('.bg-primary.rounded-full').exists()).toBe(false)
+
+    useCompositionStore().resetTerritoryToDefaults(MARTINIQUE)
+    await nextTick()
+    expect(wrapper.get(`button[data-territory="${MARTINIQUE}"]`).find('.bg-primary.rounded-full').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('synchronizes hover state between list rows and the UI store', async () => {
+    const wrapper = await mountList()
+    const uiStore = useUIStore()
+    const row = wrapper.get(`button[data-territory="${MARTINIQUE}"]`)
+
+    await row.trigger('pointerenter')
+    expect(uiStore.hoveredTerritoryCode).toBe(MARTINIQUE)
+    expect(row.classes()).toContain('bg-base-content/10')
+
+    await row.trigger('pointerleave')
+    expect(uiStore.hoveredTerritoryCode).toBeNull()
+
+    await row.trigger('focus')
+    expect(uiStore.hoveredTerritoryCode).toBe(MARTINIQUE)
+
+    await row.trigger('blur')
+    expect(uiStore.hoveredTerritoryCode).toBeNull()
+
+    await row.trigger('pointerenter')
+    await row.trigger('click')
+    await nextTick()
+    expect(uiStore.hoveredTerritoryCode).toBeNull()
+
     wrapper.unmount()
   })
 })

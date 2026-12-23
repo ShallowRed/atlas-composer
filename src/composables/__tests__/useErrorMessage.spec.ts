@@ -153,4 +153,20 @@ describe('useErrorMessage', () => {
   it('gives one line for an error without issues', () => {
     expect(withErrorMessage(({ errorMessages }) => errorMessages(CAUSE))).toHaveLength(1)
   })
+
+  it('translates known parameter keys in parameter issues for each locale', () => {
+    i18n.global.locale.value = 'fr'
+    expect(withErrorMessage(({ parameterIssueMessage }) => parameterIssueMessage({
+      code: 'PARAMETER_OUT_OF_RANGE',
+      parameter: 'translateOffset',
+      min: -2000,
+      max: 2000,
+    }))).toContain('Position')
+
+    i18n.global.locale.value = 'en'
+    expect(withErrorMessage(({ parameterIssueMessage }) => parameterIssueMessage({
+      code: 'PARAMETER_PARALLELS_ORDER',
+      parameter: 'parallels',
+    }))).toContain('Standard parallels')
+  })
 })

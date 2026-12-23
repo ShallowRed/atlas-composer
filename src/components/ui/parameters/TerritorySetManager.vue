@@ -17,8 +17,12 @@ const atlasStore = useAtlasStore()
 const compositionStore = useCompositionStore()
 const geoDataStore = useGeoDataStore()
 
+const WIDE_LABEL_LENGTH = 20
+
 type ToggledGroup = Omit<TerritoryGroup, 'territories'> & {
-  territories: Array<TerritoryGroup['territories'][number] & { isActive: boolean }>
+  selectedCount: number
+  totalCount: number
+  territories: Array<TerritoryGroup['territories'][number] & { isActive: boolean, isWide: boolean }>
 }
 
 const activeTerritories = computed(() => {
@@ -70,10 +74,19 @@ const territoryGroups = computed((): ToggledGroup[] => {
   if (!atlasCollections.value) {
     return []
   }
-  return groupsOfCollectionSet.value.map(group => ({
-    ...group,
-    territories: group.territories.map(territory => ({ ...territory, isActive: activeTerritoryCodesSet.value.has(territory.code) })),
-  }))
+  return groupsOfCollectionSet.value.map((group) => {
+    const territories = group.territories.map(territory => ({
+      ...territory,
+      isActive: activeTerritoryCodesSet.value.has(territory.code),
+      isWide: group.territories.length === 1 || territory.name.length > WIDE_LABEL_LENGTH,
+    }))
+    return {
+      ...group,
+      selectedCount: territories.filter(territory => territory.isActive).length,
+      totalCount: territories.length,
+      territories,
+    }
+  })
 })
 
 function toggleTerritory(code: TerritoryCode, isActive: boolean) {
@@ -121,46 +134,38 @@ function toggleTerritory(code: TerritoryCode, isActive: boolean) {
         :key="group.id"
         class="flex flex-col gap-1"
       >
-        <!-- Group Label (only show if label is not empty) -->
         <div
           v-if="group.label"
-          class="text-xs font-medium text-base-content/70"
+          class="flex items-center justify-between gap-2 text-xs"
         >
-          {{ group.label }}
+          <span class="font-medium text-base-content/70">{{ group.label }}</span>
+          <span class="text-base-content/60 tabular-nums">{{ group.selectedCount }} / {{ group.totalCount }}</span>
         </div>
 
-        <!-- Territory Tags -->
-        <div class="flex flex-wrap gap-2">
-          <button
+        <div class="-mx-1.5 grid grid-cols-1 gap-x-2 gap-y-0.5 sm:grid-cols-2">
+          <label
             v-for="territory in group.territories"
             :key="territory.code"
-            type="button"
-            class="btn btn-ghost btn-xs"
-            :aria-pressed="territory.isActive"
-            :title="territory.isActive
-              ? t('territory.setManager.remove', 'Click to remove')
-              : t('territory.setManager.add', 'Click to add')"
-            @click="toggleTerritory(territory.code, territory.isActive)"
+            class="flex cursor-pointer items-center gap-2 rounded-field px-1.5 py-1 text-xs leading-snug transition-colors hover:bg-base-200 has-disabled:cursor-not-allowed has-disabled:opacity-50"
+            :class="{ 'col-span-full': territory.isWide }"
           >
-            <i
-              v-if="territory.isActive"
-              class="ri-close-line text-error"
-            />
-            <i
-              v-else
-              class="ri-add-line text-success"
-            />
-            {{ territory.name }}
-          </button>
+            <input
+              type="checkbox"
+              class="checkbox checkbox-sm shrink-0"
+              :checked="territory.isActive"
+              @change="toggleTerritory(territory.code, territory.isActive)"
+            >
+            <span>{{ territory.name }}</span>
+          </label>
         </div>
       </div>
 
       <!-- Empty State -->
       <div
         v-if="territoryGroups.length === 0"
-        class="text-xs text-base-content/40 italic text-center py-4"
+        class="text-xs text-base-content/70 italic text-center py-4"
       >
-        {{ t('territory.setManager.noCollections', 'No territory collections available') }}
+        {{ t('territory.setManager.noCollections') }}
       </div>
     </div>
   </PanelSection>

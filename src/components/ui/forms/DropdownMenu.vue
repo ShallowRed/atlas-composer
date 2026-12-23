@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DropdownOption, DropdownOptionGroup } from './DropdownControl.vue'
+import { computed } from 'vue'
 import DropdownOptionItem from './DropdownOptionItem.vue'
 
 interface Props {
@@ -27,34 +28,42 @@ const emit = defineEmits<{
   keydown: [event: KeyboardEvent, value: string]
 }>()
 
+const hasGroups = computed(() => Boolean(props.optionGroups))
+
+const indexedGroups = computed(() => {
+  let offset = 0
+  return (props.optionGroups ?? []).map((group, groupIndex) => {
+    const items = (group.options ?? []).map((option) => {
+      const index = offset++
+      return { option, index }
+    })
+    return {
+      key: group.key ?? group.label,
+      labelId: `${props.menuId}-group-${groupIndex}`,
+      label: group.label,
+      icon: group.icon,
+      items,
+    }
+  })
+})
+
+const menuClasses = computed(() => {
+  if (props.inline) {
+    return props.optionGroups
+      ? 'dropdown-end w-56 max-h-96 overflow-y-auto gap-2'
+      : 'dropdown-end w-52 gap-1'
+  }
+  return props.optionGroups
+    ? 'labelled-menu gap-4'
+    : 'labelled-menu gap-1'
+})
+
 function getOptionId(index: number): string {
   return `${props.optionIdPrefix}-${index}`
 }
 
-function handleMenuClick(event: MouseEvent) {
-  event.stopPropagation()
-}
-
-function getOptionIndex(option: DropdownOption): number {
-  const allOptions = getAllOptions()
-  return allOptions.findIndex(o => o.value === option.value)
-}
-
-function getAllOptions(): DropdownOption[] {
-  if (props.options) {
-    return props.options
-  }
-
-  if (props.optionGroups) {
-    return props.optionGroups.flatMap(group => group.options || [])
-  }
-
-  return []
-}
-
-function isOptionFocused(option: DropdownOption, directIndex?: number): boolean {
-  const index = directIndex !== undefined ? directIndex : getOptionIndex(option)
-  return props.focusedIndex === index && props.localValue !== option.value
+function isOptionFocused(index: number): boolean {
+  return props.focusedIndex === index
 }
 
 // The menu opens as a popover: the top layer keeps it out of the overflow of its containers
@@ -74,112 +83,52 @@ function handleKeydown(event: KeyboardEvent, value: string) {
 </script>
 
 <template>
-  <!-- Inline dropdown menu with simple options -->
   <ul
-    v-if="inline && options && isOpen"
+    v-if="isOpen && (hasGroups || options)"
     :id="menuId"
     :ref="showPopover"
     role="listbox"
-    :aria-label="ariaLabel"
+    :aria-label="inline ? ariaLabel : undefined"
+    :aria-labelledby="inline ? undefined : ariaLabelledby"
     popover="manual"
     :style="{ positionAnchor: anchor }"
-    class="dropdown dropdown-end dropdown-content menu bg-base-100 rounded-box w-52 border-(length:--border) border-base-300 shadow-sm gap-1"
+    class="dropdown dropdown-content menu bg-base-100 rounded-box border-(length:--border) border-base-300 shadow-sm"
+    :class="menuClasses"
+    @mousedown.prevent
+    @click.stop
   >
-    <li
-      v-for="(option, index) in options"
-      :key="option.value"
-      role="presentation"
-    >
-      <DropdownOptionItem
-        :option="option"
-        :option-id="getOptionId(index)"
-        :is-selected="localValue === option.value"
-        :is-focused="isOptionFocused(option, index)"
-        @select="handleSelect"
-        @keydown="handleKeydown"
-      />
-    </li>
-  </ul>
-
-  <!-- Inline dropdown menu with option groups -->
-  <ul
-    v-if="inline && optionGroups && isOpen"
-    :id="menuId"
-    :ref="showPopover"
-    role="listbox"
-    :aria-label="ariaLabel"
-    popover="manual"
-    :style="{ positionAnchor: anchor }"
-    class="dropdown dropdown-end dropdown-content menu bg-base-100 rounded-box w-56 border-(length:--border) border-base-300 shadow-sm max-h-96 overflow-y-auto gap-1"
-  >
-    <template
-      v-for="group in optionGroups"
-      :key="group.key ?? group.label"
-    >
-      <li>
-        <h2 class="menu-title flex items-center gap-1">
-          <i
-            v-if="group.icon"
-            :class="group.icon"
-          />
-          {{ group.label }}
-        </h2>
-      </li>
-      <ul class="flex flex-col gap-1">
-        <li
-          v-for="option in group.options || []"
-          :key="option.value"
-          role="presentation"
+    <template v-if="hasGroups">
+      <li
+        v-for="group in indexedGroups"
+        :key="group.key"
+        role="presentation"
+      >
+        <span
+          :id="group.labelId"
+          class="menu-title flex items-center gap-1"
         >
-          <DropdownOptionItem
-            :option="option"
-            :option-id="getOptionId(getOptionIndex(option))"
-            :is-selected="localValue === option.value"
-            :is-focused="isOptionFocused(option)"
-            :show-badge-inline="true"
-            @select="handleSelect"
-            @keydown="handleKeydown"
-          />
-        </li>
-      </ul>
-    </template>
-  </ul>
-
-  <!-- Standard dropdown with option groups -->
-  <ul
-    v-if="!inline && optionGroups && isOpen"
-    :id="menuId"
-    :ref="showPopover"
-    role="listbox"
-    :aria-labelledby="ariaLabelledby"
-    popover="manual"
-    :style="{ positionAnchor: anchor }"
-    class="dropdown dropdown-content menu labelled-menu bg-base-100 rounded-box border-(length:--border) border-base-300 shadow-sm gap-4"
-    @click="handleMenuClick"
-  >
-    <template
-      v-for="group in optionGroups"
-      :key="group.key ?? group.label"
-    >
-      <li>
-        <h2 class="menu-title flex items-center gap-1">
           <i
             v-if="group.icon"
             :class="group.icon"
+            aria-hidden="true"
           />
           {{ group.label }}
-        </h2>
-        <ul class="flex flex-col gap-1">
+        </span>
+        <ul
+          role="group"
+          :aria-labelledby="group.labelId"
+          class="flex flex-col gap-1"
+        >
           <li
-            v-for="option in group.options || []"
+            v-for="{ option, index } in group.items"
             :key="option.value"
             role="presentation"
           >
             <DropdownOptionItem
               :option="option"
-              :option-id="getOptionId(getOptionIndex(option))"
+              :option-id="getOptionId(index)"
               :is-selected="localValue === option.value"
-              :is-focused="isOptionFocused(option)"
+              :is-focused="isOptionFocused(index)"
               :show-badge-inline="true"
               @select="handleSelect"
               @keydown="handleKeydown"
@@ -188,34 +137,23 @@ function handleKeydown(event: KeyboardEvent, value: string) {
         </ul>
       </li>
     </template>
-  </ul>
 
-  <!-- Standard dropdown with simple options -->
-  <ul
-    v-if="!inline && options && isOpen"
-    :id="menuId"
-    :ref="showPopover"
-    role="listbox"
-    :aria-labelledby="ariaLabelledby"
-    popover="manual"
-    :style="{ positionAnchor: anchor }"
-    class="dropdown dropdown-content menu labelled-menu bg-base-100 rounded-box border-(length:--border) border-base-300 shadow-sm gap-1"
-    @click="handleMenuClick"
-  >
-    <li
-      v-for="(option, index) in options"
-      :key="option.value"
-      role="presentation"
-    >
-      <DropdownOptionItem
-        :option="option"
-        :option-id="getOptionId(index)"
-        :is-selected="localValue === option.value"
-        :is-focused="isOptionFocused(option, index)"
-        @select="handleSelect"
-        @keydown="handleKeydown"
-      />
-    </li>
+    <template v-else-if="options">
+      <li
+        v-for="(option, index) in options"
+        :key="option.value"
+        role="presentation"
+      >
+        <DropdownOptionItem
+          :option="option"
+          :option-id="getOptionId(index)"
+          :is-selected="localValue === option.value"
+          :is-focused="isOptionFocused(index)"
+          @select="handleSelect"
+          @keydown="handleKeydown"
+        />
+      </li>
+    </template>
   </ul>
 </template>
 

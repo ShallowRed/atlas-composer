@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LatitudeBandSlider from '@/components/ui/parameters/LatitudeBandSlider.vue'
 import NumberField from '@/components/ui/parameters/NumberField.vue'
+import Alert from '@/components/ui/primitives/Alert.vue'
 import { orderedPairLimits, parallelsForBand } from '@/core/parameters'
 
 const props = defineProps<{
@@ -23,6 +24,13 @@ const limits = computed(() => orderedPairLimits(props.modelValue, props.controls
 
 const isCylindrical = computed(() => props.modelValue[0] === -props.modelValue[1])
 
+const recommendedParallels = computed(() => props.band ? parallelsForBand(props.band) : null)
+
+const isAtRecommended = computed(() => {
+  const recommended = recommendedParallels.value
+  return recommended !== null && props.modelValue[0] === recommended[0] && props.modelValue[1] === recommended[1]
+})
+
 function updateParallel(index: number, value: number) {
   const updated: [number, number] = [...props.modelValue]
   updated[index] = value
@@ -35,10 +43,11 @@ function updateParallel(index: number, value: number) {
     <div class="flex items-center justify-between gap-2">
       <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.parallels') }}</span>
       <button
-        v-if="band"
+        v-if="recommendedParallels"
         type="button"
-        class="btn btn-ghost btn-xs"
-        @click="emit('update:modelValue', parallelsForBand(band))"
+        class="btn btn-ghost btn-xs font-normal text-base-content/70"
+        :disabled="isAtRecommended"
+        @click="emit('update:modelValue', recommendedParallels)"
       >
         {{ t('projectionParams.parallelsRule') }}
       </button>
@@ -63,11 +72,12 @@ function updateParallel(index: number, value: number) {
         @update:model-value="(value: number) => updateParallel(index, value)"
       />
     </div>
-    <p
+    <Alert
       v-if="isCylindrical"
-      class="text-xs text-warning"
+      type="warning"
+      size="xs"
     >
       {{ t('projectionParams.cylindricalParallels') }}
-    </p>
+    </Alert>
   </div>
 </template>
