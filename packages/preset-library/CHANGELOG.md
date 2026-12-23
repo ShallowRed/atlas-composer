@@ -1,5 +1,44 @@
 # @atlas-composer/preset-library
 
+## 4.0.0
+
+### Major Changes
+
+- [#234](https://github.com/ShallowRed/atlas-composer/pull/234) [`0f19665`](https://github.com/ShallowRed/atlas-composer/commit/0f19665eedbe759c975ede69ee81ea8721cde300) Thanks [@ShallowRed](https://github.com/ShallowRed)! - The ID of a preset names its territories, when the atlas has others, and its scale: `equal` when the scale of every territory is within 10% of that of the main one, `adjusted` otherwise.
+  
+  - `france-pseudo-d3cp` is `france-inhabited-adjusted`, `france-proportional` is `france-inhabited-equal` and `france-standard` is `france-departments-equal`.
+  - `europe-standard` is `europe-adjusted-west` and `europe-pseudo-d3cp` is `europe-adjusted-east`. `usa-pseudo-d3cp` is `usa-adjusted`.
+  - `ecuador-standard`, `norway-standard` and `spain-standard` end with `-equal`.
+  - `brazil-standard`, `chile-standard`, `fiji-standard`, `japan-standard`, `macaronesia-standard`, `malaysia-standard`, `new-zealand-standard`, `portugal-standard`, `south-africa-standard` and `south-west-indian-ocean-standard` end with `-adjusted`.
+  
+  `getPreset`, `getPresetMetadata`, `getPresetPath` and the CLI still take the former IDs. `catalog.presets` is keyed by the current IDs, and the import of a JSON file takes the current path: `@atlas-composer/preset-library/france/france-departments-equal`.
+  
+  Each entry of the catalog has `revision` and `revisedOn`, the number and the date of the latest change of its drawing.
+
+### Minor Changes
+
+- [#223](https://github.com/ShallowRed/atlas-composer/pull/223) [`a7fbd41`](https://github.com/ShallowRed/atlas-composer/commit/a7fbd4156bc95b718d5e35a66717e032d6b21cab) Thanks [@ShallowRed](https://github.com/ShallowRed)! - In `france-inhabited-adjusted`, the frame of `FR-WF` shows Wallis and Futuna: its scale multiplier is 0.9 and its center is midway between the two islands. At 2.7, the frame showed Futuna alone.
+
+- [#221](https://github.com/ShallowRed/atlas-composer/pull/221) [`08a6f58`](https://github.com/ShallowRed/atlas-composer/commit/08a6f58710ba12096b96bdf2fccc363a5b0bba36) Thanks [@ShallowRed](https://github.com/ShallowRed)! - In `france-inhabited-equal`, the frames show New Caledonia, French Guiana and Wallis and Futuna whole. At the scale of the preset, French Polynesia is taller than the canvas: `FR-PF` frames the Society Islands from Maupiti to Tahiti, and `FR-PF-2` the Marquesas, each with bounds that cover the islands of its frame. The insets fill the canvas on both sides of `FR-MET`.
+
+- [#224](https://github.com/ShallowRed/atlas-composer/pull/224) [`bd5acfb`](https://github.com/ShallowRed/atlas-composer/commit/bd5acfb23ee1a349772e262d5d5a5678938a283f) Thanks [@ShallowRed](https://github.com/ShallowRed)! - `france-inhabited-equal` draws Saint-Pierre-et-Miquelon at the scale of metropolitan France, with an upright conformal conic: with the Mercator projection, `FR-PM` was 1.47 times larger. The preset holds the inhabited territories: `FR-TF`, whose frame was empty, leaves it.
+
+- [#231](https://github.com/ShallowRed/atlas-composer/pull/231) [`ec91c4e`](https://github.com/ShallowRed/atlas-composer/commit/ec91c4ed89c1a8ed49b7cb4c43ffb4e3bf529ee6) Thanks [@ShallowRed](https://github.com/ShallowRed)! - The bounds of the territories cover the new coasts of their islands, in the atlases and in the presets, and the centers of `FJ-CR` and `BR-SPP` are on their islands. In `fiji-adjusted`, the frame of `FJ-MAIN` is 15 pixels wider, to show the Mamanuca Islands and Viwa.
+
+- [#231](https://github.com/ShallowRed/atlas-composer/pull/231) [`ec91c4e`](https://github.com/ShallowRed/atlas-composer/commit/ec91c4ed89c1a8ed49b7cb4c43ffb4e3bf529ee6) Thanks [@ShallowRed](https://github.com/ShallowRed)! - At 10m, 41 territories made of islands take their coasts from USGS Global Islands and OpenStreetMap: Natural Earth draws some of these islands several kilometers away from their place, such as Trindade, Ceva-i-Ra and Saint Peter and Saint Paul. `@atlas-composer/preset-library/coastlines` holds these coasts, and `createNaturalEarthSource` takes them as its fourth argument. The command `atlas-composer` reads them with `--resolution 10m`, and draws Ceva-i-Ra and Saint Peter and Saint Paul with them at every resolution. Without this argument, `buildTerritories` gives the same territories.
+
+- [#231](https://github.com/ShallowRed/atlas-composer/pull/231) [`ec91c4e`](https://github.com/ShallowRed/atlas-composer/commit/ec91c4ed89c1a8ed49b7cb4c43ffb4e3bf529ee6) Thanks [@ShallowRed](https://github.com/ShallowRed)! - `fiji-adjusted` draws Ceva-i-Ra with the scale multiplier 100, and `brazil-adjusted` draws Saint Peter and Saint Paul with the scale multiplier 700: at 4 and 40, the coasts of these islets measure less than one pixel. Compose these two presets with the coasts of `@atlas-composer/preset-library/coastlines`: without them, Natural Earth draws the islets outside of their frames. A composition saved with the former multipliers keeps them.
+
+- [#225](https://github.com/ShallowRed/atlas-composer/pull/225) [`e413eab`](https://github.com/ShallowRed/atlas-composer/commit/e413eabb199af7a06bc467920191217f2bd4f75a) Thanks [@ShallowRed](https://github.com/ShallowRed)! - In `south-africa-adjusted`, the frame of `ZA-PE` shows Marion Island and Prince Edward Island. Its center is midway between the two islands and its height goes from 50 to 80 pixels.
+
+- [#224](https://github.com/ShallowRed/atlas-composer/pull/224) [`bd5acfb`](https://github.com/ShallowRed/atlas-composer/commit/bd5acfb23ee1a349772e262d5d5a5678938a283f) Thanks [@ShallowRed](https://github.com/ShallowRed)! - `france-inhabited-adjusted` shows Saint-Martin: `FR-MF` takes the west half of the frame of Saint-Barthélemy, and `FR-BL` the east half. The two islands have the scale multiplier 5, which `FR-BL` had.
+
+### Patch Changes
+
+- [#225](https://github.com/ShallowRed/atlas-composer/pull/225) [`e413eab`](https://github.com/ShallowRed/atlas-composer/commit/e413eabb199af7a06bc467920191217f2bd4f75a) Thanks [@ShallowRed](https://github.com/ShallowRed)! - The bounds of each territory cover its coasts at 10m, in the atlases and in the presets. In the presets, the composite projects each point of the coasts that the frames show, among them Porto Santo in Madeira, the Florida Keys, the coasts of Guam and American Samoa, and the north of Svalbard. In the `europe` atlas, the bounds of `GB` cover Northern Ireland, the Hebrides and Shetland. At 10m, `buildTerritories` gives the Isles of Scilly to `GB` in the `europe` atlas and Amatignak to `US-ALEU` in the `usa` atlas. The entry `FR` of the `south-west-indian-ocean` atlas keeps the bounds of metropolitan France.
+
+- [#223](https://github.com/ShallowRed/atlas-composer/pull/223) [`a7fbd41`](https://github.com/ShallowRed/atlas-composer/commit/a7fbd4156bc95b718d5e35a66717e032d6b21cab) Thanks [@ShallowRed](https://github.com/ShallowRed)! - In the three presets of France, the bounds of each territory cover the coasts that its frame shows, so that the composite projects each point of them: the west of French Guiana, La Désirade, the east of Martinique and of Maré, the south of Saint-Martin, and the north of metropolitan France in `france-departments-equal`. The bounds of the atlas `france` cover the same coasts.
+
 ## 3.0.0
 
 ### Major Changes
