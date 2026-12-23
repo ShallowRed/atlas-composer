@@ -1,7 +1,9 @@
 import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/specification'
+import type { GeoProjection } from 'd3-geo'
 import type { FrameGroup, LongitudeSpan, ProjectionFrame } from '@/core/frames'
 import { geoConicConformal, geoNaturalEarth1, geoOrthographic, geoPath } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
+import { distance } from '@/__tests__/composite-utils'
 import { readAtlasContours, readCompositeSources, withEmptyFrame } from '@/__tests__/test-utils'
 import {
   ANTIMERIDIAN_LINE,
@@ -16,6 +18,7 @@ import {
   provisionalPlacements,
   visibleLabels,
 } from '@/core/frames'
+import { isZoneCode } from '@/core/zones'
 import { presetFrames, projectionLoader, unclippedPresetProjections } from '@/services/rendering/preset-frames'
 
 describe('invertOnGlobe', () => {
@@ -113,23 +116,37 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     expect(extentKey([[10.4, 20.6], [100.2, 200.8]])).toBe('10,21,100,201')
   })
 
-  it.each([
-    { presetId: 'france-standard', partial: [] },
-    { presetId: 'france-pseudo-d3cp', partial: ['FR-PF'] },
-    { presetId: 'france-proportional', partial: ['FR-PF', 'FR-PF-2'] },
-  ])('frames the territories of $presetId without cutting any island, and places each point of their coasts', ({ presetId, partial }) => {
-    const config = presetConfig(presetId)
+  const partlyShownByPreset: Record<string, string[]> = {
+    'france-pseudo-d3cp': ['FR-PF'],
+    'france-proportional': ['FR-PF', 'FR-PF-2'],
+  }
+
+  // The composite projects a point with the first entry whose bounds contain it: these territories overlap an earlier entry
+  const pointsPlacedByEarlierEntry: Record<string, Record<string, number>> = {
+    'europe-pseudo-d3cp': { MT: 55 },
+    'europe-standard': { MT: 55 },
+    'france-pseudo-d3cp': { 'FR-PF-2': 192 },
+    'japan-standard': { 'JP-01': 34 },
+  }
+
+  it.each(readCompositeSources().filter(({ presetId }) => presetId))('frames the territories of $presetId without cutting any island, and places each point of their coasts on the coast', ({ presetId, atlasId, config }) => {
     const { width, height } = config.canvasDimensions
     const composite = projectionLoader().load(config, { width, height })
     const extents = new Map(presetFrames(config).map(({ code, extent }) => [code, extent]))
-    const contours = readAtlasContours('france', '10m')
+    const contours = readAtlasContours(atlasId, '10m')
     const cut: string[] = []
     const unplaced = new Set<string>()
+    const misplaced: Record<string, number> = {}
     const partlyShown = new Set<string>()
 
     for (const [code, projection] of unclippedPresetProjections(config)) {
       const [[x0, y0], [x1, y1]] = extents.get(code)!
-      const geometry = contours.features.find(({ properties }) => properties.code === code)!.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon
+      const territory = contours.features.find(({ properties }) => properties.code === code)
+      if (!territory) {
+        expect(isZoneCode(code)).toBe(true)
+        continue
+      }
+      const geometry = territory.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon
       for (const coordinates of geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates) {
         const [[left, top], [right, bottom]] = geoPath(projection).bounds({ type: 'Polygon', coordinates })
         const isInside = left >= x0 && top >= y0 && right <= x1 && bottom <= y1
@@ -140,15 +157,26 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
         if (isOutside) {
           partlyShown.add(code)
         }
-        if (isInside && coordinates.flat().some(point => composite(point as [number, number]) === null)) {
-          unplaced.add(code)
+        if (!isInside) {
+          continue
+        }
+        for (const point of coordinates.flat() as [number, number][]) {
+          const placed = composite(point)
+          const drawn = (projection as GeoProjection)(point)!
+          if (placed === null) {
+            unplaced.add(code)
+          }
+          else if (distance(placed, drawn) > 1e-6) {
+            misplaced[code] = (misplaced[code] ?? 0) + 1
+          }
         }
       }
     }
 
     expect(cut).toEqual([])
     expect([...unplaced]).toEqual([])
-    expect([...partlyShown]).toEqual(partial)
+    expect(misplaced).toEqual(pointsPlacedByEarlierEntry[presetId!] ?? {})
+    expect([...partlyShown]).toEqual(partlyShownByPreset[presetId!] ?? [])
   })
 
   it('merges shared frames, excludes an empty frame, clamps Portugal and sorts by descending area', () => {
