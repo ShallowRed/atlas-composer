@@ -44,6 +44,7 @@
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
     "geodata:analyze": "tsx scripts/dev/analyze-country.ts",
+    "geodata:coastlines": "tsx scripts/dev/fetch-coastlines.ts",
     "geodata:lookup": "tsx scripts/dev/lookup-country.ts",
     "geodata:prepare": "tsx scripts/prepare-geodata.ts",
     "examples:prepare": "tsx scripts/prepare-examples.ts",

@@ -201,6 +201,8 @@ export default antfu({
   ignores: [
     'src/public/data',
     'src/public/examples',
+    // Written by pnpm geodata:coastlines, one territory per line
+    'configs/coastlines.json',
     // Code blocks in docs/ are excerpts, not compiled sources
     'docs/**/*.md',
     // Generated from the schema by the build of the specification

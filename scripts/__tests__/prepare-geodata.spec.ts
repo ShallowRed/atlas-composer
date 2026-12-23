@@ -55,6 +55,12 @@ describe('prepareAtlasData', () => {
     }).toMatchSnapshot()
   })
 
+  it('names the sources of the coasts that the atlas draws at 10m', async () => {
+    expect((await prepare('fiji', '10m')).metadata.source).toBe('Natural Earth, OpenStreetMap, USGS')
+    expect((await prepare('fiji', '50m')).metadata.source).toBe('Natural Earth')
+    expect((await prepare('malaysia', '10m')).metadata.source).toBe('Natural Earth')
+  })
+
   it('writes a topology whose object territories holds the code of each territory', async () => {
     const topology = toTopology((await prepare('france', '10m')).territories)
     const territories = topology.objects.territories as GeometryCollection<{ code: string }>

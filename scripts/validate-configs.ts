@@ -5,7 +5,7 @@ import process from 'node:process'
 import { validateConfig } from '@atlas-composer/specification'
 import { listConfigs, listPresetFiles, loadConfig, loadRegistry } from '#scripts/config/loader'
 import { logger } from '#scripts/utils/logger'
-import { validateRegistrySchema } from '#scripts/utils/schema-validator'
+import { validateCoastlinesSchema, validateRegistrySchema } from '#scripts/utils/schema-validator'
 
 interface ValidationResults {
   errors: string[]
@@ -41,6 +41,10 @@ interface TopoJSONData {
       geometries?: Array<{ properties?: { code?: string } }>
     }
   }
+}
+
+interface CoastlinesFile {
+  features: Array<{ properties: { code: string } }>
 }
 
 type GeneratedData = GeoJSONFeatureCollection | TopoJSONData
@@ -174,6 +178,17 @@ async function validatePresetDeclarations(atlases: string[]): Promise<string[]> 
     }
   }
   return errors
+}
+
+async function validateCoastlines(atlases: string[]): Promise<string[]> {
+  const coastlines = JSON.parse(await readFile(resolve(process.cwd(), 'configs/coastlines.json'), 'utf-8'))
+  const schemaErrors = await validateCoastlinesSchema(coastlines)
+  if (schemaErrors.length > 0) {
+    return schemaErrors
+  }
+  const configs = await Promise.all(atlases.map(loadBackendConfig))
+  const codes = new Set(configs.flatMap(config => config ? extractBackendCodes(config) : []))
+  return (coastlines as CoastlinesFile).features.filter(({ properties }) => !codes.has(properties.code)).map(({ properties }) => `No atlas has the territory ${properties.code}`)
 }
 
 async function validateAtlas(atlas: string): Promise<ValidationSummary> {
@@ -317,6 +332,16 @@ async function main(): Promise<void> {
     }
     logger.newline()
 
+    logger.section('Validating: configs/coastlines.json')
+    const coastlineErrors = await validateCoastlines(atlases)
+    coastlineErrors.forEach((msg) => {
+      logger.error(msg)
+    })
+    if (coastlineErrors.length === 0) {
+      logger.success('The coasts match configs/schemas/coastlines.schema.json, and each has the code of a territory')
+    }
+    logger.newline()
+
     logger.section('Summary')
     const successful = results.filter(r => r.success)
     const failed = results.filter(r => !r.success)
@@ -339,6 +364,10 @@ async function main(): Promise<void> {
     }
     if (declarationErrors.length > 0) {
       logger.error(`configs/presets with ${declarationErrors.length} errors`)
+      process.exitCode = 1
+    }
+    if (coastlineErrors.length > 0) {
+      logger.error(`configs/coastlines.json with ${coastlineErrors.length} errors`)
       process.exitCode = 1
     }
   }

@@ -1,6 +1,23 @@
-import type { AreaGeometry, AtlasTerritoriesInput, FeatureInput, Ring } from '../src'
+import type { AreaGeometry, AtlasTerritoriesInput, FeatureInput, MultiPolygonGeometry, Position, Ring } from '../src'
+import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { geoContains } from 'd3-geo'
+import { feature } from 'topojson-client'
 import { describe, expect, it } from 'vitest'
 import { buildTerritories, createNaturalEarthSource } from '../src'
+import { hasArea, rewindToD3 } from '../src/rewind'
+
+interface Coast extends FeatureInput {
+  properties: { code: string, sources: string[] }
+  geometry: MultiPolygonGeometry
+}
+
+const require = createRequire(import.meta.url)
+
+function countriesAt(resolution: '10m' | '50m'): FeatureInput[] {
+  const topology = JSON.parse(readFileSync(require.resolve(`world-atlas/countries-${resolution}.json`), 'utf8'))
+  return feature(topology, topology.objects.countries).features
+}
 
 function geometriesByCode({ collection }: ReturnType<typeof buildTerritories>): Record<string, AreaGeometry> {
   return Object.fromEntries(collection.features.map(({ geometry, properties }) => [properties.code, geometry]))
@@ -16,7 +33,7 @@ describe('coasts of a Natural Earth source', () => {
   } as AtlasTerritoriesInput
 
   const at50m = [country([square(0, 0), square(10, 0)])]
-  // The third square is far from the polygons at 50m and outside the bounds: the build leaves it out, next to AA-I, the nearest territory
+  // The third square is 9° from the island at 50m, and outside no bounds
   const at10m = [country([square(0, 0), square(10, 0), square(60, 0)])]
   const coast = { type: 'Feature', properties: { code: 'AA-I' }, geometry: { type: 'MultiPolygon', coordinates: [[square(10.1, 0.1, 0.5)], [square(11, 1, 0.2)]] } }
   const islet = { type: 'Feature', properties: { code: 'AA-I' }, geometry: { type: 'Polygon', coordinates: [square(12, 2, 0.1)] } }
@@ -46,5 +63,73 @@ describe('coasts of a Natural Earth source', () => {
       .toEqual(buildTerritories(atlas, createNaturalEarthSource(at50m, '50m')))
     expect(buildTerritories(atlas, createNaturalEarthSource(at50m, '110m', at50m, coastlines)))
       .toEqual(buildTerritories(atlas, createNaturalEarthSource(at50m, '110m', at50m)))
+  })
+})
+
+describe('configs/coastlines.json', () => {
+  const coasts = JSON.parse(readFileSync('configs/coastlines.json', 'utf8')).features as Coast[]
+  const [countries10m, countries50m] = [countriesAt('10m'), countriesAt('50m')]
+  const atlases = readdirSync('configs/atlases')
+    .map(file => JSON.parse(readFileSync(`configs/atlases/${file}`, 'utf8')) as AtlasTerritoriesInput & { id: string })
+    .filter(({ territories }) => territories !== '*')
+
+  it.each(atlases.map(atlas => [atlas.id, atlas] as const))('gives the territories of %s their coast, and leaves the others to Natural Earth', (_id, atlas) => {
+    const territories = atlas.territories as Array<{ id: string, code: string, extraction?: { duplicateFrom?: string } }>
+    const codeById = new Map(territories.flatMap(({ id, code }) => [[id, code], [code, code]]))
+    const coastByCode = new Map(coasts.map(({ properties, geometry }) => [properties.code, geometry]))
+    const without = geometriesByCode(buildTerritories(atlas, createNaturalEarthSource(countries10m, '10m', countries50m)))
+    const withCoasts = geometriesByCode(buildTerritories(atlas, createNaturalEarthSource(countries10m, '10m', countries50m, coasts)))
+
+    for (const { code, extraction } of territories) {
+      const drawnCode = extraction?.duplicateFrom ? codeById.get(extraction.duplicateFrom)! : code
+      expect(withCoasts[code], code).toEqual(coastByCode.get(drawnCode) ?? without[code])
+    }
+  })
+
+  // The ends of two segments of the ring that cross or touch, except those along the antimeridian, where d3-geo joins the halves of an island
+  function crossingOf(ring: Ring): Position[] | undefined {
+    const side = ([ax, ay]: Position, [bx, by]: Position, [cx, cy]: Position) => Math.sign((bx! - ax!) * (cy! - ay!) - (by! - ay!) * (cx! - ax!))
+    const last = ring.length - 2
+    const segments = ring.slice(1)
+      .map((end, index) => ({ index, a: ring[index]!, b: end }))
+      .filter(({ a, b }) => Math.abs(a[0]!) !== 180 || a[0] !== b[0])
+    for (const [position, { index, a, b }] of segments.entries()) {
+      const crossed = segments.slice(position + 1).find(({ index: other, a: c, b: d }) =>
+        other > index + 1 && !(index === 0 && other === last)
+        && Math.max(a[0]!, b[0]!) >= Math.min(c[0]!, d[0]!) && Math.max(c[0]!, d[0]!) >= Math.min(a[0]!, b[0]!)
+        && Math.max(a[1]!, b[1]!) >= Math.min(c[1]!, d[1]!) && Math.max(c[1]!, d[1]!) >= Math.min(a[1]!, b[1]!)
+        && side(a, b, c) * side(a, b, d) <= 0 && side(c, d, a) * side(c, d, b) <= 0)
+      if (crossed) {
+        return [a, b, crossed.a, crossed.b]
+      }
+    }
+    return undefined
+  }
+
+  // Natural Earth draws the atoll of Vanavana as a sliver, which the grid of its topology crosses
+  const crossedRings: Record<string, number> = { 'FR-PF': 1 }
+
+  it.each(coasts.map(coast => [coast.properties.code, coast.geometry] as const))('draws %s with closed rings that have an area, turn as d3-geo reads them and do not cross themselves', (code, geometry) => {
+    expect(rewindToD3(geometry)).toEqual(geometry)
+    for (const polygon of geometry.coordinates) {
+      expect(hasArea(polygon)).toBe(true)
+      for (const ring of polygon) {
+        expect(ring.at(-1)).toEqual(ring[0])
+      }
+    }
+    expect(geometry.coordinates.flat().filter(crossingOf)).toHaveLength(crossedRings[code] ?? 0)
+  })
+
+  it.each<[string, string, [number, number]]>([
+    ['the west of Taveuni', 'FJ-MAIN', [179.95, -16.93]],
+    ['the east of Taveuni', 'FJ-MAIN', [-179.95, -16.85]],
+    ['Rabi', 'FJ-MAIN', [-179.96, -16.48]],
+    ['the east end of Vanua Levu', 'FJ-MAIN', [179.95, -16.16]],
+    ['Gozo', 'MT', [14.25, 36.05]],
+    ['Tubuai', 'FR-PF', [-149.48, -23.38]],
+    ['Vanavana', 'FR-PF', [-139.144, -20.804]],
+    ['Tenararo', 'FR-PF', [-136.742, -21.3184]],
+  ])('holds %s', (_place, code, point) => {
+    expect(geoContains(coasts.find(({ properties }) => properties.code === code)!.geometry, point)).toBe(true)
   })
 })

@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Coastlines",
+  "description": "Finer coasts of the territories made of islands, which replace the geometry of Natural Earth at 10m",
+  "type": "object",
+  "required": ["type", "features"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "type": { "const": "FeatureCollection" },
+    "features": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/coast" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "coast": {
+      "type": "object",
+      "required": ["type", "properties", "geometry"],
+      "properties": {
+        "type": { "const": "Feature" },
+        "properties": {
+          "type": "object",
+          "required": ["code", "sources"],
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "Code of the territory, which names the same place in every atlas"
+            },
+            "sources": {
+              "type": "array",
+              "description": "Datasets that draw the islands of the territory",
+              "items": { "enum": ["USGS", "OpenStreetMap", "Natural Earth"] },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "geometry": {
+          "type": "object",
+          "required": ["type", "coordinates"],
+          "properties": {
+            "type": { "const": "MultiPolygon" },
+            "coordinates": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": { "$ref": "#/definitions/ring" },
+                "minItems": 1
+              },
+              "minItems": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "ring": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "number", "minimum": -180, "maximum": 180 },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 4
+    }
+  }
+}

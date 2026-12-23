@@ -201,9 +201,9 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
 
   // The composite projects a point with the first entry whose bounds contain it: these territories overlap an earlier entry
   const pointsPlacedByEarlierEntry: Record<string, Record<string, number>> = {
-    'europe-pseudo-d3cp': { MT: 55 },
-    'europe-standard': { MT: 55 },
-    'france-pseudo-d3cp': { 'FR-PF-2': 192 },
+    'europe-pseudo-d3cp': { MT: 239 },
+    'europe-standard': { MT: 239 },
+    'france-pseudo-d3cp': { 'FR-PF-2': 1460 },
     'japan-standard': { 'JP-01': 34 },
   }
 

@@ -135,7 +135,7 @@ function toSourceFeatures(input: FeaturesInput): SourceFeature[] {
 /**
  * Builds a Natural Earth source from the features of a topology of world-atlas 2.0.2, such as `topojson.feature(topology, topology.objects.countries)`.
  * At another resolution than 50m, an atlas with extraction rules also needs the features of the 50m topology in `ruleFeatures`.
- * At 10m, `coastlines` replaces the geometry of the territories whose code it holds.
+ * At 10m, `coastlines`, such as `@atlas-composer/preset-library/coastlines`, replaces the geometry of the territories whose code it holds.
  */
 export function createNaturalEarthSource(features: FeaturesInput, resolution: string, ruleFeatures?: FeaturesInput, coastlines?: FeaturesInput): NaturalEarthSource {
   const known = NATURAL_EARTH_RESOLUTIONS.find(value => value === resolution)
