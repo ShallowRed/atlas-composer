@@ -7,6 +7,8 @@ import { nextTick } from 'vue'
 import { loadAtlasFromConfigs, withSetup } from '@/__tests__/test-utils'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import i18n from '@/i18n'
+import { useGeoDataStore } from '@/stores/geoData'
+import { useTelemetryStore } from '@/stores/telemetry'
 import MapRenderer from '../MapRenderer.vue'
 
 const editor = vi.hoisted(() => ({
@@ -52,6 +54,18 @@ describe('mapRenderer', () => {
     await nextTick()
 
     expect(editor.renderSelection).toHaveBeenCalledWith(svg)
+    wrapper.unmount()
+  })
+
+  it('reports the exception of a render', async () => {
+    const unexpected = new Error('Unknown projection')
+    const reportError = vi.spyOn(useTelemetryStore(), 'reportError')
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    useGeoDataStore().cartographer = { render: async () => Promise.reject(unexpected) } as unknown as ReturnType<typeof useGeoDataStore>['cartographer']
+
+    const wrapper = mount(MapRenderer, { global: { plugins: [i18n] } })
+
+    await vi.waitFor(() => expect(reportError.mock.calls).toEqual([[unexpected]]))
     wrapper.unmount()
   })
 })

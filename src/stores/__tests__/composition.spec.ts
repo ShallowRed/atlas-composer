@@ -1142,3 +1142,31 @@ describe('the count of the openings and of the applied presets', () => {
     expect(actions).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('the report of the unexpected errors', () => {
+  const unexpected = new Error('Unexpected')
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('reports an exception of an opening, of a preset and of an import, and not a precise failure', async () => {
+    await startApplication(FRANCE)
+    const { initializeAtlas, loadPreset, importConfiguration } = useCompositionStore()
+    const presetId = createPresetId('france-proportional')
+    const reportError = vi.spyOn(useTelemetryStore(), 'reportError').mockImplementation(() => undefined)
+
+    vi.spyOn(useGeoDataStore(), 'reinitialize').mockRejectedValueOnce(unexpected)
+    expect(await initializeAtlas()).toMatchObject({ error: { code: 'INITIALIZATION_FAILED' } })
+    expect(reportError.mock.calls).toEqual([[unexpected]])
+
+    vi.spyOn(useParameterStore(), 'clearAll').mockImplementation(() => {
+      throw unexpected
+    })
+    expect(await loadPreset({ presetId })).toMatchObject({ error: { code: 'PRESET_APPLICATION_FAILED' } })
+    expect(await importConfiguration({} as CompositeProjectionConfig)).toMatchObject({ error: { code: 'IMPORT_APPLICATION_FAILED' } })
+    expect(reportError.mock.calls).toEqual([[unexpected], [unexpected], [unexpected]])
+
+    vi.spyOn(PresetLoader, 'loadPreset').mockResolvedValueOnce(err({ code: 'PRESET_UNKNOWN', presetId }))
+    await loadPreset({ presetId })
+    expect(reportError).toHaveBeenCalledTimes(3)
+  })
+})

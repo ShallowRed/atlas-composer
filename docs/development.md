@@ -55,6 +55,8 @@ On push to `main`, `.github/workflows/release.yml` runs `check.yml` and opens or
 
 `.github/workflows/deploy.yml` builds and deploys `dist` to GitHub Pages on push to `main` after `check.yml`.
 
+The build writes one HTML file per page of the application (`src/router/page-paths.ts`), and a second one in the folder of the same name when there is one, which GitHub Pages serves with the status 200, and `404.html` for the other addresses.
+
 `pnpm basemaps:render` serves `dist` and pre-renders WebP relief images for the initial view of each atlas with a preset (failures warn and never block deployment). Locally, `pnpm build` then `pnpm basemaps:render` writes the `dev` cache for `pnpm preview`.
 
 `pnpm build` injects a Content Security Policy `<meta>` tag via `scripts/vite-plugins.ts`, hashing inline scripts and allowing the addresses of each basemap source (`sourceAddresses` in `src/core/basemap/sources.ts`) and the other declared feeds in `connect-src`. Declare any new external host in an import-free `src/core/` module, add it to `scripts/vite-plugins.ts` and verify with `pnpm preview`.

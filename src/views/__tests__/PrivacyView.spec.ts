@@ -2,6 +2,8 @@ import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { afterEach, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { BASEMAP_SOURCE_DEFINITIONS, sourceAddresses } from '@/core/basemap'
+import { EARTHQUAKE_FEED } from '@/core/examples'
 import i18n from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import PrivacyView from '../PrivacyView.vue'
@@ -43,6 +45,29 @@ it('puts the toggle back and says it when the browser refuses the choice', async
   expect(toggle.element.checked).toBe(true)
   expect(store.isCounted).toBe(true)
   expect(wrapper.find('[role="alert"]').text()).toBe(lostMessage())
+})
+
+it('names each service that the browser contacts', () => {
+  const nameByHost: Record<string, string> = {
+    'tiles.mapterhorn.com': 'Mapterhorn',
+    'tiles.maps.eox.at': 'EOX',
+    'tiles.openfreemap.org': 'OpenFreeMap',
+    'earthquake.usgs.gov': 'USGS',
+  }
+  const lines = mountPage().wrapper.findAll('li').map(line => line.text())
+  const contacts = [
+    ...Object.entries(BASEMAP_SOURCE_DEFINITIONS).map(([source, definition]) => ({ subject: i18n.global.t(`basemap.sources.${source}`), addresses: sourceAddresses(definition) })),
+    { subject: 'USGS', addresses: [EARTHQUAKE_FEED] },
+  ]
+
+  for (const { subject, addresses } of contacts) {
+    const line = lines.find(line => line.includes(subject))
+    for (const address of addresses) {
+      const { host } = new URL(address)
+      expect(nameByHost, `${host} is a new service: name it in the page`).toHaveProperty([host])
+      expect(line).toContain(nameByHost[host])
+    }
+  }
 })
 
 it('gives the contact address', () => {

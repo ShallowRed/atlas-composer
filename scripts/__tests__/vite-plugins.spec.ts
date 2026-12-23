@@ -1,8 +1,11 @@
 // @vitest-environment node
 import type { HtmlTagDescriptor, ViteDevServer } from 'vite'
 import { createHash } from 'node:crypto'
-import { describe, expect, it, vi } from 'vitest'
-import { contentSecurityPolicyPlugin, serveConfigsPlugin } from '#scripts/vite-plugins'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { contentSecurityPolicyPlugin, pageFilesPlugin, serveConfigsPlugin } from '#scripts/vite-plugins'
 
 function requestConfig(url: string) {
   let handler: (req: { url: string }, res: unknown, next: () => void) => void = () => {}
@@ -46,13 +49,31 @@ describe('serveConfigsPlugin', () => {
   })
 })
 
+describe('pageFilesPlugin', () => {
+  it('writes one file per page with its own address, one more in the folder of the same name, and the not found page', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'page-files-'))
+    onTestFinished(() => fs.rmSync(dir, { recursive: true }))
+    fs.copyFileSync('src/index.html', path.join(dir, 'index.html'))
+    fs.mkdirSync(path.join(dir, 'examples'))
+    const home = 'https://shallowred.github.io/atlas-composer/'
+
+    ;(pageFilesPlugin().writeBundle as (options: { dir: string }) => void)({ dir })
+
+    const addressesOf = (file: string) => [...fs.readFileSync(path.join(dir, file), 'utf-8').matchAll(/(?:canonical" href|:url" content)="([^"]+)"/g)].map(([, url]) => url)
+    expect(fs.readdirSync(dir).sort()).toEqual(['404.html', 'about.html', 'atlas.html', 'examples', 'examples.html', 'index.html', 'privacy.html'])
+    expect(addressesOf('about.html')).toEqual([`${home}about`, `${home}about`, `${home}about`])
+    expect(addressesOf('examples/index.html')).toEqual([`${home}examples`, `${home}examples`, `${home}examples`])
+    expect(addressesOf('index.html')).toEqual([home, home, home])
+  })
+})
+
 describe('contentSecurityPolicyPlugin', () => {
   it('admits each inline script by its hash, and the external scripts by their origin', () => {
     const policy = policyOf('<script>a()</script><script type="text/javascript">b()</script><script type="module" src="main.js"></script>')
     expect(policy).toContain(`script-src 'self' ${sha256('a()')} ${sha256('b()')};`)
   })
 
-  it('admits the addresses of each basemap, and the hosts of the audience measurement and of the earthquake feed', () => {
-    expect(policyOf('')).toContain(`connect-src 'self' https://stats.vignettes.io https://earthquake.usgs.gov https://tiles.mapterhorn.com/ https://tiles.openfreemap.org/ https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/;`)
+  it('admits the addresses of each basemap, and the hosts of the audience measurement, of the error reports and of the earthquake feed', () => {
+    expect(policyOf('')).toContain(`connect-src 'self' https://stats.lucaspoulain.com https://errors.lucaspoulain.com https://earthquake.usgs.gov https://tiles.mapterhorn.com/ https://tiles.openfreemap.org/ https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/;`)
   })
 })

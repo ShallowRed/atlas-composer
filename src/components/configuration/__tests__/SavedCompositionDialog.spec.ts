@@ -7,6 +7,7 @@ import { nextTick } from 'vue'
 import i18n from '@/i18n'
 import { useCompositionStore } from '@/stores/composition'
 import { useSavedCompositionStore } from '@/stores/saved-composition'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
 import { downloadBlob } from '@/utils/download'
 import SavedCompositionDialog from '../SavedCompositionDialog.vue'
@@ -76,9 +77,11 @@ describe('the windows of the saved composition', () => {
       expect(dialog()).toBeNull()
     })
 
-    it('stays open after a failed download', async () => {
+    it('stays open after a failed download, and reports its exception', async () => {
+      const unexpected = new Error('Unexpected')
+      const reportError = vi.spyOn(useTelemetryStore(), 'reportError')
       vi.mocked(downloadBlob).mockImplementation(() => {
-        throw new Error('refused')
+        throw unexpected
       })
       await showUnreadable()
 
@@ -87,6 +90,7 @@ describe('the windows of the saved composition', () => {
 
       expect(dialog()).not.toBeNull()
       expect(useUIStore().toasts).toMatchObject([{ type: 'error' }])
+      expect(reportError.mock.calls).toEqual([[unexpected]])
     })
 
     it('names neither the date nor the atlas that the text does not give', async () => {
