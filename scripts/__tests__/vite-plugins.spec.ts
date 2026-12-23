@@ -1,8 +1,11 @@
 // @vitest-environment node
 import type { HtmlTagDescriptor, ViteDevServer } from 'vite'
 import { createHash } from 'node:crypto'
-import { describe, expect, it, vi } from 'vitest'
-import { contentSecurityPolicyPlugin, serveConfigsPlugin } from '#scripts/vite-plugins'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { contentSecurityPolicyPlugin, pageFilesPlugin, serveConfigsPlugin } from '#scripts/vite-plugins'
 
 function requestConfig(url: string) {
   let handler: (req: { url: string }, res: unknown, next: () => void) => void = () => {}
@@ -43,6 +46,24 @@ describe('serveConfigsPlugin', () => {
     const { served, next } = requestConfig(url)
     expect(served).toBeUndefined()
     expect(next).toHaveBeenCalledOnce()
+  })
+})
+
+describe('pageFilesPlugin', () => {
+  it('writes one file per page with its own address, one more in the folder of the same name, and the not found page', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'page-files-'))
+    onTestFinished(() => fs.rmSync(dir, { recursive: true }))
+    fs.copyFileSync('src/index.html', path.join(dir, 'index.html'))
+    fs.mkdirSync(path.join(dir, 'examples'))
+    const home = 'https://shallowred.github.io/atlas-composer/'
+
+    ;(pageFilesPlugin().writeBundle as (options: { dir: string }) => void)({ dir })
+
+    const addressesOf = (file: string) => [...fs.readFileSync(path.join(dir, file), 'utf-8').matchAll(/(?:canonical" href|:url" content)="([^"]+)"/g)].map(([, url]) => url)
+    expect(fs.readdirSync(dir).sort()).toEqual(['404.html', 'about.html', 'atlas.html', 'examples', 'examples.html', 'index.html', 'privacy.html'])
+    expect(addressesOf('about.html')).toEqual([`${home}about`, `${home}about`, `${home}about`])
+    expect(addressesOf('examples/index.html')).toEqual([`${home}examples`, `${home}examples`, `${home}examples`])
+    expect(addressesOf('index.html')).toEqual([home, home, home])
   })
 })
 
