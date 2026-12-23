@@ -1,5 +1,16 @@
 # @atlas-composer/cli
 
+## 0.4.0
+
+### Minor Changes
+
+- [#231](https://github.com/ShallowRed/atlas-composer/pull/231) [`ec91c4e`](https://github.com/ShallowRed/atlas-composer/commit/ec91c4ed89c1a8ed49b7cb4c43ffb4e3bf529ee6) Thanks [@ShallowRed](https://github.com/ShallowRed)! - At 10m, 41 territories made of islands take their coasts from USGS Global Islands and OpenStreetMap: Natural Earth draws some of these islands several kilometers away from their place, such as Trindade, Ceva-i-Ra and Saint Peter and Saint Paul. `@atlas-composer/preset-library/coastlines` holds these coasts, and `createNaturalEarthSource` takes them as its fourth argument. The command `atlas-composer` reads them with `--resolution 10m`, and draws Ceva-i-Ra and Saint Peter and Saint Paul with them at every resolution. Without this argument, `buildTerritories` gives the same territories.
+
+### Patch Changes
+
+- Updated dependencies [[`e413eab`](https://github.com/ShallowRed/atlas-composer/commit/e413eabb199af7a06bc467920191217f2bd4f75a), [`a7fbd41`](https://github.com/ShallowRed/atlas-composer/commit/a7fbd4156bc95b718d5e35a66717e032d6b21cab), [`a7fbd41`](https://github.com/ShallowRed/atlas-composer/commit/a7fbd4156bc95b718d5e35a66717e032d6b21cab), [`08a6f58`](https://github.com/ShallowRed/atlas-composer/commit/08a6f58710ba12096b96bdf2fccc363a5b0bba36), [`bd5acfb`](https://github.com/ShallowRed/atlas-composer/commit/bd5acfb23ee1a349772e262d5d5a5678938a283f), [`ec91c4e`](https://github.com/ShallowRed/atlas-composer/commit/ec91c4ed89c1a8ed49b7cb4c43ffb4e3bf529ee6), [`ec91c4e`](https://github.com/ShallowRed/atlas-composer/commit/ec91c4ed89c1a8ed49b7cb4c43ffb4e3bf529ee6), [`ec91c4e`](https://github.com/ShallowRed/atlas-composer/commit/ec91c4ed89c1a8ed49b7cb4c43ffb4e3bf529ee6), [`0f19665`](https://github.com/ShallowRed/atlas-composer/commit/0f19665eedbe759c975ede69ee81ea8721cde300), [`e413eab`](https://github.com/ShallowRed/atlas-composer/commit/e413eabb199af7a06bc467920191217f2bd4f75a), [`bd5acfb`](https://github.com/ShallowRed/atlas-composer/commit/bd5acfb23ee1a349772e262d5d5a5678938a283f)]:
+  - @atlas-composer/preset-library@4.0.0
+
 ## 0.3.2
 
 ### Patch Changes
