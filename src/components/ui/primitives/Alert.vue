@@ -28,6 +28,7 @@ const { t } = useI18n()
 
 // Written in full, since Tailwind generates only the classes it finds in the code
 const typeClasses = { info: 'alert-info', success: 'alert-success', warning: 'alert-warning', error: 'alert-error' }
+const iconColors = { info: 'text-info', success: 'text-success', warning: 'text-warning', error: 'text-error' }
 const textSizes = { xs: 'text-xs', sm: 'text-sm', md: 'text-base' }
 
 const defaultIcons = {
@@ -46,14 +47,14 @@ const role = computed(() => props.type === 'error' || props.type === 'warning' ?
     :role="role"
     class="alert items-start"
     :class="[
-      { 'alert-soft': soft },
+      { 'alert-soft text-base-content': soft },
       typeClasses[type],
       size ? textSizes[size] : '',
     ]"
   >
     <i
       v-if="displayIcon"
-      :class="displayIcon"
+      :class="[displayIcon, { [iconColors[type]]: soft }]"
       aria-hidden="true"
     />
     <div class="flex-1">
