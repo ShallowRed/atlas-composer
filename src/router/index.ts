@@ -5,6 +5,7 @@ import ExamplesView from '@/views/ExamplesView.vue'
 import MapView from '@/views/MapView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import PrivacyView from '@/views/PrivacyView.vue'
+import { PAGE_PATHS } from './page-paths'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -28,7 +29,7 @@ const router = createRouter({
       },
     },
     {
-      path: '/atlas',
+      path: PAGE_PATHS.atlases,
       name: 'atlases',
       component: AtlasesView,
       meta: {
@@ -37,7 +38,7 @@ const router = createRouter({
       },
     },
     {
-      path: '/examples',
+      path: PAGE_PATHS.examples,
       name: 'examples',
       component: ExamplesView,
       meta: {
@@ -46,7 +47,7 @@ const router = createRouter({
       },
     },
     {
-      path: '/about',
+      path: PAGE_PATHS.about,
       name: 'about',
       component: AboutView,
       meta: {
@@ -55,7 +56,7 @@ const router = createRouter({
       },
     },
     {
-      path: '/privacy',
+      path: PAGE_PATHS.privacy,
       name: 'privacy',
       component: PrivacyView,
       meta: {
