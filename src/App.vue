@@ -72,8 +72,15 @@ function closeToast(id: string) {
     class="body__inner flex min-h-dvh flex-col bg-base-200"
     :class="{ 'app-shell': fillsViewport }"
   >
-    <AppHeader class="h-[4.5rem]" />
+    <a
+      href="#main-content"
+      class="btn btn-primary btn-sm sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50"
+    >
+      {{ t('nav.skipToContent') }}
+    </a>
+    <AppHeader />
     <main
+      id="main-content"
       ref="main"
       tabindex="-1"
       class="outline-none"
@@ -103,10 +110,5 @@ function closeToast(id: string) {
 
 .body__inner.app-shell main {
   @apply min-h-0 max-w-none px-2 pt-6 pb-2 sm:px-4 sm:pt-8 sm:pb-4 lg:flex-1;
-}
-
-/* From lg the shell has no page scrollbar, so a modal keeps no scrollbar gutter */
-:global(:root:has(.app-shell):has(.modal-open)) {
-  @apply lg:[scrollbar-gutter:auto];
 }
 </style>

@@ -21,23 +21,50 @@ export function useCompositionHistory() {
   const { topDialog } = useOpenDialogs()
   const isPointerHeld = usePointerHeld()
 
+  let hasUnrecordedChange = false
+
+  function recordNow() {
+    hasUnrecordedChange = false
+    compositionStore.hasPendingHistory = false
+    historyStore.record()
+  }
+
   const recordLater = useDebounceFn(() => {
     // A drag that pauses goes on as the same step
     if (!isPointerHeld.value) {
-      historyStore.record()
+      recordNow()
     }
   }, STEP_DELAY)
 
+  watch([() => compositionStore.isInitializing, () => compositionStore.isApplyingHistory], ([initializing, applying]) => {
+    if (initializing || applying) {
+      hasUnrecordedChange = false
+      recordLater.cancel()
+    }
+  }, { flush: 'sync' })
+
   for (const useStore of COMPOSITION_FILE_STORES) {
-    useStore().$subscribe(() => void recordLater())
+    useStore().$subscribe(() => {
+      if (compositionStore.isInitializing || compositionStore.isApplyingHistory) {
+        return
+      }
+      hasUnrecordedChange = true
+      if (!isPointerHeld.value) {
+        compositionStore.hasPendingHistory = true
+      }
+      void recordLater()
+    }, { flush: 'sync' })
   }
 
   // Synchronous, to record before the press changes the composition
   watch(isPointerHeld, (isHeld) => {
     if (isHeld) {
-      historyStore.record()
+      recordNow()
     }
     else {
+      if (hasUnrecordedChange) {
+        compositionStore.hasPendingHistory = true
+      }
       void recordLater()
     }
   }, { flush: 'sync' })
@@ -54,5 +81,8 @@ export function useCompositionHistory() {
     }
   })
 
-  onBeforeUnmount(() => recordLater.cancel())
+  onBeforeUnmount(() => {
+    recordLater.cancel()
+    compositionStore.hasPendingHistory = false
+  })
 }

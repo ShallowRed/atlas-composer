@@ -170,4 +170,39 @@ describe('zoneDrawingMap', () => {
 
     expect(wrapper.emitted('draw')).toBeUndefined()
   })
+
+  it('disables zoom out and reset at the default view and enables them once zoomed', async () => {
+    const wrapper = await mountMap()
+    const zoomGroup = wrapper.get('[role="group"][aria-label="Zoom controls"]')
+    const [zoomIn, zoomOut, reset] = zoomGroup.findAll('button')
+
+    expect(zoomIn!.attributes('disabled')).toBeUndefined()
+    expect(zoomOut!.attributes('disabled')).toBeDefined()
+    expect(reset!.attributes('disabled')).toBeDefined()
+
+    await zoomIn!.trigger('click')
+    expect(zoomOut!.attributes('disabled')).toBeUndefined()
+    expect(reset!.attributes('disabled')).toBeUndefined()
+
+    await reset!.trigger('click')
+    expect(zoomOut!.attributes('disabled')).toBeDefined()
+    expect(reset!.attributes('disabled')).toBeDefined()
+  })
+
+  it('cancels an active draft when Escape is pressed', async () => {
+    await openAtlas()
+    const wrapper = await mountMap()
+    const svg = wrapper.find('svg').element
+
+    svg.dispatchEvent(pointer('pointerdown', ...pixel(5, 43.5)))
+    svg.dispatchEvent(pointer('pointermove', ...pixel(16, 48.5)))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('rect[stroke-dasharray]').exists()).toBe(true)
+
+    await wrapper.find('svg').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('rect[stroke-dasharray]').exists()).toBe(false)
+
+    svg.dispatchEvent(pointer('pointerup', ...pixel(16, 48.5)))
+    expect(wrapper.emitted('draw')).toBeUndefined()
+  })
 })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 export type AlertType = 'info' | 'success' | 'warning' | 'error'
@@ -36,11 +37,13 @@ const defaultIcons = {
   error: 'ri-error-warning-line',
 }
 
-const displayIcon = props.icon || defaultIcons[props.type]
+const displayIcon = computed(() => props.icon || defaultIcons[props.type])
+const role = computed(() => props.type === 'error' || props.type === 'warning' ? 'alert' : 'status')
 </script>
 
 <template>
   <div
+    :role="role"
     class="alert items-start"
     :class="[
       { 'alert-soft': soft },
@@ -51,17 +54,22 @@ const displayIcon = props.icon || defaultIcons[props.type]
     <i
       v-if="displayIcon"
       :class="displayIcon"
+      aria-hidden="true"
     />
     <div class="flex-1">
       <slot />
     </div>
     <button
       v-if="dismissible"
+      type="button"
       class="btn btn-sm btn-ghost btn-square -my-1.5"
       :aria-label="t('actions.close')"
       @click="emit('dismiss')"
     >
-      <i class="ri-close-line" />
+      <i
+        class="ri-close-line"
+        aria-hidden="true"
+      />
     </button>
   </div>
 </template>

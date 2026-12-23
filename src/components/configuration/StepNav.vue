@@ -15,12 +15,6 @@ const { t } = useI18n()
 const { currentAtlasName } = useCurrentAtlas()
 const { isFreeWorldMode } = useViewState()
 
-const NUMBERED_STEPS: readonly EditorStep[] = ['zones', 'composition']
-
-function number(id: EditorStep): number {
-  return NUMBERED_STEPS.indexOf(id) + 1
-}
-
 function hint(id: EditorStep): string {
   if (id !== 'atlas') {
     return t(`steps.${id}.hint`)
@@ -32,27 +26,30 @@ function hint(id: EditorStep): string {
 <template>
   <nav :aria-label="t('steps.label')">
     <ol
-      class="tabs tabs-lift tabs-md w-fit max-w-full flex-nowrap sm:tabs-lg"
+      class="tabs tabs-lift w-fit max-w-full flex-nowrap [--step-px:--spacing(3)] [--step-py:--spacing(2)] sm:max-md:[--step-px:--spacing(2)] md:[--step-px:--spacing(4)] md:[--step-py:--spacing(2.5)]"
     >
       <li
         v-for="id in EDITOR_STEPS"
         :key="id"
-        class="tab h-auto min-w-0 p-0 max-md:[--tab-p:--spacing(2)] max-sm:[--tab-p:--spacing(1.5)]"
-        :class="id === step ? 'tab-active' : 'text-base-content/70 hover:text-base-content'"
+        class="tab h-auto min-w-0 p-0"
+        :class="id === step ? 'tab-active text-base-content' : 'text-base-content/75 hover:text-base-content'"
       >
         <button
           type="button"
-          class="flex min-h-(--tab-height) w-full min-w-0 flex-col items-start justify-center rounded-field px-(--tab-p) py-1.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          class="group flex min-h-9 w-full min-w-0 flex-col items-start justify-center gap-0.5 rounded-field text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          :class="id === step
+            ? 'px-[calc(var(--step-px)-var(--border))] pt-(--step-py) pb-[calc(var(--step-py)+var(--border))]'
+            : 'px-(--step-px) pt-[calc(var(--step-py)+var(--border))] pb-(--step-py)'"
           :aria-current="id === step ? 'step' : undefined"
           @click="emit('select', id)"
         >
-          <span class="max-w-full truncate font-semibold leading-tight"><span
-            v-if="number(id) > 0"
-            class="max-sm:hidden"
-          >{{ number(id) }} · </span>{{ t(`steps.${id}.title`) }}</span>
           <span
-            class="max-w-full truncate text-xs leading-tight max-sm:hidden"
-            :class="{ 'opacity-70': id === step }"
+            class="max-w-full truncate font-semibold leading-snug"
+            :class="id === step ? 'text-base-content' : 'text-base-content/75 group-hover:text-base-content'"
+          >{{ t(`steps.${id}.title`) }}</span>
+          <span
+            class="max-w-full truncate text-xs leading-snug max-sm:hidden"
+            :class="id === step ? 'text-base-content/65' : 'text-base-content/60 group-hover:text-base-content/70'"
           >{{ hint(id) }}</span>
         </button>
       </li>

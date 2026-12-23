@@ -15,7 +15,7 @@ const basemaps = computed(() => BASEMAP_SOURCES.map(source => ({ value: source, 
 
 <template>
   <div
-    class="flex flex-wrap items-center gap-x-4 gap-y-2"
+    class="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-2"
     role="group"
     :aria-label="t('settings.renderingOptions')"
   >
@@ -27,7 +27,7 @@ const basemaps = computed(() => BASEMAP_SOURCES.map(source => ({ value: source, 
       <label
         v-for="basemap in basemaps"
         :key="basemap.value"
-        class="tab flex-nowrap gap-1 whitespace-nowrap"
+        class="tab flex-nowrap whitespace-nowrap max-sm:px-2"
       >
         <input
           v-model="uiStore.basemap"
@@ -48,23 +48,23 @@ const basemaps = computed(() => BASEMAP_SOURCES.map(source => ({ value: source, 
       :model-value="uiStore.showOutlines || uiStore.basemap === 'none'"
       :label="t('settings.outlines')"
       :disabled="uiStore.basemap === 'none'"
-      size="xs"
+      size="sm"
       @update:model-value="uiStore.showOutlines = $event"
     />
     <ToggleControl
       v-model="uiStore.showCompositionBorders"
       :label="t('settings.compositionBorders')"
-      size="xs"
+      size="sm"
     />
     <ToggleControl
       v-model="uiStore.showMapLimits"
       :label="t('settings.mapLimits')"
-      size="xs"
+      size="sm"
     />
     <ToggleControl
       v-model="uiStore.showGraticule"
       :label="t('settings.graticule')"
-      size="xs"
+      size="sm"
     />
   </div>
 </template>

@@ -2,7 +2,7 @@
 import type { PresetApplicationError } from '@/core/types/errors'
 import type { PresetId } from '@/types/branded'
 
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import DropdownControl from '@/components/ui/forms/DropdownControl.vue'
@@ -28,6 +28,10 @@ const presetDefaults = usePresetDefaultsStore()
 
 const isLoading = ref(false)
 const loadError = ref<PresetApplicationError | null>(null)
+
+watch(() => atlasStore.selectedAtlasId, () => {
+  loadError.value = null
+})
 
 const presetOptions = computed(() => getAtlasPresets(atlasStore.selectedAtlasId).map(preset => ({
   value: preset.id,
@@ -78,9 +82,13 @@ const currentPreset = computed({
 
     <div
       v-if="isLoading"
+      role="status"
       class="flex items-center gap-2 text-sm text-base-content/70"
     >
-      <span class="loading loading-spinner loading-xs" />
+      <span
+        class="loading loading-spinner loading-xs"
+        aria-hidden="true"
+      />
       <span>{{ t('presets.loading') }}</span>
     </div>
 

@@ -41,7 +41,7 @@ describe('handles of a frame', () => {
   })
 
   it('keeps the inside of a small frame to grab', () => {
-    expect(cornerHitSize({ left: 0, top: 0, right: 50, bottom: 33 }, 32)).toBe(11)
+    expect(cornerHitSize({ left: 0, top: 0, right: 50, bottom: 32 }, 32)).toBe(16)
     expect(cornerHitSize({ left: 0, top: 0, right: 500, bottom: 300 }, 32)).toBe(32)
   })
 })
@@ -67,13 +67,18 @@ describe('resizing a frame', () => {
     expect(resizeFrame(start, 5, 10, 0, frameControls, true)).toEqual([-70, -80, 70, 80])
   })
 
-  it('stops an edge at the one it faces', () => {
-    expect(resizeFrame(start, 7, 200, 0, frameControls)).toEqual([60, -80, 60, 80])
-    expect(resizeFrame(start, 5, -200, 0, frameControls, true)).toEqual([0, -80, 0, 80])
+  it('stops an edge at least 1 px from the one it faces so the frame never collapses', () => {
+    expect(resizeFrame(start, 7, 200, 0, frameControls)).toEqual([59, -80, 60, 80])
+    expect(resizeFrame(start, 5, -200, 0, frameControls)).toEqual([-60, -80, -59, 80])
+    expect(resizeFrame(start, 5, -200, 0, frameControls, true)).toEqual([-0.5, -80, 0.5, 80])
+    expect(resizeFrame(start, 6, 0, -200, frameControls)).toEqual([-60, -80, 60, -79])
   })
 
-  it('keeps the empty frame of a preset valid', () => {
-    expect(resizeFrame([0, -250, 0, -250], 2, -5, -5, frameControls)).toEqual([0, -250, 0, -250])
+  it('expands a collapsed frame to at least 1 px on resized axes and respects domain bounds', () => {
+    expect(resizeFrame([0, -250, 0, -250], 2, -5, -5, frameControls)).toEqual([0, -250, 1, -249])
+    expect(resizeFrame([1995, -80, 2000, 80], 7, 50, 0, frameControls)).toEqual([1999, -80, 2000, 80])
+    expect(resizeFrame([-2000, -80, -1995, 80], 5, -50, 0, frameControls)).toEqual([-2000, -80, -1999, 80])
+    expect(resizeFrame([1995, -80, 2000, 80], 7, 50, 0, frameControls, true)).toEqual([1997, -80, 1998, 80])
   })
 
   it('rounds the edges to the writing of their axis and stops them at its domain', () => {

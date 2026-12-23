@@ -9,7 +9,7 @@ interface Props {
 
 withDefaults(defineProps<Props>(), {
   showGradient: true,
-  gradientColor: 'white',
+  gradientColor: 'var(--color-base-100)',
 })
 
 const scrollContainerRef = ref<HTMLElement>()
@@ -103,7 +103,7 @@ const hasOverflowTop = computed(() => {
   pointer-events: none;
   z-index: 10;
   opacity: 0;
-  transition: opacity var(--transition-fade) ease;
+  transition: opacity var(--transition-fade) var(--transition-easing);
 }
 
 .scrollable-content::after {

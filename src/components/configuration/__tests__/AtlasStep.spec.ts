@@ -251,4 +251,26 @@ describe('atlas step', () => {
     expect(choice(wrapper, 'An atlas').attributes('disabled')).toBeUndefined()
     expect(choice(wrapper, 'Free world').attributes('disabled')).toBeUndefined()
   })
+
+  it('marks dialog-launching choices and shows loading on Free world when opening it', async () => {
+    await openAtlas()
+    let resolveWorld!: () => void
+    vi.spyOn(useCompositionStore(), 'openFreeWorld').mockImplementation(() => new Promise<void>((resolve) => {
+      resolveWorld = resolve
+    }))
+    const wrapper = mountStep()
+
+    expect(choice(wrapper, 'An atlas').attributes('aria-haspopup')).toBe('dialog')
+    expect(choice(wrapper, 'A file').attributes('aria-haspopup')).toBe('dialog')
+    expect(choice(wrapper, 'Free world').attributes('aria-haspopup')).toBeUndefined()
+
+    await choice(wrapper, 'Free world').trigger('click')
+    await nextTick()
+    expect(choice(wrapper, 'Free world').find('.loading').exists()).toBe(true)
+    expect(choice(wrapper, 'An atlas').find('.loading').exists()).toBe(false)
+
+    resolveWorld()
+    await flushPromises()
+    expect(choice(wrapper, 'Free world').find('.loading').exists()).toBe(false)
+  })
 })

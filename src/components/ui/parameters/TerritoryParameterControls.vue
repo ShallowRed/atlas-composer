@@ -96,14 +96,18 @@ function updateTranslateOffset(index: number, value: number) {
   handleParameterChange('translateOffset', updated)
 }
 
-// Each edge of the frame stops at the opposite edge
+// Each edge of the frame stops at least 1 px from the opposite edge so the frame cannot collapse to zero
+const MIN_FRAME_SIZE = 1
+
 const frameEdges = computed(() => {
   const [left, top, right, bottom] = pixelClipExtentArray.value
+  const minBound = pixelClipExtentControls.value?.[0]?.domain.min ?? Number.NEGATIVE_INFINITY
+  const maxBound = pixelClipExtentControls.value?.[0]?.domain.max ?? Number.POSITIVE_INFINITY
   return [
-    { index: 0, icon: 'ri-arrow-left-line', label: t('clipExtent.left'), limits: { max: right } },
-    { index: 1, icon: 'ri-arrow-up-line', label: t('clipExtent.top'), limits: { max: bottom } },
-    { index: 2, icon: 'ri-arrow-right-line', label: t('clipExtent.right'), limits: { min: left } },
-    { index: 3, icon: 'ri-arrow-down-line', label: t('clipExtent.bottom'), limits: { min: top } },
+    { index: 0, icon: 'ri-arrow-left-line', label: t('clipExtent.left'), limits: { max: Math.max(minBound, right - MIN_FRAME_SIZE) } },
+    { index: 1, icon: 'ri-arrow-up-line', label: t('clipExtent.top'), limits: { max: Math.max(minBound, bottom - MIN_FRAME_SIZE) } },
+    { index: 2, icon: 'ri-arrow-right-line', label: t('clipExtent.right'), limits: { min: Math.min(maxBound, left + MIN_FRAME_SIZE) } },
+    { index: 3, icon: 'ri-arrow-down-line', label: t('clipExtent.bottom'), limits: { min: Math.min(maxBound, top + MIN_FRAME_SIZE) } },
   ]
 })
 
@@ -115,7 +119,18 @@ const frameSize = computed(() => {
 
 function updatePixelClipExtent(index: number, value: number) {
   const pixelClipExtent = [...pixelClipExtentArray.value] as [number, number, number, number]
-  pixelClipExtent[index] = value
+  if (index === 0) {
+    pixelClipExtent[0] = Math.min(value, pixelClipExtent[2] - MIN_FRAME_SIZE)
+  }
+  else if (index === 1) {
+    pixelClipExtent[1] = Math.min(value, pixelClipExtent[3] - MIN_FRAME_SIZE)
+  }
+  else if (index === 2) {
+    pixelClipExtent[2] = Math.max(value, pixelClipExtent[0] + MIN_FRAME_SIZE)
+  }
+  else if (index === 3) {
+    pixelClipExtent[3] = Math.max(value, pixelClipExtent[1] + MIN_FRAME_SIZE)
+  }
 
   handleParameterChange('pixelClipExtent', pixelClipExtent)
 }
@@ -152,7 +167,7 @@ const showRotate = computed(() => {
 const rotateAxes = computed(() => [
   { index: 0, prefix: 'λ', label: t('projectionParams.rotateLongitude') },
   { index: 1, prefix: 'φ', label: t('projectionParams.rotateLatitude') },
-  { index: 2, prefix: 'γ', label: t('projectionParams.rotation') },
+  { index: 2, prefix: 'γ', label: t('projectionParams.rotateRoll') },
 ])
 
 const showCenter = computed(() => {
@@ -201,7 +216,8 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
     <template v-if="relevantParameters.length > 0">
       <div
         role="tablist"
-        class="tabs tabs-box tabs-sm self-start"
+        :aria-label="t('territory.parameters.groupsLabel')"
+        class="tabs tabs-box tabs-sm w-full flex-nowrap"
       >
         <button
           v-for="tab in groupTabs"
@@ -210,7 +226,7 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
           :key="tab.id"
           type="button"
           role="tab"
-          class="tab"
+          class="tab flex-1 whitespace-nowrap"
           :aria-selected="activeGroup === tab.id"
           :aria-controls="panelId(tab.id)"
           :tabindex="activeGroup === tab.id ? 0 : -1"
@@ -234,10 +250,7 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
           class="flex flex-col gap-1"
         >
           <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.rotation') }}</span>
-          <div
-            class="grid gap-2"
-            :class="rotateAxes.length === 3 ? 'grid-cols-3' : 'grid-cols-2'"
-          >
+          <div class="grid grid-cols-2 gap-2">
             <NumberField
               v-for="axis in rotateAxes"
               :key="axis.index"
@@ -317,7 +330,7 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
           <div class="flex flex-col gap-1">
             <div class="flex items-baseline justify-between gap-2">
               <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.frame') }}</span>
-              <span class="text-xs tabular-nums text-base-content/60">{{ frameSize }}</span>
+              <span class="text-xs tabular-nums text-base-content/70">{{ frameSize }}</span>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <NumberField
@@ -365,8 +378,14 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
     <Alert
       v-if="relevantParameters.length === 0"
       type="info"
-      :title="t('territory.parameters.noRelevantParameters')"
-      :message="t('territory.parameters.noRelevantParametersMessage', { family: projectionFamily })"
-    />
+      size="sm"
+    >
+      <p class="font-semibold">
+        {{ t('territory.parameters.noRelevantParameters') }}
+      </p>
+      <p class="mt-0.5">
+        {{ t('territory.parameters.noRelevantParametersMessage', { family: projectionFamily }) }}
+      </p>
+    </Alert>
   </div>
 </template>

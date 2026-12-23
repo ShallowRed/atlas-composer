@@ -86,4 +86,15 @@ describe('placeFrameNames', () => {
     expect(placeFrameNames(frames, 1, MAP)).toEqual(placeFrameNames([...frames].reverse(), 1, MAP))
     expect(placeFrameNames(frames, 1, MAP).get('Alpha')).toEqual([100, 96])
   })
+
+  it('omits a name when every candidate overlaps a neighboring frame, and places it at a stronger zoom', () => {
+    // Mirrors Wallis-et-Futuna near the left edge of the world next to French Polynesia
+    const frames = [
+      { key: 'WF', name: 'Wallis-et-Futuna', rect: { x: 4.8, y: 275.2, width: 5.6, height: 3.2 } },
+      { key: 'PF', name: 'Polynésie française', rect: { x: 69.3, y: 258.7, width: 53.3, height: 56 } },
+    ]
+
+    expect(placeFrameNames(frames, 1, MAP).get('WF')).toBeNull()
+    expect(placeFrameNames(frames, 2, MAP).get('WF')).not.toBeNull()
+  })
 })

@@ -36,6 +36,7 @@ describe('compositeExportDialog', () => {
   })
 
   afterEach(() => {
+    i18n.global.locale.value = 'en'
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
     createObjectURL.mockClear()
@@ -43,10 +44,14 @@ describe('compositeExportDialog', () => {
   })
 
   describe.each([['export.downloadFile', 'download'], ['export.copyToClipboard', 'copy']] as const)('%s', (button, method) => {
-    it('shows an error and writes nothing when the export is not available', async () => {
+    it('shows an inline error and disables actions when the export is not available', async () => {
       vi.spyOn(useGeoDataStore(), 'exportConfiguration').mockReturnValue(err({ code: 'EXPORT_NOT_AVAILABLE' }))
       const countAction = vi.spyOn(useTelemetryStore(), 'countAction')
       const wrapper = open()
+
+      const actionButton = wrapper.findAll('button').find(candidate => candidate.text().includes(i18n.global.t(button)))!
+      expect(actionButton.attributes('disabled')).toBeDefined()
+      expect(wrapper.get('[role="alert"]').text()).toContain(i18n.global.t('errors.export.notAvailable'))
 
       await clickButton(wrapper, button)
       await flushPromises()
@@ -54,8 +59,6 @@ describe('compositeExportDialog', () => {
       expect(createObjectURL).not.toHaveBeenCalled()
       expect(writeText).not.toHaveBeenCalled()
       expect(countAction).not.toHaveBeenCalled()
-      expect(useUIStore().toasts).toHaveLength(1)
-      expect(useUIStore().toasts[0]).toMatchObject({ type: 'error', error: { code: 'EXPORT_NOT_AVAILABLE' } })
     })
 
     it('reports and counts a success when the export is available', async () => {
@@ -88,6 +91,46 @@ describe('compositeExportDialog', () => {
 
     await clickButton(wrapper, 'export.downloadFile')
     expect(reportError.mock.calls).toEqual([[unexpected]])
+  })
+
+  it('toggles syntax-highlighted preview with metadata and resets it when the dialog closes', async () => {
+    i18n.global.locale.value = 'en'
+    const sample = { version: '1.2', referenceScale: 2700, empty: null, flag: true } as unknown as CompositeProjectionConfig
+    vi.spyOn(useGeoDataStore(), 'exportConfiguration').mockReturnValue(ok(sample))
+    const wrapper = mount(CompositeExportDialog, {
+      props: { modelValue: true },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    })
+    const dialog = () => document.body.querySelector('dialog')!
+    const previewButton = () => [...dialog().querySelectorAll('button')].find(candidate => candidate.hasAttribute('aria-controls'))!
+
+    expect(previewButton().getAttribute('aria-expanded')).toBe('false')
+    previewButton().click()
+    await flushPromises()
+    expect(previewButton().getAttribute('aria-expanded')).toBe('true')
+
+    const preview = dialog().querySelector(`#${previewButton().getAttribute('aria-controls')}`)!
+    expect(preview.querySelector('.mockup-code')).toBeNull()
+    expect(preview.querySelectorAll('button')).toHaveLength(0)
+    expect(preview.textContent).toContain('JSON')
+    expect(preview.textContent).toContain('6 lines')
+    expect(preview.textContent).toContain('KB')
+    expect(preview.querySelector('code')?.textContent).toBe(JSON.stringify(sample, null, 2))
+    expect(preview.querySelector('.json-key')?.textContent).toBe('"version"')
+    expect(preview.querySelector('.json-string')?.textContent).toBe('"1.2"')
+    expect(preview.querySelector('.json-number')?.textContent).toBe('2700')
+    expect([...preview.querySelectorAll('.json-keyword')].map(node => node.textContent)).toEqual(['null', 'true'])
+
+    i18n.global.locale.value = 'fr'
+    await flushPromises()
+    expect(preview.textContent).toContain('6 lignes')
+    expect(preview.textContent).toContain('Ko')
+
+    await wrapper.setProps({ modelValue: false })
+    await wrapper.setProps({ modelValue: true })
+    expect(previewButton().getAttribute('aria-expanded')).toBe('false')
+    wrapper.unmount()
   })
 
   it('downloads the file of format 1.2 with the proposal, without the reference and the zones of a layout', async () => {

@@ -1,35 +1,52 @@
 import type { Ref, ShallowRef } from 'vue'
 import type { useMapRender } from '@/composables/useMapRender'
-import type { AtlasId } from '@/types'
+import type { AtlasId, TerritoryCode } from '@/types'
 import { mount } from '@vue/test-utils'
-import { createPinia, setActivePinia } from 'pinia'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
-import { loadAtlasFromConfigs, withSetup } from '@/__tests__/test-utils'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick, ref } from 'vue'
+import { startApplication } from '@/__tests__/composite-utils'
+import { withSetup } from '@/__tests__/test-utils'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import { err, ok } from '@/core/types/result'
 import i18n from '@/i18n'
+import { cachedBasemap, renderBasemap } from '@/services/rendering/basemap-renderer'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
+import { useViewStore } from '@/stores/view'
 import MapRenderer from '../MapRenderer.vue'
+
+const METROPOLITAN = 'FR-MET' as TerritoryCode
+const GUIANA = 'FR-GF' as TerritoryCode
+
+vi.mock('@/services/rendering/basemap-renderer', () => ({ renderBasemap: vi.fn(), cachedBasemap: vi.fn() }))
 
 const editor = vi.hoisted(() => ({
   renderSelection: vi.fn(),
   moveLabel: null as Ref<string | null> | null,
+  dragCursor: null as Ref<string | null> | null,
 }))
 
 const render = vi.hoisted(() => ({
-  map: null as unknown,
-  renderSvg: vi.fn(async () => null),
-  applyBasemap: vi.fn(),
+  map: null as ReturnType<typeof useMapRender> | null,
+  realRenderSvg: null as (() => Promise<SVGSVGElement | null>) | null,
+  realApplyBasemap: null as ((svg: SVGSVGElement) => void) | null,
+  renderSvg: vi.fn<() => Promise<SVGSVGElement | null>>(),
+  applyBasemap: vi.fn<(svg: SVGSVGElement) => void>(),
 }))
 
 // The test sets the state of the basemap and counts the renders
 vi.mock('@/composables/useMapRender', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/composables/useMapRender')>()
   return {
-    useMapRender: () => render.map = { ...original.useMapRender(), renderSvg: render.renderSvg, applyBasemap: render.applyBasemap },
+    useMapRender: () => {
+      const instance = original.useMapRender()
+      render.map = instance
+      render.realRenderSvg = instance.renderSvg
+      render.realApplyBasemap = instance.applyBasemap
+      return { ...instance, renderSvg: render.renderSvg, applyBasemap: render.applyBasemap }
+    },
   }
 })
 
@@ -39,22 +56,37 @@ vi.mock('@/composables/useClipExtentEditor', async (importOriginal) => {
   return {
     useClipExtentEditor: (options: Parameters<typeof original.useClipExtentEditor>[0]) => {
       editor.moveLabel = options.moveLabel
-      return { ...original.useClipExtentEditor(options), renderSelection: editor.renderSelection }
+      const instance = original.useClipExtentEditor(options)
+      editor.dragCursor = ref<string | null>(null)
+      return { ...instance, dragCursor: editor.dragCursor, renderSelection: editor.renderSelection }
     },
   }
 })
 
 describe('mapRenderer', () => {
-  beforeAll(async () => {
-    await loadAtlasFromConfigs('france' as AtlasId)
-  })
-
-  beforeEach(() => {
-    setActivePinia(createPinia())
+  beforeEach(async () => {
+    await startApplication('france' as AtlasId)
+    useUIStore().basemap = 'none'
+    useViewStore().setActiveTerritories([METROPOLITAN, GUIANA])
+    useCompositionEntriesStore().setEntries([
+      { code: METROPOLITAN, name: 'France métropolitaine' },
+      { code: GUIANA, name: 'Guyane' },
+    ])
+    vi.mocked(cachedBasemap).mockResolvedValue(null)
+    vi.mocked(renderBasemap).mockResolvedValue(ok({ image: new Blob(), missingTiles: 0 }))
+    render.renderSvg.mockImplementation(async () => render.realRenderSvg ? render.realRenderSvg() : null)
+    render.applyBasemap.mockImplementation((svg: SVGSVGElement) => render.realApplyBasemap?.(svg))
     withSetup(useSelectedTerritory).clearSelection()
+    editor.renderSelection.mockClear()
   })
 
-  // loadAtlasFromConfigs reads the configurations through a stubbed fetch
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
+  })
+
+  // startApplication reads the configurations through a stubbed fetch
   afterAll(() => {
     vi.unstubAllGlobals()
   })
@@ -63,7 +95,7 @@ describe('mapRenderer', () => {
     const wrapper = mount(MapRenderer, { global: { plugins: [i18n] } })
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     wrapper.find('.map-plot').element.append(svg)
-    editor.moveLabel!.value = 'X 10  Y 20'
+    editor.moveLabel!.value = 'X 10 px · Y 20 px'
     await nextTick()
     editor.renderSelection.mockClear()
 
@@ -101,8 +133,10 @@ describe('mapRenderer', () => {
       ['off, without a basemap', { showOutlines: false, basemap: 'none', loading: false, result: LOADED }, false],
       ['on, over a loaded basemap', { showOutlines: true, basemap: 'relief', loading: false, result: LOADED }, false],
     ] as const)('%s', async (_name, { showOutlines, basemap, loading, result }, hidden) => {
+      render.renderSvg.mockResolvedValue(null)
+      render.applyBasemap.mockImplementation(() => {})
       const wrapper = mount(MapRenderer, { global: { plugins: [i18n] } })
-      const map = render.map as ReturnType<typeof useMapRender>
+      const map = render.map!
       useUIStore().$patch({ showOutlines, basemap })
       ;(map.basemapLoading as ShallowRef<boolean>).value = loading
       map.basemapResult.value = result
@@ -114,14 +148,18 @@ describe('mapRenderer', () => {
 
     it('hides them without another render of the map or of its basemap', async () => {
       vi.useFakeTimers()
+      render.renderSvg.mockResolvedValue(null)
+      render.applyBasemap.mockImplementation(() => {})
       useGeoDataStore().cartographer = {} as never
       const wrapper = mount(MapRenderer, { global: { plugins: [i18n] } })
       wrapper.find('.map-plot').element.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
       await vi.runAllTimersAsync()
-      const map = render.map as ReturnType<typeof useMapRender>
+      const map = render.map!
       map.basemapResult.value = LOADED
+      useUIStore().basemap = 'relief'
+      await vi.runAllTimersAsync()
       render.renderSvg.mockClear()
-      useUIStore().showGraticule = !useUIStore().showGraticule
+      useGeoDataStore().renderKey++
       await vi.runAllTimersAsync()
       expect(render.renderSvg).toHaveBeenCalledOnce()
       render.renderSvg.mockClear()
@@ -136,5 +174,147 @@ describe('mapRenderer', () => {
       wrapper.unmount()
       vi.useRealTimers()
     })
+  })
+
+  it('applies role="application" only when editable with an active territory, and disables editing when editable is false', async () => {
+    const wrapper = mount(MapRenderer, { global: { plugins: [i18n] } })
+    const plot = wrapper.find('.map-plot')
+
+    expect(plot.attributes('role')).toBe('region')
+    expect(plot.attributes('tabindex')).toBe('0')
+    expect(plot.classes()).toContain('map-plot--editable')
+
+    const { selectTerritory, selectedTerritory } = withSetup(useSelectedTerritory)
+    selectTerritory(METROPOLITAN)
+    await nextTick()
+    expect(selectedTerritory.value?.code).toBe(METROPOLITAN)
+    expect(plot.attributes('role')).toBe('application')
+
+    await wrapper.setProps({ editable: false })
+    await nextTick()
+    expect(plot.attributes('role')).toBe('img')
+    expect(plot.attributes('tabindex')).toBeUndefined()
+    expect(plot.classes()).not.toContain('map-plot--editable')
+
+    // Clicking a territory in read-only mode does not change selection
+    const target = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    target.setAttribute('data-territory', GUIANA)
+    plot.element.append(target)
+    target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
+    expect(selectedTerritory.value?.code).toBe(METROPOLITAN)
+
+    wrapper.unmount()
+  })
+
+  it('announces keyboard arrow nudges in an sr-only aria-live="polite" region', async () => {
+    const wrapper = mount(MapRenderer, { global: { plugins: [i18n] } })
+    const { selectTerritory } = withSetup(useSelectedTerritory)
+    selectTerritory(METROPOLITAN)
+    await nextTick()
+
+    await wrapper.find('.map-plot').trigger('keydown', { key: 'ArrowRight', shiftKey: true })
+    await nextTick()
+
+    const liveRegion = wrapper.find('.sr-only[aria-live="polite"]')
+    expect(liveRegion.exists()).toBe(true)
+    expect(liveRegion.text()).toContain('X 10 px')
+    expect(liveRegion.text()).toContain('Y 0 px')
+
+    wrapper.unmount()
+  })
+
+  it('preserves the active handle resize cursor during corner drags', async () => {
+    const wrapper = mount(MapRenderer, { global: { plugins: [i18n] } })
+    const plot = wrapper.find('.map-plot')
+
+    editor.dragCursor!.value = 'nwse-resize'
+    await nextTick()
+    expect((plot.element as HTMLElement).style.cursor).toBe('nwse-resize')
+
+    editor.dragCursor!.value = null
+    await nextTick()
+    expect((plot.element as HTMLElement).style.cursor).toBe('default')
+
+    wrapper.unmount()
+  })
+
+  it('gates map-loading on the initial render only, renders accessible alerts/status notes, and redraws overlays in place', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const render = vi.fn(async () => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+      svg.setAttribute('viewBox', '0 0 960 500')
+      return { svg, frames: [] }
+    })
+    useGeoDataStore().cartographer = {
+      customComposite: { getCompositionBorders: () => [], getAllSubProjectionData: () => [] },
+      render,
+    } as never
+
+    const wrapper = mount(MapRenderer, { global: { plugins: [i18n] } })
+    expect(wrapper.find('.map-plot').classes()).toContain('map-loading')
+
+    await vi.runAllTimersAsync()
+    await nextTick()
+    expect(render).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('.map-plot').classes()).toContain('map-ready')
+    expect(wrapper.find('.map-plot').classes()).not.toContain('map-loading')
+
+    // Toggling map limits redraws overlays in place without re-running cartographer.render()
+    const uiStore = useUIStore()
+    uiStore.showMapLimits = true
+    await nextTick()
+    await vi.runAllTimersAsync()
+    expect(render).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('.map-plot svg .map-limits').exists()).toBe(true)
+
+    // Basemap missing-tiles feedback uses role="status"; basemap errors use role="alert"
+    vi.mocked(renderBasemap).mockResolvedValue(ok({ image: new Blob(), missingTiles: 2 }))
+    uiStore.basemap = 'streets'
+    await nextTick()
+    await vi.runAllTimersAsync()
+    await nextTick()
+    expect(wrapper.find('.map-frame p[role="status"]').exists()).toBe(true)
+
+    vi.mocked(renderBasemap).mockResolvedValue(err({ code: 'BASEMAP_TILES_FAILED', missingTiles: 4 }))
+    uiStore.basemap = 'imagery'
+    await nextTick()
+    await vi.runAllTimersAsync()
+    await nextTick()
+    expect(wrapper.find('.map-frame p[role="alert"]').exists()).toBe(true)
+    uiStore.basemap = 'none'
+    await nextTick()
+
+    // Subsequent render stays visible while in flight (never flashes map-loading back on)
+    let resolveNext!: (value: { svg: SVGSVGElement, frames: [] }) => void
+    render.mockImplementationOnce(() => new Promise((resolve) => {
+      resolveNext = resolve
+    }))
+    useGeoDataStore().renderKey++
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(50)
+    expect(wrapper.find('.map-plot').classes()).not.toContain('map-loading')
+
+    const nextSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    nextSvg.setAttribute('viewBox', '0 0 960 500')
+    resolveNext({ svg: nextSvg, frames: [] })
+    await vi.runAllTimersAsync()
+    await nextTick()
+
+    // Render errors display an accessible alert with a retry button
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render.mockRejectedValueOnce(new Error('Projection failed'))
+    useGeoDataStore().renderKey++
+    await nextTick()
+    await vi.runAllTimersAsync()
+    await nextTick()
+
+    const alert = wrapper.find('[role="alert"]')
+    expect(alert.exists()).toBe(true)
+    expect(alert.text()).toContain('Projection failed')
+    expect(wrapper.find('[aria-live="polite"]').exists()).toBe(true)
+
+    wrapper.unmount()
   })
 })

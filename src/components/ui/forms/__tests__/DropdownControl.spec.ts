@@ -762,5 +762,112 @@ describe('dropdownControl', () => {
       expect(isOpen(wrapper)).toBe(false)
       expect(wrapper.emitted('update:modelValue')).toBeFalsy()
     })
+
+    it('closes on outside click without closing when clicking inside the menu, and links label for', async () => {
+      wrapper = mount(DropdownControl, {
+        props: {
+          label: 'test.label',
+          optionGroups,
+          modelValue: 'g1-opt1',
+        },
+        attachTo: document.body,
+      })
+      onTestFinished(() => wrapper.unmount())
+
+      const button = wrapper.find('button[aria-haspopup]')
+      const label = wrapper.find('label')
+      expect(label.attributes('for')).toBe(button.attributes('id'))
+
+      await button.trigger('click')
+      await nextTick()
+      expect(isOpen(wrapper)).toBe(true)
+
+      // Valid ARIA groups without <h2> headings or invalid nested <ul> direct children
+      expect(wrapper.find('[role="listbox"] h2').exists()).toBe(false)
+      expect(wrapper.find('[role="listbox"] > ul').exists()).toBe(false)
+      const groups = wrapper.findAll('[role="group"]')
+      expect(groups).toHaveLength(2)
+      expect(wrapper.find(`#${groups[0]!.attributes('aria-labelledby')}`).text()).toBe('Group 1')
+
+      // Options stay out of the Tab order
+      expect(wrapper.findAll('[role="option"]').every(option => option.attributes('tabindex') === '-1')).toBe(true)
+
+      // Pointer mousedown on a group title or the menu container prevents focus shift and keeps the menu open
+      const titleMousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+      wrapper.find('.menu-title').element.dispatchEvent(titleMousedown)
+      expect(titleMousedown.defaultPrevented).toBe(true)
+      await wrapper.find('.menu-title').trigger('pointerdown')
+      await wrapper.find('.menu-title').trigger('click')
+      await new Promise(resolve => setTimeout(resolve, 0))
+      expect(isOpen(wrapper)).toBe(true)
+
+      const listboxMousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+      wrapper.find('[role="listbox"]').element.dispatchEvent(listboxMousedown)
+      expect(listboxMousedown.defaultPrevented).toBe(true)
+      await wrapper.find('[role="listbox"]').trigger('click')
+      await new Promise(resolve => setTimeout(resolve, 0))
+      expect(isOpen(wrapper)).toBe(true)
+
+      // Clicking outside closes the menu
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      await nextTick()
+      expect(isOpen(wrapper)).toBe(false)
+    })
+
+    it('supports Home, End, typeahead (including accents), and keeps focus marker on selected option', async () => {
+      const projectionOptions: DropdownOption[] = [
+        { value: 'albers', label: 'Albers' },
+        { value: 'equirectangular', label: 'Équirectangulaire' },
+        { value: 'mercator', label: 'Mercator' },
+        { value: 'mollweide', label: 'Mollweide' },
+      ]
+      wrapper = mount(DropdownControl, {
+        props: {
+          label: 'Projection',
+          options: projectionOptions,
+          modelValue: 'albers',
+        },
+      })
+
+      const button = wrapper.find('button[aria-haspopup]')
+      const activeText = () => wrapper.find(`[id="${button.attributes('aria-activedescendant')}"]`).text()
+
+      await button.trigger('click')
+      // Selected option keeps .menu-focus when keyboard focus is on it
+      expect(wrapper.find('.menu-active').classes()).toContain('menu-focus')
+
+      await button.trigger('keydown', { key: 'End' })
+      expect(activeText()).toBe('Mollweide')
+
+      await button.trigger('keydown', { key: 'Home' })
+      expect(activeText()).toBe('Albers')
+
+      // Accent-insensitive typeahead
+      await button.trigger('keydown', { key: 'e' })
+      expect(activeText()).toBe('Équirectangulaire')
+
+      // Wait or press a new letter, then repeat letter to cycle matching options
+      await button.trigger('keydown', { key: 'm' })
+      expect(activeText()).toBe('Mercator')
+      await button.trigger('keydown', { key: 'm' })
+      expect(activeText()).toBe('Mollweide')
+    })
+
+    it('handles keyboard navigation safely with empty options', async () => {
+      wrapper = mount(DropdownControl, {
+        props: {
+          label: 'Empty',
+          options: [],
+        },
+      })
+
+      const button = wrapper.find('button[aria-haspopup]')
+      await button.trigger('click')
+      await button.trigger('keydown', { key: 'ArrowDown' })
+      await button.trigger('keydown', { key: 'Home' })
+
+      expect(button.attributes('aria-activedescendant')).toBeUndefined()
+    })
   })
 })

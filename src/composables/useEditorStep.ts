@@ -40,9 +40,9 @@ export function useEditorStep() {
     }
   }, { immediate: true })
 
-  // A territory chosen on the map or in the list opens its settings
+  // A territory chosen on the map or in the list opens its settings, except on Export where the map is a preview
   watch(hasSelectedTerritory, (selected) => {
-    if (selected) {
+    if (selected && step.value !== 'export') {
       step.value = 'composition'
     }
   })

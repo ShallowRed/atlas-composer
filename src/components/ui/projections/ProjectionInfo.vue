@@ -40,101 +40,95 @@ const categoryIcon = computed(() => getCategoryIcon(props.projection.category))
 
 <template>
   <div
-    class="projection-info"
+    class="projection-info flex flex-col gap-4"
     :class="{ compact }"
   >
+    <!-- Header Section -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h3 class="text-base font-semibold">
+        {{ t(projection.name) }}
+      </h3>
+      <div class="badge badge-outline gap-1.5">
+        <i
+          :class="categoryIcon"
+          aria-hidden="true"
+        />
+        {{ categoryLabel }}
+      </div>
+    </div>
+
+    <!-- Description -->
+    <p
+      v-if="projection.description && !compact"
+      class="text-sm leading-relaxed text-base-content/80"
+    >
+      {{ t(projection.description) }}
+    </p>
+
+    <!-- Capabilities Section -->
     <div
-      class="divider"
-    />
-    <div class="px-2">
-      <!-- Header Section -->
-      <div class="mb-4">
-        <div class="flex items-start justify-between gap-3">
-          <div class="flex-1 flex flex-row items-center justify-between gap-3">
-            <h3 class="text-2xl font-medium">
-              {{ $t(projection.name) }}
-            </h3>
-            <div class="badge badge-outline gap-1.5">
-              <i :class="categoryIcon" />
-              {{ categoryLabel }}
-            </div>
+      v-if="!compact"
+      class="flex flex-wrap gap-6"
+    >
+      <div class="flex items-start gap-2.5">
+        <i
+          class="ri-check-line text-success text-base shrink-0 mt-0.5"
+          aria-hidden="true"
+        />
+        <div class="flex-1">
+          <div class="font-medium text-sm mb-0.5">
+            {{ t('projections.info.preserves') }}
+          </div>
+          <div class="text-sm text-base-content/70">
+            {{ preserves }}
           </div>
         </div>
       </div>
 
-      <!-- Description -->
-      <p
-        v-if="projection.description && !compact"
-        class="text-lg leading-relaxed mb-4"
-      >
-        {{ $t(projection.description) }}
-      </p>
-
-      <!-- Capabilities Section -->
       <div
-        v-if="!compact"
-        class="flex flex-row gap-12 mb-4"
+        v-if="distorts"
+        class="flex items-start gap-2.5"
       >
-        <div class="flex items-start gap-3">
-          <div class="flex-shrink-0">
-            <i class="ri-check-line text-success text-lg" />
+        <i
+          class="ri-close-line text-error text-base shrink-0 mt-0.5"
+          aria-hidden="true"
+        />
+        <div class="flex-1">
+          <div class="font-medium text-sm mb-0.5">
+            {{ t('projections.info.distorts') }}
           </div>
-          <div class="flex-1">
-            <div class="font-medium text-sm mb-1">
-              {{ t('projections.info.preserves') }}
-            </div>
-            <div class="text-sm opacity-80">
-              {{ preserves }}
-            </div>
-          </div>
-        </div>
-
-        <div
-          v-if="distorts"
-          class="flex items-start gap-3"
-        >
-          <div class="flex-shrink-0">
-            <i class="ri-close-line text-error text-lg" />
-          </div>
-          <div class="flex-1">
-            <div class="font-medium text-sm mb-1">
-              {{ t('projections.info.distorts') }}
-            </div>
-            <div class="text-sm opacity-80">
-              {{ distorts }}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Metadata Footer -->
-      <div
-        v-if="showMetadata && (projection.creator || projection.year) && !compact"
-        class="mt-auto pt-4"
-      >
-        <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm opacity-70">
-          <div
-            v-if="projection.creator"
-            class="flex items-center gap-2"
-          >
-            <i class="ri-user-line" />
-            <span>{{ projection.creator }}</span>
-          </div>
-          <div
-            v-if="projection.year"
-            class="flex items-center gap-2"
-          >
-            <i class="ri-calendar-line" />
-            <span>{{ projection.year }}</span>
+          <div class="text-sm text-base-content/70">
+            {{ distorts }}
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Divider -->
+    <!-- Metadata Footer -->
     <div
-      v-if="!compact"
-      class="divider my-4"
-    />
+      v-if="showMetadata && (projection.creator || projection.year) && !compact"
+      class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-base-content/70"
+    >
+      <div
+        v-if="projection.creator"
+        class="flex items-center gap-2"
+      >
+        <i
+          class="ri-user-line"
+          aria-hidden="true"
+        />
+        <span>{{ projection.creator }}</span>
+      </div>
+      <div
+        v-if="projection.year"
+        class="flex items-center gap-2 tabular-nums"
+      >
+        <i
+          class="ri-calendar-line"
+          aria-hidden="true"
+        />
+        <span>{{ projection.year }}</span>
+      </div>
+    </div>
   </div>
 </template>

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { TerritoryCode } from '@/types/branded'
+import { useResizeObserver } from '@vueuse/core'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Alert from '@/components/ui/primitives/Alert.vue'
 import { useClipExtentEditor } from '@/composables/useClipExtentEditor'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useMapRender } from '@/composables/useMapRender'
@@ -15,22 +17,32 @@ import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
 import { logger } from '@/utils/logger'
 
+interface Props {
+  editable?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  editable: true,
+})
+
 const debug = logger.vue.component
 
 const geoDataStore = useGeoDataStore()
 const telemetryStore = useTelemetryStore()
 const uiStore = useUIStore()
 const mapContainer = ref<HTMLElement>()
+const isEditable = computed(() => props.editable)
 
 const { size, renderSvg, applyOverlays, applyBasemap, dispose: disposeBasemap, basemapResult, basemapLoading } = useMapRender()
 const { errorMessage } = useErrorMessage()
 const { t } = useI18n()
 
-const isLoading = ref(true)
+const hasRendered = ref(false)
 const error = ref<string | null>(null)
 const isMounted = ref(false)
 const isRendering = ref(false)
 const pendingRender = ref(false)
+let initialRenderTimer: ReturnType<typeof setTimeout> | null = null
 let renderDebounceTimer: ReturnType<typeof setTimeout> | null = null
 
 const cartographer = computed(() => geoDataStore.cartographer)
@@ -38,17 +50,20 @@ const cartographer = computed(() => geoDataStore.cartographer)
 const {
   isDragging: _isDragging,
   moveLabel,
+  announcement,
   createBorderZoneOverlays,
+  removeBorderZoneOverlays,
   territoryUnderPointer,
   moveBy,
   cleanup: cleanupTerritoryCursor,
-} = useTerritoryCursor({ container: mapContainer })
+} = useTerritoryCursor({ container: mapContainer, editable: isEditable })
 
 const {
   renderSelection,
   isDraggingCorner,
+  dragCursor,
   cleanup: cleanupClipExtentEditor,
-} = useClipExtentEditor({ container: mapContainer, size, moveLabel })
+} = useClipExtentEditor({ container: mapContainer, size, moveLabel, editable: isEditable })
 
 const { isSliderActive } = useSliderState()
 
@@ -59,25 +74,57 @@ const isInDragOperation = computed(() => _isDragging.value || isDraggingCorner.v
 // The outlines hold the place of the territories until the basemap shows them
 const hidesOutlines = computed(() => !uiStore.showOutlines && uiStore.basemap !== 'none' && !basemapLoading.value && basemapResult.value?.ok === true)
 
-const cursorStyle = computed(() => _isDragging.value ? 'grabbing' : 'default')
+const cursorStyle = computed(() => {
+  if (!isEditable.value) {
+    return undefined
+  }
+  if (_isDragging.value) {
+    return 'grabbing'
+  }
+  if (dragCursor.value) {
+    return dragCursor.value
+  }
+  return 'default'
+})
+
+const mapRole = computed(() => {
+  if (!isEditable.value) {
+    return 'img'
+  }
+  return selectedTerritory.value ? 'application' : 'region'
+})
+
+const mapAriaLabel = computed(() => isEditable.value ? t('mapEditor.label') : t('steps.composition.title'))
 
 const { cleanup: cleanupMapWatchers } = useMapWatchers({
   onCanvasDimensionsChange: debouncedRenderMap,
   onReferenceScaleChange: debouncedRenderMap,
   onDependenciesChange: debouncedRenderMap,
   onBasemapChange: redrawBasemap,
+  onOverlaysChange: redrawOverlays,
+})
+
+useResizeObserver(mapContainer, () => {
+  if (isEditable.value && selectedTerritory.value) {
+    redrawSelection()
+  }
 })
 
 onMounted(async () => {
   await nextTick()
   isMounted.value = true
 
-  setTimeout(async () => {
+  initialRenderTimer = setTimeout(async () => {
+    initialRenderTimer = null
     await renderMap()
   }, TRANSITION_DURATION.renderDelay)
 })
 
 onUnmounted(() => {
+  if (initialRenderTimer) {
+    clearTimeout(initialRenderTimer)
+    initialRenderTimer = null
+  }
   if (renderDebounceTimer) {
     clearTimeout(renderDebounceTimer)
   }
@@ -125,6 +172,14 @@ function redrawBasemap() {
   }
 }
 
+// The territories and basemap stay; a render under way draws the overlays when it ends
+function redrawOverlays() {
+  const svg = mapContainer.value?.querySelector('svg')
+  if (svg && !isRendering.value) {
+    applyOverlays(svg)
+  }
+}
+
 async function renderMap() {
   if (!isMounted.value) {
     debug('Skipping render - not mounted yet')
@@ -150,7 +205,6 @@ async function renderMap() {
 
   try {
     isRendering.value = true
-    isLoading.value = true
     error.value = null
 
     const svg = await renderSvg()
@@ -163,12 +217,16 @@ async function renderMap() {
     applyBasemap(svg)
 
     const customComposite = cartographer.value?.customComposite
-    if (customComposite) {
+    if (isEditable.value && customComposite) {
       createBorderZoneOverlays(svg, customComposite)
+    }
+    else {
+      removeBorderZoneOverlays(svg)
     }
 
     applyOverlays(svg)
     renderSelection(svg)
+    hasRendered.value = true
   }
   catch (err) {
     error.value = err instanceof Error ? err.message : 'Error rendering map'
@@ -176,7 +234,6 @@ async function renderMap() {
     telemetryStore.reportError(err)
   }
   finally {
-    isLoading.value = false
     isRendering.value = false
 
     if (pendingRender.value) {
@@ -198,7 +255,27 @@ function redrawSelection() {
 
 watch(selectedTerritory, redrawSelection)
 
-// The render of each move draws the position under the frame; at the end of a move, no render follows, and the label takes the size of the frame again
+watch(isEditable, (editable) => {
+  const svg = mapContainer.value?.querySelector('svg')
+  if (!editable) {
+    cleanupTerritoryCursor()
+    cleanupClipExtentEditor()
+    if (svg) {
+      removeBorderZoneOverlays(svg)
+      renderSelection(svg)
+    }
+    return
+  }
+  if (svg) {
+    const customComposite = cartographer.value?.customComposite
+    if (customComposite) {
+      createBorderZoneOverlays(svg, customComposite)
+    }
+    renderSelection(svg)
+  }
+})
+
+// The render of each move draws the position near the frame; at the end of a move, no render follows, and the label takes the size of the frame again
 watch(moveLabel, (label) => {
   if (label === null) {
     redrawSelection()
@@ -207,6 +284,9 @@ watch(moveLabel, (label) => {
 
 // Runs in the capture phase, before the gestures of the frames and of the handles
 function selectTerritoryUnderPointer(event: PointerEvent) {
+  if (!isEditable.value) {
+    return
+  }
   const target = event.target as Element
   const territoryCode = territoryUnderPointer(event) ?? target.getAttribute?.('data-territory')
   // The ring of the focus stays for the keyboard
@@ -227,7 +307,7 @@ const ARROW_MOVES: Record<string, [number, number]> = {
 }
 
 function handleKeydown(event: KeyboardEvent) {
-  if (!selectedTerritory.value) {
+  if (!isEditable.value || !selectedTerritory.value) {
     return
   }
   if (event.key === 'Escape') {
@@ -252,23 +332,52 @@ function handleKeydown(event: KeyboardEvent) {
     <!-- src/services/rendering/image-export-service.ts finds the map to export by the class map-plot -->
     <div
       ref="mapContainer"
-      class="map-plot map-plot--editable w-full"
+      class="map-plot w-full"
       :class="{
-        'map-ready': !isLoading && !error,
-        'map-loading': isLoading || error,
+        'map-plot--editable': isEditable,
+        'map-ready': hasRendered && !error,
+        'map-loading': !hasRendered || Boolean(error),
         'map-plot--without-outlines': hidesOutlines,
       }"
       :style="{
         display: 'flex',
         cursor: cursorStyle,
-        touchAction: selectedTerritory ? 'none' : undefined,
+        touchAction: isEditable && selectedTerritory ? 'none' : undefined,
       }"
-      tabindex="0"
-      role="application"
-      :aria-label="t('mapEditor.label')"
+      :tabindex="isEditable ? 0 : undefined"
+      :role="mapRole"
+      :aria-label="mapAriaLabel"
       @pointerdown.capture="selectTerritoryUnderPointer"
       @keydown="handleKeydown"
     />
+    <div
+      v-if="error"
+      class="absolute inset-0 z-10 flex items-center justify-center p-4"
+    >
+      <Alert
+        type="error"
+        size="sm"
+        class="max-w-md"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span>{{ error }}</span>
+          <button
+            type="button"
+            class="btn btn-xs btn-ghost"
+            @click="renderMap"
+          >
+            {{ t('actions.retry') }}
+          </button>
+        </div>
+      </Alert>
+    </div>
+    <p
+      class="sr-only"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      {{ announcement }}
+    </p>
     <div class="map-frame">
       <p
         v-if="basemapLoading"
@@ -285,6 +394,7 @@ function handleKeydown(event: KeyboardEvent) {
         v-else-if="basemapResult && (!basemapResult.ok || basemapResult.value.missingTiles > 0)"
         class="map-note bottom-1 left-1"
         :class="{ 'text-error': !basemapResult.ok }"
+        :role="basemapResult.ok ? 'status' : 'alert'"
       >
         {{ basemapResult.ok ? t('basemap.missingTiles', { count: basemapResult.value.missingTiles }) : errorMessage(basemapResult.error) }}
       </p>

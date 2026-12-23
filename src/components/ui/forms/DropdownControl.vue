@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { onClickOutside } from '@vueuse/core'
+import { computed, nextTick, onUnmounted, ref, useId, watch } from 'vue'
 import DropdownButton from './DropdownButton.vue'
 import DropdownMenu from './DropdownMenu.vue'
 
@@ -8,6 +9,7 @@ export interface DropdownOption {
   label: string
   icon?: string
   badge?: string
+  badgeLabel?: string
 }
 
 export interface DropdownOptionGroup {
@@ -54,15 +56,22 @@ const emit = defineEmits<{
   'change': [value: string]
 }>()
 
+const TYPEAHEAD_RESET_MS = 500
+
 const isOpen = ref(false)
 const id = useId()
 const anchor = `--dropdown-${id}`
+const buttonId = `dropdown-button-${id}`
 const labelId = `dropdown-label-${id}`
 const optionIdPrefix = `dropdown-option-${id}`
 const menuId = `dropdown-menu-${id}`
 const buttonComponentRef = ref<InstanceType<typeof DropdownButton> | null>(null)
 const dropdownRef = ref<HTMLElement | null>(null)
+const labelRef = ref<HTMLElement | null>(null)
 const focusedIndex = ref(-1)
+
+let typeaheadQuery = ''
+let typeaheadTimer: ReturnType<typeof setTimeout> | null = null
 
 const localValue = computed({
   get: () => props.modelValue,
@@ -105,23 +114,89 @@ const allOptions = computed<Option[]>(() => {
   return []
 })
 
+function clearTypeahead() {
+  typeaheadQuery = ''
+  if (typeaheadTimer) {
+    clearTimeout(typeaheadTimer)
+    typeaheadTimer = null
+  }
+}
+
+function normalizeSearchText(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036F]/g, '').toLowerCase()
+}
+
+function findTypeaheadIndex(query: string, startFrom: number): number {
+  const options = allOptions.value
+  const normalizedQuery = normalizeSearchText(query)
+  for (let offset = 0; offset < options.length; offset++) {
+    const index = (startFrom + offset) % options.length
+    if (normalizeSearchText(options[index]!.label).startsWith(normalizedQuery)) {
+      return index
+    }
+  }
+  return -1
+}
+
+function handleTypeahead(key: string) {
+  if (allOptions.value.length === 0) {
+    return
+  }
+
+  if (typeaheadTimer) {
+    clearTimeout(typeaheadTimer)
+  }
+  typeaheadTimer = setTimeout(() => {
+    typeaheadQuery = ''
+    typeaheadTimer = null
+  }, TYPEAHEAD_RESET_MS)
+
+  const wasOpen = isOpen.value
+  if (!wasOpen) {
+    openDropdown()
+  }
+
+  const repeatedChar = typeaheadQuery.length === 1 && normalizeSearchText(typeaheadQuery) === normalizeSearchText(key)
+  const nextQuery = repeatedChar ? key : `${typeaheadQuery}${key}`
+  const startFrom = repeatedChar
+    ? (focusedIndex.value + 1) % allOptions.value.length
+    : Math.max(0, focusedIndex.value)
+
+  let matchIndex = findTypeaheadIndex(nextQuery, startFrom)
+  if (matchIndex === -1 && nextQuery.length > 1) {
+    typeaheadQuery = key
+    matchIndex = findTypeaheadIndex(key, (focusedIndex.value + 1) % allOptions.value.length)
+  }
+  else {
+    typeaheadQuery = nextQuery
+  }
+
+  if (matchIndex >= 0) {
+    focusedIndex.value = matchIndex
+  }
+}
+
 function selectOption(value: string) {
   // The button has the focus before the choice, so that a window that the choice opens gives it back there
   closeDropdown()
   localValue.value = value
 }
 
+// Closes when keyboard focus moves to another element outside the dropdown; pointer clicks outside are handled by onClickOutside
 function handleBlur(event: FocusEvent) {
   const relatedTarget = event.relatedTarget as Node | null
-  if (dropdownRef.value && relatedTarget && dropdownRef.value.contains(relatedTarget)) {
-    return
+  if (isOpen.value && relatedTarget && dropdownRef.value && !dropdownRef.value.contains(relatedTarget)) {
+    closeDropdown(false)
   }
-
-  setTimeout(() => {
-    isOpen.value = false
-    focusedIndex.value = -1
-  }, 150)
 }
+
+onClickOutside(dropdownRef, () => {
+  if (isOpen.value) {
+    closeDropdown(false)
+  }
+}, { ignore: [labelRef] })
+
+onUnmounted(clearTypeahead)
 
 function handleKeyDown(event: KeyboardEvent) {
   if (props.disabled)
@@ -129,9 +204,24 @@ function handleKeyDown(event: KeyboardEvent) {
 
   switch (event.key) {
     case 'Enter':
-    case ' ':
       event.preventDefault()
       if (!isOpen.value) {
+        openDropdown()
+      }
+      else if (focusedIndex.value >= 0 && focusedIndex.value < allOptions.value.length) {
+        const option = allOptions.value[focusedIndex.value]
+        if (option) {
+          selectOption(option.value)
+        }
+      }
+      break
+
+    case ' ':
+      event.preventDefault()
+      if (isOpen.value && typeaheadQuery.length > 0) {
+        handleTypeahead(' ')
+      }
+      else if (!isOpen.value) {
         openDropdown()
       }
       else if (focusedIndex.value >= 0 && focusedIndex.value < allOptions.value.length) {
@@ -154,7 +244,9 @@ function handleKeyDown(event: KeyboardEvent) {
     case 'ArrowDown':
       event.preventDefault()
       if (isOpen.value) {
-        focusedIndex.value = Math.min(focusedIndex.value + 1, allOptions.value.length - 1)
+        if (allOptions.value.length > 0) {
+          focusedIndex.value = Math.min(focusedIndex.value + 1, allOptions.value.length - 1)
+        }
       }
       else {
         openDropdown()
@@ -164,7 +256,9 @@ function handleKeyDown(event: KeyboardEvent) {
     case 'ArrowUp':
       event.preventDefault()
       if (isOpen.value) {
-        focusedIndex.value = Math.max(focusedIndex.value - 1, 0)
+        if (allOptions.value.length > 0) {
+          focusedIndex.value = Math.max(focusedIndex.value - 1, 0)
+        }
       }
       else {
         openDropdown()
@@ -172,14 +266,14 @@ function handleKeyDown(event: KeyboardEvent) {
       break
 
     case 'Home':
-      if (isOpen.value) {
+      if (isOpen.value && allOptions.value.length > 0) {
         event.preventDefault()
         focusedIndex.value = 0
       }
       break
 
     case 'End':
-      if (isOpen.value) {
+      if (isOpen.value && allOptions.value.length > 0) {
         event.preventDefault()
         focusedIndex.value = allOptions.value.length - 1
       }
@@ -197,19 +291,37 @@ function handleKeyDown(event: KeyboardEvent) {
         }
       }
       break
+
+    default:
+      if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault()
+        handleTypeahead(event.key)
+      }
+      break
   }
 }
 
 function openDropdown() {
+  if (props.disabled) {
+    return
+  }
+  clearTypeahead()
   isOpen.value = true
+  if (allOptions.value.length === 0) {
+    focusedIndex.value = -1
+    return
+  }
   const selectedIndex = allOptions.value.findIndex(opt => opt.value === localValue.value)
   focusedIndex.value = selectedIndex >= 0 ? selectedIndex : 0
 }
 
-function closeDropdown() {
+function closeDropdown(restoreFocus = true) {
+  clearTypeahead()
   isOpen.value = false
   focusedIndex.value = -1
-  buttonComponentRef.value?.buttonRef?.focus()
+  if (restoreFocus) {
+    buttonComponentRef.value?.buttonRef?.focus()
+  }
 }
 
 function handleOptionKeyDown(event: KeyboardEvent, value: string) {
@@ -218,6 +330,9 @@ function handleOptionKeyDown(event: KeyboardEvent, value: string) {
     case ' ':
       event.preventDefault()
       selectOption(value)
+      break
+    default:
+      handleKeyDown(event)
       break
   }
 }
@@ -232,7 +347,6 @@ watch(focusedIndex, (newIndex) => {
       const optionElement = document.getElementById(getOptionId(newIndex))
       if (optionElement) {
         optionElement.scrollIntoView({
-          // behavior: 'smooth',
           block: 'nearest',
           inline: 'nearest',
         })
@@ -291,16 +405,32 @@ watch(focusedIndex, (newIndex) => {
     v-else
     class="flex flex-col gap-1"
   >
-    <label
-      :id="labelId"
-      class="flex min-h-6 items-center gap-1 text-xs font-medium text-base-content/70"
-      :class="{ 'sr-only': hideLabel }"
+    <div
+      v-if="!hideLabel || $slots['label-action']"
+      class="flex min-h-6 items-center justify-between gap-2"
     >
-      <i
-        v-if="icon"
-        :class="icon"
-        aria-hidden="true"
-      />
+      <label
+        :id="labelId"
+        ref="labelRef"
+        :for="buttonId"
+        class="flex min-w-0 items-center gap-1 text-xs font-medium text-base-content/70 cursor-pointer"
+        :class="{ 'sr-only': hideLabel }"
+      >
+        <i
+          v-if="icon"
+          :class="icon"
+          aria-hidden="true"
+        />
+        <span class="truncate">{{ label }}</span>
+      </label>
+      <slot name="label-action" />
+    </div>
+    <label
+      v-else
+      :id="labelId"
+      :for="buttonId"
+      class="sr-only"
+    >
       {{ label }}
     </label>
 
@@ -309,6 +439,7 @@ watch(focusedIndex, (newIndex) => {
       class="w-full"
     >
       <DropdownButton
+        :id="buttonId"
         ref="buttonComponentRef"
         :style="{ anchorName: anchor }"
         :disabled="disabled"
@@ -338,21 +469,3 @@ watch(focusedIndex, (newIndex) => {
     </div>
   </div>
 </template>
-
-<style scoped>
-.btn:focus, .btn:focus-visible {
-  outline: 2px solid var(--color-neutral);
-  outline-offset: 2px;
-}
-
-@keyframes dropdown-appear {
-  from {
-    opacity: 0;
-    transform: translateY(-1rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-</style>

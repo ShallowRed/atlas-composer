@@ -37,6 +37,13 @@ const importedConfig = ref<CompositeProjectionConfig | null>(null)
 
 const canApply = computed(() => importedConfig.value && !importError.value && geoDataStore.canImport)
 
+const formattedFileSize = computed(() => {
+  if (!selectedFile.value) {
+    return ''
+  }
+  return new Intl.NumberFormat(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(selectedFile.value.size / 1024)
+})
+
 function handleFileSelect(event: Event) {
   const input = event.target as HTMLInputElement
   if (input.files && input.files.length > 0) {
@@ -62,7 +69,12 @@ function handleDragOver(event: DragEvent) {
   isDragging.value = true
 }
 
-function handleDragLeave() {
+function handleDragLeave(event: DragEvent) {
+  const currentTarget = event.currentTarget as HTMLElement | null
+  const relatedTarget = event.relatedTarget as Node | null
+  if (currentTarget && relatedTarget && currentTarget.contains(relatedTarget)) {
+    return
+  }
   isDragging.value = false
 }
 
@@ -134,7 +146,7 @@ function clearFile() {
 
       <div
         v-if="!selectedFile"
-        class="card card-dash transition-colors"
+        class="card card-dash rounded-field transition-colors"
         :class="{ 'bg-base-200': isDragging }"
         @drop.prevent="handleDrop"
         @dragover.prevent="handleDragOver"
@@ -142,7 +154,10 @@ function clearFile() {
       >
         <div class="card-body items-center gap-4 text-center">
           <div class="flex flex-row items-center justify-center gap-2">
-            <i class="ri-file-upload-line text-3xl" />
+            <i
+              class="ri-file-upload-line text-3xl"
+              aria-hidden="true"
+            />
             <p class="text-lg font-medium">
               {{ t('import.dropHint') }}
             </p>
@@ -150,13 +165,16 @@ function clearFile() {
           <p class="text-sm text-base-content/70">
             {{ t('import.or') }}
           </p>
-          <label class="btn btn-wide">
-            <i class="ri-folder-3-line" />
+          <label class="btn btn-wide focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
+            <i
+              class="ri-folder-3-line"
+              aria-hidden="true"
+            />
             {{ t('import.chooseFile') }}
             <input
               type="file"
               accept=".json"
-              class="hidden"
+              class="sr-only"
               @change="handleFileSelect"
             >
           </label>
@@ -170,14 +188,18 @@ function clearFile() {
       >
         <div class="flex items-center gap-2">
           <span class="font-medium">{{ selectedFile.name }}</span>
-          <span class="flex-1 text-sm text-base-content/70">
-            ({{ (selectedFile.size / 1024).toFixed(2) }} KB)
+          <span class="flex-1 text-sm tabular-nums text-base-content/70">
+            ({{ formattedFileSize }} {{ t('import.kb') }})
           </span>
           <button
+            type="button"
             class="btn btn-sm btn-ghost"
             @click="clearFile"
           >
-            <i class="ri-close-line" />
+            <i
+              class="ri-close-line"
+              aria-hidden="true"
+            />
             {{ t('import.removeFile') }}
           </button>
         </div>
@@ -185,9 +207,13 @@ function clearFile() {
 
       <div
         v-if="isProcessing"
+        role="status"
         class="flex items-center justify-center py-8"
       >
-        <div class="loading loading-spinner loading-lg text-primary" />
+        <div
+          class="loading loading-spinner loading-lg text-primary"
+          aria-hidden="true"
+        />
         <span class="ml-4">{{ t('import.processing') }}</span>
       </div>
 
@@ -207,7 +233,7 @@ function clearFile() {
           v-if="importError"
           type="error"
         >
-          <h3 class="font-bold">
+          <h3 class="font-semibold">
             {{ t('import.errorsTitle') }}
           </h3>
           <ul class="list-disc list-inside text-sm mt-1">
@@ -236,14 +262,14 @@ function clearFile() {
             <dt class="text-base-content/70">
               {{ t('import.territories') }}
             </dt>
-            <dd class="font-medium">
+            <dd class="font-medium tabular-nums">
               {{ importedConfig.territories.length }}
             </dd>
             <template v-if="importedConfig.metadata.exportDate">
               <dt class="text-base-content/70">
                 {{ t('import.exportDate') }}
               </dt>
-              <dd class="font-medium">
+              <dd class="font-medium tabular-nums">
                 {{ new Date(importedConfig.metadata.exportDate).toLocaleString(locale) }}
               </dd>
             </template>
@@ -255,18 +281,22 @@ function clearFile() {
     <!-- Actions -->
     <template #actions>
       <button
+        type="button"
         class="btn btn-ghost"
         @click="handleClose"
       >
-        <i class="ri-close-line" />
         {{ t('common.cancel') }}
       </button>
       <button
+        type="button"
         class="btn btn-primary"
         :disabled="!canApply"
         @click="applyImport"
       >
-        <i class="ri-check-line" />
+        <i
+          class="ri-check-line"
+          aria-hidden="true"
+        />
         {{ t('import.apply') }}
       </button>
     </template>

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { DropdownOption } from './DropdownControl.vue'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import DropdownOptionIcon from './DropdownOptionIcon.vue'
 import DropdownSelectedOption from './DropdownSelectedOption.vue'
 
 interface Props {
+  id?: string
   disabled: boolean
   selectedOption: DropdownOption | null
   ariaExpanded?: boolean
@@ -21,6 +22,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  id: undefined,
   ariaExpanded: false,
   ariaControls: undefined,
   ariaLabel: undefined,
@@ -51,7 +53,7 @@ const sizeClasses = {
   '2xl': { button: 'text-2xl', text: 'text-2xl', icon: 'text-3xl' },
 }
 
-const currentSizeClasses = sizeClasses[props.size]
+const currentSizeClasses = computed(() => sizeClasses[props.size])
 
 defineExpose({
   buttonRef,
@@ -62,6 +64,7 @@ defineExpose({
   <!-- Inline button (navbar, etc.) -->
   <button
     v-if="inline"
+    :id="id"
     ref="buttonRef"
     type="button"
     class="btn btn-ghost font-normal"
@@ -89,6 +92,7 @@ defineExpose({
     <i
       v-else-if="showStaticIcon && icon"
       :class="[icon, currentSizeClasses.icon]"
+      aria-hidden="true"
     />
     <span
       v-if="showSelectedLabel"
@@ -101,6 +105,7 @@ defineExpose({
   <!-- Standard button (fieldset) -->
   <button
     v-else
+    :id="id"
     ref="buttonRef"
     type="button"
     class="select select-sm w-full"

@@ -28,7 +28,7 @@ const actions = computed(() => [
       :key="id"
       type="button"
       class="btn btn-square"
-      :class="overMap ? 'join-item btn-sm' : 'btn-ghost btn-xs sm:btn-sm'"
+      :class="overMap ? 'join-item btn-sm' : 'btn-ghost btn-sm'"
       :aria-label="label"
       :title="`${label} (${keys})`"
       :disabled="disabled"

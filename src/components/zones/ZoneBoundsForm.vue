@@ -14,7 +14,12 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const sides = reactive<{ west: number | null, south: number | null, east: number | null, north: number | null }>({ west: null, south: null, east: null, north: null })
+const sides = reactive<Record<'west' | 'south' | 'east' | 'north', number | string | null>>({
+  west: null,
+  south: null,
+  east: null,
+  north: null,
+})
 const fields = [
   { side: 'west', min: -180, max: 180 },
   { side: 'south', min: -90, max: 90 },
@@ -22,50 +27,89 @@ const fields = [
   { side: 'north', min: -90, max: 90 },
 ] as const
 
+function isFiniteNumber(value: number | string | null): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+const parsedSides = computed(() => {
+  const { west, south, east, north } = sides
+  if (!isFiniteNumber(west) || !isFiniteNumber(south) || !isFiniteNumber(east) || !isFiniteNumber(north)) {
+    return null
+  }
+  return { west, south, east, north }
+})
+
 // A box whose west is west of its east, large enough once normalized
 const box = computed<GeoBounds | null>(() => {
-  const { west, south, east, north } = sides
-  if (west === null || south === null || east === null || north === null || west >= east) {
+  if (!parsedSides.value) {
+    return null
+  }
+  const { west, south, east, north } = parsedSides.value
+  if (west >= east) {
     return null
   }
   const normalized = normalizeBox([[west, south], [east, north]])
   return isZoneLargeEnough(normalized) ? normalized : null
 })
 
+const validationError = computed<string | null>(() => {
+  if (!parsedSides.value || box.value) {
+    return null
+  }
+  const { west, east } = parsedSides.value
+  return west >= east ? t('zones.form.westEastError') : t('zones.form.tooSmallError')
+})
+
 function add() {
   if (box.value) {
     emit('add', box.value)
+    sides.west = null
+    sides.south = null
+    sides.east = null
+    sides.north = null
   }
 }
 </script>
 
 <template>
   <form
-    class="grid grid-cols-2 gap-2"
     :aria-label="t('zones.form.label')"
     @submit.prevent="add"
   >
-    <label
-      v-for="field in fields"
-      :key="field.side"
-      class="flex flex-col gap-1"
-    >
-      <span class="text-xs font-medium text-base-content/70">{{ t(`zones.form.${field.side}`) }}</span>
-      <input
-        v-model.number="sides[field.side]"
-        type="number"
-        step="any"
-        :min="field.min"
-        :max="field.max"
-        class="input input-sm w-full"
+    <fieldset class="fieldset grid grid-cols-2 gap-2 p-0">
+      <legend class="fieldset-legend text-xs font-medium text-base-content/70">
+        {{ t('zones.form.label') }}
+      </legend>
+      <label
+        v-for="field in fields"
+        :key="field.side"
+        class="flex flex-col gap-1"
       >
-    </label>
-    <button
-      type="submit"
-      class="btn btn-sm col-span-2"
-      :disabled="disabled || !box"
-    >
-      {{ t('zones.form.add') }}
-    </button>
+        <span class="text-xs font-medium text-base-content/70">{{ t(`zones.form.${field.side}`) }}</span>
+        <input
+          v-model.number="sides[field.side]"
+          type="number"
+          inputmode="decimal"
+          step="any"
+          :min="field.min"
+          :max="field.max"
+          class="input input-sm w-full tabular-nums"
+        >
+      </label>
+      <p
+        v-if="validationError"
+        role="alert"
+        class="col-span-2 text-xs text-error"
+      >
+        {{ validationError }}
+      </p>
+      <button
+        type="submit"
+        class="btn btn-sm col-span-2"
+        :disabled="disabled || !box"
+      >
+        {{ t('zones.form.add') }}
+      </button>
+    </fieldset>
   </form>
 </template>

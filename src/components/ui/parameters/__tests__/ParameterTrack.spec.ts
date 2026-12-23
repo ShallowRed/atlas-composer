@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { useSliderState } from '@/composables/useSliderState'
 import { parameterRegistry } from '@/core/parameters'
 import i18n from '@/i18n'
 import ParameterTrack from '../ParameterTrack.vue'
@@ -33,5 +34,21 @@ describe('parameter track', () => {
 
   it('labels its ticks with the symbol of the axis', () => {
     expect(mountTrack(1).findAll('span').map(span => span.text())).toEqual(['0.1×', '1×', '10×'])
+  })
+
+  it('ignores non-primary pointer presses and releases slider state on unmount', async () => {
+    const { isSliderActive } = useSliderState()
+    const wrapper = mountTrack(1)
+    const range = wrapper.find('input')
+    range.element.setPointerCapture = () => {}
+
+    await range.trigger('pointerdown', { button: 2, pointerId: 1 })
+    expect(isSliderActive.value).toBe(false)
+
+    await range.trigger('pointerdown', { button: 0, pointerId: 1 })
+    expect(isSliderActive.value).toBe(true)
+
+    wrapper.unmount()
+    expect(isSliderActive.value).toBe(false)
   })
 })

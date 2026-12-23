@@ -101,15 +101,21 @@ describe('useEditorStep', () => {
     expect(step.value).toBe('composition')
   })
 
-  it('opens Composition when a territory is selected', async () => {
+  it('opens Composition when a territory is selected outside Export, and stays on Export otherwise', async () => {
     await openCompositeWithContours(FRANCE)
     const { step, go, selectTerritory } = setUpStep()
 
+    go('zones')
+    selectTerritory(GUADELOUPE)
+    await nextTick()
+    expect(step.value).toBe('composition')
+
+    clearSelection()
+    await nextTick()
     go('export')
     selectTerritory(GUADELOUPE)
     await nextTick()
-
-    expect(step.value).toBe('composition')
+    expect(step.value).toBe('export')
   })
 
   it('keeps the step Atlas when the free world opens and the previous atlas comes back', async () => {

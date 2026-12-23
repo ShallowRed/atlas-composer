@@ -5,9 +5,19 @@
   themes: light --default;
 }
 
-/* daisyUI keeps the scrollbar gutter under a modal only when its scroll-timeline check sees a scrolling page, which fails in Chromium */
-:root:has(.modal-open) {
-  scrollbar-gutter: stable;
+/* On desktop scrolling pages (outside the full-height editor shell), daisyUI keeps the scrollbar gutter under a modal
+   only when its scroll-timeline check sees a scrolling page, which fails in Chromium. On < lg bottom-sheet modals,
+   keeping scrollbar-gutter: auto avoids a right-edge gutter gap beside the full-width modal-box. */
+@media (min-width: 64rem) {
+  :root:has(.modal-open):not(:has(.app-shell)) {
+    scrollbar-gutter: stable;
+  }
+}
+
+@media (max-width: 63.999rem) {
+  :root:has(.modal-open) {
+    scrollbar-gutter: auto;
+  }
 }
 
 /* Tailwind 4 gives buttons the default cursor: https://tailwindcss.com/docs/upgrade-guide#buttons-use-the-default-cursor */
@@ -15,6 +25,11 @@
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+
+  :where(a, button, summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
 }
 
@@ -26,6 +41,96 @@
 
   & :where(li) > :where(.menu-active, [aria-current]:not([aria-current='false'], [aria-current=''])) {
     box-shadow: inset 0 0 0 var(--border) color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  }
+
+  & :where(li) > :where(a, button, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+}
+
+/* Unified high-contrast keyboard focus ring and square checkbox corners across daisyUI controls */
+@utility btn {
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@utility checkbox {
+  border-radius: var(--radius-field);
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@utility toggle {
+  &:focus-visible,
+  &:has(:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@utility input {
+  &:focus,
+  &:focus-within {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  & > input:focus-visible {
+    outline: none;
+  }
+}
+
+@utility select {
+  &:focus {
+    outline-style: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@utility tab {
+  &:focus-visible,
+  &:is(label):has(:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+
+  &:is(label) > input:focus-visible {
+    outline: none;
+  }
+}
+
+/* Compact segmented controls align with btn-sm / input-sm / select-sm (32 px outer height, 12 px type)
+   and keep inactive tabs legible (WCAG AA) on base-200 */
+@utility tabs-box {
+  color: var(--color-base-content);
+
+  & > .tab:not(:checked, label:has(:checked), :hover, .tab-active, [aria-selected='true'], [aria-current]:not([aria-current='false'], [aria-current=''])) {
+    color: color-mix(in oklab, var(--color-base-content) 68%, transparent);
+  }
+}
+
+@layer utilities {
+  :where(.tabs-box.tabs-sm) {
+    --tab-height: calc(var(--size-field, 0.25rem) * 6.5);
+    padding: 0.1875rem;
+    border-radius: calc(min(var(--tab-height) / 2, var(--radius-field)) + min(0.1875rem, var(--tabs-box-radius)));
+  }
+
+  :where(.tabs-box.tabs-sm > .tab) {
+    --tab-p: 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    gap: 0.375rem;
   }
 }
 
@@ -64,7 +169,7 @@
 
 /* A loading marker shows only when the loading lasts, so that a quick one does not blink */
 @utility delayed-fade-in {
-  animation: delayed-fade-in var(--transition-fade) ease-out var(--loading-delay) both;
+  animation: delayed-fade-in var(--transition-fade) var(--transition-easing) var(--loading-delay) both;
 }
 
 @keyframes delayed-fade-in {
@@ -74,17 +179,14 @@
 }
 
 :root {
-  --bg-base-150: oklch(50% var(--base-200));
-
   --transition-fade: 250ms;
-  --transition-fade-instant-leave: 200ms;
-  --transition-slide: 200ms;
+  --transition-easing: ease-out;
   --loading-delay: 400ms;
 }
 
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity var(--transition-fade) ease;
+  transition: opacity var(--transition-fade) var(--transition-easing);
 }
 
 .fade-enter-from,
@@ -97,18 +199,13 @@
   opacity: 1;
 }
 
-.fade-instant-enter-active {
-  transition: none;
-}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fade: 0ms;
+    --loading-delay: 0ms;
+  }
 
-.fade-instant-leave-active {
-  transition: opacity var(--transition-fade-instant-leave) ease;
-}
-
-.fade-instant-enter-from {
-  opacity: 1;
-}
-
-.fade-instant-leave-to {
-  opacity: 0;
+  .delayed-fade-in {
+    animation: none;
+  }
 }

@@ -122,4 +122,37 @@ describe('importModal', () => {
     await flushPromises()
     expect(importConfiguration).toHaveBeenCalledOnce()
   })
+
+  it('keeps the file input keyboard-reachable and formats the file size in the active locale', async () => {
+    vi.spyOn(useCompositionStore(), 'readConfigurationFile').mockResolvedValue(ok(CONFIG))
+    const wrapper = mount(ImportModal, {
+      props: { modelValue: true },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    })
+
+    const dialog = document.body.querySelector('dialog')!
+    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!
+    expect(input.classList.contains('sr-only')).toBe(true)
+    expect(input.classList.contains('hidden')).toBe(false)
+
+    // Dragging over a child inside the drop zone keeps the dragging highlight
+    const dropZone = dialog.querySelector<HTMLElement>('.card-dash')!
+    dropZone.dispatchEvent(new MouseEvent('dragover', { bubbles: true, cancelable: true }))
+    await flushPromises()
+    expect(dropZone.classList.contains('bg-base-200')).toBe(true)
+    dropZone.dispatchEvent(new MouseEvent('dragleave', { bubbles: true, relatedTarget: dropZone.querySelector('p') }))
+    await flushPromises()
+    expect(dropZone.classList.contains('bg-base-200')).toBe(true)
+    dropZone.dispatchEvent(new MouseEvent('dragleave', { bubbles: true, relatedTarget: null }))
+    await flushPromises()
+    expect(dropZone.classList.contains('bg-base-200')).toBe(false)
+
+    i18n.global.locale.value = 'fr'
+    Object.defineProperty(input, 'files', { value: [new File(['a'.repeat(2048)], 'config.json')] })
+    input.dispatchEvent(new Event('change'))
+    await flushPromises()
+    expect(dialog.textContent).toContain('2,00 Ko')
+    wrapper.unmount()
+  })
 })

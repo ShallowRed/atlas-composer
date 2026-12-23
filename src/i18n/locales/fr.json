@@ -4,11 +4,15 @@
     "subtitle": "Projections composites basées sur JSON"
   },
   "nav": {
-    "map": "App",
+    "map": "Éditeur",
     "about": "À propos",
     "openApp": "Ouvrir l'application",
     "atlases": "Atlas",
-    "examples": "Exemples"
+    "examples": "Exemples",
+    "skipToContent": "Aller au contenu principal"
+  },
+  "notifications": {
+    "label": "Notifications"
   },
   "projection": {
     "cartographic": "Projection cartographique"
@@ -21,6 +25,7 @@
     "territories": "Territoires",
     "empty": "Aucun territoire dans la composition. À l'étape Zones, ajoutez un territoire dans « Territoires à inclure » ou tracez une zone.",
     "parameters": {
+      "groupsLabel": "Catégories de paramètres",
       "position": "Position",
       "layout": "Mise en page",
       "noRelevantParameters": "Aucun paramètre ajustable",
@@ -29,12 +34,13 @@
       "advancedShort": "Avancés"
     },
     "setManager": {
-      "remove": "Supprimer le territoire",
-      "add": "Cliquer pour ajouter",
       "noCollections": "Aucune collection de territoires disponible",
       "groupingLogic": "Logique de regroupement"
     },
-    "resetOne": "Réinitialiser ce territoire"
+    "resetOne": "Réinitialiser ce territoire",
+    "previous": "Territoire précédent",
+    "next": "Territoire suivant",
+    "modified": "Modifié par rapport à la référence"
   },
   "common": {
     "select": "Sélectionner…",
@@ -54,6 +60,7 @@
   "projectionParams": {
     "rotateLongitude": "Longitude",
     "rotateLatitude": "Latitude",
+    "rotateRoll": "Roulis",
     "rotation": "Rotation",
     "centerLongitude": "Centre longitude",
     "centerLatitude": "Centre latitude",
@@ -76,6 +83,8 @@
       "canvasDimensions": "Dimensions du canevas",
       "canvasWidth": "Largeur du canevas",
       "canvasHeight": "Hauteur du canevas",
+      "widthPrefix": "L",
+      "heightPrefix": "H",
       "lockAspectRatio": "Verrouiller les proportions",
       "referenceScale": "Échelle de référence",
       "resetToDefaults": "Réinitialiser"
@@ -88,10 +97,11 @@
     "bottom": "Limite inférieure"
   },
   "actions": {
-    "loading": "Chargement...",
+    "loading": "Chargement…",
     "close": "Fermer",
     "retry": "Réessayer",
-    "export": "Exporter"
+    "export": "Exporter",
+    "continue": "Continuer"
   },
   "history": {
     "label": "Historique",
@@ -100,14 +110,14 @@
   },
   "share": {
     "button": "Partager",
-    "copied": "Copié !",
+    "copied": "Copié",
     "error": "Échec de la copie",
     "withoutZones": "Le lien ne contient pas les zones tracées.",
     "copiedWithoutZones": "Copié, sans les zones tracées"
   },
   "presets": {
     "label": "Mise en page prédéfinie",
-    "loading": "Chargement de la mise en page..."
+    "loading": "Chargement de la mise en page…"
   },
   "proposal": {
     "newComposition": "Nouvelle composition",
@@ -141,15 +151,16 @@
     "jsonDescription": "Configuration JSON contenant tous les paramètres de la projection composite actuelle.",
     "showPreview": "Afficher l'aperçu",
     "hidePreview": "Masquer l'aperçu",
+    "previewLines": "{count} ligne | {count} lignes",
     "howToUse": "Comment utiliser cette configuration",
-    "usageDescription": "Utilisez cette configuration JSON avec le package projection loader pour créer votre projection composite dans D3.js ou Observable Plot.",
-    "npmPackage": "Documentation du package NPM",
-    "observableNotebook": "Exemple Observable Notebook",
+    "usageDescription": "Utilisez cette configuration JSON avec le paquet {'@'}atlas-composer/projection-loader pour créer votre projection composite dans D3.js ou Observable Plot.",
+    "npmPackage": "Documentation du paquet npm",
+    "observableNotebook": "Exemple sur Observable",
     "copyToClipboard": "Copier le JSON",
     "downloadFile": "Télécharger",
-    "copySuccess": "Configuration copiée dans le presse-papiers !",
+    "copySuccess": "Configuration copiée dans le presse-papiers.",
     "copyError": "Échec de la copie. Veuillez réessayer.",
-    "downloadSuccess": "Fichier téléchargé avec succès !",
+    "downloadSuccess": "Fichier téléchargé.",
     "downloadError": "Échec du téléchargement. Veuillez réessayer."
   },
   "import": {
@@ -159,7 +170,8 @@
     "or": "ou",
     "chooseFile": "Choisir un fichier",
     "removeFile": "Retirer",
-    "processing": "Lecture du fichier...",
+    "kb": "Ko",
+    "processing": "Lecture du fichier…",
     "valid": "La configuration est valide et prête à être importée",
     "errorsTitle": "Erreurs de validation",
     "detailsTitle": "Détails de la configuration",
@@ -277,6 +289,11 @@
     "info": {
       "preserves": "Préserve",
       "distorts": "Déforme"
+    },
+    "recommendation": {
+      "excellent": "Recommandée",
+      "good": "Adaptée",
+      "usable": "Utilisable"
     }
   },
   "validation": {
@@ -551,10 +568,11 @@
       "tools": "Outil",
       "draw": "Tracer",
       "pan": "Déplacer",
+      "zoomControls": "Contrôles de zoom",
       "zoomIn": "Zoomer",
       "zoomOut": "Dézoomer",
       "reset": "Voir le monde entier",
-      "hint": "Faites glisser sur la carte pour tracer une zone.",
+      "hint": "Faites glisser sur la carte pour tracer une zone. La molette, + et - changent le zoom.",
       "panHint": "Faites glisser pour déplacer la carte. La molette, + et - changent le zoom, les flèches déplacent la carte.",
       "loading": "Chargement du monde"
     },
@@ -564,6 +582,8 @@
       "south": "Sud (°)",
       "east": "Est (°)",
       "north": "Nord (°)",
+      "westEastError": "La longitude ouest doit être inférieure à l'est.",
+      "tooSmallError": "La zone doit couvrir au moins 0,2° en longitude et en latitude.",
       "add": "Ajouter la zone"
     },
     "detail": {
@@ -615,7 +635,7 @@
       "title": "Export",
       "hint": "Fichier · image · lien",
       "file": "Fichier",
-      "fileHint": "La composition en JSON ou en code, à charger avec le loader.",
+      "fileHint": "La composition en JSON, à charger avec le loader.",
       "link": "Lien",
       "linkHint": "Un lien qui rouvre cette carte dans l'éditeur.",
       "image": "Image",

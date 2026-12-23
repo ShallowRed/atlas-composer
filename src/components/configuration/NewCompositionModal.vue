@@ -131,7 +131,10 @@ async function compose() {
     </div>
 
     <template #actions>
-      <span class="text-sm text-base-content/70 flex-1 self-center">
+      <span
+        class="flex-1 self-center text-sm tabular-nums text-base-content/70"
+        aria-live="polite"
+      >
         {{ t('proposal.checkedCount', checked.size) }}
       </span>
       <button
@@ -147,7 +150,10 @@ async function compose() {
         :disabled="checked.size === 0"
         @click="compose"
       >
-        <i class="ri-check-line" />
+        <i
+          class="ri-check-line"
+          aria-hidden="true"
+        />
         {{ t('proposal.compose') }}
       </button>
     </template>

@@ -20,12 +20,13 @@ const zones = computed(() => entriesStore.entries
 const section = useTemplateRef<InstanceType<typeof PanelSection>>('section')
 const removeButtons = useTemplateRef<HTMLButtonElement[]>('removeButtons')
 
-// The focus goes to the zone that follows the removed one, or to the heading when none follows
+// The focus goes to the zone that follows the removed one, else the one that precedes it, else the heading
 async function remove(code: TerritoryCode) {
-  const following = zones.value[zones.value.findIndex(zone => zone.code === code) + 1]?.code
+  const index = zones.value.findIndex(zone => zone.code === code)
+  const target = zones.value[index + 1]?.code ?? zones.value[index - 1]?.code
   compositionStore.removeZone(code)
   await nextTick()
-  const next = removeButtons.value?.find(button => button.dataset.zone === following)
+  const next = target ? removeButtons.value?.find(button => button.dataset.zone === target) : undefined
   if (next) {
     next.focus()
   }

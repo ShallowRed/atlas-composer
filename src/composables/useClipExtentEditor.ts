@@ -2,7 +2,7 @@ import type { Ref } from 'vue'
 import type { AxisControl } from '@/core/parameters'
 import type { FrameExtent, HandleIndex } from '@/core/positioning'
 import type { TerritoryCode } from '@/types'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useProjectionConfig } from '@/composables/useProjectionConfig'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
@@ -19,22 +19,37 @@ interface ClipExtentEditorOptions {
   size: Ref<{ width: number, height: number }>
   // Position written while the territory moves, in place of the size of its frame
   moveLabel: Ref<string | null>
+  editable?: Ref<boolean>
 }
 
-// Grabbing zones in pixels of the screen, larger for a finger
-const MOUSE_HIT_SIZE = 14
-const FINGER_HIT_SIZE = 32
+// Grabbing zones in CSS screen pixels: comfortable on desktop and touch-sized on coarse pointers
+const MOUSE_HIT_SIZE = 20
+const FINGER_HIT_SIZE = 44
 
-export function useClipExtentEditor({ container, size, moveLabel }: ClipExtentEditorOptions) {
+export function useClipExtentEditor({ container, size, moveLabel, editable }: ClipExtentEditorOptions) {
   const geoDataStore = useGeoDataStore()
   const parameterStore = useParameterStore()
   const { selectedTerritory } = useSelectedTerritory()
   const { getTerritoryFamily } = useProjectionConfig()
   const { locale } = useI18n()
 
+  const isEditable = computed(() => editable?.value ?? true)
   const isDraggingCorner = ref(false)
+  const activeHandle = ref<HandleIndex | null>(null)
+  const dragCursor = computed(() => activeHandle.value !== null ? SelectionOverlayService.cursorOf(activeHandle.value) : null)
 
-  let drag: { code: TerritoryCode, handle: HandleIndex, pointerId: number, startX: number, startY: number, unit: number, start: FrameExtent, controls: AxisControl[] } | null = null
+  let drag: {
+    code: TerritoryCode
+    handle: HandleIndex
+    pointerId: number
+    startX: number
+    startY: number
+    unit: number
+    start: FrameExtent
+    last: FrameExtent
+    moved: boolean
+    controls: AxisControl[]
+  } | null = null
 
   function frameOf(code: string) {
     return SelectionOverlayService.frameOf(geoDataStore.cartographer?.customComposite, code)
@@ -46,6 +61,10 @@ export function useClipExtentEditor({ container, size, moveLabel }: ClipExtentEd
   }
 
   function renderSelection(svg: SVGSVGElement) {
+    if (!isEditable.value) {
+      SelectionOverlayService.clearSelection(svg)
+      return
+    }
     const code = selectedTerritory.value?.code as TerritoryCode | undefined
     const controls = code ? frameControlsOf(code) : undefined
     const rect = controls && code ? frameOf(code)?.rect : null
@@ -56,18 +75,20 @@ export function useClipExtentEditor({ container, size, moveLabel }: ClipExtentEd
     }
 
     const unit = SelectionOverlayService.canvasUnitOf(svg)
-    const hitSize = (window.matchMedia?.('(pointer: coarse)').matches ? FINGER_HIT_SIZE : MOUSE_HIT_SIZE) * unit
+    const screenHitSize = window.matchMedia?.('(pointer: coarse)').matches ? FINGER_HIT_SIZE : MOUSE_HIT_SIZE
+    const hitSize = screenHitSize * unit
     const beyond = edgesBeyond(rect, size.value)
-    const { format } = controls[0]!
+    const { format, symbol } = controls[0]!
+    const unitSuffix = symbol ? ` ${symbol}` : ''
     const label = moveLabel.value
-      ?? `${formatValue(rect.right - rect.left, format, locale.value)} × ${formatValue(rect.bottom - rect.top, format, locale.value)}`
+      ?? `${formatValue(rect.right - rect.left, format, locale.value)} × ${formatValue(rect.bottom - rect.top, format, locale.value)}${unitSuffix}`
 
     SelectionOverlayService.drawSelection(svg, {
       visible,
       beyond,
       handles: frameHandles(visible, beyond, hitSize),
       cornerHitSize: cornerHitSize(visible, hitSize) / unit,
-      sideHitSize: hitSize / unit,
+      sideHitSize: screenHitSize,
       label,
       canvas: size.value,
       unit,
@@ -86,6 +107,9 @@ export function useClipExtentEditor({ container, size, moveLabel }: ClipExtentEd
   }
 
   function startCornerDrag(event: PointerEvent, svg: SVGSVGElement, code: TerritoryCode, controls: AxisControl[], handle: HandleIndex) {
+    if (!isEditable.value) {
+      return
+    }
     const start = startFrameOf(code)
     if (!start || event.button !== 0) {
       return
@@ -93,7 +117,19 @@ export function useClipExtentEditor({ container, size, moveLabel }: ClipExtentEd
     event.preventDefault()
     event.stopPropagation()
     container.value?.setPointerCapture(event.pointerId)
-    drag = { code, handle, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, unit: SelectionOverlayService.canvasUnitOf(svg), start, controls }
+    drag = {
+      code,
+      handle,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      unit: SelectionOverlayService.canvasUnitOf(svg),
+      start,
+      last: start,
+      moved: false,
+      controls,
+    }
+    activeHandle.value = handle
     isDraggingCorner.value = true
     window.addEventListener('pointermove', handleCornerMove)
     window.addEventListener('pointerup', stopCornerDrag)
@@ -107,7 +143,16 @@ export function useClipExtentEditor({ container, size, moveLabel }: ClipExtentEd
     // A handle applies the move to the real edge, even when the edge lies beyond the canvas
     const dx = Math.round((event.clientX - drag.startX) * drag.unit)
     const dy = Math.round((event.clientY - drag.startY) * drag.unit)
-    parameterStore.setTerritoryParameter(drag.code, 'pixelClipExtent', resizeFrame(drag.start, drag.handle, dx, dy, drag.controls, event.altKey))
+    if (dx === 0 && dy === 0 && !drag.moved) {
+      return
+    }
+    const next = resizeFrame(drag.start, drag.handle, dx, dy, drag.controls, event.altKey)
+    if (next.every((value, index) => value === drag!.last[index])) {
+      return
+    }
+    drag.moved = true
+    drag.last = next
+    parameterStore.setTerritoryParameter(drag.code, 'pixelClipExtent', next)
   }
 
   function stopCornerDrag(event?: PointerEvent) {
@@ -118,6 +163,7 @@ export function useClipExtentEditor({ container, size, moveLabel }: ClipExtentEd
       container.value.releasePointerCapture(drag.pointerId)
     }
     drag = null
+    activeHandle.value = null
     isDraggingCorner.value = false
     window.removeEventListener('pointermove', handleCornerMove)
     window.removeEventListener('pointerup', stopCornerDrag)
@@ -130,6 +176,7 @@ export function useClipExtentEditor({ container, size, moveLabel }: ClipExtentEd
 
   return {
     isDraggingCorner,
+    dragCursor,
     renderSelection,
     cleanup,
   }

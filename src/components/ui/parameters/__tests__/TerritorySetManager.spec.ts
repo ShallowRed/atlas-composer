@@ -43,4 +43,33 @@ describe('territorySetManager', () => {
     expect(wrapper.text()).toContain('Statut sui generis')
     expect(wrapper.text()).not.toContain('Overseas Departments (DROM)')
   })
+
+  it('renders grouped checkboxes with selected counts, toggles territories, and spans long labels across columns', async () => {
+    const wrapper = await mountInEnglish()
+    const checkboxes = wrapper.findAll('input[type="checkbox"]')
+    expect(checkboxes.length).toBeGreaterThan(5)
+    expect(wrapper.text()).toContain('5 / 5')
+    expect(wrapper.text()).toContain('0 / 1')
+
+    const labels = wrapper.findAll('label')
+    const guadeloupeLabel = labels.find(label => label.text().includes('Guadeloupe'))!
+    const guadeloupeCheckbox = guadeloupeLabel.get('input[type="checkbox"]')
+    expect((guadeloupeCheckbox.element as HTMLInputElement).checked).toBe(true)
+    expect(guadeloupeLabel.classes()).not.toContain('col-span-full')
+
+    const spmLabel = labels.find(label => label.text().includes('Saint Pierre and Miquelon'))!
+    expect(spmLabel.classes()).toContain('col-span-full')
+
+    await guadeloupeCheckbox.trigger('change')
+    await nextTick()
+
+    expect((guadeloupeCheckbox.element as HTMLInputElement).checked).toBe(false)
+    expect(wrapper.text()).toContain('4 / 5')
+
+    await guadeloupeCheckbox.trigger('change')
+    await nextTick()
+
+    expect((guadeloupeCheckbox.element as HTMLInputElement).checked).toBe(true)
+    expect(wrapper.text()).toContain('5 / 5')
+  })
 })

@@ -1,6 +1,7 @@
 import type { AxisControl } from '@/core/parameters'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { useSliderState } from '@/composables/useSliderState'
 import { parameterRegistry } from '@/core/parameters'
 import i18n from '@/i18n'
 import NumberField from '../NumberField.vue'
@@ -8,8 +9,8 @@ import NumberField from '../NumberField.vue'
 const [longitude, latitude] = parameterRegistry.getAxisControls('rotate', 'CONIC')!
 const [scaleMultiplier] = parameterRegistry.getAxisControls('scaleMultiplier', 'CONIC')!
 
-function mountField(control: AxisControl, modelValue: number, limits?: { min?: number, max?: number }) {
-  return mount(NumberField, { props: { label: 'Value', control, modelValue, limits }, global: { plugins: [i18n] } })
+function mountField(control: AxisControl, modelValue: number, extra: { limits?: { min?: number, max?: number }, prefix?: string, scrub?: boolean } = {}) {
+  return mount(NumberField, { props: { label: 'Value', control, modelValue, ...extra }, global: { plugins: [i18n] } })
 }
 
 function emitted(wrapper: ReturnType<typeof mountField>): number[] {
@@ -30,12 +31,24 @@ describe('number field', () => {
     expect((mountField(latitude!, -46.2).find('input').element as HTMLInputElement).value).toBe('-46,2')
   })
 
+  it('exposes aria-valuetext with its unit symbol', () => {
+    expect(mountField(latitude!, -46.2).find('input').attributes('aria-valuetext')).toBe('-46.2 °')
+  })
+
   it('reads a typed value and wraps a longitude', async () => {
     const wrapper = mountField(longitude!, 0)
     const input = wrapper.find('input')
     await input.setValue('190')
     await input.trigger('keydown', { key: 'Enter' })
     expect(emitted(wrapper)).toEqual([-170])
+  })
+
+  it('skips emitting when the committed value is unchanged', async () => {
+    const wrapper = mountField(latitude!, 10)
+    const input = wrapper.find('input')
+    await input.setValue('10')
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(emitted(wrapper)).toEqual([])
   })
 
   it('rounds a typed value to the writing, never to the step', async () => {
@@ -70,15 +83,17 @@ describe('number field', () => {
     expect(onKeydown).toHaveBeenCalledTimes(1)
   })
 
-  it('steps with the arrows, by ten with Shift', async () => {
+  it('steps with the arrows, by ten with Shift or PageUp/PageDown', async () => {
     const wrapper = mountField(latitude!, 10)
     await wrapper.find('input').trigger('keydown', { key: 'ArrowUp' })
     await wrapper.find('input').trigger('keydown', { key: 'ArrowDown', shiftKey: true })
-    expect(emitted(wrapper)).toEqual([10.1, 9])
+    await wrapper.find('input').trigger('keydown', { key: 'PageUp' })
+    await wrapper.find('input').trigger('keydown', { key: 'PageDown' })
+    expect(emitted(wrapper)).toEqual([10.1, 9, 11, 9])
   })
 
   it('stops at the limit that the facing axis sets', async () => {
-    const wrapper = mountField(latitude!, 59.95, { max: 60 })
+    const wrapper = mountField(latitude!, 59.95, { limits: { max: 60 } })
     await wrapper.find('input').trigger('keydown', { key: 'ArrowUp' })
     expect(emitted(wrapper)).toEqual([60])
   })
@@ -90,5 +105,39 @@ describe('number field', () => {
     await input.trigger('keydown', { key: 'Escape' })
     await input.trigger('blur')
     expect(emitted(wrapper)).toEqual([])
+  })
+
+  it('ignores non-primary clicks on the scrub prefix and clears stale draft on scrub', async () => {
+    const { isSliderActive } = useSliderState()
+    const wrapper = mountField(latitude!, 10, { prefix: 'φ', scrub: true })
+    const prefix = wrapper.find('span.cursor-ew-resize')
+    const input = wrapper.find('input')
+    let captured = false
+    prefix.element.setPointerCapture = () => {
+      captured = true
+    }
+    prefix.element.hasPointerCapture = () => captured
+    prefix.element.releasePointerCapture = () => {
+      captured = false
+    }
+
+    await prefix.trigger('pointerdown', { button: 2, clientX: 100, pointerId: 1 })
+    expect(isSliderActive.value).toBe(false)
+
+    await input.setValue('99')
+    await prefix.trigger('pointerdown', { button: 0, clientX: 100, pointerId: 1 })
+    expect(isSliderActive.value).toBe(true)
+    expect((input.element as HTMLInputElement).value).toBe('10')
+
+    // Zero-step move does not emit a no-op update
+    await prefix.trigger('pointermove', { clientX: 100, pointerId: 1 })
+    expect(emitted(wrapper)).toEqual([])
+
+    await prefix.trigger('pointermove', { clientX: 104, pointerId: 1 })
+    expect(emitted(wrapper)).toEqual([10.2])
+
+    // Unmounting mid-scrub cleans up slider state
+    wrapper.unmount()
+    expect(isSliderActive.value).toBe(false)
   })
 })

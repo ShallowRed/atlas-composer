@@ -359,7 +359,7 @@ describe('the saved composition on the page of the editor', () => {
       const leave = router.push('/about')
       await flushPromises()
       expect(asked()).toBe('The latest changes could not be saved in this browser. Leaving the page loses them.')
-      expect(document.querySelector('.modal-open h3')?.textContent?.trim()).toBe('Leave the editor')
+      expect(document.querySelector('.modal-open h2')?.textContent?.trim()).toBe('Leave the editor')
       useCompositionLossGuard().answer(false)
       await leave
 
@@ -368,7 +368,7 @@ describe('the saved composition on the page of the editor', () => {
   })
 
   describe('the leave of the editor with a saved composition to replace', () => {
-    const titles = () => [...document.querySelectorAll('dialog h3')].map(title => title.textContent?.trim())
+    const titles = () => [...document.querySelectorAll('dialog h2')].map(title => title.textContent?.trim())
     const LEAVE = 'Leave the editor'
     const REPLACE = 'Replace the saved composition'
     const MESSAGE = /^The latest changes do not replace the composition saved on \w+ \d+, \d{4}\. Leaving the page loses them\.$/
@@ -458,7 +458,7 @@ describe('the saved composition on the page of the editor', () => {
   })
 
   describe('an unreadable saved composition', () => {
-    const titles = () => [...document.querySelectorAll('dialog h3')].map(title => title.textContent?.trim())
+    const titles = () => [...document.querySelectorAll('dialog h2')].map(title => title.textContent?.trim())
     const closeButton = () => [...document.querySelectorAll<HTMLButtonElement>('dialog .modal-action button')].find(button => button.textContent?.trim() === 'Close')!
 
     it('stays in the storage under another atlas until its window closes, which gives way to the confirmation of a leave', async () => {

@@ -20,9 +20,21 @@ const HANDLE_CURSORS: Record<HandleIndex, string> = {
 // Sizes in pixels of the screen
 const HANDLE_SIZE = 8
 const STROKE_WIDTH = 1.5
+const HOVER_STROKE_WIDTH = 1.25
 const LABEL_FONT_SIZE = 11
 const LABEL_PADDING = 4
 const LABEL_GAP = 6
+const LABEL_EDGE_MARGIN = 2
+
+interface PlacedHandle {
+  handle: FrameHandle
+  x: number
+  y: number
+  hitLeft: number
+  hitTop: number
+  hitWidth: number
+  hitHeight: number
+}
 
 export interface SelectionDrawing {
   visible: CanvasRect
@@ -46,11 +58,23 @@ export interface TerritoryFrame {
 }
 
 export class SelectionOverlayService {
+  static cursorOf(handle: HandleIndex): string {
+    return HANDLE_CURSORS[handle]
+  }
+
   // Units of the canvas per pixel of the screen
   static canvasUnitOf(svg: SVGSVGElement): number {
     const ctm = svg.getScreenCTM()
-    const scale = ctm ? Math.hypot(ctm.a, ctm.b) : 1
-    return scale > 0 ? 1 / scale : 1
+    const scale = ctm ? Math.hypot(ctm.a, ctm.b) : 0
+    if (scale > 0) {
+      return 1 / scale
+    }
+    const rect = svg.getBoundingClientRect?.()
+    const viewWidth = svg.viewBox?.baseVal?.width
+    if (rect && rect.width > 0 && viewWidth > 0) {
+      return viewWidth / rect.width
+    }
+    return 1
   }
 
   // The point of the canvas under a point of the screen
@@ -114,14 +138,11 @@ export class SelectionOverlayService {
     }
 
     const size = HANDLE_SIZE * unit
-    const { width, height } = drawing.canvas
-    for (const handle of drawing.handles) {
-      const hit = (handle.index < 4 ? drawing.cornerHitSize : drawing.sideHitSize) * unit
-      // A handle on the edge of the canvas comes in by half its size: the svg gives no pointer beyond its box
-      const x = Math.min(width - size / 2, Math.max(size / 2, handle.x))
-      const y = Math.min(height - size / 2, Math.max(size / 2, handle.y))
-      const hitLeft = Math.max(0, x - hit / 2)
-      const hitTop = Math.max(0, y - hit / 2)
+    const placedHandles = this.placeHandles(drawing, size)
+
+    this.drawLabel(group, drawing, placedHandles, size)
+
+    for (const { handle, x, y, hitLeft, hitTop, hitWidth, hitHeight } of placedHandles) {
       const node = group.append('g')
         .attr('class', 'selection-handle')
         .attr('data-handle', handle.index)
@@ -129,10 +150,11 @@ export class SelectionOverlayService {
         .style('touch-action', 'none')
         .on('pointerdown', (event: PointerEvent) => drawing.onHandlePointerDown(event, handle.index))
       node.append('rect')
+        .attr('class', 'selection-handle-hit')
         .attr('x', hitLeft)
         .attr('y', hitTop)
-        .attr('width', Math.min(width, x + hit / 2) - hitLeft)
-        .attr('height', Math.min(height, y + hit / 2) - hitTop)
+        .attr('width', hitWidth)
+        .attr('height', hitHeight)
         .attr('fill', 'transparent')
       node.append('rect')
         .attr('x', x - size / 2)
@@ -144,22 +166,86 @@ export class SelectionOverlayService {
         .attr('stroke', 'var(--color-primary)')
         .attr('stroke-width', STROKE_WIDTH * unit)
     }
-
-    this.drawLabel(group, drawing)
   }
 
-  // Under the frame, above it at the bottom of the canvas, inside it when the frame fills the height
-  private static drawLabel(group: ReturnType<typeof select<SVGGElement, unknown>>, { visible, label, canvas, unit }: SelectionDrawing): void {
+  private static placeHandles(drawing: SelectionDrawing, size: number): PlacedHandle[] {
+    const { visible, canvas, unit } = drawing
+    const { width, height } = canvas
+    const frameWidth = visible.right - visible.left
+    const frameHeight = visible.bottom - visible.top
+
+    return drawing.handles.map((handle) => {
+      // A handle on the edge of the canvas comes in by half its visible size
+      const x = Math.min(width - size / 2, Math.max(size / 2, handle.x))
+      const y = Math.min(height - size / 2, Math.max(size / 2, handle.y))
+      const rawHit = (handle.index < 4 ? drawing.cornerHitSize : drawing.sideHitSize) * unit
+      let hitWidth = Math.min(width, Math.max(size, rawHit))
+      let hitHeight = Math.min(height, Math.max(size, rawHit))
+
+      // Cap the perpendicular span of side handles so thin frames keep an interior drag zone
+      if (handle.index === 4 || handle.index === 6) {
+        hitHeight = Math.min(height, Math.max(size, Math.min(rawHit, frameHeight / 2)))
+      }
+      else if (handle.index === 5 || handle.index === 7) {
+        hitWidth = Math.min(width, Math.max(size, Math.min(rawHit, frameWidth / 2)))
+      }
+
+      // Keep edge hit targets inside the viewBox at full size
+      const hitLeft = Math.max(0, Math.min(width - hitWidth, x - hitWidth / 2))
+      const hitTop = Math.max(0, Math.min(height - hitHeight, y - hitHeight / 2))
+
+      return { handle, x, y, hitLeft, hitTop, hitWidth, hitHeight }
+    })
+  }
+
+  private static measureTextWidth(textNode: SVGTextElement | null, label: string, fontSize: number): number {
+    const measured = typeof textNode?.getComputedTextLength === 'function' ? textNode.getComputedTextLength() : 0
+    return measured > 0 ? measured : label.length * fontSize * 0.6
+  }
+
+  // Under the frame, above it at the bottom of the canvas, or inside it clear of the handles when the frame fills the height
+  private static drawLabel(
+    group: ReturnType<typeof select<SVGGElement, unknown>>,
+    { visible, label, canvas, unit }: SelectionDrawing,
+    handles: readonly PlacedHandle[],
+    handleSize: number,
+  ): void {
     const fontSize = LABEL_FONT_SIZE * unit
     const padding = LABEL_PADDING * unit
     const gap = LABEL_GAP * unit
     const height = fontSize + padding * 2
-    const below = visible.bottom + gap
-    const above = visible.top - gap - height
-    const y = below + height <= canvas.height ? below : above >= 0 ? above : visible.bottom - gap - height
-    const x = (visible.left + visible.right) / 2
+
+    const bottomHandles = handles.filter(({ handle }) => handle.index === 2 || handle.index === 3 || handle.index === 6)
+    const topHandles = handles.filter(({ handle }) => handle.index === 0 || handle.index === 1 || handle.index === 4)
+
+    const bottomClearBelow = Math.max(visible.bottom, ...bottomHandles.map(h => Math.max(h.hitTop + h.hitHeight, h.y + handleSize / 2)))
+    const bottomClearAbove = Math.min(visible.bottom, ...bottomHandles.map(h => Math.min(h.hitTop, h.y - handleSize / 2)))
+    const topClearAbove = Math.min(visible.top, ...topHandles.map(h => Math.min(h.hitTop, h.y - handleSize / 2)))
+    const topClearBelow = Math.max(visible.top, ...topHandles.map(h => Math.max(h.hitTop + h.hitHeight, h.y + handleSize / 2)))
+
+    const below = bottomClearBelow + gap
+    const above = topClearAbove - gap - height
+    const insideBottom = bottomClearAbove - gap - height
+    const insideCenter = (visible.top + visible.bottom - height) / 2
+
+    let y: number
+    if (below + height <= canvas.height) {
+      y = below
+    }
+    else if (above >= 0) {
+      y = above
+    }
+    else if (insideBottom >= topClearBelow + gap) {
+      y = insideBottom
+    }
+    else {
+      y = Math.max(0, Math.min(canvas.height - height, insideCenter))
+    }
+
+    const rawX = (visible.left + visible.right) / 2
 
     const background = group.append('rect')
+      .attr('class', 'selection-label-bg')
       .attr('y', y)
       .attr('height', height)
       .attr('rx', 3 * unit)
@@ -167,7 +253,7 @@ export class SelectionOverlayService {
       .attr('pointer-events', 'none')
     const text = group.append('text')
       .attr('class', 'selection-label')
-      .attr('x', x)
+      .attr('x', rawX)
       .attr('y', y + padding + fontSize * 0.85)
       .attr('text-anchor', 'middle')
       .attr('font-size', fontSize)
@@ -175,15 +261,96 @@ export class SelectionOverlayService {
       .attr('pointer-events', 'none')
       .style('font-variant-numeric', 'tabular-nums')
       .text(label)
-    const width = text.node()!.getComputedTextLength() + padding * 3
+
+    const width = this.measureTextWidth(text.node(), label, fontSize) + padding * 3
+    const margin = LABEL_EDGE_MARGIN * unit
+    const minX = Math.min(canvas.width / 2, width / 2 + margin)
+    const maxX = Math.max(canvas.width / 2, canvas.width - width / 2 - margin)
+    const x = Math.min(maxX, Math.max(minX, rawX))
+
+    text.attr('x', x)
     background.attr('x', x - width / 2).attr('width', width)
   }
 
-  static drawHover(svg: SVGSVGElement, rect: CanvasRect | null, unit: number): void {
+  static drawHover(svg: SVGSVGElement, rect: CanvasRect | null, unit: number, label?: string | null): void {
     select(svg).selectAll(`.${HOVER_CLASS}`).remove()
     if (!rect) {
       return
     }
-    select(svg).append('rect').attr('class', HOVER_CLASS).attr('x', rect.left).attr('y', rect.top).attr('width', rect.right - rect.left).attr('height', rect.bottom - rect.top).attr('fill', 'none').attr('stroke', 'var(--color-primary)').attr('stroke-width', unit).attr('pointer-events', 'none')
+    // Keep hover beneath the active selection so selection handles and labels stay unobstructed
+    const group = select(svg)
+      .insert('g', `.${SELECTION_CLASS}`)
+      .attr('class', HOVER_CLASS)
+      .attr('pointer-events', 'none')
+
+    group.append('rect')
+      .attr('x', rect.left)
+      .attr('y', rect.top)
+      .attr('width', rect.right - rect.left)
+      .attr('height', rect.bottom - rect.top)
+      .attr('fill', 'none')
+      .attr('stroke', 'var(--color-primary)')
+      .attr('stroke-opacity', 0.55)
+      .attr('stroke-width', HOVER_STROKE_WIDTH * unit)
+      .attr('stroke-dasharray', `${4 * unit} ${3 * unit}`)
+
+    if (!label) {
+      return
+    }
+
+    const viewBox = svg.viewBox?.baseVal
+    const canvasWidth = viewBox && viewBox.width > 0 ? viewBox.width : rect.right
+    const canvasHeight = viewBox && viewBox.height > 0 ? viewBox.height : rect.bottom
+    const visLeft = Math.max(0, rect.left)
+    const visTop = Math.max(0, rect.top)
+    const visRight = Math.min(canvasWidth, rect.right)
+    const visBottom = Math.min(canvasHeight, rect.bottom)
+    if (visRight <= visLeft || visBottom <= visTop) {
+      return
+    }
+
+    const fontSize = LABEL_FONT_SIZE * unit
+    const padding = LABEL_PADDING * unit
+    const gap = 4 * unit
+    const height = fontSize + padding * 2
+    const margin = LABEL_EDGE_MARGIN * unit
+
+    // Place small-inset hover names outside so they do not cover the island; larger frames show the label inside at the top
+    let y: number
+    if (visBottom - visTop < height + gap * 3) {
+      const above = visTop - gap - height
+      const below = visBottom + gap
+      y = above >= margin ? above : below + height <= canvasHeight - margin ? below : Math.max(margin, visTop + gap)
+    }
+    else {
+      y = visTop + gap
+    }
+
+    const rawX = (visLeft + visRight) / 2
+    const background = group.append('rect')
+      .attr('class', 'hover-label-bg')
+      .attr('y', y)
+      .attr('height', height)
+      .attr('rx', 3 * unit)
+      .attr('fill', 'var(--color-base-100)')
+      .attr('fill-opacity', 0.92)
+      .attr('stroke', 'var(--color-base-300)')
+      .attr('stroke-width', unit)
+    const text = group.append('text')
+      .attr('class', 'hover-label')
+      .attr('x', rawX)
+      .attr('y', y + padding + fontSize * 0.85)
+      .attr('text-anchor', 'middle')
+      .attr('font-size', fontSize)
+      .attr('fill', 'var(--color-base-content)')
+      .text(label)
+
+    const width = this.measureTextWidth(text.node(), label, fontSize) + padding * 3
+    const minX = Math.min(canvasWidth / 2, width / 2 + margin)
+    const maxX = Math.max(canvasWidth / 2, canvasWidth - width / 2 - margin)
+    const x = Math.min(maxX, Math.max(minX, rawX))
+
+    text.attr('x', x)
+    background.attr('x', x - width / 2).attr('width', width)
   }
 }

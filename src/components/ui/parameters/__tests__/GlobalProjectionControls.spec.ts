@@ -105,4 +105,13 @@ describe('globalProjectionControls', () => {
 
     expect(lock.attributes()).toMatchObject({ 'aria-label': 'Verrouiller les proportions', 'title': 'Verrouiller les proportions', 'aria-pressed': 'false' })
   })
+
+  it('localizes the width and height prefixes between French and English', async () => {
+    const { wrapper } = setup()
+    expect(wrapper.findAll('span.cursor-ew-resize').map(span => span.text())).toEqual(['L', 'H'])
+
+    i18n.global.locale.value = 'en'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('span.cursor-ew-resize').map(span => span.text())).toEqual(['W', 'H'])
+  })
 })

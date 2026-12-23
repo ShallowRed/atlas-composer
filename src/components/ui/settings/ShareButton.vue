@@ -15,6 +15,7 @@ const copied = computed(() => state.value === 'copied')
 const error = computed(() => state.value === 'error')
 
 const label = computed(() => t(copied.value ? (hasZones.value ? 'share.copiedWithoutZones' : 'share.copied') : error.value ? 'share.error' : 'share.button'))
+const statusAnnouncement = computed(() => (copied.value || error.value) ? label.value : '')
 
 function handleCopy() {
   void copy(copyShareableUrl)
@@ -22,27 +23,38 @@ function handleCopy() {
 </script>
 
 <template>
-  <button
-    class="btn btn-sm gap-2"
-    :class="{
-      'btn-success': copied,
-      'btn-error': error,
-    }"
-    :title="hasZones ? t('share.withoutZones') : undefined"
-    @click="handleCopy"
-  >
-    <i
-      v-if="!copied && !error"
-      class="ri-share-line"
-    />
-    <i
-      v-else-if="copied"
-      class="ri-check-line"
-    />
-    <i
-      v-else
-      class="ri-error-warning-line"
-    />
-    <span>{{ label }}</span>
-  </button>
+  <div class="inline-flex">
+    <button
+      type="button"
+      class="btn btn-sm gap-2"
+      :class="{
+        'btn-success': copied,
+        'btn-error': error,
+      }"
+      :title="hasZones ? t('share.withoutZones') : undefined"
+      @click="handleCopy"
+    >
+      <i
+        v-if="!copied && !error"
+        class="ri-share-line"
+        aria-hidden="true"
+      />
+      <i
+        v-else-if="copied"
+        class="ri-check-line"
+        aria-hidden="true"
+      />
+      <i
+        v-else
+        class="ri-error-warning-line"
+        aria-hidden="true"
+      />
+      <span>{{ label }}</span>
+    </button>
+    <span
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+    >{{ statusAnnouncement }}</span>
+  </div>
 </template>

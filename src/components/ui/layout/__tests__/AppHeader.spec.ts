@@ -16,7 +16,7 @@ describe('appHeader', () => {
     })
 
     const links = wrapper.findAll('nav a[href^="/"]').map(link => [link.attributes('href'), link.text()])
-    expect(links).toEqual([['/', 'App'], ['/atlas', 'Atlases'], ['/examples', 'Examples']])
+    expect(links).toEqual([['/', 'Editor'], ['/atlas', 'Atlases'], ['/examples', 'Examples']])
     expect(wrapper.find('nav span[aria-current="page"]').text()).toBe('About')
   })
 })

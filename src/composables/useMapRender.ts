@@ -58,6 +58,10 @@ export function useMapRender() {
   }
 
   function applyOverlays(svg: SVGSVGElement) {
+    for (const element of svg.querySelectorAll(':scope > .map-overlays, :scope > .graticule-overlays')) {
+      element.remove()
+    }
+
     const { width, height } = size.value
     const cartographer = geoDataStore.cartographer
 
@@ -73,6 +77,14 @@ export function useMapRender() {
       showGraticule: uiStore.showGraticule,
       customComposite: cartographer?.customComposite,
     })
+
+    // Keep editor interaction overlays above map overlays when overlays redraw in place
+    const editorOverlay = svg.querySelector(':scope > .map-hover, :scope > .map-selection')
+    if (editorOverlay) {
+      for (const layer of svg.querySelectorAll(':scope > .map-overlays, :scope > .graticule-overlays')) {
+        svg.insertBefore(layer, editorOverlay)
+      }
+    }
   }
 
   let basemapController: AbortController | null = null
