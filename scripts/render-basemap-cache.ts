@@ -8,9 +8,8 @@
  * of each map, which carries its fingerprint, and reads the build from the address of the index that the site requests.
  * A view that fails, with all its maps, stays out of the index and the site renders its basemaps: the script never fails the deployment.
  *
- * Terrain Tiles on AWS (https://github.com/tilezen/joerd/blob/master/docs/attribution.md): every source asks for its attribution,
- * GMTED2010 for a description of the modifications, and ETOPO1 for a notice of the material of the US Government in a
- * derived work. The full attribution of the relief in src/core/basemap/sources.ts names the sources and the shading.
+ * Copernicus WorldDEM-30, the global source of Mapterhorn, asks for a notice of the modified model and for a sentence on liability,
+ * and OpenStreetMap for its attribution. The full attribution of the relief in src/core/basemap/sources.ts holds them.
  */
 
 import type { Browser } from 'playwright'
@@ -23,7 +22,7 @@ import { preview } from 'vite'
 import { logger } from '#scripts/utils/logger'
 import registry from '../configs/atlas-registry.json' with { type: 'json' }
 import { BASEMAP_CACHE_DIRECTORY, CACHED_PIXEL_RATIOS, FINGERPRINT_ATTRIBUTE } from '../src/core/basemap/cache.js'
-import { BASEMAP_SOURCE_DEFINITIONS, rasterTilesPrefix } from '../src/core/basemap/sources.js'
+import { BASEMAP_SOURCE_DEFINITIONS, sourceAddresses } from '../src/core/basemap/sources.js'
 
 const ATTEMPTS = 3
 const MAP_TIMEOUT = 60_000
@@ -36,8 +35,8 @@ const INDEX_PATTERN = new RegExp(`${BASEMAP_CACHE_DIRECTORY}/([^/]+)/index\\.jso
 // A map of the view, and its complete images: a map keeps its previous image under the new one until the new one is decoded, so the last image is the current one
 const MAP_PLOT = '.map-plot'
 const COMPLETE_IMAGE = `svg image[${FINGERPRINT_ATTRIBUTE}]`
-// The page reaches the preview server and the tiles of the relief only, and the run writes what it rendered into the deployed site
-const RELIEF_TILES = rasterTilesPrefix(BASEMAP_SOURCE_DEFINITIONS.relief)
+// The page reaches the preview server and the addresses of the relief only, and the run writes what it rendered into the deployed site
+const RELIEF_ADDRESSES = sourceAddresses(BASEMAP_SOURCE_DEFINITIONS.relief)
 
 interface RenderedView {
   build: string
@@ -63,7 +62,7 @@ async function renderView(browser: Browser, url: string, pixelRatio: number): Pr
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: pixelRatio, serviceWorkers: 'block' })
   try {
     const siteOrigin = new URL(url).origin
-    await context.route('**/*', route => new URL(route.request().url()).origin === siteOrigin || route.request().url().startsWith(RELIEF_TILES)
+    await context.route('**/*', route => new URL(route.request().url()).origin === siteOrigin || RELIEF_ADDRESSES.some(address => route.request().url().startsWith(address))
       ? route.continue()
       : route.abort())
     const page = await context.newPage()

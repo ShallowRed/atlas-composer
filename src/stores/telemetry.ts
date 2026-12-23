@@ -8,6 +8,7 @@ import { actionEvent, pageViewEvent } from '@/core/telemetry/audience'
 import { PUBLISHED_HOSTS, UMAMI_WEBSITE_ID } from '@/core/telemetry/endpoints'
 import { readAudienceChoice, writeAudienceChoice } from '@/services/storage/audience-choice'
 import { sendAudienceEvent } from '@/services/telemetry/audience-client'
+import { sendErrorReport } from '@/services/telemetry/error-reporting'
 
 type VisitedRoute = Pick<RouteLocationNormalized, 'matched' | 'query'> & { name?: RouteLocationNormalized['name'] | null }
 
@@ -16,7 +17,7 @@ function pagePath({ name, matched }: VisitedRoute): string {
   return name === 'not-found' ? '/not-found' : matched.at(-1)!.path
 }
 
-// What the site tells about its use. Components, composables and stores reach the services of src/services/telemetry/ through it,
+// What the site tells about its use and its unexpected errors. Components, composables and stores reach the services of src/services/telemetry/ through it,
 // and it imports no other store
 export const useTelemetryStore = defineStore('telemetry', () => {
   const isCounted = ref(true)
@@ -73,6 +74,13 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     }
   }
 
+  // An exception that no code turned into a precise message for the person. The refusal to be counted is about the audience only
+  function reportError(error: unknown): void {
+    if (PUBLISHED_HOSTS.includes(window.location.hostname)) {
+      sendErrorReport(error, lastPath ?? '/')
+    }
+  }
+
   function setCounted(value: boolean): Result<void, StorageError> {
     const written = writeAudienceChoice(value)
     if (written.ok) {
@@ -81,5 +89,5 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     return written
   }
 
-  return { isCounted: readonly(isCounted), countPageView, countAction, countOpening, setCounted }
+  return { isCounted: readonly(isCounted), countPageView, countAction, countOpening, reportError, setCounted }
 })

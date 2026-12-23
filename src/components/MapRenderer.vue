@@ -11,11 +11,15 @@ import { useSliderState } from '@/composables/useSliderState'
 import { useTerritoryCursor } from '@/composables/useTerritoryCursor'
 import { TRANSITION_DURATION } from '@/config/transitions'
 import { useGeoDataStore } from '@/stores/geoData'
+import { useTelemetryStore } from '@/stores/telemetry'
+import { useUIStore } from '@/stores/ui'
 import { logger } from '@/utils/logger'
 
 const debug = logger.vue.component
 
 const geoDataStore = useGeoDataStore()
+const telemetryStore = useTelemetryStore()
+const uiStore = useUIStore()
 const mapContainer = ref<HTMLElement>()
 
 const { size, renderSvg, applyOverlays, applyBasemap, dispose: disposeBasemap, basemapResult, basemapLoading } = useMapRender()
@@ -51,6 +55,9 @@ const { isSliderActive } = useSliderState()
 const { selectedTerritory, selectTerritory, clearSelection } = useSelectedTerritory()
 
 const isInDragOperation = computed(() => _isDragging.value || isDraggingCorner.value || isSliderActive.value)
+
+// The outlines hold the place of the territories until the basemap shows them
+const hidesOutlines = computed(() => !uiStore.showOutlines && uiStore.basemap !== 'none' && !basemapLoading.value && basemapResult.value?.ok === true)
 
 const cursorStyle = computed(() => _isDragging.value ? 'grabbing' : 'default')
 
@@ -166,6 +173,7 @@ async function renderMap() {
   catch (err) {
     error.value = err instanceof Error ? err.message : 'Error rendering map'
     console.error('Error rendering map', err)
+    telemetryStore.reportError(err)
   }
   finally {
     isLoading.value = false
@@ -248,6 +256,7 @@ function handleKeydown(event: KeyboardEvent) {
       :class="{
         'map-ready': !isLoading && !error,
         'map-loading': isLoading || error,
+        'map-plot--without-outlines': hidesOutlines,
       }"
       :style="{
         display: 'flex',
@@ -333,6 +342,10 @@ function handleKeydown(event: KeyboardEvent) {
 /* The handles on the edge of the canvas stay whole */
 .map-plot--editable > :deep(svg) {
   overflow: visible;
+}
+
+.map-plot--without-outlines > :deep(svg g.borders) {
+  visibility: hidden;
 }
 
 .map-plot--editable:focus {

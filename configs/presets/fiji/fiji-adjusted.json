@@ -33,7 +33,7 @@
           0
         ],
         "pixelClipExtent": [
-          -215,
+          -230,
           -230,
           215,
           230
@@ -41,12 +41,12 @@
       },
       "bounds": [
         [
-          177,
+          176.91,
           -20.8
         ],
         [
           -178.2,
-          -16
+          -15.94
         ]
       ]
     },
@@ -95,10 +95,10 @@
         "family": "CYLINDRICAL",
         "parameters": {
           "center": [
-            174.61,
-            -21.69
+            174.633,
+            -21.736
           ],
-          "scaleMultiplier": 4
+          "scaleMultiplier": 100
         }
       },
       "layout": {

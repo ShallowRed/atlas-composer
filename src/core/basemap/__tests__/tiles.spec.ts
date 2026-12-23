@@ -6,7 +6,7 @@ import { d3ProjectionFactories } from '@atlas-composer/projection-loader/helpers
 import { geoAzimuthalEqualArea, geoConicEqualArea, geoEquirectangular, geoMercator, geoNaturalEarth1, geoStereographic } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 import { readCompositeSources } from '@/__tests__/test-utils'
-import { coverFrame, limitTiles, MAX_FRAME_TILES, tileOf, zoomForFrame } from '@/core/basemap'
+import { coverFrame, limitTiles, MAX_FRAME_TILES, straightLines, tileOf, zoomForFrame } from '@/core/basemap'
 import { invertOnGlobe } from '@/core/frames'
 
 const tile = (point: [number, number], zoom: number) => tileOf(point, zoom).map(Math.floor)
@@ -21,7 +21,7 @@ function framesOf(config: ReturnType<typeof readCompositeSources>[number]['confi
 
 // The tiles of a frame, the coverage run to its end in one go
 function tilesForFrame(projection: InvertibleProjection, extent: Extent, zoom: number): Array<[number, number]> {
-  const coverage = coverFrame(projection, extent, zoom)
+  const coverage = coverFrame(projection, extent, zoom, 1)
   let step = coverage.next()
   while (!step.done) {
     step = coverage.next()
@@ -102,6 +102,29 @@ describe('limitTiles', () => {
     expect(asked.length).toBeGreaterThan(1000)
     expect(tiles.length).toBeLessThanOrEqual(MAX_FRAME_TILES)
     expect(new Set(tiles.map(String))).toEqual(new Set(tilesForFrame(stereographic, extent, zoom).map(String)))
+  })
+})
+
+describe('straightLines', () => {
+  it('adds points along a long segment, on the straight line of the grid', () => {
+    const [line] = straightLines([[{ x: 0, y: 0 }, { x: 4096, y: 2048 }]], 1, 2, 4096)
+    expect(line).toHaveLength(33)
+    expect(line!.every(({ x, y }) => y === x / 2)).toBe(true)
+    expect(line!.at(-1)).toEqual({ x: 4096, y: 2048 })
+  })
+
+  it('leaves short segments as they are', () => {
+    const line = [{ x: 10, y: 10 }, { x: 100, y: 20 }, { x: 60, y: 90 }]
+    expect(straightLines([line], 1, 2, 4096)).toEqual([line])
+  })
+
+  it.each([
+    ['the only tile of the world', 0, 0, [0, 4096]],
+    ['the first tile of a zoom', 0, 1, [0, 4160]],
+    ['the last tile of a zoom', 1, 1, [-64, 4096]],
+  ] as const)('stops at the edges of the world in %s', (_name, tileX, zoom, expected) => {
+    const xs = straightLines([[{ x: -64, y: 0 }, { x: 4160, y: 0 }]], tileX, zoom, 4096)[0]!.map(({ x }) => x)
+    expect([Math.min(...xs), Math.max(...xs)]).toEqual(expected)
   })
 })
 

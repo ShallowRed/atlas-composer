@@ -1,6 +1,6 @@
 // @vitest-environment node
 import type { AreaGeometry, Ring } from '@atlas-composer/preset-library'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -55,7 +55,7 @@ describe('atlas-composer territories', () => {
   })
 
   it('should name the territories without polygon at 50m, whose islands Natural Earth draws at 10m only', () => {
-    expect(warningsOf(['territories', 'brazil'])).toBe('Left out, without polygon at 50m, drawn at 10m: BR-FN, BR-SPP, BR-TMV\n')
+    expect(warningsOf(['territories', 'brazil'])).toBe('Left out, without polygon at 50m, drawn at 10m: BR-FN, BR-TMV\n')
     expect(warningsOf(['territories', 'brazil', '--resolution', '10m'])).toBe('')
   })
 
@@ -79,6 +79,18 @@ describe('atlas-composer territories', () => {
     const portugal = (resolution: string) => JSON.parse(run(['territories', 'portugal', '--resolution', resolution])) as typeof collection
 
     expect(vertexCount(portugal('10m'))).toBeGreaterThan(2 * vertexCount(portugal('50m')))
+  })
+
+  it('should give the territories made of islands the coasts of the preset library at 10m', () => {
+    const coasts = JSON.parse(readFileSync('configs/coastlines.json', 'utf8')) as typeof collection
+    const written = JSON.parse(run(['territories', 'brazil', '--resolution', '10m'])) as typeof collection
+    const polygonsOf = ({ features }: typeof collection, code: string) => ringsOf(features.find(({ properties }) => properties.code === code)!.geometry)
+
+    for (const code of ['BR-FN', 'BR-SPP', 'BR-TMV']) {
+      // The library orients the rings as d3-geo reads them, and the command as RFC 7946 asks
+      const rounded = polygonsOf(written, code).map(polygon => polygon.map(ring => ring.map(position => position.map(value => Number(value.toFixed(5))))))
+      expect(rounded, code).toEqual(polygonsOf(coasts, code).map(polygon => polygon.map(ring => [...ring].reverse())))
+    }
   })
 
   it('should refuse --out, which compose reads', () => {

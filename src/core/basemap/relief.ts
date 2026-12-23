@@ -9,7 +9,6 @@ const SIN_ZENITH = Math.sin(ZENITH)
 const COS_AZIMUTH = Math.cos(AZIMUTH)
 const SIN_AZIMUTH = Math.sin(AZIMUTH)
 const SHADE_CONTRAST = 0.9
-const SEA: Rgb = [0xC4, 0xD9, 0xE3]
 const TINTS: Array<[number, Rgb]> = [
   [0, [0xA8, 0xC4, 0x96]],
   [300, [0xC8, 0xD2, 0x9E]],
@@ -17,22 +16,27 @@ const TINTS: Array<[number, Rgb]> = [
   [2000, [0xC9, 0xB4, 0x9A]],
   [3500, [0xF2, 0xF2, 0xF0]],
 ]
+const css = (rgb: Rgb) => `rgb(${rgb.join(', ')})`
+// Under the relief, which leaves the ground at or below 0 meters transparent
+export const WATER_COLOR = css([0xC4, 0xD9, 0xE3])
+export const FLAT_LAND_COLOR = css(TINTS[0]![1])
 const NEIGHBORS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] as const
 const TINT_STEP = 10
 
-// The altitude in meters of each pixel of a Terrarium tile, from the bytes of its decoded PNG
-export function terrariumElevations(pixels: ArrayLike<number>, channels: number): Float32Array {
-  const elevations = new Float32Array(pixels.length / channels)
+// The altitude in meters of each pixel of a Terrarium tile, from its bytes in groups of four
+export function terrariumElevations(pixels: ArrayLike<number>, order: 'RGB' | 'BGR'): Float32Array {
+  const [red, blue] = order === 'RGB' ? [0, 2] : [2, 0]
+  const elevations = new Float32Array(pixels.length / 4)
   for (let i = 0; i < elevations.length; i++) {
-    const o = i * channels
-    elevations[i] = pixels[o]! * 256 + pixels[o + 1]! + pixels[o + 2]! / 256 - 32768
+    const o = i * 4
+    elevations[i] = pixels[o + red]! * 256 + pixels[o + 1]! + pixels[o + blue]! / 256 - 32768
   }
   return elevations
 }
 
-// The factor of the slopes: the pixel of a lower zoom averages the slopes of a larger area, which flattens the relief
-export function reliefExaggeration(zoom: number): number {
-  return 2 ** (Math.max(0, 12 - zoom) / 2)
+// The factor of the slopes: the pixel of a lower zoom averages the slopes of a larger area, which flattens the relief. A tile of 512 pixels has the resolution of the tiles of 256 pixels one zoom above
+export function reliefExaggeration(zoom: number, tileSize: number): number {
+  return 2 ** (Math.max(0, 12 - zoom - Math.log2(tileSize / 256)) / 2)
 }
 
 function tint(elevation: number): Rgb {
@@ -78,14 +82,14 @@ function padded(elevations: Map<string, Float32Array | null>, x: number, y: numb
   return { grid, complete }
 }
 
-// Shades the tile x,y of a zoom by the method of Horn, with its neighbors at its edges, and tints it by altitude; complete tells whether each neighbor on the globe was present
+// Shades the tile x,y of a zoom by the method of Horn, with its neighbors at its edges, and tints it by altitude; a pixel at or below 0 meters is transparent, and complete tells whether each neighbor on the globe was present
 export function shadeTile(elevations: Map<string, Float32Array | null>, x: number, y: number, { n, zoom, tileSize }: { n: number, zoom: number, tileSize: number }): { pixels: Uint8ClampedArray, complete: boolean } | null {
   if (!elevations.get(`${x},${y}`)) {
     return null
   }
   const { grid, complete } = padded(elevations, x, y, n, tileSize)
   const width = tileSize + 2
-  const exaggeration = reliefExaggeration(zoom)
+  const exaggeration = reliefExaggeration(zoom, tileSize)
   const pixels = new Uint8ClampedArray(tileSize * tileSize * 4)
   const lastTint = TINT_TABLE.length / 3 - 1
   for (let row = 0; row < tileSize; row++) {
@@ -99,10 +103,6 @@ export function shadeTile(elevations: Map<string, Float32Array | null>, x: numbe
       const elevation = grid[middle + column + 1]!
       const o = (row * tileSize + column) * 4
       if (elevation <= 0) {
-        pixels[o] = SEA[0]
-        pixels[o + 1] = SEA[1]
-        pixels[o + 2] = SEA[2]
-        pixels[o + 3] = 255
         continue
       }
       const a = grid[above + column]!

@@ -4,11 +4,11 @@ Atlas Composer combines a Vue 3, Pinia and d3 editor with five npm packages in `
 
 ## Framing
 
-The maintainer set this framing on 2026-11-27 as a working hypothesis, to revisit when one of the triggers below appears or at the next architecture audit (including the split into four parts).
+The maintainer set this framing on 2026-11-27, and its rule on aberrant files on 2026-12-23, as a working hypothesis, to revisit when one of the triggers below appears or at the next architecture audit (including the split into four parts).
 
 The critical characteristics are geometric accuracy, format compatibility, dependency safety, module boundaries, maintainability and rendering speed. A bilingual interface is maintained; accessibility is a target; loader bundle weight is secondary; privacy is not critical.
 
-Format compatibility has two stages. While adoption is low, breaking changes are allowed and announced in the changelog. Each file carries its format `version` (`1.x` in `packages/specification/schemas/composite-projection.schema.json`), separate from `@atlas-composer/specification`'s npm version: a change that makes the new schema reject a valid file, or changes the meaning of an accepted file, bumps both major versions; an optional addition bumps both minor versions. Production use, downstream dependence on the format or recurring compatibility work moves the project to a stable stage with a deprecation window.
+Format compatibility has two stages. While adoption is low, breaking changes are allowed and announced in the changelog. Each file carries its format `version` (`1.x` in `packages/specification/schemas/composite-projection.schema.json`), separate from `@atlas-composer/specification`'s npm version: a change that makes the new schema reject a valid file, or changes the meaning of an accepted file, bumps both major versions; an optional addition bumps both minor versions. A file is aberrant when it holds a coordinate that designates no place on the globe, such as bounds beyond 180° of longitude, or a size that no real composition reaches, such as more than 1000 territories. Rejecting it is a fix: it bumps the npm major version alone, and the changelog names what is rejected. The files of `packages/specification/__tests__/fixtures/valid` are the reference for this distinction: a change that rejects one of them bumps both major versions. Production use, downstream dependence on the format or recurring compatibility work moves the project to a stable stage with a deprecation window.
 
 Priorities by part:
 
@@ -17,15 +17,15 @@ Priorities by part:
 - Runtime libraries (`@atlas-composer/projection-core`, `@atlas-composer/projection-loader`): accuracy, compatibility and dependency safety. They have no production dependencies beyond `d3-geo` as a loader peer dependency; adding one requires maintainer approval. `size-limit` stays an error in `pnpm check`; raising the limit for a justified feature is allowed and documented in its changeset.
 - Data and CLI (`@atlas-composer/preset-library`, `@atlas-composer/cli`): accuracy (verified by `.github/workflows/gis.yml`), compatibility of public preset IDs and CLI options, and CLI dependency safety.
 
-The app is layered by technical role ([Layers and boundaries](#layers-and-boundaries)); a feature touching every layer is the signal to revisit that split at the next audit. The loader is a microkernel: its core validates configs and composes sub-projections while callers register projection factories. Data preparation is a pipeline from `configs/atlases/` and `world-atlas` to site topologies and CLI GeoJSON; defects are fixed in the step that produces them.
+The app is layered by technical role ([Layers and boundaries](#layers-and-boundaries)); a feature touching every layer is the signal to revisit that split at the next audit. The loader is a microkernel: its core validates configs and composes sub-projections while callers register projection factories. Data preparation is a pipeline from `configs/atlases/`, `configs/coastlines.json` and `world-atlas` to site topologies and CLI GeoJSON; defects are fixed in the step that produces them.
 
 ## Layers and boundaries
 
 `eslint.config.js` enforces one-way dependencies from UI down to domain:
 
 - `src/core/`: framework-free domain logic without I/O (registries, projections, positioning, preset conversion, zones, geometry, basemap math). No Vue, vue-i18n, Pinia, stores, services, `fetch`, `localStorage` or `sessionStorage`.
-- `src/services/`: I/O and rendering (configs, geodata, d3 rendering, files). No Pinia, stores, `src/i18n/`, vue-i18n or UI imports; actions pass the locale as an argument. `JsonFileLoader` reads the site's JSON files, `src/services/storage/` reads and writes the saved composition and the refusal to be counted in the browser storage, and `src/services/telemetry/` sends the audience events.
-- `src/stores/`: Pinia state and use cases (one concept per store), reading locale from `src/i18n/`. Cross-store actions are in `src/stores/composition.ts`, which imports the other stores; cycles fail `pnpm check:dead-code`. `src/stores/saved-composition.ts` reads the `geoData` and `ui` stores to write the saved composition; `src/stores/composition.ts` imports it, and the reverse import would form a cycle. `src/stores/history.ts` holds the steps of undo and redo under the same constraint. `src/stores/telemetry.ts` is the only way to the audience measurement for the other layers, and imports no store. `exportConfiguration` in `src/stores/geoData.ts` reads the stores whose state makes up the composition file.
+- `src/services/`: I/O and rendering (configs, geodata, d3 rendering, files). No Pinia, stores, `src/i18n/`, vue-i18n or UI imports; actions pass the locale as an argument. `JsonFileLoader` reads the site's JSON files, `src/services/rendering/elevation-tiles.ts` reads the altitudes of the relief without a canvas, `src/services/storage/` reads and writes the saved composition and the refusal to be counted in the browser storage, and `src/services/telemetry/` sends the audience events and the error reports.
+- `src/stores/`: Pinia state and use cases (one concept per store), reading locale from `src/i18n/`. Cross-store actions are in `src/stores/composition.ts`, which imports the other stores; cycles fail `pnpm check:dead-code`. `src/stores/saved-composition.ts` reads the `geoData` and `ui` stores to write the saved composition; `src/stores/composition.ts` imports it, and the reverse import would form a cycle. `src/stores/history.ts` holds the steps of undo and redo under the same constraint. `src/stores/telemetry.ts` is the only way to the audience measurement and to the error reports for the other layers, and imports no store. `exportConfiguration` in `src/stores/geoData.ts` reads the stores whose state makes up the composition file.
 - `src/composables/`: UI logic; may call `src/services/rendering/` only.
 - `src/components/` and `src/views/`: DOM rendering; no service imports.
 
@@ -46,7 +46,7 @@ The app uses daisyUI 5 components first, then Tailwind utilities with daisyUI co
 
 ## Workspace packages
 
-The app depends at runtime on `@atlas-composer/specification` (schema, types, `validateConfig`), `@atlas-composer/projection-core` (sub-projection composition) and `@atlas-composer/projection-loader` (examples page; its bundle includes the first two). `@atlas-composer/preset-library` publishes a catalog built from `configs/atlas-registry.json`, the atlas configs and schema, the presets and `buildTerritories`. `@atlas-composer/cli` writes GeoJSON and PROJ pipelines from them.
+The app depends at runtime on `@atlas-composer/specification` (schema, types, `validateConfig`), `@atlas-composer/projection-core` (sub-projection composition) and `@atlas-composer/projection-loader` (examples page; its bundle includes the first two). `@atlas-composer/preset-library` publishes a catalog built from `configs/atlas-registry.json`, the atlas configs and schema, the presets, the coasts of the islands and `buildTerritories`. `@atlas-composer/cli` writes GeoJSON and PROJ pipelines from them.
 
 Workspace imports resolve through each package's `exports` field (`dist/`). Run `pnpm build:packages` after editing a package.
 
@@ -73,6 +73,10 @@ A step of the history is a `CompositionState`, read from the stores by `src/stor
 ### Audience measurement
 
 The published site posts its page views and the actions of the `AudienceAction` catalogue (`src/core/telemetry/audience.ts`) to the author's Umami server, without cookie or script. It sends the declared path of the route, the `utm_source` and `utm_campaign` labels, the origin of the previous site, the language of the browser, identifiers of the registry and listed values: the address of a shared link, a zone name or a file name never enters an event. `src/core/telemetry/endpoints.ts` holds the server, the website identifier and the hosts whose visits count, and `scripts/vite-plugins.ts` reads the server for the Content Security Policy. A new measured value also enters the list of `src/views/PrivacyView.vue`, where a visitor can refuse to be counted.
+
+### Error reports
+
+The published site sends its unexpected errors to the author's GlitchTip server: an exception that no code handles, and one that a `catch` turns into a generic message (`reportError` of `src/stores/telemetry.ts`). A failure that has its own code, such as an unreachable file, is told to the person and stays in the browser. `src/services/telemetry/error-reporting.ts` leaves out the errors of the browser, of its extensions and of the network, sends at most ten different errors per load of the page, and loads `error-client.ts` with the library at the first one. `keptErrorEvent` (`src/core/telemetry/error-event.ts`) rebuilds each report from a list of fields: type, message and stack of the exception, declared path of the route, browser and commit of the site; a new field also enters the list of `src/views/PrivacyView.vue`. A message goes to the server, so it holds identifiers and never a text that the person wrote.
 
 ### Import, export and shared links
 

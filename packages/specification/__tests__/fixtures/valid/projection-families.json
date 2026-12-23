@@ -1,0 +1,53 @@
+{
+  "version": "1.1",
+  "metadata": {
+    "atlasId": "france",
+    "notes": "Every projection family of format 1.1. PROJECTION_CATALOG has no projection for POLYCONIC, POLYHEDRAL and MISCELLANEOUS, so these territories name equirectangular, which the loader can draw"
+  },
+  "referenceScale": 2700,
+  "canvasDimensions": { "width": 960, "height": 500 },
+  "territories": [
+    {
+      "code": "FR-MET",
+      "name": "France métropolitaine",
+      "projection": { "id": "conic-conformal", "family": "CONIC", "parameters": { "rotate": [-3, 0], "center": [0, 46.5], "parallels": [44, 49] } },
+      "layout": { "translateOffset": [0, 0] }
+    },
+    {
+      "code": "FR-GP",
+      "name": "Guadeloupe",
+      "projection": { "id": "mercator", "family": "CYLINDRICAL", "parameters": { "center": [-61.46, 16.14] } },
+      "layout": { "translateOffset": [0, 0] }
+    },
+    {
+      "code": "FR-GF",
+      "name": "Guyane",
+      "projection": { "id": "azimuthal-equal-area", "family": "AZIMUTHAL", "parameters": { "rotate": [53, -4] } },
+      "layout": { "translateOffset": [0, 0] }
+    },
+    {
+      "code": "FR-NC",
+      "name": "Nouvelle-Calédonie",
+      "projection": { "id": "natural-earth", "family": "PSEUDOCYLINDRICAL", "parameters": { "rotate": [-165.5, 0] } },
+      "layout": { "translateOffset": [0, 0] }
+    },
+    {
+      "code": "FR-RE",
+      "name": "La Réunion",
+      "projection": { "id": "equirectangular", "family": "POLYCONIC", "parameters": { "center": [55.53, -21.13] } },
+      "layout": { "translateOffset": [0, 0] }
+    },
+    {
+      "code": "FR-YT",
+      "name": "Mayotte",
+      "projection": { "id": "equirectangular", "family": "POLYHEDRAL", "parameters": { "center": [45.16, -12.82] } },
+      "layout": { "translateOffset": [0, 0] }
+    },
+    {
+      "code": "FR-MQ",
+      "name": "Martinique",
+      "projection": { "id": "equirectangular", "family": "MISCELLANEOUS", "parameters": { "center": [-61.02, 14.64] } },
+      "layout": { "translateOffset": [0, 0] }
+    }
+  ]
+}

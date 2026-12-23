@@ -261,6 +261,7 @@ export const useCompositionStore = defineStore('composition', () => {
       if (isSuperseded()) {
         return ok(undefined)
       }
+      telemetryStore.reportError(error)
       return fail({ code: 'INITIALIZATION_FAILED', reason: failureReason(error) })
     }
   }
@@ -307,6 +308,7 @@ export const useCompositionStore = defineStore('composition', () => {
         return ok(undefined)
       }
       appStore.setFailed()
+      telemetryStore.reportError(error)
       return err({ code: 'PRESET_APPLICATION_FAILED', presetId, reason: failureReason(error) })
     }
   }
@@ -358,6 +360,7 @@ export const useCompositionStore = defineStore('composition', () => {
       if (isAtlasChanged()) {
         return ok(undefined)
       }
+      telemetryStore.reportError(error)
       return err({ code: 'IMPORT_APPLICATION_FAILED', reason: failureReason(error) })
     }
   }

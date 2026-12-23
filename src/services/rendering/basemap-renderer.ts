@@ -1,16 +1,19 @@
+import type { CanvasDimensions } from '@atlas-composer/specification'
 import type { BasemapSource, BasemapSourceDefinition, PlaceLabel, VectorPalette } from '@/core/basemap'
-import type { ProjectionFrame } from '@/core/frames'
+import type { Extent, ProjectionFrame } from '@/core/frames'
 import type { CanvasRect } from '@/core/positioning'
 import type { BasemapError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
+import { inExtent } from '@atlas-composer/projection-core'
 import { VectorTile } from '@mapbox/vector-tile'
 import { geoPath } from 'd3-geo'
-import { decode as decodePng } from 'fast-png'
 import { PbfReader } from 'pbf'
-import { BASEMAP_CACHE_DIRECTORY, BASEMAP_SOURCE_DEFINITIONS, coverFrame, labelsToDraw, limitTiles, sampleTiles, shadeTile, terrariumElevations, tilePositions, zoomForFrame } from '@/core/basemap'
-import { clampExtent } from '@/core/frames'
+import { BASEMAP_CACHE_DIRECTORY, BASEMAP_SOURCE_DEFINITIONS, coverFrame, FLAT_LAND_COLOR, labelsToDraw, limitTiles, NORTH_CAP, sampleTiles, shadeTile, straightLines, tilePositions, tileUrl, WATER_COLOR, zoomForFrame } from '@/core/basemap'
+import { clampExtent, hasNonEmptyExtent, pixelExtent, withClipExtent, withPrecision } from '@/core/frames'
 import { err, ok } from '@/core/types/result'
 import { JsonFileLoader } from '@/services/data/json-file-loader'
+import { elevationTile } from '@/services/rendering/elevation-tiles'
+import { TileCache } from '@/services/rendering/tile-cache'
 
 export interface BasemapRenderOptions {
   width: number
@@ -34,71 +37,22 @@ type VectorLayers = Record<string, VectorFeature[]>
 
 const VECTOR_LAYERS = ['water', 'landcover', 'landuse', 'waterway', 'transportation', 'boundary', 'place'] as const
 const RASTER_CACHE_BYTES = 48 * 1024 * 1024
-const RELIEF_CACHE_BYTES = 32 * 1024 * 1024
+const SHADED_CACHE_BYTES = 32 * 1024 * 1024
 const VECTOR_CACHE_TILES = 256
 // Time after which a render goes back to the event loop
 const TIME_BUDGET_MS = 8
 
 class Interrupted extends Error {}
 
-// Least recently used entries leave first once the total weight exceeds the limit
-class TileCache<V> {
-  private entries = new Map<string, { value: V, weight: number }>()
-  private total = 0
-  private readonly limit: number
-
-  constructor(limit: number) {
-    this.limit = limit
-  }
-
-  get(key: string): V | undefined {
-    const entry = this.entries.get(key)
-    if (entry) {
-      this.entries.delete(key)
-      this.entries.set(key, entry)
-    }
-    return entry?.value
-  }
-
-  set(key: string, value: V, weight: number): void {
-    this.delete(key)
-    this.entries.set(key, { value, weight })
-    this.total += weight
-    for (const [oldest, entry] of this.entries) {
-      if (this.total <= this.limit || oldest === key) {
-        break
-      }
-      this.entries.delete(oldest)
-      this.total -= entry.weight
-    }
-  }
-
-  weigh(key: string, weight: number): void {
-    const entry = this.entries.get(key)
-    if (entry) {
-      this.set(key, entry.value, weight)
-    }
-  }
-
-  delete(key: string): void {
-    const entry = this.entries.get(key)
-    if (entry) {
-      this.entries.delete(key)
-      this.total -= entry.weight
-    }
-  }
-}
-
 // Shared by every map: a request follows no map's signal, so the interruption of one map leaves the others their tiles
 const rasterTiles = new TileCache<Promise<Blob | null>>(RASTER_CACHE_BYTES)
 const vectorTiles = new TileCache<Promise<VectorLayers | null>>(VECTOR_CACHE_TILES)
-const elevationTiles = new TileCache<Promise<Float32Array | null>>(RELIEF_CACHE_BYTES)
 // A shaded tile whose neighbors were all present: the edge of a tile depends on its neighbors
-const shadedTiles = new TileCache<Uint8ClampedArray>(RELIEF_CACHE_BYTES)
+const shadedTiles = new TileCache<Uint8ClampedArray>(SHADED_CACHE_BYTES)
 const tileJsonTemplates = new Map<string, Promise<string | null>>()
 
 // The images of the basemaps of the initial views, rendered at deployment
-const CACHE_DIRECTORY = `${BASEMAP_CACHE_DIRECTORY}/${import.meta.env.VITE_BASEMAP_BUILD_ID ?? 'dev'}`
+const CACHE_DIRECTORY = `${BASEMAP_CACHE_DIRECTORY}/${import.meta.env.VITE_COMMIT_SHA ?? 'dev'}`
 const FINGERPRINT_PATTERN = /^[a-z0-9-]+$/
 let cachedFingerprints: Promise<Set<string>> | null = null
 
@@ -130,10 +84,6 @@ export async function cachedBasemap(fingerprint: string, signal: AbortSignal): P
   }
 }
 
-function tileUrl(template: string, zoom: number, x: number, y: number): string {
-  return template.replace('{z}', String(zoom)).replace('{x}', String(x)).replace('{y}', String(y))
-}
-
 // A tile that the network or the service refuses, or whose body does not read, leaves its area empty
 async function fetchBody<T>(url: string, read: (response: Response) => Promise<T>): Promise<T | null> {
   try {
@@ -163,33 +113,6 @@ function rasterTile(url: string): Promise<Blob | null> {
   return promise
 }
 
-// Browsers that resist fingerprinting add noise to the pixels that a canvas reads back, and one unit of red is 256 meters: the PNG is decoded without a canvas
-function elevationTile(url: string): Promise<Float32Array | null> {
-  const cached = elevationTiles.get(url)
-  if (cached) {
-    return cached
-  }
-  const promise = fetchBody(url, response => response.arrayBuffer()).then((body) => {
-    let elevations: Float32Array | null = null
-    try {
-      const png = body && decodePng(new Uint8Array(body))
-      elevations = png && png.depth === 8 && png.channels >= 3 ? terrariumElevations(png.data, png.channels) : null
-    }
-    catch {
-      // A body that is not a PNG counts as a missing tile
-    }
-    if (elevations) {
-      elevationTiles.weigh(url, elevations.byteLength)
-    }
-    else {
-      elevationTiles.delete(url)
-    }
-    return elevations
-  })
-  elevationTiles.set(url, promise, 0)
-  return promise
-}
-
 function vectorTile(url: string, x: number, y: number, zoom: number): Promise<VectorLayers | null> {
   const cached = vectorTiles.get(url)
   if (cached) {
@@ -213,7 +136,15 @@ function decodeVectorTile(buffer: ArrayBuffer, x: number, y: number, zoom: numbe
     for (const name of VECTOR_LAYERS) {
       const layer = tile.layers[name]
       if (layer) {
-        layers[name] = Array.from({ length: layer.length }, (_, i) => layer.feature(i).toGeoJSON(x, y, zoom) as VectorFeature)
+        layers[name] = Array.from({ length: layer.length }, (_, i) => {
+          const feature = layer.feature(i)
+          const lines = feature.loadGeometry()
+          if (name !== 'place') {
+            // toGeoJSON reads the lines through this method. The name of a place in the margin of a tile keeps its position
+            feature.loadGeometry = () => straightLines(lines, x, zoom, feature.extent) as typeof lines
+          }
+          return feature.toGeoJSON(x, y, zoom) as VectorFeature
+        })
       }
     }
     return layers
@@ -253,10 +184,13 @@ function budget(signal: AbortSignal) {
   }
 }
 
-// The tiles that cover a frame, with their zoom
-async function cover(frame: ProjectionFrame, pixelRatio: number, { tileSize, maxZoom }: { tileSize: number, maxZoom: number }, yieldIfLate: () => Promise<void>): Promise<{ tiles: Array<[number, number]>, zoom: number }> {
+// An extent in pixels of the image, in units of the canvas
+const canvasExtent = ([[left, top], [right, bottom]]: Extent, pixelRatio: number): Extent => [[left / pixelRatio, top / pixelRatio], [right / pixelRatio, bottom / pixelRatio]]
+
+// The tiles that cover the whole pixels of a frame, with their zoom
+async function cover(frame: ProjectionFrame, canvas: CanvasDimensions, pixelRatio: number, { tileSize, maxZoom }: { tileSize: number, maxZoom: number }, yieldIfLate: () => Promise<void>): Promise<{ tiles: Array<[number, number]>, zoom: number }> {
   const zoom = zoomForFrame(frame, pixelRatio, tileSize, maxZoom)
-  const coverage = coverFrame(frame.projection, frame.extent, zoom)
+  const coverage = coverFrame(frame.projection, canvasExtent(pixelExtent(frame.extent, canvas, pixelRatio), pixelRatio), zoom, pixelRatio)
   let step = coverage.next()
   while (!step.done) {
     await yieldIfLate()
@@ -272,6 +206,7 @@ async function decode(blob: Blob, tileSize: number): Promise<Uint8ClampedArray |
     const context = canvas.getContext('2d')!
     context.drawImage(bitmap, 0, 0, tileSize, tileSize)
     bitmap.close()
+    // eslint-disable-next-line no-restricted-properties -- the pixels of a satellite tile are colors to display; Firefox with privacy.resistFingerprinting returns false ones
     return context.getImageData(0, 0, tileSize, tileSize).data
   }
   catch {
@@ -280,8 +215,12 @@ async function decode(blob: Blob, tileSize: number): Promise<Uint8ClampedArray |
   }
 }
 
-async function shadedRelief(template: string, covered: Array<[number, number]>, grid: { n: number, zoom: number, tileSize: number }, yieldIfLate: () => Promise<void>) {
-  const elevations = new Map(await Promise.all(covered.map(async ([x, y]): Promise<[string, Float32Array | null]> => [`${x},${y}`, await elevationTile(tileUrl(template, grid.zoom, x, y))])))
+type RasterDefinition = Extract<BasemapSourceDefinition, { kind: 'raster' }>
+type ReliefDefinition = Extract<BasemapSourceDefinition, { water: string }>
+type VectorDefinition = Extract<BasemapSourceDefinition, { kind: 'vector' }>
+
+// The tiles of the relief, null for a missing one
+async function shadedRelief({ tiles: template }: ReliefDefinition, elevations: Map<string, Float32Array | null>, covered: Array<[number, number]>, grid: { n: number, zoom: number, tileSize: number }, yieldIfLate: () => Promise<void>) {
   const tiles = new Map<string, Uint8ClampedArray | null>()
   for (const [x, y] of covered) {
     const url = tileUrl(template, grid.zoom, x, y)
@@ -299,28 +238,110 @@ async function shadedRelief(template: string, covered: Array<[number, number]>, 
   return tiles
 }
 
-async function drawRaster(source: Extract<BasemapSourceDefinition, { kind: 'raster' }>, frames: ProjectionFrame[], options: BasemapRenderOptions, canvas: OffscreenCanvas, yieldIfLate: () => Promise<void>) {
+// The default precision of d3 shows the edge of the globe as a polygon
+const OUTLINE_PRECISION = 0.1
+
+// The land is what OpenStreetMap leaves out of the water, and any ground above 0 meters: a polder stays green, and an outline of the water that is too wide leaves the island its shape
+async function drawRelief(source: ReliefDefinition, frames: ProjectionFrame[], options: BasemapRenderOptions, canvas: OffscreenCanvas, yieldIfLate: () => Promise<void>) {
+  const { width, height, pixelRatio, zoomPixelRatio = pixelRatio } = options
+  const context = canvas.getContext('2d')!
+  const waterTemplate = tileJsonTemplate(BASEMAP_SOURCE_DEFINITIONS[source.water].tileJson)
+  const counts = { elevations: 0, missingElevations: 0, foundElevations: 0, water: 0, missingWater: 0 }
+  for (const frame of frames) {
+    const { projection } = frame
+    const pixels = pixelExtent(frame.extent, { width, height }, pixelRatio)
+    if (!hasNonEmptyExtent(pixels)) {
+      continue
+    }
+    const { tiles: covered, zoom } = await cover(frame, { width, height }, zoomPixelRatio, source, yieldIfLate)
+    const grid = { n: 2 ** zoom, zoom, tileSize: source.tileSize }
+    const [elevationTiles, waterTiles] = await Promise.all([
+      Promise.all(covered.map(([x, y]) => elevationTile(source, zoom, x, y))),
+      waterTemplate.then(template => Promise.all(covered.map(([x, y]) => (template ? vectorTile(tileUrl(template, zoom, x, y), x, y, zoom) : null)))),
+    ])
+    await yieldIfLate()
+    const missingWater = waterTiles.filter(tile => tile === null).length
+    counts.elevations += elevationTiles.length
+    counts.missingElevations += elevationTiles.filter(tile => tile === null).length
+    counts.foundElevations += elevationTiles.filter(tile => tile?.found).length
+    counts.water += waterTiles.length
+    counts.missingWater += missingWater
+
+    // Each frame has its own image: a missing tile shows the water and the land of its frame, never those of a frame under it
+    const [[left, top], [right, bottom]] = pixels
+    const image = new OffscreenCanvas(right - left, bottom - top)
+    const layers = image.getContext('2d')!
+    const relief = layers.createImageData(image.width, image.height)
+    const elevations = new Map(covered.map(([x, y], index) => [`${x},${y}`, elevationTiles[index]?.elevations ?? null]))
+    const sample = sampleTiles(await shadedRelief(source, elevations, covered, grid, yieldIfLate), grid.n, grid.tileSize)
+    const positions = tilePositions(projection, pixels, { zoom, pixelRatio, tileSize: grid.tileSize }, (px, py, fx, fy) => {
+      sample(fx, fy, relief.data, ((py - top) * image.width + px - left) * 4)
+    })
+    while (!positions.next().done) {
+      await yieldIfLate()
+    }
+    layers.putImageData(relief, 0, 0)
+
+    // One pixel beyond the image: an edge of the frame is no edge of the globe
+    const extent = canvasExtent([[left - 1, top - 1], [right + 1, bottom + 1]], pixelRatio)
+    const path = geoPath(projection, layers)
+    layers.globalCompositeOperation = 'destination-over'
+    layers.setTransform(pixelRatio, 0, 0, pixelRatio, -left, -top)
+    withClipExtent({ projection, extent }, () => {
+      layers.beginPath()
+      path(NORTH_CAP)
+      waterTiles.forEach(tile => tile?.water?.forEach(feature => path(feature)))
+    })
+    layers.fillStyle = WATER_COLOR
+    layers.fill()
+    withClipExtent({ projection, extent }, () => {
+      withPrecision(frame, OUTLINE_PRECISION, () => {
+        layers.beginPath()
+        path({ type: 'Sphere' })
+      })
+    })
+    // The water covers a part of the pixels on the edge of the globe, where the land would show through
+    layers.strokeStyle = WATER_COLOR
+    layers.lineWidth = 2 / pixelRatio
+    layers.stroke()
+    layers.resetTransform()
+    // Without its water, a frame would show the sea as land
+    layers.fillStyle = missingWater > 0 ? WATER_COLOR : FLAT_LAND_COLOR
+    layers.fillRect(0, 0, image.width, image.height)
+    // Only the globe remains, with a smooth edge
+    layers.globalCompositeOperation = 'destination-in'
+    layers.fill()
+    context.drawImage(image, left, top)
+    await yieldIfLate()
+  }
+  // The service answers 404 over the open sea: a render without a single tile tells that its address has changed
+  const missingElevations = counts.foundElevations > 0 ? counts.missingElevations : counts.elevations
+  return { requested: counts.elevations + counts.water, missing: missingElevations + counts.missingWater }
+}
+
+async function drawRaster(source: RasterDefinition, frames: ProjectionFrame[], options: BasemapRenderOptions, canvas: OffscreenCanvas, yieldIfLate: () => Promise<void>) {
   const { width, height, pixelRatio, zoomPixelRatio = pixelRatio } = options
   const context = canvas.getContext('2d')!
   const output = context.createImageData(canvas.width, canvas.height)
   let requested = 0
   let missing = 0
   for (const frame of frames) {
-    const { projection, extent } = frame
-    const { tiles: coverage, zoom } = await cover(frame, zoomPixelRatio, source, yieldIfLate)
+    const pixels = pixelExtent(frame.extent, { width, height }, pixelRatio)
+    if (!hasNonEmptyExtent(pixels)) {
+      continue
+    }
+    const { tiles: coverage, zoom } = await cover(frame, { width, height }, zoomPixelRatio, source, yieldIfLate)
     const n = 2 ** zoom
     const covered = coverage.map(([x, y]): [number, number] => [((x % n) + n) % n, y])
-    const tiles = source.encoding === 'terrarium'
-      ? await shadedRelief(source.tiles, covered, { n, zoom, tileSize: source.tileSize }, yieldIfLate)
-      : new Map(await Promise.all(covered.map(async ([x, y]): Promise<[string, Uint8ClampedArray | null]> => {
-          const blob = await rasterTile(tileUrl(source.tiles, zoom, x, y))
-          return [`${x},${y}`, blob ? await decode(blob, source.tileSize) : null]
-        })))
+    const tiles = new Map(await Promise.all(covered.map(async ([x, y]): Promise<[string, Uint8ClampedArray | null]> => {
+      const blob = await rasterTile(tileUrl(source.tiles, zoom, x, y))
+      return [`${x},${y}`, blob ? await decode(blob, source.tileSize) : null]
+    })))
     await yieldIfLate()
     requested += tiles.size
     missing += [...tiles.values()].filter(data => data === null).length
     const sample = sampleTiles(tiles, n, source.tileSize)
-    const positions = tilePositions(projection, clampExtent(extent, { width, height }), { zoom, pixelRatio, tileSize: source.tileSize }, (px, py, fx, fy) => {
+    const positions = tilePositions(frame.projection, pixels, { zoom, pixelRatio, tileSize: source.tileSize }, (px, py, fx, fy) => {
       sample(fx, fy, output.data, (py * canvas.width + px) * 4)
     })
     while (!positions.next().done) {
@@ -331,33 +352,39 @@ async function drawRaster(source: Extract<BasemapSourceDefinition, { kind: 'rast
   return { requested, missing }
 }
 
-async function drawVector(source: Extract<BasemapSourceDefinition, { kind: 'vector' }>, template: string, frames: ProjectionFrame[], options: BasemapRenderOptions, canvas: OffscreenCanvas, yieldIfLate: () => Promise<void>) {
+async function drawVector(source: VectorDefinition, template: string, frames: ProjectionFrame[], options: BasemapRenderOptions, canvas: OffscreenCanvas, yieldIfLate: () => Promise<void>) {
   const { width, height, pixelRatio, zoomPixelRatio = pixelRatio, palette, locale } = options
   const context = canvas.getContext('2d')!
-  context.scale(pixelRatio, pixelRatio)
   const labels: PlaceLabel[] = []
   let requested = 0
   let missing = 0
   for (const [index, frame] of frames.entries()) {
-    const { projection, extent } = frame
-    const { tiles: covered, zoom } = await cover(frame, zoomPixelRatio, source, yieldIfLate)
+    const { projection } = frame
+    const pixels = pixelExtent(frame.extent, { width, height }, pixelRatio)
+    if (!hasNonEmptyExtent(pixels)) {
+      continue
+    }
+    const { tiles: covered, zoom } = await cover(frame, { width, height }, zoomPixelRatio, source, yieldIfLate)
     const n = 2 ** zoom
     const tiles = await Promise.all(covered.map(([x, y]) => vectorTile(tileUrl(template, zoom, ((x % n) + n) % n, y), ((x % n) + n) % n, y, zoom)))
     requested += tiles.length
     missing += tiles.filter(tile => tile === null).length
     const all = (name: typeof VECTOR_LAYERS[number]) => tiles.flatMap(tile => tile?.[name] ?? [])
     const path = geoPath(projection, context)
-    const [[x0, y0], [x1, y1]] = clampExtent(extent, { width, height })
-    const fill = async (features: VectorFeature[], color: string) => {
+    // The clip of the projection ends on whole pixels too: inside a pixel, it would leave a seam between two frames
+    const extent = canvasExtent(pixels, pixelRatio)
+    const trace = (features: VectorFeature[]) => withClipExtent({ projection, extent }, () => {
       context.beginPath()
       features.forEach(feature => path(feature))
+    })
+    const fill = async (features: VectorFeature[], color: string) => {
+      trace(features)
       context.fillStyle = color
       context.fill()
       await yieldIfLate()
     }
     const stroke = async (features: VectorFeature[], color: string, lineWidth: number, dash: number[] = []) => {
-      context.beginPath()
-      features.forEach(feature => path(feature))
+      trace(features)
       context.strokeStyle = color
       context.lineWidth = lineWidth
       context.setLineDash(dash)
@@ -366,12 +393,14 @@ async function drawVector(source: Extract<BasemapSourceDefinition, { kind: 'vect
       await yieldIfLate()
     }
     const ofClass = (name: typeof VECTOR_LAYERS[number], ...classes: string[]) => all(name).filter(feature => classes.includes(String(feature.properties.class)))
+    const [[left, top], [right, bottom]] = pixels
     context.save()
     context.beginPath()
-    context.rect(x0, y0, x1 - x0, y1 - y0)
+    context.rect(left, top, right - left, bottom - top)
     context.clip()
     context.fillStyle = palette.land
-    context.fillRect(x0, y0, x1 - x0, y1 - y0)
+    context.fillRect(left, top, right - left, bottom - top)
+    context.scale(pixelRatio, pixelRatio)
     await fill(ofClass('landcover', 'wood', 'forest'), palette.wood)
     await fill(ofClass('landcover', 'grass', 'farmland'), palette.grass)
     await fill(ofClass('landcover', 'ice'), palette.ice)
@@ -386,11 +415,12 @@ async function drawVector(source: Extract<BasemapSourceDefinition, { kind: 'vect
     for (const feature of ofClass('place', 'city', 'town')) {
       const point = feature.geometry.type === 'Point' ? projection(feature.geometry.coordinates as [number, number]) : null
       const name = String(feature.properties[`name:${locale}`] ?? feature.properties['name:latin'] ?? feature.properties.name ?? '')
-      if (point && name && point[0] >= x0 && point[0] <= x1 && point[1] >= y0 && point[1] <= y1) {
+      if (point && name && inExtent(clampExtent(frame.extent, { width, height }), point)) {
         labels.push({ frame: index, x: point[0], y: point[1], name, city: feature.properties.class === 'city', rank: Number(feature.properties.rank ?? 99) })
       }
     }
   }
+  context.scale(pixelRatio, pixelRatio)
   drawLabels(context, labels, frames, palette)
   return { requested, missing }
 }
@@ -434,7 +464,10 @@ export async function renderBasemap(frames: ProjectionFrame[], basemap: BasemapS
     let counts = { requested: 0, missing: 0 }
     if (basemap !== 'none') {
       const source = BASEMAP_SOURCE_DEFINITIONS[basemap]
-      if (source.kind === 'raster') {
+      if ('water' in source) {
+        counts = await drawRelief(source, frames, options, canvas, yieldIfLate)
+      }
+      else if (source.kind === 'raster') {
         counts = await drawRaster(source, frames, options, canvas, yieldIfLate)
       }
       else {

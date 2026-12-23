@@ -2,7 +2,7 @@ import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/speci
 import type { GeoProjection } from 'd3-geo'
 import type { FrameGroup, LongitudeSpan, ProjectionFrame } from '@/core/frames'
 import { geoArea, geoConicConformal, geoNaturalEarth1, geoOrthographic, geoPath } from 'd3-geo'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { distance } from '@/__tests__/composite-utils'
 import { readAtlasContours, readCompositeSources, withEmptyFrame } from '@/__tests__/test-utils'
 import { computeScaleRatios } from '@/core/examples'
@@ -16,8 +16,11 @@ import {
   hasNonEmptyExtent,
   invertOnGlobe,
   longitudeSpan,
+  pixelExtent,
   provisionalPlacements,
   visibleLabels,
+  withClipExtent,
+  withPrecision,
 } from '@/core/frames'
 import { isZoneCode } from '@/core/zones'
 import { presetFrames, projectionLoader, unclippedPresetProjections } from '@/services/rendering/preset-frames'
@@ -35,6 +38,81 @@ describe('invertOnGlobe', () => {
     expect(naturalEarth.invert!([480, 7.5])![1]).toBeLessThan(-90)
     expect(invertOnGlobe(naturalEarth, [480, 7.5])).toBeNull()
     expect(invertOnGlobe(naturalEarth, [480, 250])).not.toBeNull()
+  })
+})
+
+describe('pixelExtent', () => {
+  const canvas = { width: 960, height: 500 }
+
+  it('gives the whole pixels that an extent touches', () => {
+    expect(pixelExtent([[10.3, 20.2], [30.4, 40.6]], canvas, 1)).toEqual([[10, 20], [31, 41]])
+    expect(pixelExtent([[10.3, 20.2], [30.4, 40.6]], canvas, 2)).toEqual([[20, 40], [61, 82]])
+  })
+
+  // 1.100000023841858 and 1.3333333730697632: the pixel ratios of a browser zoom of 110 % and of 133 %
+  it.each([0.5, 1, 1.100000023841858, 1.3333333730697632, 1.5, 2, 3])('stays within the image of the canvas at the pixel ratio %s', (pixelRatio) => {
+    expect(pixelExtent([[-20, -20], [2000, 2000]], canvas, pixelRatio))
+      .toEqual([[0, 0], [Math.round(canvas.width * pixelRatio), Math.round(canvas.height * pixelRatio)]])
+  })
+})
+
+describe('withClipExtent', () => {
+  const OWN: ProjectionFrame['extent'] = [[100.5, 50.5], [500.5, 450.5]]
+  const PIXELS: ProjectionFrame['extent'] = [[100, 50], [501, 451]]
+
+  it('draws with the given clip, then gives the projection its own clip back', () => {
+    const { projection } = conicFrame('FR', conic => conic.clipExtent(OWN))
+    const clips: unknown[] = []
+    withClipExtent({ projection, extent: PIXELS }, () => {
+      clips.push(projection.clipExtent!())
+    })
+    expect(clips).toEqual([PIXELS])
+    expect(projection.clipExtent!()).toEqual(OWN)
+  })
+
+  it('gives the clip back after a drawing that throws', () => {
+    const { projection } = conicFrame('FR', conic => conic.clipExtent(OWN))
+    expect(() => withClipExtent({ projection, extent: PIXELS }, () => {
+      throw new Error('drawing')
+    })).toThrow('drawing')
+    expect(projection.clipExtent!()).toEqual(OWN)
+  })
+
+  it('leaves a projection without a clip as it is', () => {
+    const { projection } = conicFrame('*')
+    const draw = vi.fn(() => undefined)
+    withClipExtent({ projection, extent: PIXELS }, draw)
+    expect(draw).toHaveBeenCalledOnce()
+    expect(projection.clipExtent!()).toBeNull()
+  })
+})
+
+describe('withPrecision', () => {
+  const OWN = Math.SQRT1_2
+
+  it('draws with the given precision, then gives the projection its own back', () => {
+    const { projection } = conicFrame('FR')
+    const precisions: unknown[] = []
+    withPrecision({ projection }, 0.1, () => {
+      precisions.push(projection.precision!())
+    })
+    expect(precisions[0]).toBeCloseTo(0.1)
+    expect(projection.precision!()).toBeCloseTo(OWN)
+  })
+
+  it('gives the precision back after a drawing that throws', () => {
+    const { projection } = conicFrame('FR')
+    expect(() => withPrecision({ projection }, 0.1, () => {
+      throw new Error('drawing')
+    })).toThrow('drawing')
+    expect(projection.precision!()).toBeCloseTo(OWN)
+  })
+
+  it('keeps a finer precision', () => {
+    const { projection } = conicFrame('FR', conic => conic.precision(0.05))
+    withPrecision({ projection }, 0.1, () => {
+      expect(projection.precision!()).toBeCloseTo(0.05)
+    })
   })
 })
 
@@ -124,9 +202,9 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
 
   // The composite projects a point with the first entry whose bounds contain it: these territories overlap an earlier entry
   const pointsPlacedByEarlierEntry: Record<string, Record<string, number>> = {
-    'europe-adjusted-east': { MT: 55 },
-    'europe-adjusted-west': { MT: 55 },
-    'france-inhabited-adjusted': { 'FR-PF-2': 192 },
+    'europe-adjusted-east': { MT: 239 },
+    'europe-adjusted-west': { MT: 239 },
+    'france-inhabited-adjusted': { 'FR-PF-2': 1460 },
     'japan-adjusted': { 'JP-01': 34 },
   }
 
@@ -194,6 +272,13 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
 
     expect(scales).toHaveLength(assigned.length)
     expect(presetId).toMatch(scales.every(scale => scale >= 0.9 && scale <= 1.1) ? /-equal(?:-|$)/ : /-adjusted(?:-|$)/)
+  })
+
+  it.each([['fiji-adjusted', 'fiji', 'FJ-CR'], ['brazil-adjusted', 'brazil', 'BR-SPP']])('draws at least 8 px wide in %s, on the atlas %s, the territory %s', (presetId, atlasId, code) => {
+    const territory = readAtlasContours(atlasId, '10m').features.find(({ properties }) => properties.code === code)!
+    const [[left], [right]] = geoPath(unclippedPresetProjections(presetConfig(presetId)).get(code)!).bounds(territory)
+
+    expect(right - left).toBeGreaterThanOrEqual(8)
   })
 
   it('merges shared frames, excludes an empty frame, clamps Portugal and sorts by descending area', () => {

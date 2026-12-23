@@ -41,6 +41,7 @@
     "graticule": "Graticule",
     "compositionBorders": "Borders",
     "mapLimits": "Limits",
+    "outlines": "Outlines",
     "renderingOptions": "Rendering options"
   },
   "common": {
@@ -364,7 +365,7 @@
   },
   "privacy": {
     "title": "Privacy",
-    "intro": "Atlas composer counts its visits and the use of the editor, to learn which atlases and maps are useful. It sets no cookie.",
+    "intro": "Atlas composer counts its visits and the use of the editor, to learn which atlases and maps are useful. It also reports its errors to its author, who fixes them. It sets no cookie: your language, your last composition and your choice to be counted are kept in your browser.",
     "audience": {
       "title": "Audience measurement",
       "tool": "The statistics come from Umami, an open source tool installed on the server of the site's author. They are shared with no one else.",
@@ -382,8 +383,33 @@
       "exemption": "By the author's own assessment, this measurement meets {conditions} to run without your consent: it serves the author only, produces anonymous statistics and does not track you from one site to another.",
       "exemptionConditions": "the conditions set by the CNIL (the French data protection authority, page in French)",
       "choice": "Count my visits",
-      "choiceScope": "This choice applies to this site, in this browser.",
+      "choiceScope": "This choice applies to this site, in this browser. It does not apply to error tracking.",
       "choiceLost": "Your browser did not save this choice. The previous setting still applies."
+    },
+    "errors": {
+      "title": "Error tracking",
+      "tool": "When the site meets an unexpected error, it sends a report to GlitchTip, an open source tool installed on the same server. These reports are shared with no one else.",
+      "reported": "A report contains:",
+      "items": {
+        "error": "the message of the error and where it happened in the code;",
+        "page": "the open page and the version of the site;",
+        "device": "your browser, system and type of device."
+      },
+      "excluded": "The content of your maps, the names of your zones and your files are not sent. Your IP address is stored without its last part.",
+      "retention": "These reports are kept for {days} days."
+    },
+    "services": {
+      "title": "Services contacted",
+      "description": "Your browser also sends requests to other services, which receive your IP address and the name of your browser:",
+      "hosting": "GitHub, which hosts the site and stores your IP address for its security;",
+      "basemaps": {
+        "relief": "Mapterhorn and OpenFreeMap, for the “{basemap}” basemap, shown by default;",
+        "imagery": "EOX, for the “{basemap}” basemap;",
+        "streets": "OpenFreeMap, for the “{basemap}” basemap;"
+      },
+      "earthquakes": "the USGS, the American geological agency, for the earthquakes of the “Examples” page.",
+      "regions": "The basemap services also receive the regions that your map shows.",
+      "choice": "These requests are sent even when your visits are not counted."
     },
     "contact": {
       "title": "Contact",

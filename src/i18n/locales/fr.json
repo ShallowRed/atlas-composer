@@ -48,6 +48,7 @@
     "graticule": "Graticule",
     "compositionBorders": "Bordures",
     "mapLimits": "Limites",
+    "outlines": "Contours",
     "renderingOptions": "Options de rendu"
   },
   "projectionParams": {
@@ -364,26 +365,51 @@
   },
   "privacy": {
     "title": "Confidentialité",
-    "intro": "Atlas composer compte ses visites et l'usage de l'éditeur, pour savoir quels atlas et quelles cartes sont utiles. Il ne dépose aucun cookie.",
+    "intro": "Atlas composer compte ses visites et l'usage de l'éditeur, pour savoir quels atlas et quelles cartes sont utiles. Il signale aussi ses erreurs à son auteur, pour qu'il les corrige. Il ne dépose aucun cookie\u00a0: votre langue, votre dernière composition et votre choix d'être compté sont gardés dans votre navigateur.",
     "audience": {
       "title": "Mesure d'audience",
       "tool": "Les statistiques sont produites par Umami, un logiciel libre installé sur le serveur de l'auteur du site. Elles ne sont transmises à personne d'autre.",
-      "collected": "Umami enregistre :",
+      "collected": "Umami enregistre\u00a0:",
       "items": {
-        "page": "les pages du site que vous ouvrez ;",
-        "origin": "le site d'où vous venez, et les étiquettes de provenance ou de campagne que porte le lien suivi ;",
-        "atlas": "l'atlas et la carte que vous ouvrez, et la façon dont l'atlas s'est ouvert : par défaut, par un lien, par votre choix ou en reprenant votre dernière composition ;",
-        "actions": "le format d'un export, téléchargé ou copié, et la copie d'un lien de partage ;",
-        "device": "votre navigateur, votre système, votre type d'appareil et votre langue ;",
+        "page": "les pages du site que vous ouvrez\u00a0;",
+        "origin": "le site d'où vous venez, et les étiquettes de provenance ou de campagne que porte le lien suivi\u00a0;",
+        "atlas": "l'atlas et la carte que vous ouvrez, et la façon dont l'atlas s'est ouvert\u00a0: par défaut, par un lien, par votre choix ou en reprenant votre dernière composition\u00a0;",
+        "actions": "le format d'un export, téléchargé ou copié, et la copie d'un lien de partage\u00a0;",
+        "device": "votre navigateur, votre système, votre type d'appareil et votre langue\u00a0;",
         "place": "votre lieu approximatif, déduit de votre adresse IP."
       },
-      "excluded": "Le contenu de vos cartes, le nom de vos zones et vos fichiers ne sont pas envoyés. Votre adresse IP n'est pas enregistrée : elle entre dans le calcul d'une empreinte, renouvelée chaque mois, qui distingue un visiteur d'un autre.",
+      "excluded": "Le contenu de vos cartes, le nom de vos zones et vos fichiers ne sont pas envoyés. Votre adresse IP n'est pas enregistrée\u00a0: elle entre dans le calcul d'une empreinte, renouvelée chaque mois, qui distingue un visiteur d'un autre.",
       "retention": "Ces données sont conservées {months} mois.",
-      "exemption": "D'après l'évaluation de l'auteur du site, cette mesure remplit {conditions} pour se passer de votre consentement : elle sert à lui seul, produit des statistiques anonymes et ne vous suit pas d'un site à l'autre.",
+      "exemption": "D'après l'évaluation de l'auteur du site, cette mesure remplit {conditions} pour se passer de votre consentement\u00a0: elle sert à lui seul, produit des statistiques anonymes et ne vous suit pas d'un site à l'autre.",
       "exemptionConditions": "les conditions fixées par la CNIL",
       "choice": "Compter mes visites",
-      "choiceScope": "Ce choix vaut pour ce site, dans ce navigateur.",
+      "choiceScope": "Ce choix vaut pour ce site, dans ce navigateur. Il ne concerne pas le suivi des erreurs.",
       "choiceLost": "Votre navigateur n'a pas enregistré ce choix. Le réglage précédent reste en place."
+    },
+    "errors": {
+      "title": "Suivi des erreurs",
+      "tool": "Quand le site rencontre une erreur imprévue, il envoie un rapport à GlitchTip, un logiciel libre installé sur le même serveur. Ces rapports ne sont transmis à personne d'autre.",
+      "reported": "Un rapport contient\u00a0:",
+      "items": {
+        "error": "le message de l'erreur et l'endroit du code où elle s'est produite\u00a0;",
+        "page": "la page ouverte et la version du site\u00a0;",
+        "device": "votre navigateur, votre système et votre type d'appareil."
+      },
+      "excluded": "Le contenu de vos cartes, le nom de vos zones et vos fichiers ne sont pas envoyés. Votre adresse IP est enregistrée sans sa fin.",
+      "retention": "Ces rapports sont conservés {days} jours."
+    },
+    "services": {
+      "title": "Services contactés",
+      "description": "Votre navigateur s'adresse aussi à d'autres services, qui reçoivent votre adresse IP et le nom de votre navigateur\u00a0:",
+      "hosting": "GitHub, qui héberge le site et enregistre votre adresse IP pour sa sécurité\u00a0;",
+      "basemaps": {
+        "relief": "Mapterhorn et OpenFreeMap, pour le fond de carte «\u00a0{basemap}\u00a0», affiché par défaut\u00a0;",
+        "imagery": "EOX, pour le fond de carte «\u00a0{basemap}\u00a0»\u00a0;",
+        "streets": "OpenFreeMap, pour le fond de carte «\u00a0{basemap}\u00a0»\u00a0;"
+      },
+      "earthquakes": "l'USGS, l'agence géologique américaine, pour les séismes de la page «\u00a0Exemples\u00a0».",
+      "regions": "Les services de fond de carte reçoivent aussi les régions que votre carte affiche.",
+      "choice": "Ces demandes ont lieu même quand vos visites ne sont pas comptées."
     },
     "contact": {
       "title": "Contact",

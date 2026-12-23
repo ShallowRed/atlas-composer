@@ -1,0 +1,48 @@
+{
+  "$schema": "https://atlas-composer.github.io/specification/v1/composite-projection.schema.json",
+  "version": "1.1",
+  "metadata": {
+    "atlasId": "france",
+    "atlasName": { "en": "France", "fr": "France" },
+    "exportDate": "2026-12-23T10:00:00.000+01:00",
+    "createdWith": "Atlas composer v1.0.0",
+    "notes": "Every optional property of format 1.1",
+    "source": "A property outside the schema"
+  },
+  "referenceScale": 2700,
+  "canvasDimensions": { "width": 960, "height": 500 },
+  "territories": [
+    {
+      "code": "FR-MET",
+      "name": { "en": "Metropolitan France", "fr": "France métropolitaine" },
+      "projection": {
+        "id": "conic-conformal",
+        "family": "CONIC",
+        "parameters": { "rotate": [-3, 0, 0], "center": [0, 46.5], "parallels": [44, 49], "scaleMultiplier": 1, "precision": 0.1 }
+      },
+      "layout": { "translateOffset": [0, 0], "pixelClipExtent": [-280, -250, 270, 250] },
+      "bounds": [[-6.5, 41], [10, 51]]
+    },
+    {
+      "code": "FR-GF",
+      "name": "Guyane",
+      "projection": {
+        "id": "azimuthal-equal-area",
+        "family": "AZIMUTHAL",
+        "parameters": { "rotate": [53, -4], "scale": 2700, "clipAngle": 90, "distance": 2, "tilt": 0 }
+      },
+      "layout": { "translateOffset": [-350, 150], "pixelClipExtent": [-60, -80, 60, 80] },
+      "bounds": [[-54.6, 2.1], [-51.6, 5.8]]
+    }
+  ],
+  "atlasMetadata": {
+    "compositeProjections": ["conic-conformal-france"],
+    "defaultCompositeProjection": "conic-conformal-france",
+    "projectionPreferences": { "recommended": ["conic-conformal"], "prohibited": ["mercator"] },
+    "projectionParameters": {
+      "center": { "longitude": 3, "latitude": 46.5 },
+      "rotate": { "conic": [-3, 0], "azimuthal": [-3, -46.5] },
+      "parallels": { "conic": [44, 49] }
+    }
+  }
+}

@@ -2,7 +2,7 @@ import type { AtlasId, PresetId } from '@/types/branded'
 
 // The events of the audience measurement, in the format of Umami: https://docs.umami.is/docs/api/sending-stats
 
-// The labels that a link to the site can carry, for example ?utm_source=notebook-france
+// The labels that a link to the site can carry, for example ?utm_source=observable&utm_campaign=france-overseas-scales-fr
 const LINK_LABELS = ['utm_source', 'utm_campaign'] as const
 const LABEL_VALUE = /^[\w.-]{1,50}$/
 

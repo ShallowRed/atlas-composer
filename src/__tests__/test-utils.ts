@@ -122,14 +122,18 @@ function readCountries(resolution: '10m' | '50m'): FeaturesInput {
   return countriesByResolution.get(resolution)!
 }
 
+function readCoastlines(): FeaturesInput {
+  return JSON.parse(readFileSync('configs/coastlines.json', 'utf8'))
+}
+
 // The contours of an atlas, at 50m by default, built from world-atlas by the function that pnpm geodata:prepare calls at 10m to write src/public/data, which is not versioned
 export function readAtlasContours(atlasId: string, resolution: '10m' | '50m' = '50m'): TerritoryContours {
   const key = `${atlasId} ${resolution}`
   if (!contoursByAtlas.has(key)) {
     const atlas = readAtlasConfig<AtlasTerritoriesInput>(atlasId)
     const source = resolution === '50m'
-      ? createNaturalEarthSource(readCountries('50m'), '50m')
-      : createNaturalEarthSource(readCountries('10m'), '10m', readCountries('50m'))
+      ? createNaturalEarthSource(readCountries('50m'), '50m', undefined, readCoastlines())
+      : createNaturalEarthSource(readCountries('10m'), '10m', readCountries('50m'), readCoastlines())
     contoursByAtlas.set(key, buildTerritories(atlas, source).collection)
   }
   return structuredClone(contoursByAtlas.get(key)!)

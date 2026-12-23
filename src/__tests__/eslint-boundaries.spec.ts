@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 const STORAGE_MESSAGE = 'src/services/storage/saved-composition.ts keeps the composition of the editor in the browser storage, src/services/storage/audience-choice.ts the refusal to be counted, src/i18n/index.ts the locale and src/main.ts the debug flag.'
 const CORE_STORAGE_MESSAGE = 'src/core/ has no I/O: read the stored value in a store and pass it as an argument.'
 const STORAGE_FILES = ['src/services/storage/saved-composition.ts', 'src/services/storage/audience-choice.ts', 'src/i18n/index.ts', 'src/main.ts']
-const FETCH_FILES = ['src/services/data/json-file-loader.ts', 'src/services/rendering/basemap-renderer.ts', 'src/services/telemetry/audience-client.ts']
+const FETCH_FILES = ['src/services/data/json-file-loader.ts', 'src/services/rendering/basemap-renderer.ts', 'src/services/rendering/elevation-tiles.ts', 'src/services/telemetry/audience-client.ts']
 const LAYER_FILES = [
   'src/core/zones/example.ts',
   'src/core/projections/example.ts',
@@ -97,15 +97,44 @@ describe('browser storage', () => {
   })
 })
 
+describe('the pixels of a canvas', () => {
+  it.each(['src/services/rendering/elevation-tiles.ts', 'src/components/Example.vue', 'src/core/basemap/example.ts'])('are refused in %s, with the message that names the module of the altitudes', async (filePath) => {
+    const messages = await messagesOf(filePath, 'export const read = (context: CanvasRenderingContext2D) => context.getImageData(0, 0, 1, 1)', 'no-restricted-properties')
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toContain('src/services/rendering/elevation-tiles.ts')
+  })
+})
+
+describe('the library of the error reports', () => {
+  const STATIC_IMPORT = 'import { captureException } from \'@sentry/browser\'\n\nexport { captureException }'
+  const DYNAMIC_IMPORTS = 'export const library = import(\'@sentry/browser\')\nexport const client = import(\'@/services/telemetry/error-client\')'
+  const CLIENT_IMPORT = 'import { createErrorClient } from \'@/services/telemetry/error-client\'\n\nexport { createErrorClient }'
+  // Each folder that replaces the options of these rules
+  const FILES = [...LAYER_FILES, 'src/core/positioning/example.ts', 'src/core/territories/example.ts', 'src/services/telemetry/error-reporting.ts', 'src/main.ts']
+
+  it.each(FILES)('is refused in %s, with its client', async (filePath) => {
+    expect(await messagesOf(filePath, STATIC_IMPORT, 'no-restricted-imports')).toHaveLength(1)
+    expect(await messagesOf(filePath, DYNAMIC_IMPORTS, 'no-restricted-syntax')).toHaveLength(2)
+    expect((await messagesOf(filePath, CLIENT_IMPORT, 'no-restricted-imports')).some(message => message.includes('error-reporting.ts loads this file by import()'))).toBe(true)
+  })
+
+  it('is accepted in its client, which keeps the other refusals of the services', async () => {
+    const client = 'src/services/telemetry/error-client.ts'
+    expect(await messagesOf(client, STATIC_IMPORT, 'no-restricted-imports')).toEqual([])
+    expect(await messagesOf(client, 'import { useUIStore } from \'@/stores/ui\'\n\nexport { useUIStore }', 'no-restricted-imports')).toHaveLength(1)
+  })
+})
+
 describe('the copies of the options of @antfu/eslint-config', () => {
   const PROJECT_GLOBALS = new Set(['fetch', 'localStorage', 'sessionStorage'])
   const PROJECT_OBJECTS = new Set(['window', 'globalThis'])
+  const PROJECT_PROPERTIES = new Set(['getImageData'])
 
   it.each([...LAYER_FILES, ...STORAGE_FILES, ...FETCH_FILES])('are in the restricted globals and properties of %s', async (filePath) => {
     const globals = await optionsOf(filePath, 'no-restricted-globals')
     const properties = await optionsOf(filePath, 'no-restricted-properties')
 
     expect(globals.filter(option => !PROJECT_GLOBALS.has((option as { name: string }).name))).toEqual(await antfuOptions('no-restricted-globals'))
-    expect(properties.filter(option => !PROJECT_OBJECTS.has((option as { object?: string }).object ?? ''))).toEqual(await antfuOptions('no-restricted-properties'))
+    expect((properties as Array<{ object?: string, property: string }>).filter(({ object, property }) => !PROJECT_OBJECTS.has(object ?? '') && !PROJECT_PROPERTIES.has(property))).toEqual(await antfuOptions('no-restricted-properties'))
   })
 })

@@ -52,6 +52,8 @@ export interface NaturalEarthSource {
   features: SourceFeature[]
   /** The features of the 50m topology, whose polygons the extraction rules count, for a source at another resolution */
   ruleFeatures?: SourceFeature[]
+  /** Coasts with the code of a territory in `properties.code`, cut at the antimeridian: those of a code together replace the geometry of its territory */
+  coastlines?: SourceFeature[]
 }
 
 /** Features of the user, each with the code of a territory of the atlas in `properties.code` */
@@ -133,8 +135,10 @@ function toSourceFeatures(input: FeaturesInput): SourceFeature[] {
 /**
  * Builds a Natural Earth source from the features of a topology of world-atlas 2.0.2, such as `topojson.feature(topology, topology.objects.countries)`.
  * At another resolution than 50m, an atlas with extraction rules also needs the features of the 50m topology in `ruleFeatures`.
+ * `coastlines`, such as `@atlas-composer/preset-library/coastlines`, replaces the geometry of the territories whose code it holds: at 10m, and at
+ * every resolution for a coast whose `atEveryResolution` is true.
  */
-export function createNaturalEarthSource(features: FeaturesInput, resolution: string, ruleFeatures?: FeaturesInput): NaturalEarthSource {
+export function createNaturalEarthSource(features: FeaturesInput, resolution: string, ruleFeatures?: FeaturesInput, coastlines?: FeaturesInput): NaturalEarthSource {
   const known = NATURAL_EARTH_RESOLUTIONS.find(value => value === resolution)
   if (!known) {
     throw new TerritoryBuildError(`Unknown Natural Earth resolution "${resolution}"`, { unsupportedResolution: resolution })
@@ -144,6 +148,7 @@ export function createNaturalEarthSource(features: FeaturesInput, resolution: st
     resolution: known,
     features: toSourceFeatures(features),
     ...(ruleFeatures && { ruleFeatures: toSourceFeatures(ruleFeatures) }),
+    ...(coastlines && { coastlines: toSourceFeatures(coastlines).filter(({ properties }) => known === FINEST_RESOLUTION || properties?.atEveryResolution === true) }),
   }
 }
 
@@ -314,6 +319,20 @@ function attachToRules(
   })
 }
 
+function codeOf({ properties }: SourceFeature): string {
+  return String(properties?.code ?? '')
+}
+
+function polygonsByCode(features: SourceFeature[]): Map<string, Ring[][]> {
+  const polygons = new Map<string, Ring[][]>()
+  for (const feature of features) {
+    if (feature.geometry) {
+      polygons.set(codeOf(feature), [...(polygons.get(codeOf(feature)) ?? []), ...polygonsOf(feature.geometry)])
+    }
+  }
+  return polygons
+}
+
 function buildFromNaturalEarth(
   territories: ReadonlyArray<TerritoryInput>,
   source: NaturalEarthSource,
@@ -368,6 +387,15 @@ function buildFromNaturalEarth(
     }
   }
 
+  // The coasts can serve several atlases: those of another atlas stay unread
+  const coastlines = polygonsByCode(source.coastlines ?? [])
+  for (const territory of territories) {
+    const coordinates = coastlines.get(territory.code) ?? []
+    if (coordinates.some(hasArea)) {
+      result.set(territory.code, territoryFeature(territory, { type: 'MultiPolygon', coordinates }, locale))
+    }
+  }
+
   const missingDuplicateSources: string[] = []
   for (const territory of territories) {
     const sourceId = territory.extraction?.duplicateFrom
@@ -398,24 +426,18 @@ function buildFromNaturalEarth(
 
 function buildFromCodes(territories: ReadonlyArray<TerritoryInput>, source: ByCodeSource, locale: string): TerritoryFeature[] {
   const byCode = new Map(territories.map(territory => [territory.code, territory]))
-  const polygons = new Map<string, Ring[][]>()
+  const features = toSourceFeatures(source.features)
   const unknownCodes = new Set<string>()
   const antimeridianRings = new Set<string>()
 
-  for (const feature of toSourceFeatures(source.features)) {
-    const code = String(feature.properties?.code ?? '')
+  for (const feature of features) {
+    const code = codeOf(feature)
     if (!byCode.has(code)) {
       unknownCodes.add(code)
-      continue
     }
-    if (!feature.geometry) {
-      continue
-    }
-    const featurePolygons = polygonsOf(feature.geometry)
-    if (featurePolygons.some(polygon => polygon.some(ring => longitudeSpan(ring) > 180))) {
+    else if (polygonsOf(feature.geometry).some(polygon => polygon.some(ring => longitudeSpan(ring) > 180))) {
       antimeridianRings.add(code)
     }
-    polygons.set(code, [...(polygons.get(code) ?? []), ...featurePolygons])
   }
 
   if (unknownCodes.size > 0 || antimeridianRings.size > 0) {
@@ -425,6 +447,7 @@ function buildFromCodes(territories: ReadonlyArray<TerritoryInput>, source: ByCo
     })
   }
 
+  const polygons = polygonsByCode(features)
   return territories.flatMap((territory) => {
     const territoryPolygons = polygons.get(territory.code)
     return territoryPolygons

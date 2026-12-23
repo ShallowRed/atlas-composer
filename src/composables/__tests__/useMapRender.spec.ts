@@ -10,6 +10,7 @@ import { err, ok } from '@/core/types/result'
 import { cachedBasemap, renderBasemap } from '@/services/rendering/basemap-renderer'
 import { MapRenderCoordinator } from '@/services/rendering/map-render-coordinator'
 import { useGeoDataStore } from '@/stores/geoData'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
 
 vi.mock('@/services/rendering/basemap-renderer', () => ({ renderBasemap: vi.fn(), cachedBasemap: vi.fn() }))
@@ -24,7 +25,7 @@ beforeEach(async () => {
   vi.useFakeTimers()
   createObjectURL = vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:${++urls}`)
   revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
-  vi.spyOn(MapRenderCoordinator, 'insertBasemap').mockImplementation(() => {})
+  vi.spyOn(MapRenderCoordinator, 'insertBasemap').mockResolvedValue()
   vi.mocked(cachedBasemap).mockResolvedValue(null)
   useUIStore().basemap = 'imagery'
 })
@@ -125,10 +126,95 @@ describe('basemap of a map', () => {
     await vi.runAllTimersAsync()
     expect(map.basemapLoading.value).toBe(false)
 
+    useUIStore().basemap = 'relief'
     map.applyBasemap(svg())
     await vi.advanceTimersByTimeAsync(200)
+    expect(map.basemapLoading.value).toBe(true)
     map.dispose()
     expect(map.basemapLoading.value).toBe(false)
+  })
+
+  // The ends of the decoding of each inserted image, in their order
+  function holdDecoding() {
+    const ends: Array<() => void> = []
+    vi.mocked(MapRenderCoordinator.insertBasemap).mockImplementation(() => new Promise(resolve => ends.push(resolve)))
+    return ends
+  }
+
+  it.each(['rendered', 'cached'])('tells that a %s basemap loads until its last image is decoded', async (origin) => {
+    const image = new Blob()
+    vi.mocked(cachedBasemap).mockResolvedValue(origin === 'cached' ? image : null)
+    vi.mocked(renderBasemap).mockResolvedValue(ok({ image, missingTiles: 0 }))
+    const ends = holdDecoding()
+    const map = withSetup(() => useMapRender())
+
+    map.applyBasemap(svg())
+    await vi.runAllTimersAsync()
+    expect(ends).toHaveLength(origin === 'cached' ? 1 : 2)
+    expect(map.basemapLoading.value).toBe(true)
+
+    ends.at(-1)!()
+    await vi.runAllTimersAsync()
+    expect(map.basemapLoading.value).toBe(false)
+  })
+
+  it('keeps telling that the next basemap loads when the image of an interrupted one is decoded', async () => {
+    vi.mocked(renderBasemap).mockResolvedValue(ok({ image: new Blob(), missingTiles: 0 }))
+    const ends = holdDecoding()
+    const map = withSetup(() => useMapRender())
+    map.applyBasemap(svg())
+    await vi.runAllTimersAsync()
+
+    useUIStore().basemap = 'relief'
+    map.applyBasemap(svg())
+    ends.forEach(end => end())
+    await vi.advanceTimersByTimeAsync(100)
+    expect(map.basemapLoading.value).toBe(true)
+  })
+
+  it('removes the basemap after a render that throws, and draws it again on the return to the previous one', async () => {
+    const remove = vi.spyOn(MapRenderCoordinator, 'removeBasemap')
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const reportError = vi.spyOn(useTelemetryStore(), 'reportError')
+    vi.mocked(renderBasemap).mockResolvedValue(ok({ image: new Blob(), missingTiles: 0 }))
+    const map = withSetup(() => useMapRender())
+    map.applyBasemap(svg())
+    await vi.runAllTimersAsync()
+
+    vi.mocked(renderBasemap).mockRejectedValue(new Error('canvas'))
+    useUIStore().basemap = 'relief'
+    map.applyBasemap(svg())
+    await vi.runAllTimersAsync()
+    expect(log).toHaveBeenCalledExactlyOnceWith('Error rendering the basemap', new Error('canvas'))
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(new Error('canvas'))
+    expect(remove).toHaveBeenCalledOnce()
+    expect([map.basemapResult.value, map.basemapLoading.value]).toEqual([null, false])
+
+    vi.mocked(renderBasemap).mockResolvedValue(ok({ image: new Blob(), missingTiles: 0 }))
+    useUIStore().basemap = 'imagery'
+    map.applyBasemap(svg())
+    await vi.runAllTimersAsync()
+    expect(map.basemapResult.value?.ok).toBe(true)
+  })
+
+  it('keeps the next basemap when an interrupted render throws', async () => {
+    const remove = vi.spyOn(MapRenderCoordinator, 'removeBasemap')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    let fail = () => {}
+    vi.mocked(renderBasemap).mockReturnValueOnce(new Promise((_resolve, reject) => fail = () => reject(new Error('canvas'))))
+    vi.mocked(renderBasemap).mockResolvedValue(ok({ image: new Blob(), missingTiles: 0 }))
+    const map = withSetup(() => useMapRender())
+    map.applyBasemap(svg())
+    await vi.advanceTimersByTimeAsync(200)
+
+    useUIStore().basemap = 'relief'
+    map.applyBasemap(svg())
+    await vi.runAllTimersAsync()
+    fail()
+    await vi.runAllTimersAsync()
+
+    expect(remove).not.toHaveBeenCalled()
+    expect(map.basemapResult.value?.ok).toBe(true)
   })
 
   it('draws the basemap of each map from the frames of its own render', async () => {
@@ -326,6 +412,7 @@ describe('cached image of a raster basemap', () => {
     vi.mocked(MapRenderCoordinator.insertBasemap).mockClear()
 
     await renderAt(map, 0)
+    expect(map.basemapLoading.value).toBe(false)
     await vi.runAllTimersAsync()
     expect(cachedBasemap).toHaveBeenCalledOnce()
     expect(renderBasemap).not.toHaveBeenCalled()
