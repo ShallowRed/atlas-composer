@@ -13,6 +13,7 @@ export interface LoadedConfig {
 
 export interface PresetFile {
   id: string
+  formerIds: string[]
   type: PresetType
   isDefault: boolean
   configPath: string
@@ -43,8 +44,9 @@ export async function loadRegistry(): Promise<AtlasRegistry> {
 export async function listPresetFiles(atlasName: string): Promise<PresetFile[]> {
   const registry = await loadRegistry()
   const entry = registry.atlases.find(a => a.id === atlasName)
-  return (entry?.presets ?? []).map(({ id, type, isDefault, configPath }) => ({
+  return (entry?.presets ?? []).map(({ id, formerIds = [], type, isDefault, configPath }) => ({
     id,
+    formerIds,
     type,
     isDefault: isDefault === true,
     configPath,

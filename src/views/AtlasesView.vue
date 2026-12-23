@@ -12,7 +12,7 @@ import { useAtlasList } from '@/composables/useAtlasList'
 import { useAtlasPreview } from '@/composables/useAtlasPreview'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useTabList } from '@/composables/useTabList'
-import { DEFAULT_ATLAS, getDefaultPreset } from '@/core/atlases/registry'
+import { DEFAULT_ATLAS, findPresetById, getDefaultPreset } from '@/core/atlases/registry'
 
 const PREVIEW_MODES: readonly AtlasPreviewMode[] = ['composite', 'footprint']
 
@@ -34,7 +34,7 @@ const defaultLayoutId = computed(() =>
 
 const selectedLayout = computed(() => {
   const layouts = chosenAtlas.value?.layouts ?? []
-  const requested = typeof route.query.preset === 'string' ? route.query.preset : undefined
+  const requested = typeof route.query.preset === 'string' ? findPresetById(route.query.preset as PresetId)?.preset.id : undefined
   return layouts.find(layout => layout.id === requested)
     ?? layouts.find(layout => layout.id === defaultLayoutId.value)
     ?? layouts[0]

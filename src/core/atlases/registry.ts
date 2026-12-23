@@ -136,9 +136,10 @@ export function getDefaultPreset(atlasId: string) {
   return presets.find(preset => preset.isDefault) ?? presets[0]
 }
 
+// A preset opens by its identifier or by one of those it was published under before
 export function findPresetById(presetId: PresetId) {
   for (const entry of REGISTRY_METADATA.atlases) {
-    const preset = entry.presets?.find(p => p.id === presetId)
+    const preset = entry.presets?.find(({ id, formerIds }) => id === presetId || formerIds?.includes(presetId))
     if (preset) {
       return { atlasId: entry.id as AtlasId, preset }
     }

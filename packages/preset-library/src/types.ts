@@ -13,6 +13,10 @@ export interface PresetMetadata {
   atlasId: string
   type: PresetType
   region: PresetRegion
+  /** Number of the latest revision of the drawing, starting from 1 */
+  revision: number
+  /** Date of the latest revision, such as `2026-12-23` */
+  revisedOn: string
   tags?: string[]
   thumbnail?: string
 }

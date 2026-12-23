@@ -7,19 +7,23 @@ import { failureOf, run } from './cli'
 
 describe('atlas-composer describe', () => {
   it('writes the neutral description of a preset to the standard output', async () => {
-    const description: NeutralComposite = JSON.parse(run(['describe', 'portugal-standard']))
+    const description: NeutralComposite = JSON.parse(run(['describe', 'portugal-adjusted']))
 
-    expect(description).toEqual(describeComposite((await getPreset('portugal-standard'))!))
+    expect(description).toEqual(describeComposite((await getPreset('portugal-adjusted'))!))
   })
 
   it('writes the same description for the file of the preset, at any resolution', () => {
-    const fromFile = run(['describe', 'configs/presets/portugal/portugal-standard.json', '--resolution', '10m'])
+    const fromFile = run(['describe', 'configs/presets/portugal/portugal-adjusted.json', '--resolution', '10m'])
 
-    expect(fromFile).toBe(run(['describe', 'portugal-standard']))
+    expect(fromFile).toBe(run(['describe', 'portugal-adjusted']))
+  })
+
+  it('writes the same description for a former identifier of the preset', () => {
+    expect(run(['describe', 'portugal-standard'])).toBe(run(['describe', 'portugal-adjusted']))
   })
 
   it('refuses --data and --out', () => {
-    expect(failureOf(['describe', 'portugal-standard', '--data', 'features.json'])).toContain('describe reads no geometry')
-    expect(failureOf(['describe', 'portugal-standard', '--out', 'out.json'])).toContain('describe writes to the standard output')
+    expect(failureOf(['describe', 'portugal-adjusted', '--data', 'features.json'])).toContain('describe reads no geometry')
+    expect(failureOf(['describe', 'portugal-adjusted', '--out', 'out.json'])).toContain('describe writes to the standard output')
   })
 })

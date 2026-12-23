@@ -1,8 +1,8 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
-import type { AtlasId } from '@/types/branded'
+import type { AtlasId, PresetId } from '@/types/branded'
 
 export interface Preset {
-  id: string
+  id: PresetId
   atlasId: AtlasId
   type: 'composite-custom'
   config: CompositeProjectionConfig

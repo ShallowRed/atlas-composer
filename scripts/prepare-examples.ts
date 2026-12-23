@@ -61,7 +61,7 @@ const SOURCES = {
  */
 const MAYOTTE_POPULATION_2022 = 300000
 
-/** Departments covered by the france-standard composite preset (métropole + 5 DROM). */
+/** Departments covered by the france-departments-equal composite preset (métropole + 5 DROM). */
 const FRANCE_DEPARTMENT_CODES = new Set([
   ...Array.from({ length: 95 }, (_, i) => String(i + 1).padStart(2, '0')).filter(c => c !== '20'),
   '2A',

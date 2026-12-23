@@ -14,7 +14,7 @@ describe('interpolate', () => {
 })
 
 describe('territoryOf', () => {
-  const input = readCompositionDemoInput('japan-standard')
+  const input = readCompositionDemoInput('japan-adjusted')
 
   it('takes the territory whose contour contains the point, else the one whose bounds contain it', () => {
     expect(territoryOf(input.config, input.territories.features, [139.749, 35.687])).toBe('JP-MAIN')
@@ -33,8 +33,8 @@ describe('territoryOf', () => {
     expect(territoryOf(config, [contour], [-170, -20])).toBeNull()
   })
 
-  it('resolves continental countries and gives named insets priority over zone ZZ-1 on europe-standard', () => {
-    const europe = readCompositionDemoInput('europe-standard')
+  it('resolves continental countries and gives named insets priority over zone ZZ-1 on europe-adjusted-west', () => {
+    const europe = readCompositionDemoInput('europe-adjusted-west')
 
     expect(territoryOf(europe.config, europe.territories.features, [2.35, 48.85])).toBe('FR')
     expect(territoryOf(europe.config, europe.territories.features, [14.51, 35.9])).toBe('MT')
@@ -46,7 +46,7 @@ describe('territoryOf', () => {
 })
 
 describe('locate', () => {
-  const input = readCompositionDemoInput('japan-standard')
+  const input = readCompositionDemoInput('japan-adjusted')
   const demo = renderCompositionDemo(input, [])
   const pixelOf = (code: string, point: [number, number]) => demo.frames.find(frame => frame.code === code)!.projection(point)!
 
@@ -72,8 +72,8 @@ describe('locate', () => {
     expect(locate(demo.frames, input.territories.features, [1, 1])).toBeNull()
   })
 
-  it('resolves every territory in shared frames on south-west-indian-ocean-standard', () => {
-    const swio = readCompositionDemoInput('south-west-indian-ocean-standard')
+  it('resolves every territory in shared frames on south-west-indian-ocean-adjusted', () => {
+    const swio = readCompositionDemoInput('south-west-indian-ocean-adjusted')
     const swioDemo = renderCompositionDemo(swio, [])
     const swioPixel = (code: string, point: [number, number]) => swioDemo.frames.find(frame => frame.code === code)!.projection(point)!
 
@@ -86,8 +86,8 @@ describe('locate', () => {
     expect(locate(swioDemo.frames, swioDemo.drawnContours, swioPixel('FR-RE', [55.52, -21.13]), swioDemo.frameByContour)?.territory).toBe('FR-RE')
   })
 
-  it('resolves continental countries and sea inside zone ZZ-1 on europe-standard', () => {
-    const europe = readCompositionDemoInput('europe-standard')
+  it('resolves continental countries and sea inside zone ZZ-1 on europe-adjusted-west', () => {
+    const europe = readCompositionDemoInput('europe-adjusted-west')
     const europeDemo = renderCompositionDemo(europe, [])
     const zoneFrame = europeDemo.frames.find(frame => frame.code === 'ZZ-1')!
 

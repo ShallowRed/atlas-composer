@@ -37,9 +37,9 @@ describe('useTerritoryData', () => {
     expect(withSetup(useTerritoryData).territories.value[0]).toEqual({ code: zone, name: 'Zone 1' })
   })
 
-  it('follows the order of the file of france-proportional, where FR-MF comes before FR-BL', async () => {
+  it('follows the order of the file of france-inhabited-equal, where FR-MF comes before FR-BL', async () => {
     await openCompositeWithContours(ATLAS_ID)
-    await useCompositionStore().loadPreset({ presetId: createPresetId('france-proportional') })
+    await useCompositionStore().loadPreset({ presetId: createPresetId('france-inhabited-equal') })
     const codes = listedCodes()
 
     expect(codes.indexOf('FR-MF' as TerritoryCode)).toBeLessThan(codes.indexOf('FR-BL' as TerritoryCode))

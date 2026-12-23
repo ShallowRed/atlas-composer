@@ -1,10 +1,11 @@
 import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/specification'
 import type { GeoProjection } from 'd3-geo'
 import type { FrameGroup, LongitudeSpan, ProjectionFrame } from '@/core/frames'
-import { geoConicConformal, geoNaturalEarth1, geoOrthographic, geoPath } from 'd3-geo'
+import { geoArea, geoConicConformal, geoNaturalEarth1, geoOrthographic, geoPath } from 'd3-geo'
 import { describe, expect, it, vi } from 'vitest'
 import { distance } from '@/__tests__/composite-utils'
 import { readAtlasContours, readCompositeSources, withEmptyFrame } from '@/__tests__/test-utils'
+import { computeScaleRatios } from '@/core/examples'
 import {
   ANTIMERIDIAN_LINE,
   assignContoursToFrames,
@@ -195,16 +196,16 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
   })
 
   const partlyShownByPreset: Record<string, string[]> = {
-    'france-pseudo-d3cp': ['FR-PF'],
-    'france-proportional': ['FR-PF', 'FR-PF-2'],
+    'france-inhabited-adjusted': ['FR-PF'],
+    'france-inhabited-equal': ['FR-PF', 'FR-PF-2'],
   }
 
   // The composite projects a point with the first entry whose bounds contain it: these territories overlap an earlier entry
   const pointsPlacedByEarlierEntry: Record<string, Record<string, number>> = {
-    'europe-pseudo-d3cp': { MT: 239 },
-    'europe-standard': { MT: 239 },
-    'france-pseudo-d3cp': { 'FR-PF-2': 1460 },
-    'japan-standard': { 'JP-01': 34 },
+    'europe-adjusted-east': { MT: 239 },
+    'europe-adjusted-west': { MT: 239 },
+    'france-inhabited-adjusted': { 'FR-PF-2': 1460 },
+    'japan-adjusted': { 'JP-01': 34 },
   }
 
   it.each(readCompositeSources().filter(({ presetId }) => presetId))('frames the territories of $presetId without cutting any island, and places each point of their coasts on the coast', ({ presetId, atlasId, config }) => {
@@ -257,7 +258,23 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     expect([...partlyShown]).toEqual(partlyShownByPreset[presetId!] ?? [])
   })
 
-  it.each([['fiji-standard', 'fiji', 'FJ-CR'], ['brazil-standard', 'brazil', 'BR-SPP']])('draws at least 8 px wide in %s, on the atlas %s, the territory %s', (presetId, atlasId, code) => {
+  // The scale of a territory is the square root of its ratio, relative to the largest territory of the largest frame
+  it.each(readCompositeSources().filter(({ presetId }) => presetId))('draws $presetId at the scale that its identifier tells', ({ presetId, atlasId, config }) => {
+    const contours = readAtlasContours(atlasId, '10m')
+    const assigned = assignContoursToFrames(contours.features, config)
+    const frameProjections = unclippedPresetProjections(config)
+    const projections = new Map(assigned.map(({ feature, frameCode }) => [feature.properties.code, frameProjections.get(frameCode)!]))
+    const [largestFrame] = groupSharedFrames(config, presetFrames(config))
+    const [main] = assigned
+      .filter(({ frameCode }) => largestFrame!.codes.includes(frameCode))
+      .sort((a, b) => geoArea(b.feature) - geoArea(a.feature))
+    const scales = computeScaleRatios(projections, contours, main!.feature.properties.code).map(({ ratio }) => Math.sqrt(ratio))
+
+    expect(scales).toHaveLength(assigned.length)
+    expect(presetId).toMatch(scales.every(scale => scale >= 0.9 && scale <= 1.1) ? /-equal(?:-|$)/ : /-adjusted(?:-|$)/)
+  })
+
+  it.each([['fiji-adjusted', 'fiji', 'FJ-CR'], ['brazil-adjusted', 'brazil', 'BR-SPP']])('draws at least 8 px wide in %s, on the atlas %s, the territory %s', (presetId, atlasId, code) => {
     const territory = readAtlasContours(atlasId, '10m').features.find(({ properties }) => properties.code === code)!
     const [[left], [right]] = geoPath(unclippedPresetProjections(presetConfig(presetId)).get(code)!).bounds(territory)
 
@@ -265,7 +282,7 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
   })
 
   it('merges shared frames, excludes an empty frame, clamps Portugal and sorts by descending area', () => {
-    const france = withEmptyFrame(presetConfig('france-proportional'))
+    const france = withEmptyFrame(presetConfig('france-inhabited-equal'))
     const franceGroups: FrameGroup[] = groupSharedFrames(france, presetFrames(france))
 
     expect(franceGroups.flatMap(group => group.codes)).not.toContain('FR-TF')
@@ -277,13 +294,13 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
       expect(groupAreas[index]!).toBeLessThanOrEqual(groupAreas[index - 1]!)
     }
 
-    const swio = presetConfig('south-west-indian-ocean-standard')
+    const swio = presetConfig('south-west-indian-ocean-adjusted')
     const swioGroups = groupSharedFrames(swio, presetFrames(swio))
     expect(swioGroups[0]?.codes).toEqual(['MG'])
     expect(swioGroups.find(group => group.codes.includes('KM'))?.codes).toEqual(['KM', 'FR-YT'])
     expect(swioGroups.find(group => group.codes.includes('MU'))?.codes).toEqual(['MU', 'FR-RE'])
 
-    const portugal = presetConfig('portugal-standard')
+    const portugal = presetConfig('portugal-adjusted')
     const portugalGroups = groupSharedFrames(portugal, presetFrames(portugal))
     for (const { extent: [[x0, y0], [x1, y1]] } of portugalGroups) {
       expect(x0).toBeGreaterThanOrEqual(0)
@@ -293,8 +310,8 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     }
   })
 
-  it('assigns 36 continental territories to ZZ-1 and 9 named insets on europe-standard, excluding the 9 outside ZZ-1', () => {
-    const europe = presetConfig('europe-standard')
+  it('assigns 36 continental territories to ZZ-1 and 9 named insets on europe-adjusted-west, excluding the 9 outside ZZ-1', () => {
+    const europe = presetConfig('europe-adjusted-west')
     const contours = readAtlasContours('europe')
     const assigned = assignContoursToFrames(contours.features, europe)
 
@@ -330,16 +347,16 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     const boxesOf = (presetId: string): GeoBounds[] =>
       presetConfig(presetId).territories.flatMap(territory => territory.bounds ? [territory.bounds] : [])
 
-    const fiji: LongitudeSpan = longitudeSpan(boxesOf('fiji-standard'))
+    const fiji: LongitudeSpan = longitudeSpan(boxesOf('fiji-adjusted'))
     expect(fiji.span).toBeLessThan(10)
     expect(fiji.center).toBeCloseTo(178.15, 1)
 
-    const nz: LongitudeSpan = longitudeSpan(boxesOf('new-zealand-standard'))
+    const nz: LongitudeSpan = longitudeSpan(boxesOf('new-zealand-adjusted'))
     expect(nz.span).toBeLessThan(20)
     expect(nz.center).toBeCloseTo(175.15, 1)
 
     // Crosses 0° prime meridian and centers west of Greenwich (negative longitude)
-    const spain: LongitudeSpan = longitudeSpan(boxesOf('spain-standard'))
+    const spain: LongitudeSpan = longitudeSpan(boxesOf('spain-equal'))
     expect(spain.span).toBeCloseTo(22.6, 1)
     expect(spain.center).toBeCloseTo(-6.9, 1)
 

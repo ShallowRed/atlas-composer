@@ -18,7 +18,7 @@ describe('useAtlasList', () => {
 
     const france = readAtlasList().find(atlas => atlas.value === 'france')
 
-    expect(france?.layouts.map(layout => layout.name)).toContain('Composite personnalisée par défaut')
+    expect(france?.layouts.map(layout => layout.name)).toContain('Territoires habités, échelles ajustées')
   })
 
   it('lists at least one layout for each atlas', () => {

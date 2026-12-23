@@ -10,7 +10,7 @@ import { extractTerritoryParameters } from '../converter'
 const compositePresets = readPresetFiles()
   .filter(({ type }) => type === 'composite-custom')
   .map(({ id, json }) => ({ id, config: JSON.parse(json) as CompositeProjectionConfig }))
-const config = compositePresets.find(({ id }) => id === 'france-pseudo-d3cp')!.config
+const config = compositePresets.find(({ id }) => id === 'france-inhabited-adjusted')!.config
 
 function entry(code: string, bounds?: CompositionEntry['bounds']): CompositionEntry {
   return { code: code as TerritoryCode, name: code, ...(bounds && { bounds }) }
@@ -90,10 +90,10 @@ describe('compositionStateFromConfig on the editor state', () => {
     expect(state.reference).toEqual({ territoryParameters: extractTerritoryParameters(reference!), canvas: { referenceScale: reference!.referenceScale, dimensions: reference!.canvasDimensions } })
     expect(state.proposal).toEqual(file.editor!.proposal)
     expect(state.layoutZones).toEqual(['ZZ-1'])
-    expect(state.presetId).toBe('france-proportional')
+    expect(state.presetId).toBe('france-inhabited-equal')
   })
 
-  it.each(['france-unknown', 'japan-standard'])('ignores for a resume the preset %s, which is not one of the atlas', (presetId) => {
+  it.each(['france-unknown', 'japan-adjusted'])('ignores for a resume the preset %s, which is not one of the atlas', (presetId) => {
     const state = compositionStateFromConfig({ ...file, editor: { ...file.editor, presetId } }, { resume: true })
 
     expect(state).not.toHaveProperty('presetId')
@@ -112,7 +112,7 @@ describe('exportedFile', () => {
   it('leaves out an editor state that holds only the reference, the zones of a layout and the preset', () => {
     const { editor: _editor, ...file } = format
 
-    expect(exportedFile({ ...format, editor: { reference: format.editor!.reference, layoutZones: ['ZZ-1'], presetId: 'france-proportional' } })).toEqual(file)
+    expect(exportedFile({ ...format, editor: { reference: format.editor!.reference, layoutZones: ['ZZ-1'], presetId: 'france-inhabited-equal' } })).toEqual(file)
   })
 
   it('gives a file without editor state as it is', () => {

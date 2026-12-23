@@ -27,9 +27,9 @@ function constantProjection(x: number, y: number): GeoStreamWrapper {
 }
 
 describe('computeScaleRatios', () => {
-  it('assigns 1 to FR-MET, omits an empty frame and preserves unclipped scale on france-proportional', () => {
+  it('assigns 1 to FR-MET, omits an empty frame and preserves unclipped scale on france-inhabited-equal', () => {
     const contours = readAtlasContours('france')
-    const ratios: ScaleRatioEntry[] = computeScaleRatios(unclippedPresetProjections(withEmptyFrame(presetConfig('france-proportional'))), contours, 'FR-MET')
+    const ratios: ScaleRatioEntry[] = computeScaleRatios(unclippedPresetProjections(withEmptyFrame(presetConfig('france-inhabited-equal'))), contours, 'FR-MET')
 
     expect(ratios.map(entry => entry.code)).not.toContain('FR-TF')
     expect(ratios.find(entry => entry.code === 'FR-MET')?.ratio).toBe(1)
@@ -41,16 +41,16 @@ describe('computeScaleRatios', () => {
     expect(polynesia?.ratio).toBeLessThan(1.25)
   })
 
-  it('reveals wide scale distortion on france-pseudo-d3cp compared to france-proportional', () => {
+  it('reveals wide scale distortion on france-inhabited-adjusted compared to france-inhabited-equal', () => {
     const contours = readAtlasContours('france')
-    const proportional = computeScaleRatios(unclippedSubProjections('france-proportional'), contours, 'FR-MET')
-    const pseudoD3cp = computeScaleRatios(unclippedSubProjections('france-pseudo-d3cp'), contours, 'FR-MET')
+    const equal = computeScaleRatios(unclippedSubProjections('france-inhabited-equal'), contours, 'FR-MET')
+    const adjusted = computeScaleRatios(unclippedSubProjections('france-inhabited-adjusted'), contours, 'FR-MET')
 
-    const proportionalSpread = proportional[0]!.ratio / proportional[proportional.length - 1]!.ratio
-    const pseudoSpread = pseudoD3cp[0]!.ratio / pseudoD3cp[pseudoD3cp.length - 1]!.ratio
+    const equalSpread = equal[0]!.ratio / equal[equal.length - 1]!.ratio
+    const adjustedSpread = adjusted[0]!.ratio / adjusted[adjusted.length - 1]!.ratio
 
-    expect(proportionalSpread).toBeLessThan(1.25)
-    expect(pseudoSpread).toBeGreaterThan(100)
+    expect(equalSpread).toBeLessThan(1.25)
+    expect(adjustedSpread).toBeGreaterThan(100)
   })
 
   it('drops zero-area geometries and degenerate projections, and returns empty when the reference is invalid', () => {
@@ -62,7 +62,7 @@ describe('computeScaleRatios', () => {
         { type: 'Feature', properties: { code: 'EMPTY', iso: 'FRA' }, geometry: { type: 'MultiPolygon', coordinates: [] } },
       ],
     }
-    const projections = unclippedSubProjections('france-standard')
+    const projections = unclippedSubProjections('france-departments-equal')
     projections.set('EMPTY', projections.get('FR-MET')!)
     projections.set('FR-GP', constantProjection(0, 0))
     projections.set('FR-MQ', constantProjection(Number.NaN, Number.NaN))

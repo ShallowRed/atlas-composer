@@ -28,11 +28,11 @@ export interface ExampleDefinition {
 export const EXAMPLES: ExampleDefinition[] = [
   {
     id: 'france-density',
-    presetId: createPresetId('france-standard'),
+    presetId: createPresetId('france-departments-equal'),
     presetIds: [
-      createPresetId('france-standard'),
-      createPresetId('france-proportional'),
-      createPresetId('france-pseudo-d3cp'),
+      createPresetId('france-departments-equal'),
+      createPresetId('france-inhabited-equal'),
+      createPresetId('france-inhabited-adjusted'),
     ],
     scaleRatioReferenceCode: 'FR-MET',
     dataPath: 'examples/france-departements.json',
@@ -48,7 +48,7 @@ export const EXAMPLES: ExampleDefinition[] = [
   },
   {
     id: 'portugal-density',
-    presetId: createPresetId('portugal-standard'),
+    presetId: createPresetId('portugal-adjusted'),
     dataPath: 'examples/portugal-nuts3.json',
     valueProperty: 'density',
     thresholds: [25, 50, 100, 300, 800],

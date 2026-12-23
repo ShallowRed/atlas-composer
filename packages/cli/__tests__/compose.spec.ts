@@ -85,9 +85,9 @@ describe('atlas-composer compose', () => {
   })
 
   it('should compose at the resolution of --resolution, each territory in its frame', async () => {
-    const config = await readPreset('france-standard')
-    const at50m = runCompose('france-standard', 'france-50m').collection
-    const at10m = runCompose('france-standard', 'france-10m', ['--resolution', '10m']).collection
+    const config = await readPreset('france-departments-equal')
+    const at50m = runCompose('france-departments-equal', 'france-50m').collection
+    const at10m = runCompose('france-departments-equal', 'france-10m', ['--resolution', '10m']).collection
 
     expect(at10m.features.map(feature => feature.properties.code)).toEqual(at50m.features.map(feature => feature.properties.code))
     expect(vertexCount(at10m)).toBeGreaterThan(2 * vertexCount(at50m))
@@ -96,7 +96,7 @@ describe('atlas-composer compose', () => {
   })
 
   it.each(['50m', '10m'])('should join the islands of Fiji that Natural Earth cuts at the antimeridian, at %s', (resolution) => {
-    const { collection } = runCompose('fiji-standard', `fiji-${resolution}`, ['--resolution', resolution])
+    const { collection } = runCompose('fiji-adjusted', `fiji-${resolution}`, ['--resolution', resolution])
     const mainIslands = collection.features.find(feature => feature.properties.code === 'FJ-MAIN')!
 
     // Two polygons with a vertex in common touch along the cut, which GEOS refuses
@@ -110,17 +110,17 @@ describe('atlas-composer compose', () => {
     })
   })
 
-  it.each([['fiji-standard', '50m'], ['fiji-standard', '10m'], ['brazil-standard', '50m'], ['brazil-standard', '10m']])('should draw the islets that %s enlarges, at %s', (preset, resolution) => {
+  it.each([['fiji-adjusted', '50m'], ['fiji-adjusted', '10m'], ['brazil-adjusted', '50m'], ['brazil-adjusted', '10m']])('should draw the islets that %s enlarges, at %s', (preset, resolution) => {
     const { collection, composition } = runCompose(preset, `islets-${preset}-${resolution}`, ['--resolution', resolution])
 
     expect(composition.emptyCodes).toEqual([])
-    expect(collection.features.map(feature => feature.properties.code)).toContain(preset === 'fiji-standard' ? 'FJ-CR' : 'BR-SPP')
+    expect(collection.features.map(feature => feature.properties.code)).toContain(preset === 'fiji-adjusted' ? 'FJ-CR' : 'BR-SPP')
   })
 
   it('should name the territories that the preset leaves out and those that their frame clips entirely', async () => {
-    expect(runCompose('usa-pseudo-d3cp', 'usa').composition.skippedCodes).toEqual(['US-ALEU', 'US-VI', 'US-MP'])
+    expect(runCompose('usa-adjusted', 'usa').composition.skippedCodes).toEqual(['US-ALEU', 'US-VI', 'US-MP'])
 
-    const config = structuredClone(await readPreset('portugal-standard'))
+    const config = structuredClone(await readPreset('portugal-adjusted'))
     const { code, layout } = config.territories[1]!
     layout.pixelClipExtent = [0, -250, 0, -250]
     const file = join(directory, 'empty-frame.json')
@@ -132,7 +132,7 @@ describe('atlas-composer compose', () => {
   })
 
   it('should clip to the canvas the territories of a file without pixelClipExtent', async () => {
-    const config = await readPreset('portugal-standard')
+    const config = await readPreset('portugal-adjusted')
     const withoutFrames = {
       ...config,
       territories: config.territories.map(({ layout: { pixelClipExtent, ...layout }, ...territory }) => ({ ...territory, layout })),
@@ -150,9 +150,9 @@ describe('atlas-composer compose', () => {
     const out = join(directory, 'refused.geojson')
 
     expect(failureOf(['compose', 'atlantis', '--out', out])).toContain('Unknown preset "atlantis"')
-    expect(failureOf(['compose', 'france-standard'])).toContain('--out')
+    expect(failureOf(['compose', 'france-departments-equal'])).toContain('--out')
 
-    const config = await readPreset('portugal-standard')
+    const config = await readPreset('portugal-adjusted')
     const unknownAtlas = join(directory, 'unknown-atlas.json')
     writeFileSync(unknownAtlas, JSON.stringify({ ...config, metadata: { ...config.metadata, atlasId: 'atlantis' } }))
     expect(failureOf(['compose', unknownAtlas, '--out', out])).toContain('Unknown atlas "atlantis"')
@@ -164,7 +164,7 @@ describe('atlas-composer compose', () => {
 })
 
 describe('composeTerritories', async () => {
-  const config = await readPreset('portugal-standard')
+  const config = await readPreset('portugal-adjusted')
 
   function territory(code: string, coordinates: number[][][]): TerritoryFeature {
     return { type: 'Feature', id: code, properties: { id: code, code, name: code, iso: 'PRT' }, geometry: { type: 'Polygon', coordinates } }

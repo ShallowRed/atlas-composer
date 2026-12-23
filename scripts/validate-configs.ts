@@ -155,14 +155,20 @@ async function validatePresetFiles(atlas: string): Promise<string[]> {
 
 async function validatePresetDeclarations(atlases: string[]): Promise<string[]> {
   const declarations = new Map<string, string[]>()
+  const owners = new Map<string, string[]>()
   for (const atlas of atlases) {
     for (const preset of await listPresetFiles(atlas)) {
       const file = relative(process.cwd(), preset.path)
       declarations.set(file, [...declarations.get(file) ?? [], preset.id])
+      for (const id of [preset.id, ...preset.formerIds]) {
+        owners.set(id, [...owners.get(id) ?? [], preset.id])
+      }
     }
   }
 
-  const errors: string[] = []
+  const errors = [...owners]
+    .filter(([, presets]) => presets.length > 1)
+    .map(([id, presets]) => `Identifier ${id} opens several presets, current or former: ${presets.join(', ')}`)
   const presetsDir = resolve(process.cwd(), 'configs/presets')
   for (const entry of await readdir(presetsDir, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile() || !entry.name.endsWith('.json')) {
@@ -328,7 +334,7 @@ async function main(): Promise<void> {
       logger.error(msg)
     })
     if (declarationErrors.length === 0) {
-      logger.success('Each preset file is declared once in the registry')
+      logger.success('Each preset file is declared once in the registry, and each identifier opens one preset')
     }
     logger.newline()
 

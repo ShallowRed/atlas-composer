@@ -121,7 +121,7 @@ describe('telemetry store', () => {
 
     await Promise.all([startMapView(), startMapView()])
     await startMapView()
-    expect(payloads().map(({ data }) => data)).toEqual([{ atlas: 'france', preset: 'france-pseudo-d3cp', via: 'default' }])
+    expect(payloads().map(({ data }) => data)).toEqual([{ atlas: 'france', preset: 'france-inhabited-adjusted', via: 'default' }])
   })
 
   it('gives an action the path of the page, without its labels', () => {

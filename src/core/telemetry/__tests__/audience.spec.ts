@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { actionEvent, pageViewEvent } from '../audience'
 
 const VISIT = { website: 'site', hostname: 'shallowred.github.io', language: 'fr-FR' }
-const SHARED_LINK = { atlas: 'france', preset: 'france-proportional', t: '{"s_FR-GP":1.5}', proposal: 'FR-GP', canvas: '800x600' }
+const SHARED_LINK = { atlas: 'france', preset: 'france-inhabited-equal', t: '{"s_FR-GP":1.5}', proposal: 'FR-GP', canvas: '800x600' }
 
 function payloadOf(page: Partial<PageView> = {}) {
   return pageViewEvent({ path: '/', title: 'map', query: {}, referrer: '', origin: 'https://shallowred.github.io', ...page }, VISIT).payload
@@ -37,9 +37,9 @@ describe('pageViewEvent', () => {
 
 describe('actionEvent', () => {
   it('sends the page without label nor referrer, the map and the values of the action', () => {
-    expect(actionEvent({ name: 'map-exported', format: 'svg', method: 'download' }, { atlasId: 'france' as AtlasId, presetId: 'france-standard' as PresetId }, '/', VISIT)).toEqual({
+    expect(actionEvent({ name: 'map-exported', format: 'svg', method: 'download' }, { atlasId: 'france' as AtlasId, presetId: 'france-departments-equal' as PresetId }, '/', VISIT)).toEqual({
       type: 'event',
-      payload: { ...VISIT, url: '/', name: 'map-exported', data: { atlas: 'france', preset: 'france-standard', format: 'svg', method: 'download' } },
+      payload: { ...VISIT, url: '/', name: 'map-exported', data: { atlas: 'france', preset: 'france-departments-equal', format: 'svg', method: 'download' } },
     })
   })
 

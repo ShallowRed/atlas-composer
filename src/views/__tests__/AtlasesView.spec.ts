@@ -70,13 +70,13 @@ describe('atlasesView', () => {
     expect(fetchSpy.mock.calls.some(([url]) => String(url).endsWith(WORLD_TOPOLOGY_FILE))).toBe(false)
     expect(wrapper.find('a.btn-primary').attributes('href')).toBe('/?atlas=france')
 
-    const proportionalLink = wrapper.findAll('a').find(link => link.text().includes('france-proportional'))!
+    const proportionalLink = wrapper.findAll('a').find(link => link.text().includes('france-inhabited-equal'))!
     await proportionalLink.trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('a.btn-primary').attributes('href')).toBe('/?atlas=france&preset=france-proportional')
+    expect(wrapper.find('a.btn-primary').attributes('href')).toBe('/?atlas=france&preset=france-inhabited-equal')
     await vi.waitFor(() => {
-      expect(wrapper.find('svg').attributes('aria-label')).toContain('Proportional')
+      expect(wrapper.find('svg').attributes('aria-label')).toContain('Inhabited territories, one scale')
       expect(wrapper.find('svg').text()).toContain('Saint Martin')
     })
   })

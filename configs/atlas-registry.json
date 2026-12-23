@@ -39,43 +39,55 @@
       "configPath": "./atlases/france.json",
       "presets": [
         {
-          "id": "france-pseudo-d3cp",
+          "id": "france-inhabited-adjusted",
+          "formerIds": ["france-pseudo-d3cp"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "Inhabited territories, adjusted scales",
+            "fr": "Territoires habités, échelles ajustées"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/france/france-pseudo-d3cp.json",
+          "configPath": "./presets/france/france-inhabited-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Layout close to geoConicConformalFrance from d3-composite-projections, with Saint-Martin beside Saint-Barthélemy and an upright conic for metropolitan France",
-            "fr": "Disposition proche de geoConicConformalFrance de d3-composite-projections, avec Saint-Martin à côté de Saint-Barthélemy et une conique droite pour la France métropolitaine"
+            "en": "Layout close to geoConicConformalFrance from d3-composite-projections. Without the French Southern and Antarctic Lands",
+            "fr": "Disposition proche de geoConicConformalFrance de d3-composite-projections. Sans les Terres australes et antarctiques françaises"
           }
         },
         {
-          "id": "france-proportional",
+          "id": "france-inhabited-equal",
+          "formerIds": ["france-proportional"],
           "name": {
-            "en": "Proportional composite",
-            "fr": "Composite proportionnelle"
+            "en": "Inhabited territories, one scale",
+            "fr": "Territoires habités, même échelle"
           },
           "type": "composite-custom",
-          "configPath": "./presets/france/france-proportional.json",
+          "configPath": "./presets/france/france-inhabited-equal.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Every inhabited territory shown at scale ×1, with the Society Islands and the Marquesas for French Polynesia",
-            "fr": "Chaque territoire habité affiché à l'échelle ×1, avec les îles de la Société et les Marquises pour la Polynésie française"
+            "en": "The Society Islands and the Marquesas stand for French Polynesia. Without the French Southern and Antarctic Lands",
+            "fr": "Les îles de la Société et les Marquises représentent la Polynésie française. Sans les Terres australes et antarctiques françaises"
           }
         },
         {
-          "id": "france-standard",
+          "id": "france-departments-equal",
+          "formerIds": ["france-standard"],
           "name": {
-            "en": "NSP composite",
-            "fr": "Composite NSP"
+            "en": "101 departments, one scale",
+            "fr": "101 départements, même échelle"
           },
           "type": "composite-custom",
-          "configPath": "./presets/france/france-standard.json",
+          "configPath": "./presets/france/france-departments-equal.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "NSP configuration for France",
-            "fr": "Configuration NSP pour la France"
+            "en": "Mainland France, Corsica, Guadeloupe, Martinique, French Guiana, Réunion and Mayotte",
+            "fr": "L'Hexagone, la Corse, la Guadeloupe, la Martinique, la Guyane, La Réunion et Mayotte"
           }
         }
       ],
@@ -96,17 +108,21 @@
       "configPath": "./atlases/portugal.json",
       "presets": [
         {
-          "id": "portugal-standard",
+          "id": "portugal-adjusted",
+          "formerIds": ["portugal-standard"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/portugal/portugal-standard.json",
+          "configPath": "./presets/portugal/portugal-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Custom configuration for continental Portugal and islands",
-            "fr": "Configuration personnalisée pour le Portugal continental et les îles"
+            "en": "Continental Portugal, Madeira and the Azores, in the layout of geoConicConformalPortugal from d3-composite-projections",
+            "fr": "Le Portugal continental, Madère et les Açores, dans la disposition de geoConicConformalPortugal de d3-composite-projections"
           }
         }
       ],
@@ -125,17 +141,21 @@
       "configPath": "./atlases/spain.json",
       "presets": [
         {
-          "id": "spain-standard",
+          "id": "spain-equal",
+          "formerIds": ["spain-standard"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "One scale",
+            "fr": "Même échelle"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/spain/spain-standard.json",
+          "configPath": "./presets/spain/spain-equal.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Custom configuration for peninsular Spain, the Balearic Islands and the Canary Islands",
-            "fr": "Configuration personnalisée pour l'Espagne péninsulaire, les îles Baléares et les îles Canaries"
+            "en": "Peninsular Spain, the Balearic Islands and the Canary Islands, in the layout of geoConicConformalSpain from d3-composite-projections",
+            "fr": "L'Espagne péninsulaire, les îles Baléares et les Canaries, dans la disposition de geoConicConformalSpain de d3-composite-projections"
           }
         }
       ],
@@ -154,17 +174,21 @@
       "configPath": "./atlases/japan.json",
       "presets": [
         {
-          "id": "japan-standard",
+          "id": "japan-adjusted",
+          "formerIds": ["japan-standard"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/japan/japan-standard.json",
+          "configPath": "./presets/japan/japan-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Custom configuration for Honshu, Shikoku, Kyushu, Hokkaido and the Ryukyu Islands",
-            "fr": "Configuration personnalisée pour Honshū, Shikoku, Kyūshū, Hokkaidō et les îles Ryūkyū"
+            "en": "Honshu, Shikoku, Kyushu, Hokkaido and the Ryukyu Islands, in the layout of geoConicEquidistantJapan from d3-composite-projections. Without the Ogasawara Islands",
+            "fr": "Honshū, Shikoku, Kyūshū, Hokkaidō et les îles Ryūkyū, dans la disposition de geoConicEquidistantJapan de d3-composite-projections. Sans les îles Ogasawara"
           }
         }
       ],
@@ -183,17 +207,21 @@
       "configPath": "./atlases/chile.json",
       "presets": [
         {
-          "id": "chile-standard",
+          "id": "chile-adjusted",
+          "formerIds": ["chile-standard"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/chile/chile-standard.json",
+          "configPath": "./presets/chile/chile-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Custom configuration for mainland Chile, the Juan Fernandez Islands and Easter Island",
-            "fr": "Configuration personnalisée pour le Chili continental, les îles Juan Fernández et l'île de Pâques"
+            "en": "Mainland Chile, the Juan Fernández Islands and Easter Island, in the layout of geoTransverseMercatorChile from d3-composite-projections",
+            "fr": "Le Chili continental, les îles Juan Fernández et l'île de Pâques, dans la disposition de geoTransverseMercatorChile de d3-composite-projections"
           }
         }
       ],
@@ -212,17 +240,21 @@
       "configPath": "./atlases/ecuador.json",
       "presets": [
         {
-          "id": "ecuador-standard",
+          "id": "ecuador-equal",
+          "formerIds": ["ecuador-standard"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "One scale",
+            "fr": "Même échelle"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/ecuador/ecuador-standard.json",
+          "configPath": "./presets/ecuador/ecuador-equal.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Custom configuration for mainland Ecuador and the Galápagos Islands",
-            "fr": "Configuration personnalisée pour l'Équateur continental et les îles Galápagos"
+            "en": "Mainland Ecuador and the Galápagos Islands, in the layout of geoMercatorEcuador from d3-composite-projections",
+            "fr": "L'Équateur continental et les îles Galápagos, dans la disposition de geoMercatorEcuador de d3-composite-projections"
           }
         }
       ],
@@ -241,17 +273,21 @@
       "configPath": "./atlases/malaysia.json",
       "presets": [
         {
-          "id": "malaysia-standard",
+          "id": "malaysia-adjusted",
+          "formerIds": ["malaysia-standard"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/malaysia/malaysia-standard.json",
+          "configPath": "./presets/malaysia/malaysia-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Custom configuration for Peninsular Malaysia and East Malaysia",
-            "fr": "Configuration personnalisée pour la Malaisie péninsulaire et la Malaisie orientale"
+            "en": "Peninsular Malaysia and East Malaysia, in the layout of geoMercatorMalaysia from d3-composite-projections",
+            "fr": "La Malaisie péninsulaire et la Malaisie orientale, dans la disposition de geoMercatorMalaysia de d3-composite-projections"
           }
         }
       ],
@@ -270,17 +306,21 @@
       "configPath": "./atlases/new-zealand.json",
       "presets": [
         {
-          "id": "new-zealand-standard",
+          "id": "new-zealand-adjusted",
+          "formerIds": ["new-zealand-standard"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/new-zealand/new-zealand-standard.json",
+          "configPath": "./presets/new-zealand/new-zealand-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Custom configuration for New Zealand and the Chatham Islands",
-            "fr": "Configuration personnalisée pour la Nouvelle-Zélande et les îles Chatham"
+            "en": "The North Island, the South Island and the Chatham Islands. Without the Subantarctic Islands and Tokelau",
+            "fr": "L'île du Nord, l'île du Sud et les îles Chatham. Sans les îles subantarctiques ni Tokelau"
           }
         }
       ],
@@ -299,17 +339,21 @@
       "configPath": "./atlases/norway.json",
       "presets": [
         {
-          "id": "norway-standard",
+          "id": "norway-equal",
+          "formerIds": ["norway-standard"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "One scale",
+            "fr": "Même échelle"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/norway/norway-standard.json",
+          "configPath": "./presets/norway/norway-equal.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Custom configuration for mainland Norway and Svalbard",
-            "fr": "Configuration personnalisée pour la Norvège continentale et le Svalbard"
+            "en": "Mainland Norway and Svalbard. Without Jan Mayen",
+            "fr": "La Norvège continentale et le Svalbard. Sans Jan Mayen"
           }
         }
       ],
@@ -328,17 +372,21 @@
       "configPath": "./atlases/south-africa.json",
       "presets": [
         {
-          "id": "south-africa-standard",
+          "id": "south-africa-adjusted",
+          "formerIds": ["south-africa-standard"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/south-africa/south-africa-standard.json",
+          "configPath": "./presets/south-africa/south-africa-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Custom configuration for South Africa and the Prince Edward Islands",
-            "fr": "Configuration personnalisée pour l'Afrique du Sud et les îles du Prince-Édouard"
+            "en": "Mainland South Africa and the Prince Edward Islands",
+            "fr": "L'Afrique du Sud continentale et les îles du Prince-Édouard"
           }
         }
       ],
@@ -357,17 +405,21 @@
       "configPath": "./atlases/usa.json",
       "presets": [
         {
-          "id": "usa-pseudo-d3cp",
+          "id": "usa-adjusted",
+          "formerIds": ["usa-pseudo-d3cp"],
           "name": {
-            "en": "Pseudo d3 composite",
-            "fr": "Composite pseudo d3"
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/usa/usa-pseudo-d3cp.json",
+          "configPath": "./presets/usa/usa-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Custom configuration almost aligned with geoAlbersUsa from d3-composite-projections",
-            "fr": "Configuration presque alignée avec geoAlbersUsa de d3-composite-projections"
+            "en": "The contiguous United States, Alaska, Hawaii, Puerto Rico, Guam and American Samoa, in a layout close to geoAlbersUsaTerritories from d3-composite-projections. Without the Aleutian Islands, the US Virgin Islands and the Northern Mariana Islands",
+            "fr": "Les États-Unis contigus, l'Alaska, Hawaï, Porto Rico, Guam et les Samoa américaines, dans une disposition proche de geoAlbersUsaTerritories de d3-composite-projections. Sans les îles Aléoutiennes, les Îles Vierges ni les Mariannes du Nord"
           }
         }
       ]
@@ -383,17 +435,21 @@
       "configPath": "./atlases/brazil.json",
       "presets": [
         {
-          "id": "brazil-standard",
+          "id": "brazil-adjusted",
+          "formerIds": ["brazil-standard"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/brazil/brazil-standard.json",
+          "configPath": "./presets/brazil/brazil-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Custom configuration for Brazil and its Atlantic islands",
-            "fr": "Configuration personnalisée pour le Brésil et ses îles de l'Atlantique"
+            "en": "Mainland Brazil, the Saint Peter and Saint Paul Archipelago, Fernando de Noronha, and Trindade and Martim Vaz",
+            "fr": "Le Brésil continental, l'archipel Saint-Pierre-et-Saint-Paul, Fernando de Noronha, et Trindade et Martim Vaz"
           }
         }
       ],
@@ -412,17 +468,21 @@
       "configPath": "./atlases/fiji.json",
       "presets": [
         {
-          "id": "fiji-standard",
+          "id": "fiji-adjusted",
+          "formerIds": ["fiji-standard"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/fiji/fiji-standard.json",
+          "configPath": "./presets/fiji/fiji-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Custom configuration for the main islands of Fiji, Rotuma and Ceva-i-Ra",
-            "fr": "Configuration personnalisée pour les îles principales des Fidji, Rotuma et Ceva-i-Ra"
+            "en": "The main islands of Fiji, Rotuma and Ceva-i-Ra",
+            "fr": "Les îles principales des Fidji, Rotuma et Ceva-i-Ra"
           }
         }
       ],
@@ -441,30 +501,38 @@
       "configPath": "./atlases/europe.json",
       "presets": [
         {
-          "id": "europe-standard",
+          "id": "europe-adjusted-west",
+          "formerIds": ["europe-standard"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "Adjusted scales, insets to the west",
+            "fr": "Échelles ajustées, encarts à l'ouest"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/europe/europe-standard.json",
+          "configPath": "./presets/europe/europe-adjusted-west.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Continental Europe as one zone, with insets for the Azores, Madeira, the Canary Islands, Malta and five French overseas departments",
-            "fr": "L'Europe continentale en une zone, avec des encarts pour les Açores, Madère, les Canaries, Malte et cinq départements français d'outre-mer"
+            "en": "Continental Europe as one zone, with insets for the Azores, Madeira, the Canary Islands, Malta and five French overseas departments. Without Svalbard, the Dutch Caribbean islands and the French collectivities of America and the Pacific",
+            "fr": "L'Europe continentale en une zone, avec des encarts pour les Açores, Madère, les Canaries, Malte et cinq départements français d'outre-mer. Sans le Svalbard, les îles néerlandaises des Caraïbes ni les collectivités françaises d'Amérique et du Pacifique"
           }
         },
         {
-          "id": "europe-pseudo-d3cp",
+          "id": "europe-adjusted-east",
+          "formerIds": ["europe-pseudo-d3cp"],
           "name": {
-            "en": "Pseudo d3 composite",
-            "fr": "Composite pseudo d3"
+            "en": "Adjusted scales, insets to the east",
+            "fr": "Échelles ajustées, encarts à l'est"
           },
           "type": "composite-custom",
-          "configPath": "./presets/europe/europe-pseudo-d3cp.json",
+          "configPath": "./presets/europe/europe-adjusted-east.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Continental Europe as one zone, with the insets at their places in conicConformalEurope from d3-composite-projections",
-            "fr": "L'Europe continentale en une zone, avec les encarts à leur place dans conicConformalEurope de d3-composite-projections"
+            "en": "Continental Europe as one zone, with the insets at their places in geoConicConformalEurope from d3-composite-projections. Without Svalbard, the Dutch Caribbean islands and the French collectivities of America and the Pacific",
+            "fr": "L'Europe continentale en une zone, avec les encarts à leur place dans geoConicConformalEurope de d3-composite-projections. Sans le Svalbard, les îles néerlandaises des Caraïbes ni les collectivités françaises d'Amérique et du Pacifique"
           }
         }
       ]
@@ -480,17 +548,21 @@
       "configPath": "./atlases/macaronesia.json",
       "presets": [
         {
-          "id": "macaronesia-standard",
+          "id": "macaronesia-adjusted",
+          "formerIds": ["macaronesia-standard"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/macaronesia/macaronesia-standard.json",
+          "configPath": "./presets/macaronesia/macaronesia-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Custom configuration for the Azores, Madeira, the Canary Islands and Cabo Verde",
-            "fr": "Configuration personnalisée pour les Açores, Madère, les îles Canaries et le Cap-Vert"
+            "en": "The Azores, Madeira, the Canary Islands and Cabo Verde",
+            "fr": "Les Açores, Madère, les îles Canaries et le Cap-Vert"
           }
         }
       ],
@@ -509,17 +581,21 @@
       "configPath": "./atlases/south-west-indian-ocean.json",
       "presets": [
         {
-          "id": "south-west-indian-ocean-standard",
+          "id": "south-west-indian-ocean-adjusted",
+          "formerIds": ["south-west-indian-ocean-standard"],
           "name": {
-            "en": "Default custom composite",
-            "fr": "Composite personnalisée par défaut"
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
           },
           "type": "composite-custom",
           "isDefault": true,
-          "configPath": "./presets/south-west-indian-ocean/south-west-indian-ocean-standard.json",
+          "configPath": "./presets/south-west-indian-ocean/south-west-indian-ocean-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
           "description": {
-            "en": "Custom configuration for Madagascar, the Comoros, Mauritius, Seychelles, Réunion and Mayotte",
-            "fr": "Configuration personnalisée pour Madagascar, les Comores, Maurice, les Seychelles, La Réunion et Mayotte"
+            "en": "Madagascar, the Comoros, Mauritius, Seychelles, Réunion and Mayotte",
+            "fr": "Madagascar, les Comores, Maurice, les Seychelles, La Réunion et Mayotte"
           }
         }
       ],

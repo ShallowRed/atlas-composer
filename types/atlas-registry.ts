@@ -83,6 +83,28 @@ export interface PresetDefinition {
    */
   id: string;
   /**
+   * Identifiers under which the preset was published before, which still open it
+   */
+  formerIds?: string[];
+  /**
+   * Revisions of the drawing, from the oldest to the latest. The number of a revision is its rank, starting from 1
+   *
+   * @minItems 1
+   */
+  revisions: {
+    /**
+     * Date of the revision, such as 2026-12-23
+     */
+    date: string;
+    /**
+     * What the revision changes in the drawing and why, from the second revision on
+     */
+    reason?: {
+      en: string;
+      fr: string;
+    };
+  }[];
+  /**
    * Display name for the preset (can be i18n object or string)
    */
   name:
