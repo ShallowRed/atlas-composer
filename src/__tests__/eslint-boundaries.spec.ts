@@ -125,6 +125,26 @@ describe('the library of the error reports', () => {
   })
 })
 
+describe('the command that composes the GeoJSON export', () => {
+  const STATIC_IMPORT = 'import { composeTerritories } from \'@atlas-composer/cli/compose\'\n\nexport { composeTerritories }'
+  const DYNAMIC_IMPORTS = 'export const command = import(\'@atlas-composer/cli/compose\')\nexport const service = import(\'@/services/export/geojson-export-service\')'
+  const SERVICE_IMPORT = 'import { exportTerritories } from \'@/services/export/geojson-export-service\'\n\nexport { exportTerritories }'
+  const FILES = [...LAYER_FILES, 'src/core/positioning/example.ts', 'src/core/territories/example.ts', 'src/services/telemetry/error-client.ts', 'src/main.ts']
+
+  it.each(FILES)('is refused in %s, with its service', async (filePath) => {
+    expect(await messagesOf(filePath, STATIC_IMPORT, 'no-restricted-imports')).toHaveLength(1)
+    expect(await messagesOf(filePath, DYNAMIC_IMPORTS, 'no-restricted-syntax')).toHaveLength(2)
+    expect((await messagesOf(filePath, SERVICE_IMPORT, 'no-restricted-imports')).some(message => message.includes('src/stores/geoData.ts loads this file by import()'))).toBe(true)
+  })
+
+  it('is accepted in its service, which keeps the other refusals of the services', async () => {
+    const service = 'src/services/export/geojson-export-service.ts'
+    expect(await messagesOf(service, STATIC_IMPORT, 'no-restricted-imports')).toEqual([])
+    expect(await messagesOf(service, 'import { captureException } from \'@sentry/browser\'\n\nexport { captureException }', 'no-restricted-imports')).toHaveLength(1)
+    expect(await messagesOf(service, 'import { useUIStore } from \'@/stores/ui\'\n\nexport { useUIStore }', 'no-restricted-imports')).toHaveLength(1)
+  })
+})
+
 describe('the copies of the options of @antfu/eslint-config', () => {
   const PROJECT_GLOBALS = new Set(['fetch', 'localStorage', 'sessionStorage'])
   const PROJECT_OBJECTS = new Set(['window', 'globalThis'])

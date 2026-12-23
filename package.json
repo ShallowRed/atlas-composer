@@ -55,6 +55,7 @@
     "release": "changeset publish"
   },
   "dependencies": {
+    "@atlas-composer/cli": "workspace:*",
     "@atlas-composer/projection-core": "workspace:*",
     "@atlas-composer/projection-loader": "workspace:*",
     "@atlas-composer/specification": "workspace:*",

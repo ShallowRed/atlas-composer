@@ -180,6 +180,7 @@ const TABLE: Record<string, StoreEntry> = {
       clearError: call(() => useGeoDataStore().clearError()),
       failInitialization: call(() => useGeoDataStore().failInitialization({ code: 'INITIALIZATION_FAILED', reason: 'test' })),
       exportConfiguration: call(() => useGeoDataStore().exportConfiguration()),
+      exportGeoJson: call(() => useGeoDataStore().exportGeoJson()),
       loadNeighbors: call(() => useGeoDataStore().loadNeighbors()),
       worldCountries: call(() => useGeoDataStore().worldCountries()),
       triggerRender: call(() => useGeoDataStore().triggerRender()),

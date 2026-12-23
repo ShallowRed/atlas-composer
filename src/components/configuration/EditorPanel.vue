@@ -4,6 +4,7 @@ import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ProposalControls from '@/components/configuration/ProposalControls.vue'
 import CompositeExportDialog from '@/components/ui/export/CompositeExportDialog.vue'
+import GeoJsonExportButton from '@/components/ui/export/GeoJsonExportButton.vue'
 import ImageExportButtons from '@/components/ui/export/ImageExportButtons.vue'
 import GlobalProjectionControls from '@/components/ui/parameters/GlobalProjectionControls.vue'
 import TerritoriesControl from '@/components/ui/parameters/TerritoriesControl.vue'
@@ -97,6 +98,12 @@ defineExpose({ focusTitle: () => card.value?.focusTitle() })
             {{ t('actions.export') }}
           </button>
           <CompositeExportDialog v-model="showExport" />
+        </PanelSection>
+        <PanelSection :title="t('steps.export.outlines')">
+          <p class="text-xs text-base-content/70">
+            {{ t('steps.export.outlinesHint') }}
+          </p>
+          <GeoJsonExportButton />
         </PanelSection>
         <PanelSection :title="t('steps.export.image')">
           <p class="text-xs text-base-content/70">

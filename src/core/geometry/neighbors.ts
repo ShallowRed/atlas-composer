@@ -1,4 +1,4 @@
-// The site reads the prepared topology and does not import preset-library at run time: this rule copies the one of
+// The site reads the prepared topology, and its first display does not load preset-library: this rule copies the one of
 // packages/preset-library/src/territories.ts, which reads extraction.extractFrom or extraction.duplicateFrom, and
 // neighbors.spec.ts compares the two on each atlas of the registry
 /** The identifier of the country of the world that contains a territory of an atlas, from the identifier of the territory */

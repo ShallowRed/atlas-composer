@@ -32,7 +32,7 @@ export type AudienceAction
   = | { name: 'atlas-opened', via: AtlasOpeningVia }
     | { name: 'preset-applied' }
     | { name: 'map-exported', format: 'json', method: 'download' | 'copy' }
-    | { name: 'map-exported', format: 'svg' | 'png', method: 'download' }
+    | { name: 'map-exported', format: 'geojson' | 'svg' | 'png', method: 'download' }
     | { name: 'link-copied' }
 
 // The map on which the action bears. The free world, a proposal and an imported file have no preset

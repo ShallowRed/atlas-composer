@@ -5,10 +5,11 @@ import type { EditorExport } from '@/services/export/composite-export-service'
 import type { CompositeProjection } from '@/services/projection/composite-projection'
 import type { Territory, TerritoryCode } from '@/types'
 import type { AtlasId } from '@/types/branded'
+import type { GeoJsonExport } from '@/types/geojson-export'
 
 import { DEFAULT_REFERENCE_SCALE } from '@atlas-composer/specification'
 import { defineStore } from 'pinia'
-import { computed, markRaw, ref } from 'vue'
+import { computed, markRaw, ref, toRaw } from 'vue'
 import { isFreeWorld } from '@/core/atlases/utils'
 import { neighborCountries } from '@/core/geometry'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
@@ -282,6 +283,18 @@ export const useGeoDataStore = defineStore('geoData', () => {
     return ok({ ...config, territories: [first, ...others] })
   }
 
+  // The outlines of the territories, each at the place of its frame
+  async function exportGeoJson(): Promise<Result<GeoJsonExport, ExportError>> {
+    const configuration = exportConfiguration()
+    if (!configuration.ok) {
+      return configuration
+    }
+    const features = toRaw(territoriesData.value).flatMap(({ data }) => data.features)
+    // eslint-disable-next-line no-restricted-syntax -- the only load of the service
+    const { exportTerritories } = await import('@/services/export/geojson-export-service')
+    return ok(exportTerritories(configuration.value, features))
+  }
+
   return {
     cartographer,
 
@@ -302,6 +315,7 @@ export const useGeoDataStore = defineStore('geoData', () => {
     clearError,
     failInitialization,
     exportConfiguration,
+    exportGeoJson,
     loadNeighbors,
     // The countries of the world, for the drawing of a zone and for the layer of the countries around the territories
     worldCountries: readWorldCountries,

@@ -21,10 +21,11 @@ export default defineConfig(env => ({
     emptyOutDir: true,
     rolldownOptions: {
       output: {
-        // Vendor chunks, which change less often than the application
+        // Vendor chunks, which change less often than the application. The page loads the one of d3 first, and
+        // d3-geo-projection with the export of the territories
         codeSplitting: {
           groups: [
-            { name: 'd3', test: /node_modules[\\/](d3|d3-[^\\/]+)[\\/]/ },
+            { name: 'd3', test: /node_modules[\\/](d3|d3-(?!geo-projection[\\/])[^\\/]+)[\\/]/ },
             { name: 'vue-core', test: /node_modules[\\/](vue|@vue[\\/][^\\/]+|vue-router|pinia)[\\/]/ },
             { name: 'geo-data', test: /node_modules[\\/]topojson-client[\\/]/ },
           ],

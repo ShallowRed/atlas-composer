@@ -191,12 +191,12 @@ describe('editor panel', () => {
     expect(selection.hasSelectedTerritory.value).toBe(false)
   })
 
-  it('offers the file, the image and the link at the step Export', async () => {
+  it('offers the file, the outlines, the image and the link at the step Export', async () => {
     await openCompositeWithContours(FRANCE)
     const { wrapper } = mountPanel('export')
 
     expect(wrapper.get('h2').text()).toBe('Export')
-    expect(wrapper.findAll('h3').map(heading => heading.text())).toEqual(['File', 'Image', 'Link'])
+    expect(wrapper.findAll('h3').map(heading => heading.text())).toEqual(['File', 'Outlines', 'Image', 'Link'])
     expect(wrapper.findComponent(ShareButton).exists()).toBe(true)
 
     await wrapper.findAll('button').find(button => button.text() === 'Export')!.trigger('click')
