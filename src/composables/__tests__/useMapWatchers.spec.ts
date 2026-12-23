@@ -14,6 +14,7 @@ function watchMap() {
     onReferenceScaleChange: vi.fn(async () => {}),
     onDependenciesChange: vi.fn(async () => {}),
     onBasemapChange: vi.fn(),
+    onOverlaysChange: vi.fn(),
   }
   withSetup(() => useMapWatchers(callbacks))
   return callbacks
@@ -34,6 +35,22 @@ describe('useMapWatchers', () => {
 
     expect(callbacks.onBasemapChange).toHaveBeenCalledOnce()
     expect(callbacks.onDependenciesChange).not.toHaveBeenCalled()
+  })
+
+  it('redraws overlays in place when borders, limits or graticule are toggled', async () => {
+    const uiStore = useUIStore()
+    const callbacks = watchMap()
+
+    uiStore.showCompositionBorders = !uiStore.showCompositionBorders
+    await nextTick()
+    uiStore.showMapLimits = !uiStore.showMapLimits
+    await nextTick()
+    uiStore.showGraticule = !uiStore.showGraticule
+    await nextTick()
+
+    expect(callbacks.onOverlaysChange).toHaveBeenCalledTimes(3)
+    expect(callbacks.onDependenciesChange).not.toHaveBeenCalled()
+    expect(callbacks.onBasemapChange).not.toHaveBeenCalled()
   })
 
   it('draws the map again when the territories gain or lose their fill', async () => {

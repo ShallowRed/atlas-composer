@@ -53,6 +53,61 @@ describe('imageExportService', () => {
     expect(svg.querySelector('path')?.getAttribute('style')).toBeNull()
   })
 
+  it('strips editor-only selection, hover and pointer overlays while preserving map overlays and computed styles', async () => {
+    const sheet = document.createElement('style')
+    sheet.textContent = 'path.territory { fill: rgb(12, 34, 56) }'
+    document.head.appendChild(sheet)
+    const svg = createTestSvg()
+    svg.querySelector('path')!.setAttribute('class', 'territory')
+
+    const borderZones = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    borderZones.setAttribute('class', 'border-zone-overlays')
+    const zoneRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+    zoneRect.setAttribute('class', 'border-zone-overlay')
+    borderZones.appendChild(zoneRect)
+    svg.appendChild(borderZones)
+
+    const mapOverlays = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    mapOverlays.setAttribute('class', 'map-overlays')
+    const limitRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+    limitRect.setAttribute('class', 'map-limits')
+    mapOverlays.appendChild(limitRect)
+    svg.appendChild(mapOverlays)
+
+    const hover = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    hover.setAttribute('class', 'map-hover')
+    hover.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'rect'))
+    svg.appendChild(hover)
+
+    const selection = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    selection.setAttribute('class', 'map-selection')
+    const handle = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    handle.setAttribute('class', 'selection-handle')
+    selection.appendChild(handle)
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+    label.setAttribute('class', 'selection-label')
+    label.textContent = '520 × 500 px'
+    selection.appendChild(label)
+    svg.appendChild(selection)
+
+    const result = await ImageExportService.toSvgString(svg)
+
+    expect(result).not.toContain('map-selection')
+    expect(result).not.toContain('selection-handle')
+    expect(result).not.toContain('selection-label')
+    expect(result).not.toContain('map-hover')
+    expect(result).not.toContain('border-zone-overlays')
+    expect(result).not.toContain('border-zone-overlay')
+    expect(result).toContain('map-overlays')
+    expect(result).toContain('map-limits')
+    expect(result).toMatch(/<path[^>]*class="territory"[^>]*style="[^"]*fill: rgb\(12, 34, 56\)/)
+
+    // Source SVG keeps its interactive editor overlays intact
+    expect(svg.querySelector('.map-selection')).not.toBeNull()
+    expect(svg.querySelector('.map-hover')).not.toBeNull()
+    expect(svg.querySelector('.border-zone-overlays')).not.toBeNull()
+  })
+
   it('produces an SVG blob with the right MIME type', async () => {
     const svg = createTestSvg()
     const blob = await ImageExportService.svgToBlob(svg)

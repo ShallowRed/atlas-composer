@@ -274,6 +274,8 @@ const TABLE: Record<string, StoreEntry> = {
     class: 'outside',
     modifies: {},
     unchanged: {
+      setHoveredTerritory: call(() => useUIStore().setHoveredTerritory(MAIN)),
+      clearHoveredTerritory: call(() => useUIStore().clearHoveredTerritory()),
       showToast: call(() => useUIStore().showToast('Message')),
       showErrorToast: call(() => useUIStore().showErrorToast({ code: 'EXPORT_NOT_AVAILABLE' }, 0)),
       dismissToast: call(() => useUIStore().dismissToast('toast-0')),

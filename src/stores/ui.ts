@@ -1,5 +1,6 @@
 import type { BasemapSource } from '@/core/basemap'
 import type { AppError } from '@/core/types/errors'
+import type { TerritoryCode } from '@/types/branded'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
@@ -21,8 +22,20 @@ export const useUIStore = defineStore('ui', () => {
   // Without a basemap, the territories are filled; over a basemap, only their outline is drawn
   const fillTerritories = computed(() => basemap.value === 'none')
 
+  const hoveredTerritoryCode = ref<TerritoryCode | null>(null)
+
   const toasts = ref<ToastMessage[]>([])
   let toastIdCounter = 0
+
+  function setHoveredTerritory(code: TerritoryCode | null) {
+    hoveredTerritoryCode.value = code
+  }
+
+  function clearHoveredTerritory(code?: TerritoryCode) {
+    if (code === undefined || hoveredTerritoryCode.value === code) {
+      hoveredTerritoryCode.value = null
+    }
+  }
 
   function showToast(
     message: string,
@@ -64,8 +77,11 @@ export const useUIStore = defineStore('ui', () => {
     showOutlines,
     basemap,
     fillTerritories,
+    hoveredTerritoryCode,
     toasts,
 
+    setHoveredTerritory,
+    clearHoveredTerritory,
     showToast,
     showErrorToast,
     dismissToast,

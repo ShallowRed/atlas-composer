@@ -15,6 +15,7 @@ interface MapWatcherCallbacks {
   onReferenceScaleChange: () => Promise<void>
   onDependenciesChange: () => Promise<void>
   onBasemapChange: () => void
+  onOverlaysChange: () => void
 }
 
 export function useMapWatchers(callbacks: MapWatcherCallbacks) {
@@ -57,9 +58,6 @@ export function useMapWatchers(callbacks: MapWatcherCallbacks) {
 
   const stopWatchingDependencies = watch(
     () => ({
-      showGraticule: uiStore.showGraticule,
-      showCompositionBorders: uiStore.showCompositionBorders,
-      showMapLimits: uiStore.showMapLimits,
       fillTerritories: uiStore.fillTerritories,
       territoryParametersVersion: parameterStore.territoryParametersVersion,
       filteredTerritoriesCount: geoDataStore.filteredTerritories.length,
@@ -70,6 +68,15 @@ export function useMapWatchers(callbacks: MapWatcherCallbacks) {
       await callbacks.onDependenciesChange()
     },
     { deep: true, flush: 'post' },
+  )
+
+  // Borders, limits and graticule redraw in place without re-rendering territories or basemap tiles
+  const stopWatchingOverlays = watch(
+    () => [uiStore.showGraticule, uiStore.showCompositionBorders, uiStore.showMapLimits] as const,
+    () => {
+      callbacks.onOverlaysChange()
+    },
+    { flush: 'post' },
   )
 
   // Another basemap redraws the basemap only; when the territories gain or lose their fill, the render above draws the map again
@@ -88,6 +95,7 @@ export function useMapWatchers(callbacks: MapWatcherCallbacks) {
     stopWatchingReferenceScale()
     stopWatchingRenderKey()
     stopWatchingDependencies()
+    stopWatchingOverlays()
     stopWatchingBasemap()
   }
 

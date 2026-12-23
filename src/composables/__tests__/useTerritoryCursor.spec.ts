@@ -1,13 +1,17 @@
 import type { AtlasId, TerritoryCode } from '@/types'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { openFreeWorldWithCartographer } from '@/__tests__/composite-utils'
 import { loadAtlasFromConfigs, withSetup } from '@/__tests__/test-utils'
+import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import { framesOfTerritories } from '@/core/positioning/frame'
 import { useCompositionStore } from '@/stores/composition'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
+import { useUIStore } from '@/stores/ui'
+import { useViewStore } from '@/stores/view'
 import { useTerritoryCursor } from '../useTerritoryCursor'
 
 const GUIANA = 'FR-GF' as TerritoryCode
@@ -41,13 +45,13 @@ describe('useTerritoryCursor', () => {
     vi.unstubAllGlobals()
   })
 
-  function setup(frames = FRAMES) {
+  function setup(frames = FRAMES, editable = ref(true)) {
     const container = document.createElement('div')
     container.setPointerCapture = () => {}
     container.hasPointerCapture = () => true
     container.releasePointerCapture = () => {}
     document.body.append(container)
-    const cursor = withSetup(() => useTerritoryCursor({ container: ref(container) }))
+    const cursor = withSetup(() => useTerritoryCursor({ container: ref(container), editable }))
     const svg = drawnSvg(container)
     cursor.createBorderZoneOverlays(svg, frames)
     return { container, cursor, svg, overlay: svg.querySelector('.border-zone-overlay')! }
@@ -79,15 +83,97 @@ describe('useTerritoryCursor', () => {
     expect(parameterStore.getEffectiveParameters(GUIANA).translateOffset).toEqual([20, 0])
   })
 
-  it('writes the position under the frame during the move only', () => {
+  it('writes the position with px units near the frame during the move only', () => {
     const { cursor, overlay } = setup()
     useParameterStore().setTerritoryParameter(GUIANA, 'translateOffset', [0, 0])
 
     overlay.dispatchEvent(pointer('pointerdown', 500, 400))
     window.dispatchEvent(pointer('pointermove', 520, 400))
-    expect(cursor.moveLabel.value).toBe('X 10  Y 0')
+    expect(cursor.moveLabel.value).toBe('X 10 px · Y 0 px')
     window.dispatchEvent(pointer('pointerup', 520, 400))
     expect(cursor.moveLabel.value).toBeNull()
+  })
+
+  it('ignores sub-threshold pointer jitter on click so selecting never nudges a territory', () => {
+    const { cursor, overlay } = setup()
+    const parameterStore = useParameterStore()
+    parameterStore.setTerritoryParameter(GUIANA, 'translateOffset', [0, 0])
+    const versionBefore = parameterStore.territoryParametersVersion
+
+    overlay.dispatchEvent(pointer('pointerdown', 500, 400))
+    window.dispatchEvent(pointer('pointermove', 502, 401))
+    expect(cursor.isDragging.value).toBe(false)
+    expect(cursor.moveLabel.value).toBeNull()
+    window.dispatchEvent(pointer('pointerup', 502, 401))
+
+    expect(parameterStore.territoryParametersVersion).toBe(versionBefore)
+    expect(parameterStore.getEffectiveParameters(GUIANA).translateOffset).toEqual([0, 0])
+  })
+
+  it('skips store writes when rounded drag coordinates do not change', () => {
+    const { overlay } = setup()
+    const parameterStore = useParameterStore()
+    parameterStore.setTerritoryParameter(GUIANA, 'translateOffset', [2000, 0])
+    const versionBefore = parameterStore.territoryParametersVersion
+
+    overlay.dispatchEvent(pointer('pointerdown', 500, 400))
+    window.dispatchEvent(pointer('pointermove', 520, 400))
+    window.dispatchEvent(pointer('pointerup', 520, 400))
+
+    expect(parameterStore.territoryParametersVersion).toBe(versionBefore)
+  })
+
+  it('shows a native tooltip and hover label without breaking drag, and respects editable=false', () => {
+    const { svg, overlay } = setup()
+    expect(overlay.querySelector('title')?.textContent).toBeTruthy()
+
+    overlay.dispatchEvent(pointer('pointerenter', 150, 350))
+    expect(svg.querySelector('.map-hover .hover-label')?.textContent).toBeTruthy()
+    overlay.dispatchEvent(pointer('pointerleave', 0, 0))
+    expect(svg.querySelector('.map-hover')).toBeNull()
+
+    const readOnly = setup(FRAMES, ref(false))
+    expect(readOnly.svg.querySelector('.border-zone-overlay')).toBeNull()
+    const parameterStore = useParameterStore()
+    parameterStore.setTerritoryParameter(GUIANA, 'translateOffset', [0, 0])
+    const versionBefore = parameterStore.territoryParametersVersion
+    readOnly.cursor.moveBy(GUIANA, 10, 0)
+    expect(parameterStore.territoryParametersVersion).toBe(versionBefore)
+  })
+
+  it('draws and clears hover overlay from the shared UI store hover state without fighting map hover', async () => {
+    const { svg, overlay } = setup()
+    const uiStore = useUIStore()
+
+    uiStore.setHoveredTerritory(GUIANA)
+    await nextTick()
+    expect(svg.querySelector('.map-hover .hover-label')?.textContent).toBeTruthy()
+
+    uiStore.clearHoveredTerritory(GUIANA)
+    await nextTick()
+    expect(svg.querySelector('.map-hover')).toBeNull()
+
+    overlay.dispatchEvent(pointer('pointerenter', 150, 350))
+    expect(uiStore.hoveredTerritoryCode).toBe(GUIANA)
+    expect(svg.querySelector('.map-hover')).not.toBeNull()
+
+    overlay.dispatchEvent(pointer('pointerleave', 0, 0))
+    expect(uiStore.hoveredTerritoryCode).toBeNull()
+    expect(svg.querySelector('.map-hover')).toBeNull()
+
+    const readOnly = setup(FRAMES, ref(false))
+    uiStore.setHoveredTerritory(GUIANA)
+    await nextTick()
+    expect(readOnly.svg.querySelector('.map-hover')).toBeNull()
+
+    useViewStore().setActiveTerritories([GUIANA])
+    useCompositionEntriesStore().setEntries([{ code: GUIANA, name: 'Guyane' }])
+    const { selectTerritory, clearSelection } = withSetup(useSelectedTerritory)
+    selectTerritory(GUIANA)
+    await nextTick()
+    expect(svg.querySelector('.map-hover')).toBeNull()
+    clearSelection()
+    uiStore.clearHoveredTerritory()
   })
 
   interface Box { x: number, y: number, width: number, height: number }
@@ -189,16 +275,27 @@ describe('useTerritoryCursor', () => {
     expect(pick(200, 100)).toBe(SAINT_MARTIN)
   })
 
-  it('moves the territory by the arrows within the domain of the position', () => {
-    const { cursor } = setup()
-    const parameterStore = useParameterStore()
-    parameterStore.setTerritoryParameter(GUIANA, 'translateOffset', [-526.44, 1995])
+  it('moves the territory by the arrows within the domain of the position, showing a brief label and screen-reader announcement', () => {
+    vi.useFakeTimers()
+    try {
+      const { cursor } = setup()
+      const parameterStore = useParameterStore()
+      parameterStore.setTerritoryParameter(GUIANA, 'translateOffset', [-526.44, 1995])
 
-    for (let press = 0; press < 20; press++) {
-      cursor.moveBy(GUIANA, 1, 1)
+      for (let press = 0; press < 20; press++) {
+        cursor.moveBy(GUIANA, 1, 1)
+      }
+
+      expect(parameterStore.getEffectiveParameters(GUIANA).translateOffset).toEqual([-506.44, 2000])
+      expect(cursor.moveLabel.value).toContain('px')
+      expect(cursor.announcement.value).toContain(cursor.moveLabel.value!)
+
+      vi.advanceTimersByTime(1200)
+      expect(cursor.moveLabel.value).toBeNull()
     }
-
-    expect(parameterStore.getEffectiveParameters(GUIANA).translateOffset).toEqual([-506.44, 2000])
+    finally {
+      vi.useRealTimers()
+    }
   })
 })
 

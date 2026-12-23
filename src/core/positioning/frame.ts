@@ -115,9 +115,9 @@ export function edgesBeyond(rect: CanvasRect, canvas: CanvasSize): EdgesBeyond {
   return { left: rect.left < 0, top: rect.top < 0, right: rect.right > canvas.width, bottom: rect.bottom > canvas.height }
 }
 
-// A corner takes at most a third of the smaller visible side, so that the inside of a small frame still moves it
+// A corner takes at most half of the smaller visible side, so that the inside of a small frame still moves it
 export function cornerHitSize(visible: CanvasRect, hitSize: number): number {
-  return Math.min(hitSize, Math.min(visible.right - visible.left, visible.bottom - visible.top) / 3)
+  return Math.min(hitSize, Math.min(visible.right - visible.left, visible.bottom - visible.top) / 2)
 }
 
 // The handles of a side show when the side measures three grabbing zones at least
@@ -162,34 +162,58 @@ const MOVED_EDGES: Record<HandleIndex, { x?: 0 | 2, y?: 1 | 3 }> = {
   7: { x: 0 },
 }
 
+// Minimum span kept between facing edges so direct manipulation never collapses a frame into zero area
+const MIN_FRAME_EXTENT = 1
+
 // Moves the edges that a handle holds; from the centre, the opposite edge moves the other way.
-// An edge stops at the one it faces, so that left ≤ right and top ≤ bottom, and at the domain of its axis.
+// An edge stops at least 1 px from the one it faces, so that left < right and top < bottom, and at the domain of its axis.
 export function resizeFrame(start: FrameExtent, handle: HandleIndex, dx: number, dy: number, controls: readonly AxisControl[], fromCenter = false): FrameExtent {
   const frame = [...start] as FrameExtent
   const { x, y } = MOVED_EDGES[handle]
   if (x !== undefined) {
-    moveEdges(frame, start, x, x === 0 ? 2 : 0, dx, fromCenter)
+    moveEdges(frame, start, x, x === 0 ? 2 : 0, dx, controls, fromCenter)
   }
   if (y !== undefined) {
-    moveEdges(frame, start, y, y === 1 ? 3 : 1, dy, fromCenter)
+    moveEdges(frame, start, y, y === 1 ? 3 : 1, dy, controls, fromCenter)
   }
   return frame.map((value, edge) => toDomain(value, controls[edge]!.domain, controls[edge]!.format)) as FrameExtent
 }
 
-function moveEdges(frame: FrameExtent, start: FrameExtent, edge: number, opposite: number, delta: number, fromCenter: boolean) {
+function moveEdges(frame: FrameExtent, start: FrameExtent, edge: number, opposite: number, delta: number, controls: readonly AxisControl[], fromCenter: boolean) {
   frame[edge] = start[edge]! + delta
   if (fromCenter) {
     frame[opposite] = start[opposite]! - delta
   }
   const [low, high] = edge < opposite ? [edge, opposite] : [opposite, edge]
-  if (frame[low]! > frame[high]!) {
+  frame[low] = toDomain(frame[low]!, controls[low]!.domain, controls[low]!.format)
+  frame[high] = toDomain(frame[high]!, controls[high]!.domain, controls[high]!.format)
+  if (frame[high]! - frame[low]! < MIN_FRAME_EXTENT) {
     if (fromCenter) {
       const center = (start[low]! + start[high]!) / 2
-      frame[low] = center
-      frame[high] = center
+      const half = MIN_FRAME_EXTENT / 2
+      const clampedCenter = Math.min(controls[high]!.domain.max - half, Math.max(controls[low]!.domain.min + half, center))
+      frame[low] = clampedCenter - half
+      frame[high] = clampedCenter + half
+    }
+    else if (edge === low) {
+      const target = frame[high]! - MIN_FRAME_EXTENT
+      if (target >= controls[low]!.domain.min) {
+        frame[low] = target
+      }
+      else {
+        frame[low] = controls[low]!.domain.min
+        frame[high] = controls[low]!.domain.min + MIN_FRAME_EXTENT
+      }
     }
     else {
-      frame[edge] = frame[opposite]!
+      const target = frame[low]! + MIN_FRAME_EXTENT
+      if (target <= controls[high]!.domain.max) {
+        frame[high] = target
+      }
+      else {
+        frame[high] = controls[high]!.domain.max
+        frame[low] = controls[high]!.domain.max - MIN_FRAME_EXTENT
+      }
     }
   }
 }

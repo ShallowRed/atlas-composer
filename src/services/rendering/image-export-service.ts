@@ -25,6 +25,8 @@ const INLINED_STYLE_PROPERTIES = [
   'text-anchor',
 ] as const
 
+const EDITOR_OVERLAY_SELECTOR = '.map-selection, .map-hover, .border-zone-overlays, .selection-handle, .selection-label, .border-zone-overlay'
+
 export class ImageExportService {
   /**
    * Locates the composite map SVG in the document: the steps Composition and Export of the editor
@@ -37,12 +39,15 @@ export class ImageExportService {
   /**
    * Serializes an SVG element to a standalone SVG document string,
    * with computed styles inlined so theme colors survive outside the app,
+   * editor-only interaction overlays stripped,
    * and the images of the basemap, held in blob URLs of this page, written in data URLs.
    */
   static async toSvgString(svg: SVGSVGElement): Promise<string> {
     const clone = svg.cloneNode(true) as SVGSVGElement
 
+    // Inline computed styles before stripping editor overlays so source and clone node lists stay aligned
     this.inlineComputedStyles(svg, clone)
+    this.stripEditorOverlays(clone)
     await this.embedImages(clone)
 
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
@@ -53,6 +58,10 @@ export class ImageExportService {
     clone.setAttribute('height', String(height))
 
     return new XMLSerializer().serializeToString(clone)
+  }
+
+  private static stripEditorOverlays(svg: SVGSVGElement): void {
+    svg.querySelectorAll(EDITOR_OVERLAY_SELECTOR).forEach(node => node.remove())
   }
 
   static async svgToBlob(svg: SVGSVGElement): Promise<Blob> {

@@ -449,3 +449,33 @@ describe('cached image of a raster basemap', () => {
     expect(renderBasemap).not.toHaveBeenCalled()
   })
 })
+
+describe('in-place overlay redraw', () => {
+  it('replaces and clears map and graticule overlays while keeping selection overlays on top', () => {
+    const map = withSetup(() => useMapRender())
+    const uiStore = useUIStore()
+    const element = svg()
+    const selection = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    selection.setAttribute('class', 'map-selection')
+    element.append(selection)
+
+    uiStore.showCompositionBorders = false
+    uiStore.showMapLimits = true
+    uiStore.showGraticule = false
+    map.applyOverlays(element)
+
+    expect(element.querySelectorAll(':scope > .map-overlays')).toHaveLength(1)
+    expect(element.querySelector('.map-limits')).not.toBeNull()
+    expect(element.querySelector('.map-overlays')?.nextElementSibling).toBe(selection)
+
+    // A second call replaces the existing overlay group
+    map.applyOverlays(element)
+    expect(element.querySelectorAll(':scope > .map-overlays')).toHaveLength(1)
+
+    // Toggling off removes the overlay group completely
+    uiStore.showMapLimits = false
+    map.applyOverlays(element)
+    expect(element.querySelector('.map-overlays')).toBeNull()
+    expect(renderBasemap).not.toHaveBeenCalled()
+  })
+})
