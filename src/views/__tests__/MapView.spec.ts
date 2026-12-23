@@ -13,12 +13,12 @@ import MapView from '../MapView.vue'
 const STUBS = ['DisplayOptionsSection', 'MapRenderer', 'CompositionLossDialog', 'TerritorySetManager', 'ProposalControls', 'PresetSelector', 'GlobalProjectionControls', 'TerritoryParameterControls', 'ProjectionDropdown']
 const ZoneDrawingMap = defineComponent({ name: 'ZoneDrawingMap', setup: (_, { slots }) => () => h('div', slots.corner?.()) })
 
-async function mountView() {
+async function mountView(stubOverrides: Record<string, boolean> = {}) {
   i18n.global.locale.value = 'en'
   vi.spyOn(useCompositionStore(), 'startMapView').mockResolvedValue(true)
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: MapView }, { path: '/about', component: defineComponent({ render: () => null }) }] })
   await router.push('/')
-  const wrapper = mount(MapView, { global: { plugins: [i18n, router], stubs: { ...Object.fromEntries(STUBS.map(name => [name, true])), ZoneDrawingMap } }, attachTo: document.body })
+  const wrapper = mount(MapView, { global: { plugins: [i18n, router], stubs: { ...Object.fromEntries(STUBS.map(name => [name, true])), ...stubOverrides, ZoneDrawingMap } }, attachTo: document.body })
   await flushPromises()
   return wrapper
 }
@@ -180,5 +180,23 @@ describe('steps of the editor', () => {
     expect(currentStep(wrapper)).toContain('Composition')
     expect(document.activeElement).toBe(wrapper.get('h2').element)
     expect(wrapper.get('h2').text()).toBe('Composition')
+  })
+
+  it('pairs basemap attribution with the compact layers trigger below lg and keeps inline toggles on desktop', async () => {
+    setViewport({ width: 1440, height: 900 })
+    await openCompositeWithContours('france' as AtlasId)
+    const wrapper = await mountView({ DisplayOptionsSection: false })
+
+    expect(wrapper.find('button[aria-haspopup="true"]').exists()).toBe(false)
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(4)
+    expect(wrapper.find('details summary').exists()).toBe(true)
+
+    setViewport({ width: 390, height: 844 })
+    await flushPromises()
+    const trigger = wrapper.get('button[aria-haspopup="true"]')
+    const attribution = wrapper.get('details summary')
+    expect(attribution.find('span.truncate').exists()).toBe(true)
+    expect(attribution.element.closest('details')?.parentElement).toBe(trigger.element.parentElement?.parentElement)
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(0)
   })
 })

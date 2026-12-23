@@ -46,6 +46,7 @@
   },
   "settings": {
     "language": "Language",
+    "layers": "Layers",
     "graticule": "Graticule",
     "compositionBorders": "Borders",
     "mapLimits": "Limits",

@@ -184,27 +184,28 @@ watch(step, async () => {
                 :class="{ 'max-lg:hidden': step === 'zones' }"
               >
                 <template v-if="step !== 'zones'">
-                  <DisplayOptionsSection />
-                  <details
-                    v-if="basemapSource"
-                    ref="attributionDetails"
-                    class="ml-auto max-lg:ml-0"
-                    @keydown.escape.stop="closeAttribution(true)"
-                  >
-                    <summary
-                      ref="attributionSummary"
-                      class="flex cursor-pointer list-none items-center gap-1 rounded-field hover:text-base-content [&::-webkit-details-marker]:hidden"
+                  <DisplayOptionsSection>
+                    <details
+                      v-if="basemapSource"
+                      ref="attributionDetails"
+                      class="ml-auto min-w-0 max-lg:ml-0"
+                      @keydown.escape.stop="closeAttribution(true)"
                     >
-                      {{ basemapSource.attributionSummary }}
-                      <i
-                        class="ri-information-line"
-                        aria-hidden="true"
-                      />
-                    </summary>
-                    <p class="absolute inset-x-0 bottom-full z-10 mb-1 rounded-field border-(length:--border) border-base-300 bg-base-100 px-2 py-1 text-left text-xs text-base-content shadow-sm">
-                      {{ basemapSource.attribution }}
-                    </p>
-                  </details>
+                      <summary
+                        ref="attributionSummary"
+                        class="flex min-w-0 cursor-pointer list-none items-center gap-1 rounded-field hover:text-base-content [&::-webkit-details-marker]:hidden"
+                      >
+                        <span class="truncate">{{ basemapSource.attributionSummary }}</span>
+                        <i
+                          class="ri-information-line shrink-0"
+                          aria-hidden="true"
+                        />
+                      </summary>
+                      <p class="absolute inset-x-0 bottom-full z-10 mb-1 rounded-field border-(length:--border) border-base-300 bg-base-100 px-2 py-1 text-left text-xs text-base-content shadow-sm">
+                        {{ basemapSource.attribution }}
+                      </p>
+                    </details>
+                  </DisplayOptionsSection>
                 </template>
               </div>
 
