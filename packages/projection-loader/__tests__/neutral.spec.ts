@@ -12,9 +12,9 @@ import { compositePresets, presetOf, readJson } from './presets'
 const SCHEMAS = 'packages/specification/schemas'
 const TOLERANCE = 1e-6
 
-/** A copy of portugal-standard reduced to its first territory, with another projection */
+/** A copy of portugal-adjusted reduced to its first territory, with another projection */
 function withProjection(projection: CompositeProjectionConfig['territories'][number]['projection']): CompositeProjectionConfig {
-  const config = presetOf('portugal-standard')
+  const config = presetOf('portugal-adjusted')
   return { ...config, territories: [{ ...config.territories[0], projection }] }
 }
 
@@ -107,7 +107,7 @@ describe('neutral description', () => {
   })
 
   it('names in emptyClipCodes a territory whose frame has a zero area', () => {
-    const config = structuredClone(presetOf('portugal-standard'))
+    const config = structuredClone(presetOf('portugal-adjusted'))
     const { code, layout } = config.territories[1]!
     layout.pixelClipExtent = [0, 0, 0, 0]
     const description = describeComposite(config)

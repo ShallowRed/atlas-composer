@@ -18,7 +18,7 @@ vi.mock('vue-i18n', async importOriginal => ({
 }))
 
 const FRANCE = 'france' as AtlasId
-const PRESET = 'france-proportional' as PresetId
+const PRESET = 'france-inhabited-equal' as PresetId
 
 async function selectPreset() {
   const wrapper = mount(PresetSelector)
@@ -78,11 +78,11 @@ describe('presetSelector', () => {
 
     expect(dropdown.props('modelValue')).toBe('')
 
-    dropdown.vm.$emit('update:modelValue', 'japan-standard')
+    dropdown.vm.$emit('update:modelValue', 'japan-adjusted')
     await vi.waitFor(() => expect(usePresetDefaultsStore().proposal).toBeNull())
     await flushPromises()
 
-    expect(dropdown.props('modelValue')).toBe('japan-standard')
+    expect(dropdown.props('modelValue')).toBe('japan-adjusted')
   })
 
   it('loads the layout after the confirmation when the composition holds a traced zone, and not after Cancel', async () => {

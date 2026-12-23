@@ -24,18 +24,18 @@ function firstPoint(path: string): [number, number] {
 describe('renderCompositionDemo', () => {
   it('keeps the places of the countries of the contours only', () => {
     const labels = (presetId: string) => new Set(renderCompositionDemo(demoInput(presetId), []).marks.map(({ label }) => label))
-    const norway = labels('norway-standard')
-    const swedishAndFinnish = demoInput('norway-standard').places.filter(place => place[5] === 'SWE' || place[5] === 'FIN').map(place => place[3])
+    const norway = labels('norway-equal')
+    const swedishAndFinnish = demoInput('norway-equal').places.filter(place => place[5] === 'SWE' || place[5] === 'FIN').map(place => place[3])
 
     expect(swedishAndFinnish.filter(name => norway.has(name))).toEqual([])
     expect(norway).toContain('Tromsø')
     expect(norway).toContain('Longyearbyen')
-    expect(labels('portugal-standard')).toContain('Lisbon')
-    expect(renderCompositionDemo(demoInput('france-standard'), []).marks.find(({ label }) => label === 'Fort-de-France')?.territory).toBe('FR-MQ')
+    expect(labels('portugal-adjusted')).toContain('Lisbon')
+    expect(renderCompositionDemo(demoInput('france-departments-equal'), []).marks.find(({ label }) => label === 'Fort-de-France')?.territory).toBe('FR-MQ')
   })
 
   it('draws each vertex of a territory at its raw position, then at its place through the sub-projection of its code', () => {
-    const input = demoInput('japan-standard')
+    const input = demoInput('japan-adjusted')
     const demo = renderCompositionDemo(input, [])
     const projectionOf = new Map(demo.frames.map(({ code, projection }) => [code, projection]))
     const shapes = demo.territoriesAt(1)
@@ -52,7 +52,7 @@ describe('renderCompositionDemo', () => {
   })
 
   it('draws a vertex halfway at half progress', () => {
-    const demo = renderCompositionDemo(demoInput('japan-standard'), [])
+    const demo = renderCompositionDemo(demoInput('japan-adjusted'), [])
     const [x0, y0] = firstPoint(demo.territoriesAt(0)[0]!.path)
     const [x1, y1] = firstPoint(demo.territoriesAt(1)[0]!.path)
     const [xh, yh] = firstPoint(demo.territoriesAt(0.5)[0]!.path)
@@ -64,9 +64,9 @@ describe('renderCompositionDemo', () => {
   it('draws each mark in the frame of its territory, through the sub-projection of that territory', () => {
     // Matsumae, in Hokkaidō, south of 41.6° N: inside the bounds of JP-MAIN, inside the contour of JP-01
     const matsumae = earthquake(140.11, 41.43)
-    // Chichi-jima, in the Ogasawara Islands, which japan-standard leaves out
+    // Chichi-jima, in the Ogasawara Islands, which japan-adjusted leaves out
     const chichijima = earthquake(142.19, 27.07)
-    const demo = renderCompositionDemo(demoInput('japan-standard'), [matsumae, chichijima])
+    const demo = renderCompositionDemo(demoInput('japan-adjusted'), [matsumae, chichijima])
     const frameOf = new Map(demo.frames.map(frame => [frame.code, frame]))
 
     expect(demo.marks.length).toBeGreaterThan(50)
@@ -83,7 +83,7 @@ describe('renderCompositionDemo', () => {
   })
 
   it('leaves out a mark whose composite position is outside the frame of its territory', () => {
-    const input = demoInput('japan-standard')
+    const input = demoInput('japan-adjusted')
     expect(renderCompositionDemo(input, []).marks.find(({ label }) => label === 'Naha')?.territory).toBe('JP-RYU')
     const config = input.config as CompositeProjectionConfig & { territories: Array<{ code: string, layout: { pixelClipExtent?: number[] } }> }
     // A frame of JP-RYU in the corner of its rectangle, away from Naha
@@ -94,8 +94,8 @@ describe('renderCompositionDemo', () => {
     expect(demo.marks.find(({ label }) => label === 'Naha')).toBeUndefined()
   })
 
-  it('filters europe-standard contours through zone ZZ-1 bounds and keeps cities in continental countries and insets', () => {
-    const demo = renderCompositionDemo(demoInput('europe-standard'), [])
+  it('filters europe-adjusted-west contours through zone ZZ-1 bounds and keeps cities in continental countries and insets', () => {
+    const demo = renderCompositionDemo(demoInput('europe-adjusted-west'), [])
     const drawnCodes = demo.drawnContours.map(({ properties }) => properties.code)
     const zoneCodes = [...demo.frameByContour.entries()].filter(([, frameCode]) => frameCode === 'ZZ-1').map(([code]) => code)
     const insetCodes = [...demo.frameByContour.entries()].filter(([, frameCode]) => frameCode !== 'ZZ-1').map(([code]) => code)
@@ -109,8 +109,8 @@ describe('renderCompositionDemo', () => {
     expect(demo.antimeridianPath).toBe('')
   })
 
-  it('keeps cities visible in shared frames on south-west-indian-ocean-standard and deduplicates framesPath', () => {
-    const demo = renderCompositionDemo(demoInput('south-west-indian-ocean-standard'), [])
+  it('keeps cities visible in shared frames on south-west-indian-ocean-adjusted and deduplicates framesPath', () => {
+    const demo = renderCompositionDemo(demoInput('south-west-indian-ocean-adjusted'), [])
     const moroni = demo.marks.find(({ label }) => label === 'Moroni')
     const portLouis = demo.marks.find(({ label }) => label === 'Port Louis')
 
@@ -119,9 +119,9 @@ describe('renderCompositionDemo', () => {
     expect(demo.framesPath.match(/M/g)).toHaveLength(4)
   })
 
-  it('keeps the raw projection coherent across the antimeridian and draws the 180 meridian on fiji-standard', () => {
-    const fiji = renderCompositionDemo(demoInput('fiji-standard'), [])
-    const nz = renderCompositionDemo(demoInput('new-zealand-standard'), [])
+  it('keeps the raw projection coherent across the antimeridian and draws the 180 meridian on fiji-adjusted', () => {
+    const fiji = renderCompositionDemo(demoInput('fiji-adjusted'), [])
+    const nz = renderCompositionDemo(demoInput('new-zealand-adjusted'), [])
 
     expect(fiji.antimeridianPath.length).toBeGreaterThan(0)
     expect(fiji.marks.find(({ label }) => label === 'Suva')?.territory).toBe('FJ-MAIN')
@@ -133,8 +133,8 @@ describe('renderCompositionDemo', () => {
     expect(nz.marks.find(({ label }) => label === 'Wellington')?.territory).toBe('NZ-MAIN')
   })
 
-  it('clamps frames to the canvas on portugal-standard and drops an empty frame', () => {
-    const portugal = renderCompositionDemo(demoInput('portugal-standard'), [])
+  it('clamps frames to the canvas on portugal-adjusted and drops an empty frame', () => {
+    const portugal = renderCompositionDemo(demoInput('portugal-adjusted'), [])
     for (const { extent: [[x0, y0], [x1, y1]] } of portugal.frames) {
       expect(x0).toBeGreaterThanOrEqual(0)
       expect(y0).toBeGreaterThanOrEqual(0)
@@ -144,9 +144,9 @@ describe('renderCompositionDemo', () => {
     const coords = portugal.framesPath.match(/-?\d+(?:\.\d+)?/g)!.map(Number)
     expect(Math.min(...coords)).toBeGreaterThanOrEqual(0)
 
-    const france = demoInput('france-proportional')
-    const franceProportional = renderCompositionDemo({ ...france, config: withEmptyFrame(france.config) }, [])
-    expect(franceProportional.frames.map(({ code }) => code)).not.toContain('FR-TF')
-    expect(franceProportional.drawnContours.map(({ properties }) => properties.code)).not.toContain('FR-TF')
+    const france = demoInput('france-inhabited-equal')
+    const franceWithEmptyFrame = renderCompositionDemo({ ...france, config: withEmptyFrame(france.config) }, [])
+    expect(franceWithEmptyFrame.frames.map(({ code }) => code)).not.toContain('FR-TF')
+    expect(franceWithEmptyFrame.drawnContours.map(({ properties }) => properties.code)).not.toContain('FR-TF')
   })
 })

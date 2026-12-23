@@ -148,14 +148,14 @@ describe('useUrlState', () => {
     await useCompositionStore().initializeAtlas()
     expect(useUrlState().serializeState().preset).toBeUndefined()
 
-    await useCompositionStore().loadPreset({ presetId: 'france-proportional' as PresetId })
+    await useCompositionStore().loadPreset({ presetId: 'france-inhabited-equal' as PresetId })
     const serialized = useUrlState().serializeState()
-    expect(serialized.preset).toBe('france-proportional')
+    expect(serialized.preset).toBe('france-inhabited-equal')
 
     route.query = serialized
     await startApplication('france' as AtlasId)
     await useCompositionStore().startMapView(useUrlState().readSharedLink())
-    expect(usePresetDefaultsStore().presetId).toBe('france-proportional')
+    expect(usePresetDefaultsStore().presetId).toBe('france-inhabited-equal')
     expect(useCompositionEntriesStore().entries.map(({ code }) => code)).toContain('FR-NC')
 
     await openCompositeWithContours('japan' as AtlasId)

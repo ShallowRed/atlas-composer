@@ -111,7 +111,7 @@ const TABLE: Record<string, StoreEntry> = {
     modifies: {
       startMapView: call(() => useCompositionStore().startMapView({ atlas: PORTUGAL, territories: new Map() })),
       initializeAtlas: call(() => useCompositionStore().initializeAtlas(), { arrange: changeMainScale }),
-      loadPreset: call(() => useCompositionStore().loadPreset({ presetId: createPresetId('japan-standard') }), { arrange: changeMainScale }),
+      loadPreset: call(() => useCompositionStore().loadPreset({ presetId: createPresetId('japan-adjusted') }), { arrange: changeMainScale }),
       importConfiguration: call(() => {
         const exported = useGeoDataStore().exportConfiguration()
         if (!exported.ok) {
@@ -152,9 +152,9 @@ const TABLE: Record<string, StoreEntry> = {
     class: 'outside',
     modifies: {},
     unchanged: {
-      loadPresetPreview: call(() => useExamplesStore().loadPresetPreview(createPresetId('japan-standard'))),
+      loadPresetPreview: call(() => useExamplesStore().loadPresetPreview(createPresetId('japan-adjusted'))),
       loadExampleMap: call(() => useExamplesStore().loadExampleMap(EXAMPLES[0]!)),
-      loadCompositionDemo: call(() => useExamplesStore().loadCompositionDemo(createPresetId('japan-standard'))),
+      loadCompositionDemo: call(() => useExamplesStore().loadCompositionDemo(createPresetId('japan-adjusted'))),
       loadEarthquakes: call(() => useExamplesStore().loadEarthquakes()),
     },
   },

@@ -48,12 +48,12 @@ async function openPortugal() {
 
 async function openFranceStandard() {
   await openComposite()
-  await useCompositionStore().loadPreset({ presetId: createPresetId('france-standard') })
+  await useCompositionStore().loadPreset({ presetId: createPresetId('france-departments-equal') })
 }
 
 async function importFranceStandard() {
   await openComposite()
-  const json = await readFile('configs/presets/france/france-standard.json', 'utf8')
+  const json = await readFile('configs/presets/france/france-departments-equal.json', 'utf8')
   await useCompositionStore().importConfiguration(JSON.parse(json) as CompositeProjectionConfig)
 }
 
@@ -98,7 +98,7 @@ describe('difference with the preset values', () => {
     it('shows no difference with a preset applied after another', async () => {
       await openComposite()
 
-      expect(await useCompositionStore().loadPreset({ presetId: createPresetId('france-proportional') })).toMatchObject({ ok: true })
+      expect(await useCompositionStore().loadPreset({ presetId: createPresetId('france-inhabited-equal') })).toMatchObject({ ok: true })
 
       expect(territoriesDiffer()).toBe(false)
       expect(displayedCodes().filter(territoryDiffers)).toEqual([])
@@ -218,8 +218,8 @@ describe('difference with the preset values', () => {
   describe('of the canvas', () => {
     it.each([
       ['the default preset of Portugal', openPortugal, PORTUGAL_STANDARD_CANVAS],
-      ['the france-standard preset', openFranceStandard, FRANCE_STANDARD_CANVAS],
-      ['the import of the france-standard file', importFranceStandard, FRANCE_STANDARD_CANVAS],
+      ['the france-departments-equal preset', openFranceStandard, FRANCE_STANDARD_CANVAS],
+      ['the import of the france-departments-equal file', importFranceStandard, FRANCE_STANDARD_CANVAS],
     ])('shows no difference after %s, and a difference after a change of each value', async (_name, open, canvas) => {
       await open()
       const projectionStore = useProjectionStore()
@@ -240,7 +240,7 @@ describe('difference with the preset values', () => {
 
     it.each([
       ['the default preset of Portugal', openPortugal, PORTUGAL_STANDARD_CANVAS],
-      ['the france-standard preset', openFranceStandard, FRANCE_STANDARD_CANVAS],
+      ['the france-departments-equal preset', openFranceStandard, FRANCE_STANDARD_CANVAS],
     ])('puts back the canvas of %s at a reset', async (_name, open, canvas) => {
       await open()
       const projectionStore = useProjectionStore()

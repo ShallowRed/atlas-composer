@@ -31,13 +31,13 @@ function territoryInBounds(code: string): GeoJSON.Feature<GeoJSON.Polygon> {
   return boundsPolygon(territory.bounds!, { code, name: territory.name })
 }
 
-describe('drawing of the custom composite of france-proportional', () => {
+describe('drawing of the custom composite of france-inhabited-equal', () => {
   let features: GeoJSON.Feature<GeoJSON.Polygon>[]
   let cartographer: NonNullable<Awaited<ReturnType<typeof openAtlasWithCartographer>>['cartographer']>
   let svg: SVGSVGElement
   let frames: ProjectionFrame[]
   // The active territories in the order of the preset file
-  const entryOrder = (JSON.parse(readPresetFiles().find(({ id }) => id === 'france-proportional')!.json) as { territories: { code: string }[] })
+  const entryOrder = (JSON.parse(readPresetFiles().find(({ id }) => id === 'france-inhabited-equal')!.json) as { territories: { code: string }[] })
     .territories
     .map(({ code }) => code)
     .filter(code => CODES.includes(code))
@@ -48,7 +48,7 @@ describe('drawing of the custom composite of france-proportional', () => {
     const geoDataStore = await openAtlasWithCartographer(FRANCE)
     features = CODES.map(territoryInBounds)
     // The preset sets its own active territories, so the test sets its codes after it
-    await useCompositionStore().loadPreset({ presetId: createPresetId('france-proportional') })
+    await useCompositionStore().loadPreset({ presetId: createPresetId('france-inhabited-equal') })
     useViewStore().setActiveTerritories(CODES.map(createTerritoryCode))
     cartographer = geoDataStore.cartographer!
     vi.spyOn(cartographer.geoData, 'getTerritoriesData').mockReturnValue({
@@ -347,13 +347,13 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
   })
 })
 
-describe('neighbor countries traced in the frames of the custom composite of france-pseudo-d3cp', () => {
+describe('neighbor countries traced in the frames of the custom composite of france-inhabited-adjusted', () => {
   afterAll(() => {
     vi.unstubAllGlobals()
   })
 
   it('traces in an entry only the neighbors whose box meets the box of its frame', async () => {
-    const { cartographer, neighbors } = await openPresetWithNeighbors('france-pseudo-d3cp', FRANCE)
+    const { cartographer, neighbors } = await openPresetWithNeighbors('france-inhabited-adjusted', FRANCE)
     const spy = vi.spyOn(D3MapRenderer, 'neighborPaths')
     await cartographer.render(neighborsRenderOptions)
     const traced = spy.mock.calls.map(([geometries]) => geometries.filter(Boolean).length)

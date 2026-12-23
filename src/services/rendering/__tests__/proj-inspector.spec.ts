@@ -26,7 +26,7 @@ describe('renderProjInspection', () => {
   )
 
   it('reports emptyClipCodes, separates shared-frame territories and translates labels', () => {
-    const source = REGISTRY_PRESETS.find(candidate => candidate.presetId === 'france-proportional')!
+    const source = REGISTRY_PRESETS.find(candidate => candidate.presetId === 'france-inhabited-equal')!
     const labels = new Map<string, string>([
       ['FR-TF', 'Terres australes et antarctiques françaises'],
       ['FR-MF', 'Saint-Martin'],
@@ -49,7 +49,7 @@ describe('renderProjInspection', () => {
   })
 
   it('forwards unsupported territories with localized labels when a conic has symmetric parallels', () => {
-    const base = REGISTRY_PRESETS.find(candidate => candidate.presetId === 'france-standard')!.config
+    const base = REGISTRY_PRESETS.find(candidate => candidate.presetId === 'france-departments-equal')!.config
     const config: CompositeProjectionConfig = structuredClone(base)
     config.territories[0]!.projection.parameters.parallels = [30, -30]
 

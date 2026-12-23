@@ -8,7 +8,7 @@ import { PresetLoader } from '@/services/presets/preset-loader'
 import { createPresetId } from '@/types/branded'
 
 const FRANCE = 'france' as AtlasId
-const COMPOSITE_PRESET = createPresetId('france-standard')
+const COMPOSITE_PRESET = createPresetId('france-departments-equal')
 
 function stubPresetFile(rewrite: (preset: any) => unknown) {
   vi.stubGlobal('fetch', async (url: string) =>

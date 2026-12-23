@@ -24,13 +24,13 @@ npx atlas-composer territories france > france.geojson
 ## Composed maps
 
 ```bash
-npx atlas-composer compose france-standard --out france-standard.geojson
+npx atlas-composer compose france-departments-equal --out france-departments-equal.geojson
 ```
 
 `compose <preset>` arranges each territory according to a `composite-custom` preset (placing overseas territories beside the mainland) and writes two files:
 
-- `france-standard.geojson`: GeoJSON `FeatureCollection` of placed territories.
-- `france-standard.geojson.json`: `canvasDimensions`, `referenceScale`, `skippedCodes` (territories absent from the preset) and `emptyCodes` (territories clipped completely by their frame).
+- `france-departments-equal.geojson`: GeoJSON `FeatureCollection` of placed territories.
+- `france-departments-equal.geojson.json`: `canvasDimensions`, `referenceScale`, `skippedCodes` (territories absent from the preset) and `emptyCodes` (territories clipped completely by their frame).
 
 `compose <file.json>` reads an exported Atlas Composer configuration using its `metadata.atlasId`. `--data <file>` and `--resolution` (default `50m`, logging missing territories to stderr) behave as in `territories`.
 
@@ -42,12 +42,12 @@ This output targets GIS and tile tools (QGIS, GDAL, tippecanoe, MapLibre). For d
 
 ### Territory matching
 
-`compose` projects each territory through its own sub-projection, rejoining Natural Earth antimeridian splits before clipping to the territory frame and canvas. Each territory appears once in its frame (`FR-MF` and `FR-BL` in `france-proportional`). Territories absent from the preset are omitted (`US-ALEU`, `US-VI` and `US-MP` in `usa-pseudo-d3cp`).
+`compose` projects each territory through its own sub-projection, rejoining Natural Earth antimeridian splits before clipping to the territory frame and canvas. Each territory appears once in its frame (`FR-MF` and `FR-BL` in `france-inhabited-equal`). Territories absent from the preset are omitted (`US-ALEU`, `US-VI` and `US-MP` in `usa-adjusted`).
 
 ## PROJ pipelines
 
 ```bash
-npx atlas-composer describe france-standard > france-standard.proj.json
+npx atlas-composer describe france-departments-equal > france-departments-equal.proj.json
 ```
 
 `describe <preset>` (or `describe <file.json>`) writes a JSON object to stdout containing one PROJ pipeline (degrees to canvas pixels) and one `clip` ring per territory, without reading any geometry. See the [`@atlas-composer/projection-loader` README](https://github.com/ShallowRed/atlas-composer/tree/main/packages/projection-loader#neutral-description) for pipeline format, usage with `cct`, pyproj and GDAL, and known limits.
@@ -65,7 +65,7 @@ const loader = new ProjectionLoader()
 loader.registerAll(d3ProjectionFactories)
 
 const { collection: territories } = buildTerritories(atlas, naturalEarthSource('50m'))
-const config = await getPreset('france-standard')
+const config = await getPreset('france-departments-equal')
 if (!config) {
   throw new Error('Unknown preset')
 }

@@ -36,13 +36,13 @@ describe('useExampleMap', () => {
       resolvers.set(id!, resolve)
     }))
 
-    const presetId = ref(createPresetId('france-standard'))
+    const presetId = ref(createPresetId('france-departments-equal'))
     const { map, territoryNames, isLoading, error } = withSetup(() => useExampleMap(FRANCE, presetId))
 
     expect(isLoading.value).toBe(true)
     expect(map.value).toBeNull()
 
-    resolvers.get('france-standard')!(ok(mapSource('france-standard')))
+    resolvers.get('france-departments-equal')!(ok(mapSource('france-departments-equal')))
     await flushPromises()
 
     expect(isLoading.value).toBe(false)
@@ -50,19 +50,19 @@ describe('useExampleMap', () => {
     expect(map.value?.frames).toHaveLength(6)
     expect(territoryNames.value.has('FR-MET')).toBe(true)
 
-    presetId.value = createPresetId('france-proportional')
+    presetId.value = createPresetId('france-inhabited-equal')
     await flushPromises()
     expect(isLoading.value).toBe(true)
     expect(map.value?.frames).toHaveLength(6)
 
-    presetId.value = createPresetId('france-pseudo-d3cp')
+    presetId.value = createPresetId('france-inhabited-adjusted')
     await flushPromises()
 
-    resolvers.get('france-pseudo-d3cp')!(ok(mapSource('france-pseudo-d3cp')))
+    resolvers.get('france-inhabited-adjusted')!(ok(mapSource('france-inhabited-adjusted')))
     await flushPromises()
     const pseudoMap = map.value
 
-    resolvers.get('france-proportional')!(ok(mapSource('france-proportional')))
+    resolvers.get('france-inhabited-equal')!(ok(mapSource('france-inhabited-equal')))
     await flushPromises()
 
     expect(isLoading.value).toBe(false)
@@ -74,20 +74,20 @@ describe('useExampleMap', () => {
     setActivePinia(createPinia())
     const store = useExamplesStore()
     const loadSpy = vi.spyOn(store, 'loadExampleMap')
-      .mockResolvedValueOnce(ok(mapSource('france-standard')))
-      .mockResolvedValueOnce(err({ code: 'JSON_FILE_NOT_FOUND', path: 'presets/france-proportional.json' }))
+      .mockResolvedValueOnce(ok(mapSource('france-departments-equal')))
+      .mockResolvedValueOnce(err({ code: 'JSON_FILE_NOT_FOUND', path: 'presets/france-inhabited-equal.json' }))
 
-    const presetId = ref(createPresetId('france-standard'))
+    const presetId = ref(createPresetId('france-departments-equal'))
     const { map, error, isLoading } = withSetup(() => useExampleMap(FRANCE, presetId))
     await flushPromises()
     expect(map.value?.frames).toHaveLength(6)
 
-    presetId.value = createPresetId('france-proportional')
+    presetId.value = createPresetId('france-inhabited-equal')
     await flushPromises()
 
     expect(loadSpy).toHaveBeenCalledTimes(2)
     expect(isLoading.value).toBe(false)
     expect(map.value).toBeNull()
-    expect(error.value).toEqual({ code: 'JSON_FILE_NOT_FOUND', path: 'presets/france-proportional.json' })
+    expect(error.value).toEqual({ code: 'JSON_FILE_NOT_FOUND', path: 'presets/france-inhabited-equal.json' })
   })
 })

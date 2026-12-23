@@ -1,14 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import Ajv from 'ajv'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { catalog, getDefaultPreset, getPreset, getPresetMetadata, getPresetPath, listAtlases, listPresets, listRegions } from '../src'
-
-// A former identifier to try
-vi.mock('../../../configs/atlas-registry.json', async (importOriginal) => {
-  const { default: registry } = structuredClone(await importOriginal<{ default: { atlases: { presets: { id: string, formerIds?: string[] }[] }[] } }>())
-  registry.atlases.flatMap(({ presets }) => presets).find(({ id }) => id === 'france-standard')!.formerIds = ['france-former']
-  return { default: registry }
-})
 
 function readJson(path: string) {
   return JSON.parse(readFileSync(path, 'utf8'))
@@ -58,8 +51,8 @@ describe('preset catalog', () => {
   })
 
   it('tags the default preset of an atlas only', () => {
-    expect(getPresetMetadata('france-pseudo-d3cp')?.tags).toEqual(['default'])
-    expect(getPresetMetadata('france-standard')?.tags).toEqual([])
+    expect(getPresetMetadata('france-inhabited-adjusted')?.tags).toEqual(['default'])
+    expect(getPresetMetadata('france-departments-equal')?.tags).toEqual([])
   })
 
   it.each(['constructor', '__proto__', 'hasOwnProperty'])('returns no preset for %s, a member of Object.prototype', (id) => {
@@ -67,11 +60,11 @@ describe('preset catalog', () => {
   })
 
   it('returns the default preset of the registry', () => {
-    expect(getDefaultPreset('france')?.id).toBe('france-pseudo-d3cp')
+    expect(getDefaultPreset('france')?.id).toBe('france-inhabited-adjusted')
   })
 
   it('takes the English name of the registry', () => {
-    expect(getPresetMetadata('france-standard')?.name).toBe('NSP composite')
+    expect(getPresetMetadata('france-departments-equal')?.name).toBe('101 departments, one scale')
   })
 
   it('gives the rank and the date of the latest revision', () => {
@@ -90,14 +83,11 @@ describe('preset catalog', () => {
     expect(Object.keys(readJson('packages/preset-library/__tests__/fixtures/published-ids.json'))).toEqual(expect.arrayContaining(Object.keys(catalog.presets)))
   })
 
-  it('opens a preset by a former identifier, and lists it under its own only', async () => {
-    expect(getPresetMetadata('france-former')).toBe(catalog.presets['france-standard'])
-    expect(getPresetPath('france-former')).toBe('france/france-standard.json')
-    expect(await getPreset('france-former')).toEqual(readJson('configs/presets/france/france-standard.json'))
-    expect(listPresets().map(({ id }) => id)).not.toContain('france-former')
+  it('lists a preset under its current identifier only', () => {
+    expect(listPresets({ atlasId: 'france' }).map(({ id }) => id)).toEqual(['france-inhabited-adjusted', 'france-inhabited-equal', 'france-departments-equal'])
   })
 
   it('loads the file of a composite-custom preset', async () => {
-    expect(await getPreset('france-standard')).toEqual(readJson('configs/presets/france/france-standard.json'))
+    expect(await getPreset('france-departments-equal')).toEqual(readJson('configs/presets/france/france-departments-equal.json'))
   })
 })

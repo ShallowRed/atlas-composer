@@ -104,42 +104,42 @@ describe('proposal in a shared link', () => {
 
 describe('preset in a shared link', () => {
   it('reads a valid preset matching the given atlas, and resolves the atlas when preset is passed alone', () => {
-    expect(parseSharedLink({ atlas: 'france', preset: 'france-proportional' })).toEqual({
+    expect(parseSharedLink({ atlas: 'france', preset: 'france-inhabited-equal' })).toEqual({
       atlas: 'france',
-      preset: 'france-proportional',
+      preset: 'france-inhabited-equal',
       territories: new Map(),
     })
 
-    expect(parseSharedLink({ preset: 'europe-pseudo-d3cp' })).toEqual({
+    expect(parseSharedLink({ preset: 'europe-adjusted-east' })).toEqual({
       atlas: 'europe',
-      preset: 'europe-pseudo-d3cp',
+      preset: 'europe-adjusted-east',
       territories: new Map(),
     })
   })
 
   it.each([
     ['an unknown preset', { atlas: 'france', preset: 'france-nonexistent' }],
-    ['a preset from another atlas', { atlas: 'spain', preset: 'france-proportional' }],
-    ['a repeated preset', { atlas: 'france', preset: ['france-standard', 'france-proportional'] }],
+    ['a preset from another atlas', { atlas: 'spain', preset: 'france-inhabited-equal' }],
+    ['a repeated preset', { atlas: 'france', preset: ['france-departments-equal', 'france-inhabited-equal'] }],
     ['a null preset', { atlas: 'france', preset: null }],
-    ['a preset alongside a proposal', { atlas: 'france', preset: 'france-proportional', proposal: 'FR-MET' }],
+    ['a preset alongside a proposal', { atlas: 'france', preset: 'france-inhabited-equal', proposal: 'FR-MET' }],
   ])('ignores %s', (_, query) => {
     expect(parseSharedLink(query).preset).toBeUndefined()
   })
 
   it('rejects both atlas and preset when atlas is unknown', () => {
-    expect(parseSharedLink({ atlas: 'nowhere', preset: 'france-standard' })).toEqual({ territories: new Map() })
+    expect(parseSharedLink({ atlas: 'nowhere', preset: 'france-departments-equal' })).toEqual({ territories: new Map() })
   })
 
   it('round-trips atlas, preset and territories, and omits preset when a proposal is present', () => {
     const link: SharedLink = {
       atlas: 'france' as AtlasId,
-      preset: 'france-proportional' as PresetId,
+      preset: 'france-inhabited-equal' as PresetId,
       territories: new Map([['FR-MET', { scale: 1.2, translation: [10, -5] }]]),
     }
 
     const query = serializeSharedLink(link)
-    expect(query.preset).toBe('france-proportional')
+    expect(query.preset).toBe('france-inhabited-equal')
     expect(parseSharedLink(query)).toEqual(link)
 
     const withProposal: SharedLink = {

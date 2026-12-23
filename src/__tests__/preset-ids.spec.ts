@@ -16,16 +16,9 @@ import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { createPresetId } from '@/types/branded'
 import AtlasesView from '@/views/AtlasesView.vue'
 
-// A former identifier to try
-vi.mock('#configs/atlas-registry.json', async (importOriginal) => {
-  const { default: registry } = structuredClone(await importOriginal<{ default: { atlases: { presets: { id: string, formerIds?: string[] }[] }[] } }>())
-  registry.atlases.flatMap(({ presets }) => presets).find(({ id }) => id === 'france-standard')!.formerIds = ['france-former']
-  return { default: registry }
-})
-
 const FRANCE = 'france' as AtlasId
-const FORMER = createPresetId('france-former')
-const CURRENT = 'france-standard'
+const FORMER = createPresetId('france-standard')
+const CURRENT = 'france-departments-equal'
 const PUBLISHED_IDS: Record<string, string> = JSON.parse(readFileSync('packages/preset-library/__tests__/fixtures/published-ids.json', 'utf8'))
 
 describe('identifiers of the presets', () => {
@@ -38,7 +31,7 @@ describe('identifiers of the presets', () => {
   })
 
   it('opens a shared link and a saved composition by a former identifier, as the current preset', () => {
-    const file = JSON.parse(readFileSync('configs/presets/france/france-standard.json', 'utf8'))
+    const file = JSON.parse(readFileSync('configs/presets/france/france-departments-equal.json', 'utf8'))
 
     expect(parseSharedLink({ atlas: 'france', preset: FORMER }).preset).toBe(CURRENT)
     expect(parseSharedLink({ preset: FORMER })).toMatchObject({ atlas: 'france', preset: CURRENT })
@@ -52,7 +45,7 @@ describe('identifiers of the presets', () => {
     await compositionStore.initializeAtlas({ sharedLink: { atlas: FRANCE, preset: FORMER, territories: new Map() } })
     expect(usePresetDefaultsStore().presetId).toBe(CURRENT)
 
-    await compositionStore.loadPreset({ presetId: createPresetId('france-proportional') })
+    await compositionStore.loadPreset({ presetId: createPresetId('france-inhabited-equal') })
     await compositionStore.loadPreset({ presetId: FORMER })
     expect(usePresetDefaultsStore().presetId).toBe(CURRENT)
   })

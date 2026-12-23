@@ -86,7 +86,7 @@ describe('the history of the composition', () => {
       composition.startProposal([MAIN, RYUKYU], { arrangement: 'insets-right', scaleMode: 'readable' })
       useHistoryStore().record()
       const { proposal } = usePresetDefaultsStore()
-      await composition.loadPreset({ presetId: createPresetId('japan-standard') })
+      await composition.loadPreset({ presetId: createPresetId('japan-adjusted') })
       useAppStore().state = 'ready'
       expect(usePresetDefaultsStore().proposal).toBeNull()
 

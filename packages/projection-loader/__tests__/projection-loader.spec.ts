@@ -604,7 +604,7 @@ describe('projection-loader', () => {
     })
 
     it('inverts Naha in the frame of the Ryukyu Islands, inside the frame of the mainland', () => {
-      const projection = loader.load(presetOf('japan-standard'), { width: 960, height: 500 })
+      const projection = loader.load(presetOf('japan-adjusted'), { width: 960, height: 500 })
       const naha: [number, number] = [127.68, 26.21]
 
       const [lon, lat] = projection.invert!(projection(naha)!)!
@@ -614,7 +614,7 @@ describe('projection-loader', () => {
     })
 
     it('returns null for a pixel of the frame of Hokkaido whose inverse leaves its bounds, over the frame of the mainland', () => {
-      const config = presetOf('japan-standard')
+      const config = presetOf('japan-adjusted')
       const mainland = { ...config, territories: config.territories.filter(({ code }) => code === 'JP-MAIN') }
 
       expect(loader.load(mainland, { width: 960, height: 500 }).invert!([385, 50])).not.toBeNull()
@@ -622,7 +622,7 @@ describe('projection-loader', () => {
     })
 
     it('inverts a point of Saint-Martin and a point of Saint-Barthélemy, which share a frame', () => {
-      const projection = loader.load(presetOf('france-proportional'), { width: 960, height: 500 })
+      const projection = loader.load(presetOf('france-inhabited-equal'), { width: 960, height: 500 })
       const marigot: [number, number] = [-63.09, 18.07]
       const gustavia: [number, number] = [-62.85, 17.9]
 

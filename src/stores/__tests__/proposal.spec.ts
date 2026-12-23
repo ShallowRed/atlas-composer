@@ -203,7 +203,7 @@ describe('a territory unchecked during a proposal', () => {
 describe('the end of a proposal', () => {
   it('comes with a preset', async () => {
     await propose()
-    const result = await useCompositionStore().loadPreset({ presetId: createPresetId('japan-standard') })
+    const result = await useCompositionStore().loadPreset({ presetId: createPresetId('japan-adjusted') })
 
     expect(result.ok).toBe(true)
     expect(usePresetDefaultsStore().proposal).toBeNull()
@@ -211,7 +211,7 @@ describe('the end of a proposal', () => {
 
   it('comes with an imported file', async () => {
     await propose()
-    const json = await readFile('configs/presets/japan/japan-standard.json', 'utf8')
+    const json = await readFile('configs/presets/japan/japan-adjusted.json', 'utf8')
     const composition = useCompositionStore()
     const result = await composition.importConfiguration(JSON.parse(json))
 
@@ -353,7 +353,7 @@ describe('a traced zone in the canvas', () => {
   })
 
   it('enters an imported composition whose codes have no shape, without error', async () => {
-    const preset = readPresetFiles().find(({ id }) => id === 'france-proportional')!
+    const preset = readPresetFiles().find(({ id }) => id === 'france-inhabited-equal')!
     const config = JSON.parse(preset.json)
     const [first] = config.territories
     config.territories.push(

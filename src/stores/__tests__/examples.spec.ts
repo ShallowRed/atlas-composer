@@ -55,8 +55,8 @@ describe('loadExampleMap', () => {
     vi.stubGlobal('fetch', fetchSpy)
     const store = useExamplesStore()
 
-    const first = await store.loadExampleMap(france, createPresetId('france-standard'))
-    const second = await store.loadExampleMap(france, createPresetId('france-proportional'))
+    const first = await store.loadExampleMap(france, createPresetId('france-departments-equal'))
+    const second = await store.loadExampleMap(france, createPresetId('france-inhabited-equal'))
 
     expect(first.ok).toBe(true)
     expect(second.ok).toBe(true)
@@ -121,7 +121,7 @@ describe('loadCompositionDemo', () => {
   })
 
   it('gives the preset, the contours of its atlas, the places and the names of the territories', async () => {
-    const result = await useExamplesStore().loadCompositionDemo(createPresetId('japan-standard'))
+    const result = await useExamplesStore().loadCompositionDemo(createPresetId('japan-adjusted'))
 
     expect(result.ok).toBe(true)
     const source = result.ok ? result.value : null
@@ -148,8 +148,8 @@ describe('loadPresetPreview', () => {
     const store = useExamplesStore()
 
     const [first, second] = await Promise.all([
-      store.loadPresetPreview(createPresetId('europe-standard')),
-      store.loadPresetPreview(createPresetId('europe-standard')),
+      store.loadPresetPreview(createPresetId('europe-adjusted-west')),
+      store.loadPresetPreview(createPresetId('europe-adjusted-west')),
     ])
 
     expect(first.ok).toBe(true)
@@ -176,18 +176,18 @@ describe('loadPresetPreview', () => {
     })
     const store = useExamplesStore()
 
-    const first = await store.loadPresetPreview(createPresetId('fiji-standard'))
+    const first = await store.loadPresetPreview(createPresetId('fiji-adjusted'))
     expect(first.ok).toBe(false)
 
     failTopology = false
-    const second = await store.loadPresetPreview(createPresetId('fiji-standard'))
+    const second = await store.loadPresetPreview(createPresetId('fiji-adjusted'))
     expect(second.ok).toBe(true)
   })
 
   it('evicts failed preset reads from cache so a subsequent retry succeeds', async () => {
     let failPreset = true
     vi.stubGlobal('fetch', async (url: string) => {
-      if (url.endsWith('/fiji-standard.json')) {
+      if (url.endsWith('/fiji-adjusted.json')) {
         return failPreset
           ? new Response('', { status: 500 })
           : new Response(await readFile(`.${url}`, 'utf8'))
@@ -199,11 +199,11 @@ describe('loadPresetPreview', () => {
     })
     const store = useExamplesStore()
 
-    const first = await store.loadPresetPreview(createPresetId('fiji-standard'))
+    const first = await store.loadPresetPreview(createPresetId('fiji-adjusted'))
     expect(first.ok).toBe(false)
 
     failPreset = false
-    const second = await store.loadPresetPreview(createPresetId('fiji-standard'))
+    const second = await store.loadPresetPreview(createPresetId('fiji-adjusted'))
     expect(second.ok).toBe(true)
   })
 })

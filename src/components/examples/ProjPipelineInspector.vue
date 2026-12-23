@@ -22,7 +22,7 @@ const { t, locale } = useI18n()
 const { atlasList } = useAtlasList()
 const { errorMessage } = useErrorMessage()
 
-const presetId = ref<PresetId>(createPresetId('france-standard'))
+const presetId = ref<PresetId>(createPresetId('france-departments-equal'))
 const {
   inspection,
   selectedCode,

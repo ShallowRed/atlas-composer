@@ -8,8 +8,8 @@ function presetConfig(presetId: string): CompositeProjectionConfig {
 }
 
 describe('renderCompositePreview', () => {
-  it('merges shared frames, drops an empty frame, and formats localized titles and subtitles on france-proportional', () => {
-    const config = withEmptyFrame(presetConfig('france-proportional'))
+  it('merges shared frames, drops an empty frame, and formats localized titles and subtitles on france-inhabited-equal', () => {
+    const config = withEmptyFrame(presetConfig('france-inhabited-equal'))
     const territories = readAtlasContours('france')
     const labels = new Map<string, string>([
       ['FR-MET', 'France métropolitaine'],
@@ -37,7 +37,7 @@ describe('renderCompositePreview', () => {
   })
 
   it('clamps frames to canvas bounds on Portugal and draws zone ZZ-1 contours on Europe', () => {
-    const portugal = presetConfig('portugal-standard')
+    const portugal = presetConfig('portugal-adjusted')
     const portugalScene = renderCompositePreview(portugal, readAtlasContours('portugal'), new Map(), new Map())
     for (const frame of portugalScene.frames) {
       expect(frame.x).toBeGreaterThanOrEqual(0)
@@ -46,7 +46,7 @@ describe('renderCompositePreview', () => {
       expect(frame.y + frame.height).toBeLessThanOrEqual(portugal.canvasDimensions.height)
     }
 
-    const europe = presetConfig('europe-standard')
+    const europe = presetConfig('europe-adjusted-west')
     const europeScene = renderCompositePreview(europe, readAtlasContours('europe'), new Map([['ZZ-1', 'Europe']]), new Map())
     const zoneFrame = europeScene.frames.find(frame => frame.codes.includes('ZZ-1'))
     expect(zoneFrame?.title).toBe('Europe')
@@ -56,7 +56,7 @@ describe('renderCompositePreview', () => {
   })
 
   it('draws the 180 meridian inside Fiji main frame and leaves non-crossing frames empty', () => {
-    const fiji = presetConfig('fiji-standard')
+    const fiji = presetConfig('fiji-adjusted')
     const scene = renderCompositePreview(fiji, readAtlasContours('fiji'), new Map(), new Map())
     const main = scene.frames.find(frame => frame.codes.includes('FJ-MAIN'))
     const rotuma = scene.frames.find(frame => frame.codes.includes('FJ-R'))

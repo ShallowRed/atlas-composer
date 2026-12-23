@@ -21,7 +21,7 @@ import * as d3 from 'd3-geo'
 const loader = new ProjectionLoader()
 loader.registerAll(d3ProjectionFactories)
 
-const config = await getPreset('france-standard')
+const config = await getPreset('france-departments-equal')
 
 if (config) {
   const projection = loader.load(config, { width: 800, height: 600 })
@@ -38,15 +38,17 @@ for (const preset of listPresets({ atlasId: 'france' }))
   console.log(preset.id, preset.name)
 ```
 
+`getPreset`, `getPresetMetadata` and `getPresetPath` also take the IDs under which a preset was published before.
+
 Each preset is also importable directly at `@atlas-composer/preset-library/<atlas>/<id>`:
 
 ```typescript
-import config from '@atlas-composer/preset-library/france/france-standard' with { type: 'json' }
+import config from '@atlas-composer/preset-library/france/france-departments-equal' with { type: 'json' }
 ```
 
 ## Catalog
 
-`catalog` exposes `version` (package version), `atlases` and `presets` (keyed by preset ID). Each preset entry includes `id`, English `name` and `description`, `atlasId`, `region`, `type` (`composite-custom`) and `tags` (`['default']` for the atlas default, `[]` otherwise). `listAtlases()` returns atlas IDs sorted alphabetically, while `listRegions()` preserves the order of [`configs/atlas-registry.json`](https://github.com/ShallowRed/atlas-composer/blob/main/configs/atlas-registry.json).
+`catalog` exposes `version` (package version), `atlases` and `presets` (keyed by preset ID). Each preset entry includes `id`, English `name` and `description`, `atlasId`, `region`, `type` (`composite-custom`), `tags` (`['default']` for the atlas default, `[]` otherwise), and `revision` and `revisedOn`, the number and the date of the latest change of its drawing. `listAtlases()` returns atlas IDs sorted alphabetically, while `listRegions()` preserves the order of [`configs/atlas-registry.json`](https://github.com/ShallowRed/atlas-composer/blob/main/configs/atlas-registry.json).
 
 ## Atlases
 

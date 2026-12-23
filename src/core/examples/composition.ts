@@ -50,17 +50,17 @@ export interface PointerLocation {
 
 // Presets of the demo: dispersed countries, regional composites, shared frames and antimeridian crossings
 export const COMPOSITION_PRESETS: PresetId[] = [
-  createPresetId('japan-standard'),
-  createPresetId('france-standard'),
-  createPresetId('portugal-standard'),
-  createPresetId('norway-standard'),
-  createPresetId('chile-standard'),
-  createPresetId('ecuador-standard'),
-  createPresetId('fiji-standard'),
-  createPresetId('new-zealand-standard'),
-  createPresetId('macaronesia-standard'),
-  createPresetId('south-west-indian-ocean-standard'),
-  createPresetId('europe-standard'),
+  createPresetId('japan-adjusted'),
+  createPresetId('france-departments-equal'),
+  createPresetId('portugal-adjusted'),
+  createPresetId('norway-equal'),
+  createPresetId('chile-adjusted'),
+  createPresetId('ecuador-equal'),
+  createPresetId('fiji-adjusted'),
+  createPresetId('new-zealand-adjusted'),
+  createPresetId('macaronesia-adjusted'),
+  createPresetId('south-west-indian-ocean-adjusted'),
+  createPresetId('europe-adjusted-west'),
 ]
 
 export const COMPOSITION_SOURCES: ExampleSource[] = [

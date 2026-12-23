@@ -38,7 +38,7 @@ describe('samplePointInFrame', () => {
   )
 
   it('returns the exact bounds midpoint across the antimeridian, including negative wraparound', () => {
-    const fiji = REGISTRY_PRESETS.find(source => source.presetId === 'fiji-standard')!.config
+    const fiji = REGISTRY_PRESETS.find(source => source.presetId === 'fiji-adjusted')!.config
     const description = describeComposite(fiji)
     const { width, height } = fiji.canvasDimensions
     const sub = projectionLoader().createSubProjections(fiji, { scale: fiji.referenceScale, translate: [width / 2, height / 2] }).get('FJ-MAIN')!
@@ -56,7 +56,7 @@ describe('samplePointInFrame', () => {
   })
 
   it('falls back to inverting the clip center when bounds are omitted or project outside the frame', () => {
-    const config = REGISTRY_PRESETS.find(source => source.presetId === 'france-pseudo-d3cp')!.config
+    const config = REGISTRY_PRESETS.find(source => source.presetId === 'france-inhabited-adjusted')!.config
     const description = describeComposite(config)
     const { width, height } = config.canvasDimensions
     const subProjections = projectionLoader().createSubProjections(config, { scale: config.referenceScale, translate: [width / 2, height / 2] })

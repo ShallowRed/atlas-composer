@@ -87,7 +87,7 @@ describe('composition store', () => {
   describe('initializeAtlas', () => {
     it('fails when the default preset does not load', async () => {
       await startApplication(FRANCE)
-      usePresetDefaultsStore().storePresetId(createPresetId('france-proportional'))
+      usePresetDefaultsStore().storePresetId(createPresetId('france-inhabited-equal'))
       vi.spyOn(PresetLoader, 'loadPreset').mockResolvedValueOnce(err({ code: 'PRESET_UNKNOWN', presetId: 'nonexistent' }))
 
       const result = await useCompositionStore().initializeAtlas()
@@ -141,28 +141,28 @@ describe('composition store', () => {
       const compositionStore = useCompositionStore()
       const presetDefaults = usePresetDefaultsStore()
 
-      await compositionStore.startMapView(parseSharedLink({ atlas: 'france', preset: 'france-proportional' }))
-      expect(presetDefaults.presetId).toBe('france-proportional')
+      await compositionStore.startMapView(parseSharedLink({ atlas: 'france', preset: 'france-inhabited-equal' }))
+      expect(presetDefaults.presetId).toBe('france-inhabited-equal')
       expect(useViewStore().activeTerritoryCodes.has('FR-NC' as TerritoryCode)).toBe(true)
 
-      await compositionStore.startMapView(parseSharedLink({ preset: 'europe-pseudo-d3cp' }))
+      await compositionStore.startMapView(parseSharedLink({ preset: 'europe-adjusted-east' }))
       expect(useAtlasStore().selectedAtlasId).toBe('europe')
-      expect(presetDefaults.presetId).toBe('europe-pseudo-d3cp')
+      expect(presetDefaults.presetId).toBe('europe-adjusted-east')
 
       await compositionStore.startMapView(parseSharedLink({ atlas: 'france' }))
-      expect(presetDefaults.presetId).toBe('france-pseudo-d3cp')
+      expect(presetDefaults.presetId).toBe('france-inhabited-adjusted')
 
-      const loadResult = await compositionStore.loadPreset({ presetId: createPresetId('france-standard') })
+      const loadResult = await compositionStore.loadPreset({ presetId: createPresetId('france-departments-equal') })
       expect(loadResult.ok).toBe(true)
-      expect(presetDefaults.presetId).toBe('france-standard')
+      expect(presetDefaults.presetId).toBe('france-departments-equal')
 
-      const importedConfig = await readPresetConfig('france-proportional')
+      const importedConfig = await readPresetConfig('france-inhabited-equal')
       const importResult = await compositionStore.importConfiguration(importedConfig)
       expect(importResult.ok).toBe(true)
       expect(presetDefaults.presetId).toBeNull()
 
       await openCompositeWithContours('japan' as AtlasId)
-      expect(usePresetDefaultsStore().presetId).toBe('japan-standard')
+      expect(usePresetDefaultsStore().presetId).toBe('japan-adjusted')
       useCompositionStore().startProposal(['JP-MAIN' as TerritoryCode, 'JP-RYU' as TerritoryCode], { arrangement: 'insets-right', scaleMode: 'readable' })
       expect(usePresetDefaultsStore().presetId).toBeNull()
 
@@ -185,7 +185,7 @@ describe('composition store', () => {
   describe('state left by an initialization', () => {
     it('leaves the parameters, the territories and the canvas of the default preset', async () => {
       await startApplication(FRANCE)
-      const config = await readPresetConfig('france-pseudo-d3cp')
+      const config = await readPresetConfig('france-inhabited-adjusted')
       const presetCodes = config.territories.map(({ code }) => code)
 
       await useCompositionStore().initializeAtlas()
@@ -408,8 +408,8 @@ describe('composition store', () => {
   })
 
   describe('replacement of the composite preset', () => {
-    const PROPORTIONAL = createPresetId('france-proportional')
-    const STANDARD = createPresetId('france-standard')
+    const PROPORTIONAL = createPresetId('france-inhabited-equal')
+    const STANDARD = createPresetId('france-departments-equal')
 
     function exportedTerritories(geoDataStore: ReturnType<typeof useGeoDataStore>) {
       const exported = geoDataStore.exportConfiguration()
@@ -435,7 +435,7 @@ describe('composition store', () => {
 
     it('exports each territory of an imported file that has more territories than the preset', async () => {
       const geoDataStore = await openAtlasWithCartographer(FRANCE)
-      const config = await readPresetConfig('france-proportional')
+      const config = await readPresetConfig('france-inhabited-equal')
 
       expect(await useCompositionStore().importConfiguration(config)).toEqual(ok(undefined))
 
@@ -445,7 +445,7 @@ describe('composition store', () => {
 
     it('keeps an entry of an imported file whose code the atlas does not declare, with the bounds of the file', async () => {
       const geoDataStore = await openAtlasWithCartographer(FRANCE)
-      const config = await readPresetConfig('france-proportional')
+      const config = await readPresetConfig('france-inhabited-equal')
       const bounds: [[number, number], [number, number]] = [[-30, 10], [-29, 11]]
       config.territories.push({ ...structuredClone(config.territories[1]!), code: 'FR-XX', name: 'Free zone', bounds })
 
@@ -475,7 +475,7 @@ describe('composition store', () => {
 
     it('keeps no territory of the previous preset after an import', async () => {
       const geoDataStore = await openAtlasWithCartographer(FRANCE)
-      const config = await readPresetConfig('france-standard')
+      const config = await readPresetConfig('france-departments-equal')
 
       await useCompositionStore().importConfiguration(config)
 
@@ -492,11 +492,11 @@ describe('composition store', () => {
     }
 
     async function leftByImportAndByPreset() {
-      const config = await readPresetConfig('france-proportional')
+      const config = await readPresetConfig('france-inhabited-equal')
       return {
         config,
         imported: await leftBy(compositionStore => compositionStore.importConfiguration(config)),
-        preset: await leftBy(compositionStore => compositionStore.loadPreset({ presetId: createPresetId('france-proportional') })),
+        preset: await leftBy(compositionStore => compositionStore.loadPreset({ presetId: createPresetId('france-inhabited-equal') })),
       }
     }
 
@@ -516,7 +516,7 @@ describe('composition store', () => {
     it('leaves out a key of the imported file that the parameter registry does not hold', async () => {
       await startApplication(FRANCE)
       await useCompositionStore().initializeAtlas()
-      const config = await readPresetConfig('france-standard')
+      const config = await readPresetConfig('france-departments-equal')
       const [territory] = config.territories
       Object.assign(territory!.projection.parameters, { tilt: 30 })
 
@@ -529,10 +529,10 @@ describe('composition store', () => {
   describe('display options', () => {
     it.each<[string, (compositionStore: CompositionStore) => Promise<void>]>([
       ['a composite preset', async (compositionStore) => {
-        expect(await compositionStore.loadPreset({ presetId: createPresetId('france-standard') })).toEqual(ok(undefined))
+        expect(await compositionStore.loadPreset({ presetId: createPresetId('france-departments-equal') })).toEqual(ok(undefined))
       }],
       ['an import', async (compositionStore) => {
-        expect(await compositionStore.importConfiguration(await readPresetConfig('france-standard'))).toEqual(ok(undefined))
+        expect(await compositionStore.importConfiguration(await readPresetConfig('france-departments-equal'))).toEqual(ok(undefined))
       }],
       ['an atlas change', async (compositionStore) => {
         await compositionStore.selectAtlas('portugal' as AtlasId)
@@ -566,7 +566,7 @@ describe('composition store', () => {
       return release
     }
 
-    const PRESET = createPresetId('france-proportional')
+    const PRESET = createPresetId('france-inhabited-equal')
 
     it('drops a preset that arrives after a change of atlas', async () => {
       await startApplication(FRANCE)
@@ -623,7 +623,7 @@ describe('composition store', () => {
       })
 
       const result = await compositionStore.importConfiguration(
-        JSON.parse(await readFile('configs/presets/france/france-proportional.json', 'utf8')) as CompositeProjectionConfig,
+        JSON.parse(await readFile('configs/presets/france/france-inhabited-equal.json', 'utf8')) as CompositeProjectionConfig,
       )
 
       expect(result).toEqual(ok(undefined))
@@ -639,7 +639,7 @@ describe('composition store', () => {
       })
 
       const result = await compositionStore.importConfiguration({
-        ...(JSON.parse(await readFile('configs/presets/france/france-proportional.json', 'utf8')) as object),
+        ...(JSON.parse(await readFile('configs/presets/france/france-inhabited-equal.json', 'utf8')) as object),
       } as CompositeProjectionConfig)
 
       expect(result).toEqual(ok(undefined))
@@ -660,18 +660,18 @@ describe('composition store', () => {
       await startApplication(FRANCE)
       vi.spyOn(PresetLoader, 'loadPreset').mockResolvedValueOnce(err({
         code: 'PRESET_INVALID',
-        presetId: 'france-standard',
+        presetId: 'france-departments-equal',
         issues: [
           { code: 'PRESET_PROJECTION_UNKNOWN', territory: 'FR-MET', projectionId: 'flat-earth' },
           { code: 'PRESET_POSITIONING_REQUIRED', territory: 'FR-GP' },
         ],
       }))
 
-      const result = await useCompositionStore().loadPreset({ presetId: createPresetId('france-standard') })
+      const result = await useCompositionStore().loadPreset({ presetId: createPresetId('france-departments-equal') })
 
       expect(result).toEqual(err({
         code: 'PRESET_INVALID',
-        presetId: 'france-standard',
+        presetId: 'france-departments-equal',
         issues: [
           { code: 'PRESET_PROJECTION_UNKNOWN', territory: 'FR-MET', projectionId: 'flat-earth' },
           { code: 'PRESET_POSITIONING_REQUIRED', territory: 'FR-GP' },
@@ -682,8 +682,8 @@ describe('composition store', () => {
 
   describe('readConfigurationFile', () => {
     function frenchPresetFile(): File {
-      const { json } = readPresetFiles().find(({ id }) => id === 'france-standard')!
-      return new File([json], 'france-standard.json')
+      const { json } = readPresetFiles().find(({ id }) => id === 'france-departments-equal')!
+      return new File([json], 'france-departments-equal.json')
     }
 
     it('reads a file of the current atlas', async () => {
@@ -821,7 +821,7 @@ describe('composition store', () => {
 
       await useCompositionStore().initializeAtlas()
 
-      expect(useCompositionEntriesStore().entries).toEqual(await defaultPresetEntries('france-pseudo-d3cp'))
+      expect(useCompositionEntriesStore().entries).toEqual(await defaultPresetEntries('france-inhabited-adjusted'))
     })
 
     it('replaces the entries of the previous atlas with those of the default preset of the new atlas', async () => {
@@ -830,13 +830,13 @@ describe('composition store', () => {
 
       await useCompositionStore().selectAtlas(JAPAN)
 
-      const config = JSON.parse(await readFile('configs/presets/japan/japan-standard.json', 'utf8')) as CompositeProjectionConfig
+      const config = JSON.parse(await readFile('configs/presets/japan/japan-adjusted.json', 'utf8')) as CompositeProjectionConfig
       expect(useCompositionEntriesStore().entries).toEqual(compositionStateFromConfig(config).entries)
     })
 
     it('holds the entries of an imported file, in the order of the file', async () => {
       await openAtlasWithCartographer(FRANCE)
-      const config = await readPresetConfig('france-proportional')
+      const config = await readPresetConfig('france-inhabited-equal')
 
       expect(await useCompositionStore().importConfiguration(config)).toEqual(ok(undefined))
 
@@ -873,7 +873,7 @@ describe('composition store', () => {
       await startApplication(FRANCE)
       const failure: PresetError = {
         code: 'PRESET_INVALID',
-        presetId: 'france-standard',
+        presetId: 'france-departments-equal',
         issues: [{ code: 'PRESET_PROJECTION_UNKNOWN', territory: null, projectionId: 'flat-earth' }],
       }
       vi.spyOn(PresetLoader, 'loadPreset').mockResolvedValueOnce(err(failure))

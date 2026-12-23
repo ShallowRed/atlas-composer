@@ -28,7 +28,7 @@ Expected failures return `Result<T, E>` with a typed error ([architecture.md](ar
 
 ## Positioning uses d3 parameters end to end
 
-Presets, app state, exports and the loader store d3 `rotate`, `center` and `parallels` directly. Import and export share one model, d3 configs keep their exact meaning (e.g. Alaska using both `center` and `rotate` in `configs/presets/usa/usa-pseudo-d3cp.json`), and the loader applies parameters without per-family logic. Family-specific rules stay in `src/core/positioning/`, and `eslint.config.js` rejects deprecated positioning fields elsewhere ([architecture.md](architecture.md#positioning-parameters)).
+Presets, app state, exports and the loader store d3 `rotate`, `center` and `parallels` directly. Import and export share one model, d3 configs keep their exact meaning (e.g. Alaska using both `center` and `rotate` in `configs/presets/usa/usa-adjusted.json`), and the loader applies parameters without per-family logic. Family-specific rules stay in `src/core/positioning/`, and `eslint.config.js` rejects deprecated positioning fields elsewhere ([architecture.md](architecture.md#positioning-parameters)).
 
 ## The history keeps states, not commands
 
@@ -37,6 +37,8 @@ Undo and redo apply a whole `CompositionState` instead of the inverse of each ac
 ## Registry preset IDs are the public IDs
 
 Each preset `id` in `configs/atlas-registry.json` matches its filename `configs/presets/<atlas>/<id>.json` and its public ID in `@atlas-composer/preset-library`. `packages/preset-library/src/index.ts` builds the catalog from the registry, and `pnpm geodata:validate --all` verifies IDs and paths.
+
+A preset keeps the IDs under which it was published in `formerIds`. Shared links, saved compositions, the functions of the package and the CLI open it by any of them, through `findPresetById` in the app and `getPresetMetadata` in the package. The import of a JSON file by its path takes the current ID only.
 
 ## The loader validates with the schema alone
 

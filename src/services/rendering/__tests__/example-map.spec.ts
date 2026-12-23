@@ -58,13 +58,13 @@ describe('renderExampleMap', () => {
     const topology = JSON.parse(readFileSync(`src/public/${france.dataPath}`, 'utf8')) as Topology
     const contours = readAtlasContours('france')
 
-    const standardConfig = COMPOSITE_SOURCES.find(source => source.presetId === 'france-standard')!.config
+    const standardConfig = COMPOSITE_SOURCES.find(source => source.presetId === 'france-departments-equal')!.config
     const standard = renderExampleMap(standardConfig, topology, france, contours)
     expect(standard.neutralTerritories).toEqual([])
     expect(standard.scaleRatios).toHaveLength(6)
     expect(standard.scaleRatios?.find(entry => entry.code === 'FR-MET')?.ratio).toBe(1)
 
-    const proportionalConfig = withEmptyFrame(COMPOSITE_SOURCES.find(source => source.presetId === 'france-proportional')!.config)
+    const proportionalConfig = withEmptyFrame(COMPOSITE_SOURCES.find(source => source.presetId === 'france-inhabited-equal')!.config)
     const proportional = renderExampleMap(proportionalConfig, topology, france, contours)
     const frameCodes = proportional.frames.map(frame => frame.code)
     expect(frameCodes).not.toContain('FR-TF')

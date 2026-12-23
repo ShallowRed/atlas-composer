@@ -6,7 +6,7 @@ Atlases are declared in `configs/atlas-registry.json` and configured in `configs
 
 1. Find Natural Earth IDs and 50m polygon indices with `pnpm geodata:lookup` and `pnpm geodata:analyze`.
 2. Create `configs/atlases/<atlas>.json` using an existing country config (e.g. `configs/atlases/portugal.json`) as a starting point.
-3. Add the atlas entry to `configs/atlas-registry.json` along with its presets in `configs/presets/<atlas>/<id>.json` (IDs prefixed by the atlas ID, one `isDefault`).
+3. Add the atlas entry to `configs/atlas-registry.json` along with its presets in `configs/presets/<atlas>/<id>.json` (IDs from the [naming rule](#naming-a-preset), one `isDefault`).
 4. Run `pnpm geodata:prepare <atlas>` and add the atlas flag in `src/utils/atlas-icons.ts`.
 5. Run `pnpm check` and update the test references and fixtures it flags ([development.md](development.md#tests-and-references)).
 6. Add a changeset for `@atlas-composer/preset-library` ([development.md](development.md#publishing-packages)) and check the atlas in `pnpm dev`.
@@ -16,10 +16,26 @@ Atlases are declared in `configs/atlas-registry.json` and configured in `configs
 Presets are `composite-custom` JSON files in `configs/presets/<atlas>/<id>.json` following `packages/specification/schemas/` ([packages/specification/README.md](../packages/specification/README.md)).
 
 1. Adjust the layout in the editor and export JSON from the Export step.
-2. Remove its `editor` field and save it to `configs/presets/<atlas>/<id>.json` with an ID starting with the atlas ID.
-3. Declare it in `configs/atlas-registry.json`.
+2. Remove its `editor` field and save it to `configs/presets/<atlas>/<id>.json`, with an ID from the [naming rule](#naming-a-preset).
+3. Declare it in `configs/atlas-registry.json` with one revision, dated from the day of its publication, and record the fingerprint of its drawing: `UPDATE_PRESET_REVISIONS=1 pnpm test packages/preset-library/__tests__/revisions.spec.ts`. Add its ID to `packages/preset-library/__tests__/fixtures/published-ids.json`.
 4. Run `pnpm check`; if it is the default preset, regenerate the rendering reference ([development.md](development.md#tests-and-references)).
-5. Add a changeset for `@atlas-composer/preset-library`.
+5. Add a changeset for `@atlas-composer/preset-library`: minor for a new preset.
+
+### Naming a preset
+
+The ID of a preset is `<atlas>-<territories>-<scale>`:
+
+- `<territories>` names the rule that chose the territories, when the atlas has others: `inhabited` for the territories with a permanent population, `departments` for the departments of France. The description names a territory left out without a rule.
+- `<scale>` is `equal` when the scale of each territory is between 0.9 and 1.1 times that of the largest territory of the largest frame, and `adjusted` otherwise. `src/core/frames/__tests__/frames.spec.ts` measures it on the coasts.
+- Two presets with the same territories and the same scale end with the place of their insets, as in `europe-adjusted-west`.
+
+The ID holds no status, origin, count or version.
+
+### Revising a preset
+
+A change of the drawing (`referenceScale`, `canvasDimensions`, or `territories` without their names and bounds) adds a revision to the registry, with its date and its reason in English and French. Record its fingerprint with the command above, which leaves the others as they are. Until the revision is published, delete its fingerprint before recording another drawing.
+
+The changeset names the preset and the number of the revision. Its level is minor for a revision, patch for a correction that leaves the drawing as it is, and major for an ID that is removed or renamed. A renamed preset keeps its former ID in `formerIds`.
 
 ## Converting a d3-composite-projections layout
 

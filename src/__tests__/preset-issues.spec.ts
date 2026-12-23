@@ -17,7 +17,7 @@ function issuesOf(result: Result<unknown, PresetIssue[]>): PresetIssue[] {
 }
 
 function frenchPreset(alter: (preset: any) => void) {
-  const preset = JSON.parse(readPresetFiles().find(({ id }) => id === 'france-standard')!.json)
+  const preset = JSON.parse(readPresetFiles().find(({ id }) => id === 'france-departments-equal')!.json)
   alter(preset)
   return preset
 }

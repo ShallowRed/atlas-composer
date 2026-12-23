@@ -24,14 +24,14 @@ describe('useCompositionDemo', () => {
       answers.set(id, resolve)
     }))
 
-    const presetId = ref(createPresetId('france-standard'))
+    const presetId = ref(createPresetId('france-departments-equal'))
     const { territoryNames, isLoading } = withSetup(() => useCompositionDemo(presetId))
-    presetId.value = createPresetId('japan-standard')
+    presetId.value = createPresetId('japan-adjusted')
     await flushPromises()
 
-    answers.get('japan-standard')!(sourceNamed('japan'))
+    answers.get('japan-adjusted')!(sourceNamed('japan'))
     await flushPromises()
-    answers.get('france-standard')!(sourceNamed('france'))
+    answers.get('france-departments-equal')!(sourceNamed('france'))
     await flushPromises()
 
     expect(territoryNames.value.get('T')).toBe('japan')
@@ -43,11 +43,11 @@ describe('useCompositionDemo', () => {
     const store = useExamplesStore()
     vi.spyOn(store, 'loadEarthquakes').mockResolvedValue([])
     vi.spyOn(store, 'loadCompositionDemo').mockResolvedValue(ok({
-      input: readCompositionDemoInput('europe-standard'),
+      input: readCompositionDemoInput('europe-adjusted-west'),
       territoryNames: new Map([['FR', 'France'], ['ZZ-1', 'Europe']]),
     }))
 
-    const presetId = ref(createPresetId('europe-standard'))
+    const presetId = ref(createPresetId('europe-adjusted-west'))
     const { demo, locateAt } = withSetup(() => useCompositionDemo(presetId))
     await flushPromises()
 

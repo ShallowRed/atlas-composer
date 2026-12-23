@@ -14,7 +14,7 @@ const COMPOSITE_SOURCES = readCompositeSources()
 
 function previewSource(presetId: string): PresetPreviewSource {
   const source = COMPOSITE_SOURCES.find(candidate => candidate.presetId === presetId)!
-  const config = presetId === 'france-proportional' ? withEmptyFrame(source.config) : source.config
+  const config = presetId === 'france-inhabited-equal' ? withEmptyFrame(source.config) : source.config
   return {
     config,
     territories: readAtlasContours(source.atlasId),
@@ -37,8 +37,8 @@ describe('projPipelineInspector', () => {
     const optionTexts = wrapper.findAll('[role="option"]').map(option => option.text())
     expect(optionTexts.some(text => text.includes('World') || text.includes('Monde'))).toBe(false)
 
-    const proportionalOption = wrapper.findAll('[role="option"]').find(option => option.text().includes('Proportional'))!
-    await proportionalOption.trigger('click')
+    const inhabitedOption = wrapper.findAll('[role="option"]').find(option => option.text().includes('Inhabited territories, one scale'))!
+    await inhabitedOption.trigger('click')
     await flushPromises()
 
     expect(wrapper.find('svg').attributes('role')).toBe('group')
@@ -71,7 +71,7 @@ describe('projPipelineInspector', () => {
 
 describe('compositePreview non-interactive mode', () => {
   it('keeps role="img" and omits interactive frame buttons when selectableCodes is not passed', () => {
-    const source = previewSource('france-standard')
+    const source = previewSource('france-departments-equal')
     const scene = renderCompositePreview(source.config, source.territories, new Map(), new Map())
     const wrapper = mount(CompositePreview, {
       props: { scene, label: 'France preview' },

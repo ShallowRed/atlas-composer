@@ -29,10 +29,10 @@ describe('useProjInspector', () => {
       resolvers.set(id, resolve)
     }))
 
-    const presetId = ref(createPresetId('france-proportional'))
+    const presetId = ref(createPresetId('france-inhabited-equal'))
     const { inspection, selectedCode, selectedTerritory, selectTerritory, isLoading } = withSetup(() => useProjInspector(presetId))
 
-    resolvers.get('france-proportional')!(ok(previewSource('france-proportional')))
+    resolvers.get('france-inhabited-equal')!(ok(previewSource('france-inhabited-equal')))
     await flushPromises()
 
     expect(isLoading.value).toBe(false)
@@ -43,14 +43,14 @@ describe('useProjInspector', () => {
     expect(selectedCode.value).toBe('FR-BL')
     expect(selectedTerritory.value?.code).toBe('FR-BL')
 
-    presetId.value = createPresetId('japan-standard')
+    presetId.value = createPresetId('japan-adjusted')
     await flushPromises()
-    presetId.value = createPresetId('fiji-standard')
+    presetId.value = createPresetId('fiji-adjusted')
     await flushPromises()
 
-    resolvers.get('fiji-standard')!(ok(previewSource('fiji-standard')))
+    resolvers.get('fiji-adjusted')!(ok(previewSource('fiji-adjusted')))
     await flushPromises()
-    resolvers.get('japan-standard')!(ok(previewSource('japan-standard')))
+    resolvers.get('japan-adjusted')!(ok(previewSource('japan-adjusted')))
     await flushPromises()
 
     expect(isLoading.value).toBe(false)
@@ -62,20 +62,20 @@ describe('useProjInspector', () => {
     setActivePinia(createPinia())
     const store = useExamplesStore()
     vi.spyOn(store, 'loadPresetPreview')
-      .mockResolvedValueOnce(ok(previewSource('france-standard')))
-      .mockResolvedValueOnce(err({ code: 'JSON_FILE_NOT_FOUND', path: 'presets/fiji-standard.json' }))
+      .mockResolvedValueOnce(ok(previewSource('france-departments-equal')))
+      .mockResolvedValueOnce(err({ code: 'JSON_FILE_NOT_FOUND', path: 'presets/fiji-adjusted.json' }))
 
-    const presetId = ref(createPresetId('france-standard'))
+    const presetId = ref(createPresetId('france-departments-equal'))
     const { inspection, selectedCode, error, isLoading } = withSetup(() => useProjInspector(presetId))
     await flushPromises()
     expect(inspection.value).not.toBeNull()
 
-    presetId.value = createPresetId('fiji-standard')
+    presetId.value = createPresetId('fiji-adjusted')
     await flushPromises()
 
     expect(isLoading.value).toBe(false)
     expect(inspection.value).toBeNull()
     expect(selectedCode.value).toBe('')
-    expect(error.value).toEqual({ code: 'JSON_FILE_NOT_FOUND', path: 'presets/fiji-standard.json' })
+    expect(error.value).toEqual({ code: 'JSON_FILE_NOT_FOUND', path: 'presets/fiji-adjusted.json' })
   })
 })

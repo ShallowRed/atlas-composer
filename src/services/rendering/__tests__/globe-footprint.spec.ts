@@ -11,7 +11,7 @@ describe('renderGlobeFootprint', () => {
   const worldCountries = readAtlasContours('world')
 
   it('uses clipped rotated Mercator for antimeridian regional atlases so world SVG path stays compact', () => {
-    const fijiScene = renderGlobeFootprint(presetConfig('fiji-standard'), worldCountries, new Map([['FJ-MAIN', 'Main islands']]))
+    const fijiScene = renderGlobeFootprint(presetConfig('fiji-adjusted'), worldCountries, new Map([['FJ-MAIN', 'Main islands']]))
 
     expect(fijiScene.isGlobal).toBe(false)
     expect(fijiScene.spherePath).toBe('')
@@ -20,7 +20,7 @@ describe('renderGlobeFootprint', () => {
     expect(fijiScene.worldPath.length).toBeGreaterThan(0)
     expect(fijiScene.worldPath.length).toBeLessThan(30_000)
 
-    const nzScene = renderGlobeFootprint(presetConfig('new-zealand-standard'), worldCountries, new Map())
+    const nzScene = renderGlobeFootprint(presetConfig('new-zealand-adjusted'), worldCountries, new Map())
     expect(nzScene.isGlobal).toBe(false)
     expect(nzScene.boxes).toHaveLength(2)
     expect(nzScene.worldPath.length).toBeLessThan(60_000)
@@ -28,7 +28,7 @@ describe('renderGlobeFootprint', () => {
 
   it('uses global Natural Earth for trans-oceanic atlases, excludes an empty frame and merges duplicate FR-PF bounds', () => {
     const franceScene = renderGlobeFootprint(
-      withEmptyFrame(presetConfig('france-proportional')),
+      withEmptyFrame(presetConfig('france-inhabited-equal')),
       worldCountries,
       new Map(),
     )
@@ -45,13 +45,13 @@ describe('renderGlobeFootprint', () => {
     expect(franceScene.boxes.find(box => box.codes.includes('FR-BL'))?.showLabel).toBe(false)
 
     const labels = new Map([['FR-PF', 'Polynésie française'], ['FR-PF-2', 'Polynésie française (îles éloignées)']])
-    const sharedBounds = renderGlobeFootprint(presetConfig('france-pseudo-d3cp'), worldCountries, labels)
+    const sharedBounds = renderGlobeFootprint(presetConfig('france-inhabited-adjusted'), worldCountries, labels)
       .boxes
       .find(box => box.codes.includes('FR-PF'))
     expect(sharedBounds?.codes).toEqual(['FR-PF', 'FR-PF-2'])
     expect(sharedBounds?.label).toBe('Polynésie française')
 
-    const europeScene = renderGlobeFootprint(presetConfig('europe-standard'), worldCountries, new Map([['ZZ-1', 'Europe']]))
+    const europeScene = renderGlobeFootprint(presetConfig('europe-adjusted-west'), worldCountries, new Map([['ZZ-1', 'Europe']]))
     expect(europeScene.isGlobal).toBe(true)
     expect(europeScene.boxes.find(box => box.codes.includes('ZZ-1'))?.label).toBe('Europe')
   })

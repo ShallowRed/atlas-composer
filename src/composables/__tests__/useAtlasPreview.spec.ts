@@ -35,12 +35,12 @@ describe('useAtlasPreview', () => {
   it('loads worldCountries lazily on first switch to footprint, keeps composite intact on world error, and recovers via retryFootprint', async () => {
     const examplesStore = useExamplesStore()
     const geoDataStore = useGeoDataStore()
-    vi.spyOn(examplesStore, 'loadPresetPreview').mockResolvedValue(ok(previewSourceFor('fiji-standard')))
+    vi.spyOn(examplesStore, 'loadPresetPreview').mockResolvedValue(ok(previewSourceFor('fiji-adjusted')))
     const worldCountriesSpy = vi.spyOn(geoDataStore, 'worldCountries')
       .mockResolvedValueOnce(err({ code: 'JSON_FILE_NOT_FOUND', path: '/data/world-territories-50m.json' } as JsonFileError))
       .mockResolvedValueOnce(ok(readAtlasContours('world')))
 
-    const presetId = ref<PresetId | undefined>(createPresetId('fiji-standard'))
+    const presetId = ref<PresetId | undefined>(createPresetId('fiji-adjusted'))
     const mode = ref<AtlasPreviewMode>('composite')
     const preview = withSetup(() => useAtlasPreview(presetId, mode))
     await flushPromises()
@@ -72,12 +72,12 @@ describe('useAtlasPreview', () => {
   it('allows explicit retryFootprint while staying in footprint mode', async () => {
     const examplesStore = useExamplesStore()
     const geoDataStore = useGeoDataStore()
-    vi.spyOn(examplesStore, 'loadPresetPreview').mockResolvedValue(ok(previewSourceFor('fiji-standard')))
+    vi.spyOn(examplesStore, 'loadPresetPreview').mockResolvedValue(ok(previewSourceFor('fiji-adjusted')))
     const worldCountriesSpy = vi.spyOn(geoDataStore, 'worldCountries')
       .mockResolvedValueOnce(err({ code: 'JSON_FILE_NOT_FOUND', path: '/data/world-territories-50m.json' } as JsonFileError))
       .mockResolvedValueOnce(ok(readAtlasContours('world')))
 
-    const presetId = ref<PresetId | undefined>(createPresetId('fiji-standard'))
+    const presetId = ref<PresetId | undefined>(createPresetId('fiji-adjusted'))
     const mode = ref<AtlasPreviewMode>('footprint')
     const preview = withSetup(() => useAtlasPreview(presetId, mode))
     await flushPromises()
@@ -98,15 +98,15 @@ describe('useAtlasPreview', () => {
       resolvers.set(id, resolve)
     }))
 
-    const presetId = ref<PresetId | undefined>(createPresetId('fiji-standard'))
+    const presetId = ref<PresetId | undefined>(createPresetId('fiji-adjusted'))
     const mode = ref<AtlasPreviewMode>('composite')
     const preview = withSetup(() => useAtlasPreview(presetId, mode))
-    presetId.value = createPresetId('portugal-standard')
+    presetId.value = createPresetId('portugal-adjusted')
     await flushPromises()
 
-    resolvers.get('portugal-standard')!(ok(previewSourceFor('portugal-standard')))
+    resolvers.get('portugal-adjusted')!(ok(previewSourceFor('portugal-adjusted')))
     await flushPromises()
-    resolvers.get('fiji-standard')!(ok(previewSourceFor('fiji-standard')))
+    resolvers.get('fiji-adjusted')!(ok(previewSourceFor('fiji-adjusted')))
     await flushPromises()
 
     expect(preview.compositeScene.value?.frames.flatMap(frame => frame.codes)).toContain('PT-CONT')

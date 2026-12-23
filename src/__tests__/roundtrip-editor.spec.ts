@@ -132,14 +132,14 @@ describe('the state of the editor through the saved composition', () => {
 
   it('keeps a preset other than the default one', async () => {
     await openAtlasWithCartographer('france' as AtlasId)
-    await useCompositionStore().loadPreset({ presetId: 'france-proportional' as PresetId })
+    await useCompositionStore().loadPreset({ presetId: 'france-inhabited-equal' as PresetId })
 
     const { after } = await resumeCurrent()
 
-    expect(after.presetId).toBe('france-proportional')
+    expect(after.presetId).toBe('france-inhabited-equal')
   })
 
-  it('keeps ZZ-1 of the layout of europe-standard as a zone of a layout and a zone traced after it as a traced zone', async () => {
+  it('keeps ZZ-1 of the layout of europe-adjusted-west as a zone of a layout and a zone traced after it as a traced zone', async () => {
     await openAtlasWithCartographer('europe' as AtlasId)
     useCompositionStore().addZone(BOXES[1]!)
     expect(useCompositionEntriesStore().layoutZoneCodes).toEqual(['ZZ-1'])
