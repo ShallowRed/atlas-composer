@@ -474,9 +474,13 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
       </p>
       <p
         v-else-if="tooSmallFeedback"
-        class="map-note bottom-2 left-2 right-2 z-10 w-fit py-0.5 text-error"
+        class="map-note bottom-2 left-2 right-2 z-10 w-fit py-0.5"
         role="status"
       >
+        <i
+          class="ri-error-warning-line text-error"
+          aria-hidden="true"
+        />
         {{ t('zones.form.tooSmallError') }}
       </p>
       <div

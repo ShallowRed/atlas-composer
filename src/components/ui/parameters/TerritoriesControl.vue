@@ -313,11 +313,11 @@ onUnmounted(() => {
         </label>
         <button
           type="button"
-          class="btn btn-sm btn-ghost text-error"
+          class="btn btn-sm btn-ghost"
           @click="removeSelectedZone"
         >
           <i
-            class="ri-delete-bin-line"
+            class="ri-delete-bin-line text-error"
             aria-hidden="true"
           />
           {{ t('zones.detail.remove') }}

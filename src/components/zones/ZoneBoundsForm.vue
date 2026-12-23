@@ -99,8 +99,12 @@ function add() {
       <p
         v-if="validationError"
         role="alert"
-        class="col-span-2 text-xs text-error"
+        class="col-span-2 text-xs"
       >
+        <i
+          class="ri-error-warning-line text-error"
+          aria-hidden="true"
+        />
         {{ validationError }}
       </p>
       <button

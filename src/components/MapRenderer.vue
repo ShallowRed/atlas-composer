@@ -393,9 +393,13 @@ function handleKeydown(event: KeyboardEvent) {
       <p
         v-else-if="basemapResult && (!basemapResult.ok || basemapResult.value.missingTiles > 0)"
         class="map-note bottom-1 left-1"
-        :class="{ 'text-error': !basemapResult.ok }"
         :role="basemapResult.ok ? 'status' : 'alert'"
       >
+        <i
+          v-if="!basemapResult.ok"
+          class="ri-error-warning-line text-error"
+          aria-hidden="true"
+        />
         {{ basemapResult.ok ? t('basemap.missingTiles', { count: basemapResult.value.missingTiles }) : errorMessage(basemapResult.error) }}
       </p>
     </div>
