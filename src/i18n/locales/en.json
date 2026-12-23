@@ -201,8 +201,8 @@
         "description": "Start from a built-in atlas or trace custom zones in the free world, then adjust each territory's projection, scale, frame and basemap (relief, imagery or street map)."
       },
       "export": {
-        "title": "JSON, image and link export",
-        "description": "Export a validated, re-importable JSON v1.1 configuration, a shareable link, or a ready-to-use SVG or PNG map."
+        "title": "JSON, GeoJSON, image and link export",
+        "description": "Export a validated, re-importable JSON v1.1 configuration, the placed outlines as GeoJSON, a shareable link, or a ready-to-use SVG or PNG map."
       },
       "libraries": {
         "title": "D3 and Observable Plot",
@@ -646,11 +646,15 @@
     },
     "export": {
       "title": "Export",
-      "hint": "File · image · link",
+      "hint": "File · outlines · image · link",
       "file": "File",
       "fileHint": "The composition as JSON, to load with the loader.",
       "link": "Link",
       "linkHint": "A link that opens this map in the editor again.",
+      "outlines": "Outlines",
+      "outlinesHint": "The territories as GeoJSON, each at the place of its frame. The largest frame keeps its true coordinates.",
+      "downloadGeoJson": "Download GeoJSON",
+      "pageCoordinates": "The downloaded file has the coordinates of the page, because the insets have no place in longitude and latitude beside the main map. Other data does not overlay it.",
       "image": "Image",
       "imageHint": "The map as it appears on screen, basemap included, as a vector (SVG) or raster (PNG) image.",
       "downloadSvg": "Download SVG",

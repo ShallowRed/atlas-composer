@@ -11,7 +11,7 @@ import { registerAllD3Projections } from '@atlas-composer/projection-loader/help
 import { afterAll, describe, expect, it } from 'vitest'
 import { composeTerritories } from '../src'
 import { failureOf, run } from './cli'
-import { ringsOf, signedArea, vertexCount } from './geometry'
+import { expectRfc7946, ringsOf, vertexCount, visibleRectangle } from './geometry'
 
 const RADIANS = Math.PI / 180
 const TOLERANCE = 1e-6
@@ -35,15 +35,14 @@ function runCompose(target: string, name: string, options: string[] = []) {
   }
 }
 
-/** Each vertex of the collection, converted back to the pixels of the composition, with the frame it stays in */
+/** Each vertex of the collection, converted back to the pixels of the composition, stays in its frame */
 function expectVerticesInFrames(config: CompositeProjectionConfig, collection: ComposedTerritories['collection']) {
   const { referenceScale, canvasDimensions: { width, height } } = config
   const subProjections = loader.createSubProjections(config, { scale: referenceScale, translate: [width / 2, height / 2] })
   const k = 2 * Math.PI / Math.max(width, height)
 
   for (const feature of collection.features) {
-    const [[x0, y0], [x1, y1]] = subProjections.get(feature.properties.code)!.clipExtent!() ?? [[0, 0], [width, height]]
-    const frame = [Math.max(x0, 0), Math.max(y0, 0), Math.min(x1, width), Math.min(y1, height)] as const
+    const frame = visibleRectangle(subProjections.get(feature.properties.frame)!, config.canvasDimensions)
     for (const [longitude, latitude] of ringsOf(feature.geometry).flat().flat()) {
       const x = longitude! * RADIANS / k + width / 2
       const y = height / 2 - Math.log(Math.tan(Math.PI / 4 + latitude! * RADIANS / 2)) / k
@@ -55,18 +54,11 @@ function expectVerticesInFrames(config: CompositeProjectionConfig, collection: C
   }
 }
 
-function expectRfc7946(collection: ComposedTerritories['collection']) {
+function expectFeatures(collection: ComposedTerritories['collection']) {
   for (const feature of collection.features) {
     expect(Object.keys(feature).sort()).toEqual(['geometry', 'properties', 'type'])
-    for (const [exterior, ...holes] of ringsOf(feature.geometry)) {
-      expect(signedArea(exterior!)).toBeGreaterThan(0)
-      for (const hole of holes)
-        expect(signedArea(hole)).toBeLessThan(0)
-      for (const [longitude, latitude] of [exterior!, ...holes].flat()) {
-        expect(Math.abs(longitude!)).toBeLessThanOrEqual(180)
-        expect(Math.abs(latitude!)).toBeLessThanOrEqual(85.06)
-      }
-    }
+    // The highest latitude of Web Mercator
+    expectRfc7946(feature.geometry, 85.06)
   }
 }
 
@@ -81,7 +73,7 @@ describe('atlas-composer compose', () => {
     expect(composition.canvasDimensions).toEqual(config.canvasDimensions)
     expect(composition.referenceScale).toBe(config.referenceScale)
     expectVerticesInFrames(config, collection)
-    expectRfc7946(collection)
+    expectFeatures(collection)
   })
 
   it('should compose at the resolution of --resolution, each territory in its frame', async () => {
@@ -92,7 +84,7 @@ describe('atlas-composer compose', () => {
     expect(at10m.features.map(feature => feature.properties.code)).toEqual(at50m.features.map(feature => feature.properties.code))
     expect(vertexCount(at10m)).toBeGreaterThan(2 * vertexCount(at50m))
     expectVerticesInFrames(config, at10m)
-    expectRfc7946(at10m)
+    expectFeatures(at10m)
   })
 
   it.each(['50m', '10m'])('should join the islands of Fiji that Natural Earth cuts at the antimeridian, at %s', (resolution) => {
@@ -143,7 +135,7 @@ describe('atlas-composer compose', () => {
     const { collection } = runCompose(file, 'without-frames')
     expect(collection.features.map(feature => feature.properties.code)).toEqual(['PT-CONT', 'PT-30', 'PT-20'])
     expectVerticesInFrames(withoutFrames, collection)
-    expectRfc7946(collection)
+    expectFeatures(collection)
   })
 
   it('should exit with the code 1 for a target that it cannot compose', async () => {
@@ -160,6 +152,35 @@ describe('atlas-composer compose', () => {
     const refused = join(directory, 'refused.json')
     writeFileSync(refused, JSON.stringify({ ...config, territories: [] }))
     expect(failureOf(['compose', refused, '--out', out])).toContain('Invalid composite projection configuration')
+  })
+})
+
+describe('the territories that each frame shows', () => {
+  it('should show in a zone the territories without an entry, and the others in their own frame', () => {
+    const { collection, composition } = runCompose('europe-adjusted-west', 'europe')
+    const frames = new Map(collection.features.map(({ properties }) => [properties.code, properties.frame]))
+
+    expect(collection.features).toHaveLength(45)
+    expect([frames.get('IT'), frames.get('PT-20')]).toEqual(['ZZ-1', 'PT-20'])
+    expect(composition.skippedCodes).toEqual([])
+    // No zone shows these ones
+    expect(composition.emptyCodes).toContain('FR-PF')
+  })
+
+  it('should leave out of the zones a territory that the person unchecked', async () => {
+    const config = await readPreset('europe-adjusted-west')
+    const { code, ...island } = config.territories.find(({ code }) => code === 'PT-20')!
+    const unchecked = {
+      ...config,
+      territories: config.territories.filter(territory => territory.code !== code),
+      editor: { uncheckedTerritories: [{ code, ...island }, { ...island, code: 'IT', name: 'Italy' }] },
+    }
+    const file = join(directory, 'unchecked.json')
+    writeFileSync(file, JSON.stringify(unchecked))
+
+    const { collection, composition } = runCompose(file, 'unchecked')
+    expect(composition.skippedCodes.toSorted()).toEqual(['IT', 'PT-20'])
+    expect(collection.features).toHaveLength(43)
   })
 })
 
@@ -186,7 +207,7 @@ describe('composeTerritories', async () => {
 
     expect(collection.features).toHaveLength(1)
     expectVerticesInFrames(config, collection)
-    expectRfc7946(collection)
+    expectFeatures(collection)
   })
 
   it('should keep the hole of a territory', () => {
@@ -196,6 +217,6 @@ describe('composeTerritories', async () => {
 
     const [polygon] = ringsOf(collection.features[0]!.geometry)
     expect(polygon).toHaveLength(2)
-    expectRfc7946(collection)
+    expectFeatures(collection)
   })
 })

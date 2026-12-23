@@ -13,7 +13,7 @@ import { useAtlasStore } from '@/stores/atlas'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
-import { downloadBlob } from '@/utils/download'
+import { downloadBlob, exportFileName } from '@/utils/download'
 import { tokenizeJson } from '@/utils/json-tokens'
 import { logger } from '@/utils/logger'
 
@@ -82,10 +82,7 @@ function tokenClass(kind: JsonTokenKind): string | undefined {
   return kind === 'whitespace' ? undefined : TOKEN_CLASSES[kind]
 }
 
-const fileName = computed(() => {
-  const atlasId = atlasStore.selectedAtlasId || 'projection'
-  return `${atlasId}-projection.json`
-})
+const fileName = computed(() => exportFileName(atlasStore.selectedAtlasId || 'projection', 'json'))
 
 function close() {
   emit('update:modelValue', false)

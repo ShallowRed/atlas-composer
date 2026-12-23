@@ -1,7 +1,7 @@
 import type { AtlasId } from '@/types/branded'
 import { validateConfig } from '@atlas-composer/specification'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
+import { openAtlasWithCartographer, openFreeWorldWithCartographer, startApplication, territoriesWithContours } from '@/__tests__/composite-utils'
 import { loadAtlasFromConfigs, readAtlasContours, stubWorldTopology } from '@/__tests__/test-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
 import { FREE_WORLD_ATLAS_ID } from '@/core/atlases/utils'
@@ -301,6 +301,40 @@ describe('geoData store', () => {
       useViewStore().setActiveTerritories([])
 
       expect(geoDataStore.exportConfiguration()).toEqual({ ok: false, error: { code: 'EXPORT_NO_TERRITORY' } })
+    })
+  })
+
+  describe('exportGeoJson', () => {
+    it('exports the outlines of the checked territories, each in its frame', async () => {
+      const { geoDataStore } = await openFranceWithCartographer()
+      geoDataStore.territoriesData = territoriesWithContours(FRANCE)
+      useViewStore().setActiveTerritories(['FR-RE', 'FR-MET'].map(createTerritoryCode))
+
+      const exported = await geoDataStore.exportGeoJson()
+      if (!exported.ok) {
+        throw new Error(exported.error.code)
+      }
+
+      expect(exported.value).toMatchObject({ fileName: 'france-projection.geojson', coordinateSpace: 'main-frame' })
+      expect(codesOf(JSON.parse(exported.value.content).features).sort()).toEqual(['FR-MET', 'FR-RE'])
+    })
+
+    it('exports the territories that a zone shows', async () => {
+      const europe = 'europe' as AtlasId
+      const geoDataStore = await openAtlasWithCartographer(europe)
+      geoDataStore.territoriesData = territoriesWithContours(europe)
+
+      const exported = await geoDataStore.exportGeoJson()
+      const features = exported.ok ? JSON.parse(exported.value.content).features as GeoJSON.Feature[] : []
+
+      expect(features.filter(({ properties }) => properties!.frame === 'ZZ-1')).toHaveLength(36)
+    })
+
+    it('fails without a checked territory', async () => {
+      const { geoDataStore } = await openFranceWithCartographer()
+      useViewStore().setActiveTerritories([])
+
+      expect(await geoDataStore.exportGeoJson()).toEqual({ ok: false, error: { code: 'EXPORT_NO_TERRITORY' } })
     })
   })
 })

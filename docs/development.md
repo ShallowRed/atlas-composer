@@ -47,7 +47,7 @@ The last two run `scripts/check-authorship.sh`, which recognizes Claude by its a
 
 Packages in `packages/` are published with [changesets](https://github.com/changesets/changesets). Run `pnpm changeset` for any PR modifying a published package and commit the generated file in `.changeset/`.
 
-Packages can bundle `@atlas-composer/projection-core` and `validateConfig` of `@atlas-composer/specification` (devDependencies) into `dist/`. A change to either requires a changeset for the changed package and for every package that bundles its code. A package that bundles only the types of `@atlas-composer/specification` takes the change at its next release.
+Packages can bundle `@atlas-composer/projection-core` and the functions of `@atlas-composer/specification`, such as `validateConfig` and `isZoneCode` (devDependencies), into `dist/`. A change to either requires a changeset for the changed package and for every package that bundles its code. A package that bundles only the types of `@atlas-composer/specification` takes the change at its next release.
 
 On push to `main`, `.github/workflows/release.yml` runs `check.yml` and opens or updates the `chore: release packages` PR (`pnpm run version`). Merge it by rebase or squash so that title stays at `main`'s head: `build` then builds packages and `publish` requires approval in the GitHub `npm` environment before running `pnpm run release` with npm OIDC trusted publishing (`id-token: write`).
 

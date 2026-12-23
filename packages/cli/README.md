@@ -29,8 +29,8 @@ npx atlas-composer compose france-departments-equal --out france-departments-equ
 
 `compose <preset>` arranges each territory according to a `composite-custom` preset (placing overseas territories beside the mainland) and writes two files:
 
-- `france-departments-equal.geojson`: GeoJSON `FeatureCollection` of placed territories.
-- `france-departments-equal.geojson.json`: `canvasDimensions`, `referenceScale`, `skippedCodes` (territories absent from the preset) and `emptyCodes` (territories clipped completely by their frame).
+- `france-departments-equal.geojson`: GeoJSON `FeatureCollection` of placed territories. The property `frame` of a territory is the code of the frame that shows it.
+- `france-departments-equal.geojson.json`: `coordinateSpace` (`canvas`), `canvasDimensions`, `referenceScale`, `skippedCodes` (territories that the composition leaves out) and `emptyCodes` (territories that their frame, the zones or the canvas clip completely).
 
 `compose <file.json>` reads an exported Atlas Composer configuration using its `metadata.atlasId`. `--data <file>` and `--resolution` (default `50m`, logging missing territories to stderr) behave as in `territories`.
 
@@ -42,7 +42,7 @@ This output targets GIS and tile tools (QGIS, GDAL, tippecanoe, MapLibre). For d
 
 ### Territory matching
 
-`compose` projects each territory through its own sub-projection, rejoining Natural Earth antimeridian splits before clipping to the territory frame and canvas. Each territory appears once in its frame (`FR-MF` and `FR-BL` in `france-inhabited-equal`). Territories absent from the preset are omitted (`US-ALEU`, `US-VI` and `US-MP` in `usa-adjusted`).
+`compose` projects each territory through its own sub-projection, rejoining Natural Earth antimeridian splits before clipping to the territory frame and canvas. A territory with a frame of its own appears once, in this frame (`FR-MF` and `FR-BL` in `france-inhabited-equal`). In a composition with zones, each zone shows the part of the other territories that it covers: `europe-adjusted-west` draws 36 of its 45 territories in the frame of its zone, and a territory that two zones cover is written once for each. Territories without a frame are omitted when no zone covers them (`US-ALEU`, `US-VI` and `US-MP` in `usa-adjusted`), and so are those that an exported file lists in `editor.uncheckedTerritories`.
 
 ## PROJ pipelines
 
@@ -72,7 +72,9 @@ if (!config) {
 const { collection, skippedCodes, emptyCodes } = composeTerritories(loader, config, territories)
 ```
 
-`naturalEarthSource(resolution)` loads `world-atlas` countries as a `buildTerritories` source. `composeTerritories(loader, config, territories)` returns the composed collection along with `canvasDimensions`, `referenceScale`, `skippedCodes` and `emptyCodes`.
+`naturalEarthSource(resolution)` loads `world-atlas` countries as a `buildTerritories` source. `composeTerritories(loader, config, territories, options)` returns the composed collection along with `coordinateSpace`, `canvasDimensions`, `referenceScale`, `skippedCodes` and `emptyCodes`. In a browser, import it from `@atlas-composer/cli/compose`, which reads no file.
+
+With `{ coordinateSpace: 'main-frame' }`, the territories of the largest frame keep their own longitudes and latitudes, and the insets get those of their place around it: other data in longitude and latitude overlays the main frame, whose code is `mainFrame`. The projection of this frame draws the file as the composition. When an inset has no place there, as beside a map of the whole world, the whole collection has the coordinates of the canvas, and `coordinateSpace` is `canvas`.
 
 ## License
 

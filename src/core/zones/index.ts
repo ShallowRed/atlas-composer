@@ -2,9 +2,9 @@ import type { GeoBounds } from '@atlas-composer/specification'
 import type { ProposedTerritory } from '@/core/territories/proposal'
 import type { TerritoryCode } from '@/types/branded'
 import type { CompositionEntry } from '@/types/territory'
+import { isZoneCode, zoneNumber } from '@atlas-composer/specification'
 
-// A zone is an entry of the composition traced on the world, whose code is ZZ-<n>: the ISO 3166-1 leaves ZZ to its users
-const ZONE_CODE = /^ZZ-([1-9]\d*)$/
+export { isZoneCode, zoneNumber }
 
 // Smallest side of a zone, in degrees, under which a drag counts as a click
 const MIN_ZONE_SPAN = 0.2
@@ -15,17 +15,8 @@ export const WORLD_BOX: GeoBounds = [[-180, -90], [180, 90]]
 // Step of the points along a parallel, in degrees, so that a conic or an azimuthal bends the edges of a zone
 const EDGE_STEP = 1
 
-export function isZoneCode(code: string): boolean {
-  return ZONE_CODE.test(code)
-}
-
 export function zoneCode(number: number): TerritoryCode {
   return `ZZ-${number}` as TerritoryCode
-}
-
-// The number of a zone code, 0 for another code
-export function zoneNumber(code: string): number {
-  return Number(ZONE_CODE.exec(code)?.[1] ?? 0)
 }
 
 // One more than the largest number of the zones of the entries, so that a removed number comes back only when no larger one remains

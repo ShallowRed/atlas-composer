@@ -35,3 +35,5 @@ export {
   type ValidationError,
   type ValidationResult,
 } from './validation.js'
+
+export { isZoneCode, zoneNumber } from './zone.js'

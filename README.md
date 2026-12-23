@@ -16,7 +16,7 @@ Open the [browser editor](https://shallowred.github.io/atlas-composer) to:
 
 - start from a built-in atlas (for example France, USA or Europe) or trace custom zones on the world map;
 - tune each territory's projection, scale and frame on the canvas;
-- export the layout as JSON for `@atlas-composer/projection-loader`, or download SVG and PNG maps.
+- export the layout as JSON for `@atlas-composer/projection-loader`, or download the outlines as GeoJSON and the map as SVG or PNG.
 
 ## Local setup
 
@@ -36,7 +36,7 @@ The app runs at http://localhost:5173 (default atlas: `france`). See [docs/contr
 - [`@atlas-composer/projection-loader`](packages/projection-loader/) ([npm](https://www.npmjs.com/package/@atlas-composer/projection-loader)): loads exported JSON into a d3 projection or PROJ pipelines.
 - [`@atlas-composer/preset-library`](packages/preset-library/) ([npm](https://www.npmjs.com/package/@atlas-composer/preset-library)): composite presets, atlas configs and `buildTerritories`.
 - [`@atlas-composer/specification`](packages/specification/) ([npm](https://www.npmjs.com/package/@atlas-composer/specification)): JSON Schemas, TypeScript types and `validateConfig`.
-- [`@atlas-composer/cli`](packages/cli/) ([npm](https://www.npmjs.com/package/@atlas-composer/cli)): outputs atlas GeoJSON, composed Web Mercator GeoJSON and PROJ pipelines.
+- [`@atlas-composer/cli`](packages/cli/) ([npm](https://www.npmjs.com/package/@atlas-composer/cli)): outputs atlas GeoJSON, composed GeoJSON and PROJ pipelines.
 - [`@atlas-composer/projection-core`](packages/projection-core/) ([npm](https://www.npmjs.com/package/@atlas-composer/projection-core)): low-level d3 stream multiplexing and projection composition utilities.
 
 ## Documentation

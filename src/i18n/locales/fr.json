@@ -201,8 +201,8 @@
         "description": "Partez d'un atlas intégré ou tracez vos propres zones dans le Monde libre, puis réglez projection, échelle, cadre et fond de carte (relief, imagerie ou plan)."
       },
       "export": {
-        "title": "Export JSON, image et lien",
-        "description": "Exportez une configuration JSON v1.1 validée et réimportable, un lien de partage ou une carte prête à l'emploi en SVG et PNG."
+        "title": "Export JSON, GeoJSON, image et lien",
+        "description": "Exportez une configuration JSON v1.1 validée et réimportable, les contours placés en GeoJSON, un lien de partage ou une carte prête à l'emploi en SVG et PNG."
       },
       "libraries": {
         "title": "D3 et Observable Plot",
@@ -646,11 +646,15 @@
     },
     "export": {
       "title": "Export",
-      "hint": "Fichier · image · lien",
+      "hint": "Fichier · contours · image · lien",
       "file": "Fichier",
       "fileHint": "La composition en JSON, à charger avec le loader.",
       "link": "Lien",
       "linkHint": "Un lien qui rouvre cette carte dans l'éditeur.",
+      "outlines": "Contours",
+      "outlinesHint": "Les territoires en GeoJSON, chacun à la place de son cadre. Le plus grand cadre garde ses vraies coordonnées.",
+      "downloadGeoJson": "Télécharger le GeoJSON",
+      "pageCoordinates": "Le fichier téléchargé a les coordonnées de la page, car les encarts n'ont pas de place en longitude et latitude à côté de la carte principale. D'autres données ne s'y superposent pas.",
       "image": "Image",
       "imageHint": "La carte telle qu'elle s'affiche, fond de carte compris, en image vectorielle (SVG) ou matricielle (PNG).",
       "downloadSvg": "Télécharger le SVG",
