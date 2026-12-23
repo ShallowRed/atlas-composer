@@ -82,13 +82,17 @@ describe('basemap of a map', () => {
     expect(second.basemapResult.value?.ok && second.basemapResult.value.value.missingTiles).toBe(2)
   })
 
-  it('releases the image of the previous pass at each insertion, and the last one when disposed', async () => {
+  it('releases the image of the previous pass once the next one is decoded, and the last one when disposed', async () => {
     vi.mocked(renderBasemap).mockResolvedValue(ok({ image: new Blob(), missingTiles: 0 }))
+    const ends = holdDecoding()
     const map = withSetup(() => useMapRender())
 
     map.applyBasemap(svg())
     await vi.runAllTimersAsync()
     expect(createObjectURL).toHaveBeenCalledTimes(2)
+    expect(revokeObjectURL).not.toHaveBeenCalled()
+    ends[1]!()
+    await vi.runAllTimersAsync()
     expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:1')
 
     map.dispose()
@@ -390,6 +394,7 @@ describe('cached image of a raster basemap', () => {
     await vi.runAllTimersAsync()
 
     expect(renderBasemap).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(MapRenderCoordinator.insertBasemap).mock.calls.map(([, { source }]) => source)).toEqual(['relief', 'relief'])
     const fingerprints = vi.mocked(MapRenderCoordinator.insertBasemap).mock.calls.map(([, , options]) => options && 'fingerprint' in options ? options.fingerprint : undefined)
     expect(fingerprints).toEqual([undefined, vi.mocked(cachedBasemap).mock.calls[0]![0]])
   })

@@ -1,4 +1,5 @@
 interface BasemapAttribution {
+  // Complete without a link, since an exported image holds it
   attribution: string
   // The short form of the attribution, on one line under the map, which opens to the full one
   attributionSummary: string
@@ -37,7 +38,7 @@ export const BASEMAP_SOURCE_DEFINITIONS = {
     water: 'streets',
     attributionSummary: 'Mapterhorn, OpenFreeMap ©\u00A0OpenStreetMap',
     // Copernicus asks for its notice of a modified model and for its sentence on liability (article 6 of the license of WorldDEM-30)
-    attribution: 'Relief shaded and reprojected from Mapterhorn and its sources https://mapterhorn.com/attribution, produced using Copernicus WorldDEM-30 ©\u00A0DLR e.V. 2010-2014 and ©\u00A0Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. Water from OpenFreeMap ©\u00A0OpenMapTiles, ©\u00A0OpenStreetMap contributors',
+    attribution: 'Relief shaded and reprojected from Mapterhorn and its sources https://mapterhorn.com/attribution, produced using Copernicus WorldDEM-30 ©\u00A0DLR e.V. 2010-2014 and ©\u00A0Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. Water from OpenFreeMap ©\u00A0OpenMapTiles, ©\u00A0OpenStreetMap contributors https://www.openstreetmap.org/copyright',
   },
   imagery: {
     kind: 'raster',
@@ -53,11 +54,15 @@ export const BASEMAP_SOURCE_DEFINITIONS = {
     tileSize: 512,
     maxZoom: 10,
     attributionSummary: 'OpenFreeMap ©\u00A0OpenStreetMap',
-    attribution: 'OpenFreeMap ©\u00A0OpenMapTiles, ©\u00A0OpenStreetMap contributors',
+    attribution: 'OpenFreeMap ©\u00A0OpenMapTiles, ©\u00A0OpenStreetMap contributors https://www.openstreetmap.org/copyright',
   },
 } as const satisfies Record<string, BasemapSourceDefinition>
 
-export type BasemapSource = 'none' | keyof typeof BASEMAP_SOURCE_DEFINITIONS
+export type DrawnBasemapSource = keyof typeof BASEMAP_SOURCE_DEFINITIONS
+export type BasemapSource = 'none' | DrawnBasemapSource
+
+// The attribute of an image of a basemap on the map, whose value is its source
+export const SOURCE_ATTRIBUTE = 'data-basemap-source'
 
 export const BASEMAP_SOURCES = ['none', ...Object.keys(BASEMAP_SOURCE_DEFINITIONS)] as BasemapSource[]
 
