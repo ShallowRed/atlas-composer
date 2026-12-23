@@ -33,7 +33,7 @@ The ID holds no status, origin, count or version.
 
 ### Revising a preset
 
-A change of the drawing (`referenceScale`, `canvasDimensions`, or `territories` without their names and bounds) adds a revision to the registry, with its date and its reason in English and French. Record its fingerprint with the command above, which leaves the others as they are. Until the revision is published, delete its fingerprint before recording another drawing.
+A change of the drawing (`referenceScale`, `canvasDimensions`, or `territories` apart from their names and the bounds of named territories) adds a revision to the registry, with its date and its reason in English and French. The bounds of a zone such as `ZZ-1` choose the countries drawn, so they belong to the drawing. Record its fingerprint with the command above, which leaves the others as they are. Until the revision is published, delete its fingerprint before recording another drawing.
 
 The changeset names the preset and the number of the revision. Its level is minor for a revision, patch for a correction that leaves the drawing as it is, and major for an ID that is removed or renamed. A renamed preset keeps its former ID in `formerIds`.
 
