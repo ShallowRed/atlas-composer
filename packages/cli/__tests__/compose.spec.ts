@@ -110,6 +110,13 @@ describe('atlas-composer compose', () => {
     })
   })
 
+  it.each([['fiji-standard', '50m'], ['fiji-standard', '10m'], ['brazil-standard', '50m'], ['brazil-standard', '10m']])('should draw the islets that %s enlarges, at %s', (preset, resolution) => {
+    const { collection, composition } = runCompose(preset, `islets-${preset}-${resolution}`, ['--resolution', resolution])
+
+    expect(composition.emptyCodes).toEqual([])
+    expect(collection.features.map(feature => feature.properties.code)).toContain(preset === 'fiji-standard' ? 'FJ-CR' : 'BR-SPP')
+  })
+
   it('should name the territories that the preset leaves out and those that their frame clips entirely', async () => {
     expect(runCompose('usa-pseudo-d3cp', 'usa').composition.skippedCodes).toEqual(['US-ALEU', 'US-VI', 'US-MP'])
 

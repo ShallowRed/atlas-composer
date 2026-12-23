@@ -55,7 +55,7 @@ interface CountryPolygon {
 
 interface Coast {
   type: 'Feature'
-  properties: { code: string, sources: Source[] }
+  properties: { code: string, sources: Source[], atEveryResolution?: true }
   geometry: MultiPolygonGeometry
 }
 
@@ -104,7 +104,7 @@ const TERRITORIES: Record<string, { country: string, zone: Zone }> = {
   'ZA-PE': { country: '710', zone: [37.4, -47.1, 38.1, -46.4] },
 }
 
-// The closed coastlines of OpenStreetMap for the archipelagos that the USGS lacks
+// The closed coastlines of OpenStreetMap for the archipelagos that the USGS lacks, which Natural Earth draws kilometers away from their place
 const OPENSTREETMAP_WAYS: Record<string, number[]> = {
   'BR-SPP': [35479074, 35479075, 35479076, 35479078, 35479080],
   'FJ-CR': [1145121397],
@@ -301,7 +301,7 @@ async function readWays(ways: number[]): Promise<Ring[][]> {
 async function readCoast(code: string, countries: CountryPolygon[]): Promise<Coast> {
   const ways = OPENSTREETMAP_WAYS[code]
   if (ways) {
-    return { type: 'Feature', properties: { code, sources: ['OpenStreetMap'] }, geometry: { type: 'MultiPolygon', coordinates: await readWays(ways) } }
+    return { type: 'Feature', properties: { code, sources: ['OpenStreetMap'], atEveryResolution: true }, geometry: { type: 'MultiPolygon', coordinates: await readWays(ways) } }
   }
   const { country, zone } = TERRITORIES[code]!
   const found = (await readIslands(zone)).map(island => ({ ...island, country: nearestCountry(island.polygon, countries) }))

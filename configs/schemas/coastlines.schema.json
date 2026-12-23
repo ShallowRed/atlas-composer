@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Coastlines",
-  "description": "Finer coasts of the territories made of islands, which replace the geometry of Natural Earth at 10m",
+  "description": "Finer coasts of the territories made of islands, which replace the geometry of Natural Earth",
   "type": "object",
   "required": ["type", "features"],
   "properties": {
@@ -33,6 +33,10 @@
               "items": { "enum": ["USGS", "OpenStreetMap", "Natural Earth"] },
               "minItems": 1,
               "uniqueItems": true
+            },
+            "atEveryResolution": {
+              "const": true,
+              "description": "The coast replaces the geometry of Natural Earth at 50m and 110m too, for islets that it draws kilometers away from their place"
             }
           },
           "additionalProperties": false

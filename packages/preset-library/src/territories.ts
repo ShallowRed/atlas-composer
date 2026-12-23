@@ -52,7 +52,7 @@ export interface NaturalEarthSource {
   features: SourceFeature[]
   /** The features of the 50m topology, whose polygons the extraction rules count, for a source at another resolution */
   ruleFeatures?: SourceFeature[]
-  /** Finer coasts with the code of a territory in `properties.code`, cut at the antimeridian: at 10m, those of a code together replace the geometry of its territory */
+  /** Coasts with the code of a territory in `properties.code`, cut at the antimeridian: those of a code together replace the geometry of its territory */
   coastlines?: SourceFeature[]
 }
 
@@ -135,7 +135,8 @@ function toSourceFeatures(input: FeaturesInput): SourceFeature[] {
 /**
  * Builds a Natural Earth source from the features of a topology of world-atlas 2.0.2, such as `topojson.feature(topology, topology.objects.countries)`.
  * At another resolution than 50m, an atlas with extraction rules also needs the features of the 50m topology in `ruleFeatures`.
- * At 10m, `coastlines`, such as `@atlas-composer/preset-library/coastlines`, replaces the geometry of the territories whose code it holds.
+ * `coastlines`, such as `@atlas-composer/preset-library/coastlines`, replaces the geometry of the territories whose code it holds: at 10m, and at
+ * every resolution for a coast whose `atEveryResolution` is true.
  */
 export function createNaturalEarthSource(features: FeaturesInput, resolution: string, ruleFeatures?: FeaturesInput, coastlines?: FeaturesInput): NaturalEarthSource {
   const known = NATURAL_EARTH_RESOLUTIONS.find(value => value === resolution)
@@ -147,7 +148,7 @@ export function createNaturalEarthSource(features: FeaturesInput, resolution: st
     resolution: known,
     features: toSourceFeatures(features),
     ...(ruleFeatures && { ruleFeatures: toSourceFeatures(ruleFeatures) }),
-    ...(coastlines && { coastlines: toSourceFeatures(coastlines) }),
+    ...(coastlines && { coastlines: toSourceFeatures(coastlines).filter(({ properties }) => known === FINEST_RESOLUTION || properties?.atEveryResolution === true) }),
   }
 }
 
@@ -387,7 +388,7 @@ function buildFromNaturalEarth(
   }
 
   // The coasts can serve several atlases: those of another atlas stay unread
-  const coastlines = polygonsByCode(source.resolution === FINEST_RESOLUTION ? source.coastlines ?? [] : [])
+  const coastlines = polygonsByCode(source.coastlines ?? [])
   for (const territory of territories) {
     const coordinates = coastlines.get(territory.code) ?? []
     if (coordinates.some(hasArea)) {

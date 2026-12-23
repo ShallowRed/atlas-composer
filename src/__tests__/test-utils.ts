@@ -132,7 +132,7 @@ export function readAtlasContours(atlasId: string, resolution: '10m' | '50m' = '
   if (!contoursByAtlas.has(key)) {
     const atlas = readAtlasConfig<AtlasTerritoriesInput>(atlasId)
     const source = resolution === '50m'
-      ? createNaturalEarthSource(readCountries('50m'), '50m')
+      ? createNaturalEarthSource(readCountries('50m'), '50m', undefined, readCoastlines())
       : createNaturalEarthSource(readCountries('10m'), '10m', readCountries('50m'), readCoastlines())
     contoursByAtlas.set(key, buildTerritories(atlas, source).collection)
   }

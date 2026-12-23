@@ -257,6 +257,13 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     expect([...partlyShown]).toEqual(partlyShownByPreset[presetId!] ?? [])
   })
 
+  it.each([['fiji-standard', 'fiji', 'FJ-CR'], ['brazil-standard', 'brazil', 'BR-SPP']])('draws at least 8 px wide in %s, on the atlas %s, the territory %s', (presetId, atlasId, code) => {
+    const territory = readAtlasContours(atlasId, '10m').features.find(({ properties }) => properties.code === code)!
+    const [[left], [right]] = geoPath(unclippedPresetProjections(presetConfig(presetId)).get(code)!).bounds(territory)
+
+    expect(right - left).toBeGreaterThanOrEqual(8)
+  })
+
   it('merges shared frames, excludes an empty frame, clamps Portugal and sorts by descending area', () => {
     const france = withEmptyFrame(presetConfig('france-proportional'))
     const franceGroups: FrameGroup[] = groupSharedFrames(france, presetFrames(france))

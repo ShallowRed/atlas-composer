@@ -1,7 +1,7 @@
 import type { Topology } from 'topojson-specification'
 import type { BackendConfig, BackendTerritory } from '#scripts/config/adapter'
 import type { LoadedConfig } from '#scripts/config/loader'
-import type { FeatureInput, TerritoryFeature } from '../../packages/preset-library/src/territories.js'
+import type { FeaturesInput, SourceFeature, TerritoryFeature } from '../../packages/preset-library/src/territories.js'
 import { readFileSync } from 'node:fs'
 import * as topojson from 'topojson-client'
 import { topology as toTopologyOf } from 'topojson-server'
@@ -24,9 +24,9 @@ export interface PreparedAtlasData {
   metadata: Metadata
 }
 
-function createMetadata(config: BackendConfig, resolution: string, dataSourceUrl: string, created: string, coastlines: Coastline[]): Metadata {
+function createMetadata(config: BackendConfig, resolution: string, dataSourceUrl: string, created: string, coastlines: SourceFeature[]): Metadata {
   const codes = new Set(Object.values(config.territories).map(({ code }) => code))
-  const coastlineSources = coastlines.filter(({ properties }) => codes.has(properties.code)).flatMap(({ properties }) => properties.sources)
+  const coastlineSources = coastlines.filter(({ properties }) => codes.has(String(properties?.code))).flatMap(({ properties }) => properties?.sources as string[])
   return {
     name: config.name,
     description: config.description,
@@ -43,12 +43,8 @@ function naturalEarthUrl(resolution: string): string {
   return `https://cdn.jsdelivr.net/npm/world-atlas@2/countries-${resolution}.json`
 }
 
-interface Coastline extends FeatureInput {
-  properties: { code: string, sources: string[] }
-}
-
-function readCoastlines(): Coastline[] {
-  return JSON.parse(readFileSync('configs/coastlines.json', 'utf8')).features
+function readCoastlines(): FeaturesInput {
+  return JSON.parse(readFileSync('configs/coastlines.json', 'utf8'))
 }
 
 function countriesOf(topology: Topology) {
@@ -69,8 +65,7 @@ export function prepareAtlasData(
   options: { resolution: string, created: string, ruleTopology?: Topology },
 ): PreparedAtlasData {
   const ruleFeatures = options.ruleTopology && countriesOf(options.ruleTopology)
-  const coastlines = options.resolution === '10m' ? readCoastlines() : []
-  const source = createNaturalEarthSource(countriesOf(topology), options.resolution, ruleFeatures, coastlines)
+  const source = createNaturalEarthSource(countriesOf(topology), options.resolution, ruleFeatures, readCoastlines())
   const { collection, skippedFeatures, leftOutPolygons } = buildTerritories(unified, source)
   if (skippedFeatures.length > 0) {
     logger.warning(`  Skipped ${skippedFeatures.length} features without id, geometry or name: ${skippedFeatures.join(', ')}`)
@@ -82,7 +77,7 @@ export function prepareAtlasData(
   logger.success(`  Total territories: ${collection.features.length}`)
   return {
     territories: collection,
-    metadata: createMetadata(config, options.resolution, naturalEarthUrl(options.resolution), options.created, coastlines),
+    metadata: createMetadata(config, options.resolution, naturalEarthUrl(options.resolution), options.created, source.coastlines ?? []),
   }
 }
 

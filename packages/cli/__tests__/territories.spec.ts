@@ -55,7 +55,7 @@ describe('atlas-composer territories', () => {
   })
 
   it('should name the territories without polygon at 50m, whose islands Natural Earth draws at 10m only', () => {
-    expect(warningsOf(['territories', 'brazil'])).toBe('Left out, without polygon at 50m, drawn at 10m: BR-FN, BR-SPP, BR-TMV\n')
+    expect(warningsOf(['territories', 'brazil'])).toBe('Left out, without polygon at 50m, drawn at 10m: BR-FN, BR-TMV\n')
     expect(warningsOf(['territories', 'brazil', '--resolution', '10m'])).toBe('')
   })
 

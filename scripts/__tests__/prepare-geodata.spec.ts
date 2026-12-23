@@ -55,9 +55,10 @@ describe('prepareAtlasData', () => {
     }).toMatchSnapshot()
   })
 
-  it('names the sources of the coasts that the atlas draws at 10m', async () => {
+  it('names the sources of the coasts that the atlas draws', async () => {
     expect((await prepare('fiji', '10m')).metadata.source).toBe('Natural Earth, OpenStreetMap, USGS')
-    expect((await prepare('fiji', '50m')).metadata.source).toBe('Natural Earth')
+    expect((await prepare('fiji', '50m')).metadata.source).toBe('Natural Earth, OpenStreetMap')
+    expect((await prepare('france', '50m')).metadata.source).toBe('Natural Earth')
     expect((await prepare('malaysia', '10m')).metadata.source).toBe('Natural Earth')
   })
 

@@ -58,7 +58,15 @@ describe('coasts of a Natural Earth source', () => {
     expect(gathered.AA).toEqual(without.AA)
   })
 
-  it('leaves the coasts out at another resolution', () => {
+  it('replaces the geometry of a territory at every resolution with a coast that asks for it', () => {
+    const misplaced = { ...coast, properties: { ...coast.properties, atEveryResolution: true } }
+
+    for (const source of [createNaturalEarthSource(at50m, '50m', undefined, [misplaced]), createNaturalEarthSource(at50m, '110m', at50m, [misplaced])]) {
+      expect(geometriesByCode(buildTerritories(atlas, source))['AA-I']).toEqual(coast.geometry)
+    }
+  })
+
+  it('leaves the other coasts out at another resolution', () => {
     expect(buildTerritories(atlas, createNaturalEarthSource(at50m, '50m', undefined, coastlines)))
       .toEqual(buildTerritories(atlas, createNaturalEarthSource(at50m, '50m')))
     expect(buildTerritories(atlas, createNaturalEarthSource(at50m, '110m', at50m, coastlines)))

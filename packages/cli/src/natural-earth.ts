@@ -25,14 +25,13 @@ function readCoastlines(): FeaturesInput {
 
 /**
  * Reads the countries of the Natural Earth topology of world-atlas 2.0.2. At another resolution than 50m, the source also
- * holds the countries at 50m, whose polygons the extraction rules of the atlases count, and the finer coasts that replace
- * the territories made of islands at 10m.
+ * holds the countries at 50m, whose polygons the extraction rules of the atlases count. The coasts of the preset library
+ * replace the territories made of islands.
  */
 export function naturalEarthSource(resolution: string): NaturalEarthSource {
   // createNaturalEarthSource refuses an unknown resolution and names it
   const known = Object.hasOwn(COUNTRIES, resolution)
   const countries = known ? COUNTRIES[resolution as NaturalEarthResolution]() : []
-  return known && resolution !== RULES_RESOLUTION
-    ? createNaturalEarthSource(countries, resolution, COUNTRIES[RULES_RESOLUTION](), readCoastlines())
-    : createNaturalEarthSource(countries, resolution)
+  const ruleCountries = known && resolution !== RULES_RESOLUTION ? COUNTRIES[RULES_RESOLUTION]() : undefined
+  return createNaturalEarthSource(countries, resolution, ruleCountries, readCoastlines())
 }
