@@ -31,7 +31,9 @@
       "noRelevantParameters": "No adjustable parameters",
       "noRelevantParametersMessage": "This projection family ({family}) has no adjustable parameters for individual territories.",
       "projectionShort": "Projection",
-      "advancedShort": "Advanced"
+      "advancedShort": "Advanced",
+      "reset": "Reset {parameter}",
+      "shortcutsHint": "Arrows: nudge · Shift: axis or ×10 · Alt: center or ×0.1"
     },
     "setManager": {
       "noCollections": "No territory collections available",
@@ -76,6 +78,9 @@
     "frame": "Clip frame",
     "parallelsRule": "At one sixth of the band",
     "cylindricalParallels": "With φ₁ = −φ₂, d3 draws a cylindrical projection."
+  },
+  "parameters": {
+    "scrubHint": "Drag to adjust · Shift ×10 · Alt ×0.1"
   },
   "projectionControls": {
     "global": {
@@ -138,6 +143,7 @@
       "uniform": "Same scale for all"
     },
     "adjusted": "Composition adjusted by hand. Reset to return to the proposal.",
+    "reset": "Reset",
     "reasons": {
       "polar": "Proposed for a polar territory.",
       "northSouth": "Proposed for a territory elongated from north to south.",

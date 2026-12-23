@@ -31,7 +31,9 @@
       "noRelevantParameters": "Aucun paramètre ajustable",
       "noRelevantParametersMessage": "Cette famille de projections ({family}) n'a pas de paramètres ajustables pour les territoires individuels.",
       "projectionShort": "Projection",
-      "advancedShort": "Avancés"
+      "advancedShort": "Avancés",
+      "reset": "Réinitialiser : {parameter}",
+      "shortcutsHint": "Flèches : déplacer · Maj : axe ou ×10 · Alt : centrer ou ×0,1"
     },
     "setManager": {
       "noCollections": "Aucune collection de territoires disponible",
@@ -76,6 +78,9 @@
     "frame": "Cadre de découpe",
     "parallelsRule": "Au sixième de la bande",
     "cylindricalParallels": "Avec φ₁ = −φ₂, d3 dessine une projection cylindrique."
+  },
+  "parameters": {
+    "scrubHint": "Glisser pour ajuster · Maj ×10 · Alt ×0,1"
   },
   "projectionControls": {
     "global": {
@@ -138,6 +143,7 @@
       "uniform": "Même échelle pour tous"
     },
     "adjusted": "Composition ajustée à la main. Réinitialisez pour revenir à la proposition.",
+    "reset": "Réinitialiser",
     "reasons": {
       "polar": "Proposée pour un territoire polaire.",
       "northSouth": "Proposée pour un territoire allongé du nord au sud.",

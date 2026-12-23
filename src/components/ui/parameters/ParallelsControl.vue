@@ -7,18 +7,24 @@ import NumberField from '@/components/ui/parameters/NumberField.vue'
 import Alert from '@/components/ui/primitives/Alert.vue'
 import { orderedPairLimits, parallelsForBand } from '@/core/parameters'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   modelValue: [number, number]
   controls: readonly AxisControl[]
   // Latitudes covered by the territories, null when none is known
   band: LatitudeBand | null
-}>()
+  canReset?: boolean
+}>(), {
+  canReset: false,
+})
 
 const emit = defineEmits<{
   'update:modelValue': [value: [number, number]]
+  'reset': []
 }>()
 
 const { t } = useI18n()
+
+const resetLabel = computed(() => t('territory.parameters.reset', { parameter: t('projectionParams.parallels') }))
 
 const limits = computed(() => orderedPairLimits(props.modelValue, props.controls[0]!.format))
 
@@ -40,17 +46,32 @@ function updateParallel(index: number, value: number) {
 
 <template>
   <div class="flex flex-col gap-1">
-    <div class="flex items-center justify-between gap-2">
+    <div class="flex min-h-6 items-center justify-between gap-2">
       <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.parallels') }}</span>
-      <button
-        v-if="recommendedParallels"
-        type="button"
-        class="btn btn-ghost btn-xs font-normal text-base-content/70"
-        :disabled="isAtRecommended"
-        @click="emit('update:modelValue', recommendedParallels)"
-      >
-        {{ t('projectionParams.parallelsRule') }}
-      </button>
+      <div class="flex items-center gap-1">
+        <button
+          v-if="recommendedParallels"
+          type="button"
+          class="btn btn-ghost btn-xs font-normal text-base-content/70"
+          :disabled="isAtRecommended"
+          @click="emit('update:modelValue', recommendedParallels)"
+        >
+          {{ t('projectionParams.parallelsRule') }}
+        </button>
+        <button
+          v-if="canReset"
+          type="button"
+          class="btn btn-ghost btn-xs btn-square"
+          :aria-label="resetLabel"
+          :title="resetLabel"
+          @click="emit('reset')"
+        >
+          <i
+            class="ri-restart-line"
+            aria-hidden="true"
+          />
+        </button>
+      </div>
     </div>
     <LatitudeBandSlider
       v-if="band"

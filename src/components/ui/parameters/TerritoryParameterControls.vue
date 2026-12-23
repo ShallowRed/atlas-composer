@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PositionParameter } from '@/core/positioning'
 import type { ProjectionFamilyType } from '@/core/projections/types'
+import type { TerritoryParameterKey } from '@/stores/composition'
 import type { TerritoryCode } from '@/types/branded'
 import type {
   ProjectionParameters,
@@ -19,6 +20,7 @@ import { formatValue, latitudeBandOf, parameterRegistry } from '@/core/parameter
 import { getDerivedParallels, getDisplayedCenter, getDisplayedRotate, getPositionParameter, holdsLatitudeInCenter, isPlacedUpright, updatePositioningAxis } from '@/core/positioning'
 import { isZoneCode, zoneBox } from '@/core/zones'
 import { useAtlasStore } from '@/stores/atlas'
+import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useParameterStore } from '@/stores/parameters'
 
@@ -31,6 +33,7 @@ const props = defineProps<Props>()
 
 const { t, locale } = useI18n()
 const atlasStore = useAtlasStore()
+const compositionStore = useCompositionStore()
 const entriesStore = useCompositionEntriesStore()
 const parameterStore = useParameterStore()
 
@@ -144,6 +147,18 @@ function handlePositioningChange(key: PositionParameter, axis: number, value: nu
   parameterStore.setTerritoryParameters(props.territoryCode, positioning)
 }
 
+function isModified(key: TerritoryParameterKey): boolean {
+  return compositionStore.territoryParameterDiffersFromReference(props.territoryCode, key)
+}
+
+function resetParameter(key: TerritoryParameterKey): void {
+  compositionStore.resetTerritoryParameter(props.territoryCode, key)
+}
+
+function resetLabel(parameter: string): string {
+  return t('territory.parameters.reset', { parameter })
+}
+
 const hasPositionParameters = computed(() => {
   return relevantParameters.value.some(p => String(p) === 'rotate' || String(p) === 'center')
 })
@@ -249,7 +264,22 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
           v-if="hasPositionParameters && showRotate && rotateControls"
           class="flex flex-col gap-1"
         >
-          <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.rotation') }}</span>
+          <div class="flex min-h-6 items-center justify-between gap-2">
+            <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.rotation') }}</span>
+            <button
+              v-if="isModified('rotate')"
+              type="button"
+              class="btn btn-ghost btn-xs btn-square"
+              :aria-label="resetLabel(t('projectionParams.rotation'))"
+              :title="resetLabel(t('projectionParams.rotation'))"
+              @click="resetParameter('rotate')"
+            >
+              <i
+                class="ri-restart-line"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
           <div class="grid grid-cols-2 gap-2">
             <NumberField
               v-for="axis in rotateAxes"
@@ -268,7 +298,22 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
           v-if="hasPositionParameters && showCenter && centerControls"
           class="flex flex-col gap-1"
         >
-          <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.center') }}</span>
+          <div class="flex min-h-6 items-center justify-between gap-2">
+            <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.center') }}</span>
+            <button
+              v-if="isModified('center')"
+              type="button"
+              class="btn btn-ghost btn-xs btn-square"
+              :aria-label="resetLabel(t('projectionParams.center'))"
+              :title="resetLabel(t('projectionParams.center'))"
+              @click="resetParameter('center')"
+            >
+              <i
+                class="ri-restart-line"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
           <div class="grid grid-cols-2 gap-2">
             <NumberField
               v-for="(axis, index) in [
@@ -291,7 +336,9 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
           :model-value="parallels"
           :controls="parallelsControls"
           :band="band"
+          :can-reset="isModified('parallels')"
           @update:model-value="handleParameterChange('parallels', $event)"
+          @reset="resetParameter('parallels')"
         />
       </div>
 
@@ -307,12 +354,29 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
           :model-value="effectiveParameters.scaleMultiplier ?? parameterRegistry.getDefaultValue('scaleMultiplier')"
           :label="t('projectionParams.scaleMultiplier')"
           :control="scaleMultiplierControl"
+          :can-reset="isModified('scaleMultiplier')"
           @update:model-value="(value: number) => handleParameterChange('scaleMultiplier', value)"
+          @reset="resetParameter('scaleMultiplier')"
         />
 
         <template v-if="translateOffsetControls && pixelClipExtentControls">
           <div class="flex flex-col gap-1">
-            <span class="text-xs font-medium text-base-content/70">{{ t('territory.parameters.position') }}</span>
+            <div class="flex min-h-6 items-center justify-between gap-2">
+              <span class="text-xs font-medium text-base-content/70">{{ t('territory.parameters.position') }}</span>
+              <button
+                v-if="isModified('translateOffset')"
+                type="button"
+                class="btn btn-ghost btn-xs btn-square"
+                :aria-label="resetLabel(t('territory.parameters.position'))"
+                :title="resetLabel(t('territory.parameters.position'))"
+                @click="resetParameter('translateOffset')"
+              >
+                <i
+                  class="ri-restart-line"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
             <div class="grid grid-cols-2 gap-2">
               <NumberField
                 v-for="(axis, index) in offsetAxes"
@@ -328,9 +392,24 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
           </div>
 
           <div class="flex flex-col gap-1">
-            <div class="flex items-baseline justify-between gap-2">
+            <div class="flex min-h-6 items-center justify-between gap-2">
               <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.frame') }}</span>
-              <span class="text-xs tabular-nums text-base-content/70">{{ frameSize }}</span>
+              <div class="flex items-center gap-1">
+                <span class="text-xs tabular-nums text-base-content/70">{{ frameSize }}</span>
+                <button
+                  v-if="isModified('pixelClipExtent')"
+                  type="button"
+                  class="btn btn-ghost btn-xs btn-square"
+                  :aria-label="resetLabel(t('projectionParams.frame'))"
+                  :title="resetLabel(t('projectionParams.frame'))"
+                  @click="resetParameter('pixelClipExtent')"
+                >
+                  <i
+                    class="ri-restart-line"
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <NumberField
@@ -362,7 +441,9 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
           :model-value="effectiveParameters.clipAngle ?? parameterRegistry.getDefaultValue('clipAngle')"
           :label="t('projectionParams.clipAngle')"
           :control="clipAngleControl"
+          :can-reset="isModified('clipAngle')"
           @update:model-value="(value: number) => handleParameterChange('clipAngle', value)"
+          @reset="resetParameter('clipAngle')"
         />
 
         <ParameterInput
@@ -370,9 +451,15 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
           :model-value="effectiveParameters.precision ?? parameterRegistry.getDefaultValue('precision')"
           :label="t('projectionParams.precision')"
           :control="precisionControl"
+          :can-reset="isModified('precision')"
           @update:model-value="(value: number) => handleParameterChange('precision', value)"
+          @reset="resetParameter('precision')"
         />
       </div>
+
+      <p class="hidden [@media(hover:hover)]:block text-xs text-base-content/60">
+        {{ t('territory.parameters.shortcutsHint') }}
+      </p>
     </template>
 
     <Alert

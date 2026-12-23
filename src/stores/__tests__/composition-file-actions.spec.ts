@@ -122,6 +122,7 @@ const TABLE: Record<string, StoreEntry> = {
         return useCompositionStore().importConfiguration({ ...exported.value, referenceScale: exported.value.referenceScale * 2 })
       }),
       resetTransforms: call(() => useCompositionStore().resetTransforms(), { arrange: changeMainScale }),
+      resetTerritoryParameter: call(() => useCompositionStore().resetTerritoryParameter(MAIN, 'scaleMultiplier'), { arrange: changeMainScale }),
       resetTerritoryToDefaults: call(() => useCompositionStore().resetTerritoryToDefaults(MAIN), { arrange: changeMainScale }),
       addTerritoryToComposite: call(() => useCompositionStore().addTerritoryToComposite(OGASAWARA)),
       removeTerritoryFromComposite: call(() => useCompositionStore().removeTerritoryFromComposite(RYUKYU)),
@@ -144,6 +145,7 @@ const TABLE: Record<string, StoreEntry> = {
       openFreeWorld: call(() => useCompositionStore().openFreeWorld()),
     },
     unchanged: {
+      territoryParameterDiffersFromReference: call(() => useCompositionStore().territoryParameterDiffersFromReference(MAIN, 'scaleMultiplier')),
       readConfigurationFile: call(() => {
         const exported = useGeoDataStore().exportConfiguration()
         return useCompositionStore().readConfigurationFile(new File([JSON.stringify(exported.ok ? exported.value : null)], 'composition.json'))

@@ -1,4 +1,5 @@
 import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/specification'
+import type { Positioning } from '@/core/positioning'
 import type { CompositionState } from '@/core/presets'
 import type { ProjectionFamilyType } from '@/core/projections/types'
 import type { MeasuredMap } from '@/core/telemetry/audience'
@@ -18,7 +19,8 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { findPresetById, getAtlasConfig, getDefaultPreset } from '@/core/atlases/registry'
 import { FREE_WORLD_ATLAS_ID, isFreeWorld } from '@/core/atlases/utils'
-import { parameterRegistry } from '@/core/parameters'
+import { areValuesEqual, parameterRegistry } from '@/core/parameters'
+import { isPlacedUpright, placeTerritory, updatePositioningAxis } from '@/core/positioning'
 import { frameRect, territoryRect } from '@/core/positioning/fit'
 import { compositionStateFromConfig, emptyCompositionState, readCompositionFile } from '@/core/presets'
 import { DEFAULT_CANVAS_DIMENSIONS, DEFAULT_TERRITORY_PROJECTION_ID } from '@/core/projections/defaults'
@@ -51,6 +53,35 @@ function failureReason(error: unknown): string {
 }
 
 type StartProposalOptions = Pick<ProposalOptions, 'arrangement' | 'scaleMode'> & { mainMap?: TerritoryCode | null }
+
+export type TerritoryParameterKey
+  = | 'rotate'
+    | 'center'
+    | 'parallels'
+    | 'scaleMultiplier'
+    | 'translateOffset'
+    | 'pixelClipExtent'
+    | 'clipAngle'
+    | 'precision'
+
+function copyTuple<T extends readonly number[] | undefined>(value: T): T {
+  return (value ? [...value] : undefined) as T
+}
+
+function referencePositioning(current: ProjectionParameters, reference: ProjectionParameters): Positioning {
+  if (current.projectionId && reference.projectionId && current.projectionId !== reference.projectionId) {
+    const unknown = { id: '', family: 'MISCELLANEOUS' } as const
+    const refProjection = projectionRegistry.get(reference.projectionId) ?? unknown
+    const currentProjection = projectionRegistry.get(current.projectionId) ?? unknown
+    const changesPlacement = currentProjection.family !== refProjection.family
+      || isPlacedUpright(currentProjection) !== isPlacedUpright(refProjection)
+    const hasPositioning = reference.center !== undefined || reference.rotate !== undefined
+    if (hasPositioning && changesPlacement) {
+      return placeTerritory(reference, currentProjection)
+    }
+  }
+  return { rotate: reference.rotate, center: reference.center }
+}
 
 // Use cases that write several stores. It imports the other stores: a store that
 // imports it forms a cycle, which knip --cycles refuses.
@@ -383,6 +414,73 @@ export const useCompositionStore = defineStore('composition', () => {
     }
 
     debug('Reset all territories: %d in the preset', operation.activeTerritories?.length ?? 0)
+  }
+
+  function referenceParametersFor(territoryCode: TerritoryCode): ProjectionParameters {
+    return TerritoryResetService.calculateTerritoryReset({
+      territoryCode,
+      presetParameters: presetDefaults.presetParameters,
+      territoryCenter: () => atlasStore.territoryCenter(territoryCode),
+    }).parameters
+  }
+
+  function territoryParameterDiffersFromReference(territoryCode: TerritoryCode, key: TerritoryParameterKey): boolean {
+    const current = parameterStore.getTerritoryParameters(territoryCode)
+    const reference = referenceParametersFor(territoryCode)
+    if (key === 'rotate' || key === 'center') {
+      const target = referencePositioning(current, reference)
+      return !areValuesEqual(current[key], target[key])
+    }
+    if (key === 'translateOffset' || key === 'scaleMultiplier') {
+      const currentValue = current[key] ?? parameterRegistry.getDefaultValue(key)
+      return !areValuesEqual(currentValue, reference[key])
+    }
+    return !areValuesEqual(current[key], reference[key])
+  }
+
+  function resetTerritoryParameter(territoryCode: TerritoryCode, key: TerritoryParameterKey): void {
+    const current = parameterStore.getTerritoryParameters(territoryCode)
+    const reference = referenceParametersFor(territoryCode)
+
+    if (key === 'rotate' || key === 'center') {
+      const target = referencePositioning(current, reference)
+      const rollChanged = (current.rotate?.[2] ?? 0) !== (target.rotate?.[2] ?? 0)
+      let positioning: Positioning
+      if (key === 'rotate') {
+        const base = rollChanged && current.center?.some(coordinate => coordinate !== 0)
+          ? updatePositioningAxis(current, 'rotate', 2, target.rotate?.[2] ?? 0)
+          : current
+        const center = base.center && target.center
+          && Math.abs(base.center[0] - target.center[0]) < 1e-9
+          && Math.abs(base.center[1] - target.center[1]) < 1e-9
+          ? target.center
+          : base.center
+        positioning = {
+          rotate: copyTuple(target.rotate),
+          center: copyTuple(center),
+        }
+      }
+      else {
+        positioning = rollChanged && target.center?.some(coordinate => coordinate !== 0)
+          ? { rotate: copyTuple(target.rotate), center: copyTuple(target.center) }
+          : { rotate: copyTuple(current.rotate), center: copyTuple(target.center) }
+      }
+      parameterStore.setTerritoryParameters(territoryCode, positioning)
+      debug('Reset %s of territory %s', key, territoryCode)
+      return
+    }
+
+    const next: ProjectionParameters = { ...current }
+    const referenceValue = reference[key]
+    if (referenceValue === undefined) {
+      delete next[key]
+    }
+    else {
+      Object.assign(next, { [key]: Array.isArray(referenceValue) ? [...referenceValue] : referenceValue })
+    }
+    parameterStore.clearAllTerritoryOverrides(territoryCode)
+    parameterStore.setTerritoryParameters(territoryCode, next)
+    debug('Reset %s of territory %s', key, territoryCode)
   }
 
   function resetTerritoryToDefaults(territoryCode: TerritoryCode): void {
@@ -742,6 +840,8 @@ export const useCompositionStore = defineStore('composition', () => {
     readConfigurationFile,
     importConfiguration,
     resetTransforms,
+    territoryParameterDiffersFromReference,
+    resetTerritoryParameter,
     resetTerritoryToDefaults,
     addTerritoryToComposite,
     removeTerritoryFromComposite,
