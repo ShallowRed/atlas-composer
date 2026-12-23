@@ -1,6 +1,7 @@
 import type { GeometryCollection } from 'topojson-specification'
+import type { TerritoryFeature } from '../../packages/preset-library/src/territories.js'
 import { createHash } from 'node:crypto'
-import { geoContains } from 'd3-geo'
+import { geoContains, geoDistance } from 'd3-geo'
 import { feature } from 'topojson-client'
 import { describe, expect, it } from 'vitest'
 import { loadConfig } from '#scripts/config/loader'
@@ -19,6 +20,8 @@ function canonical(value: unknown): unknown {
 function digest(value: unknown): string {
   return createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex')
 }
+
+const EARTH_RADIUS_M = 6_371_000
 
 const PREPARED_ATLASES = [
   ['france', '50m'],
@@ -59,6 +62,21 @@ describe('prepareAtlasData', () => {
     expect(feature(topology, territories).features.map(territory => territory.properties.code).sort()).toEqual(
       ['FR-BL', 'FR-GF', 'FR-GP', 'FR-MET', 'FR-MF', 'FR-MQ', 'FR-NC', 'FR-PF', 'FR-PF-2', 'FR-PM', 'FR-RE', 'FR-TF', 'FR-WF', 'FR-YT'],
     )
+  })
+
+  it('writes the points of an islet within 5 m, in an atlas that spans the globe', () => {
+    const territoryOf = (code: string, ring: [number, number][]): TerritoryFeature => ({ type: 'Feature', id: code, properties: { id: code, code, name: code, iso: 'AAA' }, geometry: { type: 'Polygon', coordinates: [ring] } })
+    // An islet 300 m wide, in an extent of 354° of longitude
+    const islet: [number, number][] = [[174.6312, -21.7371], [174.6309, -21.7358], [174.6331, -21.7349], [174.6338, -21.7362], [174.6312, -21.7371]]
+    const mainland: [number, number][] = [[-179, -60], [-179, 70], [-100, 70], [-100, -60], [-179, -60]]
+    const topology = toTopology({ type: 'FeatureCollection', features: [territoryOf('AA', mainland), territoryOf('AA-I', islet)] })
+    const [, written] = feature(topology, topology.objects.territories as GeometryCollection<{ code: string }>).features
+    const [ring] = (written!.geometry as GeoJSON.Polygon).coordinates
+
+    expect(ring).toHaveLength(islet.length)
+    for (const [index, point] of ring!.entries()) {
+      expect(geoDistance(point as [number, number], islet[index]!) * EARTH_RADIUS_M).toBeLessThan(5)
+    }
   })
 
   it('gives the world at 50m one territory WD-036, which holds Australia', async () => {

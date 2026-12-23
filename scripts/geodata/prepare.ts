@@ -74,7 +74,10 @@ export function prepareAtlasData(
   }
 }
 
+// Steps of the grid of coordinates across the extent of an atlas: 4 m at most, for an atlas that spans the globe
+const GRID_STEPS = 1e7
+
 /** The territories of an atlas as a topology, whose object `territories` holds one geometry per territory */
 export function toTopology(territories: PreparedAtlasData['territories']): Topology {
-  return toTopologyOf({ territories } as Record<string, GeoJSON.FeatureCollection>, 1e5)
+  return toTopologyOf({ territories } as Record<string, GeoJSON.FeatureCollection>, GRID_STEPS)
 }

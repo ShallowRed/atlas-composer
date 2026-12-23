@@ -60,7 +60,7 @@ guyane
 
 `geodata:*` scripts in `package.json` read `world-atlas` 2.0.2 through `buildTerritories` in `@atlas-composer/preset-library`. Pass `--help` to any script for its flags.
 
-`pnpm geodata:prepare <atlas>` writes the gitignored TopoJSON (quantized at 1e5) and metadata files declared in `dataSources` under `src/public/data/`. Resolution precedence: `--resolution`, then `NE_RESOLUTION`, then the filename suffix in `dataSources`.
+`pnpm geodata:prepare <atlas>` writes the gitignored TopoJSON (on a grid of 1e7 steps across the extent of the atlas, 4 m at most) and metadata files declared in `dataSources` under `src/public/data/`. Resolution precedence: `--resolution`, then `NE_RESOLUTION`, then the filename suffix in `dataSources`.
 
 Territory `extraction` rules (`configs/schemas/atlas.schema.json`):
 
