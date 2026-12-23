@@ -6,7 +6,7 @@ export const UMAMI_ORIGIN = 'https://stats.lucaspoulain.com'
 export const UMAMI_WEBSITE_ID = 'b57570a2-ebf0-48ec-847d-7645848b7ff3'
 
 // The project "atlas-composer" of GlitchTip and its public key
-export const ERROR_TRACKING_DSN = 'https://00000000000000000000000000000000@errors.lucaspoulain.com/0'
+export const ERROR_TRACKING_DSN = 'https://f860c1a40ac0476493e9138764d07894@errors.lucaspoulain.com/2'
 
 // The hosts whose visits are counted and whose errors are reported: a local server, a preview, the rendering of the basemaps and a fork send nothing
 export const PUBLISHED_HOSTS = ['shallowred.github.io']
