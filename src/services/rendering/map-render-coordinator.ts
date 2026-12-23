@@ -28,8 +28,9 @@ export class MapRenderCoordinator {
     return image
   }
 
-  // Without placements, the image covers the viewBox, over the previous content until it is decoded, and carries the fingerprint of a complete image; with placements, the image of a previous view shows each rectangle `from` in the rectangle `to` of the current view, in a nested svg that clips and scales it
-  static insertBasemap(svg: SVGSVGElement, url: string, options: { placements: FramePlacement[], view: number[] } | { fingerprint?: string } = {}): void {
+  // Without placements, the image covers the viewBox, over the previous content until it is decoded, and carries the fingerprint of a complete image; with placements, the image of a previous view shows each rectangle `from` in the rectangle `to` of the current view, in a nested svg that clips and scales it.
+  // The promise ends once the image is decoded, or could not be
+  static async insertBasemap(svg: SVGSVGElement, url: string, options: { placements: FramePlacement[], view: number[] } | { fingerprint?: string } = {}): Promise<void> {
     const group = MapRenderCoordinator.basemapGroup(svg)
     if (!('placements' in options)) {
       const previous = [...group.children]
@@ -40,7 +41,8 @@ export class MapRenderCoordinator {
       }
       group.append(image)
       // A browser paints an image that it has not decoded yet as empty: the previous content stays under it until then
-      void image.decode().catch(() => {}).finally(() => previous.forEach(element => element.remove()))
+      await image.decode().catch(() => {})
+      previous.forEach(element => element.remove())
       return
     }
     group.replaceChildren(...options.placements.map(({ from: [[fx0, fy0], [fx1, fy1]], to: [[tx0, ty0], [tx1, ty1]] }) => {

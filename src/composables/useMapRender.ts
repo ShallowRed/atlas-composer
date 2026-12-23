@@ -16,6 +16,7 @@ import { MapOverlayService } from '@/services/rendering/map-overlay-service'
 import { MapRenderCoordinator } from '@/services/rendering/map-render-coordinator'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useProjectionStore } from '@/stores/projection'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
 import { logger } from '@/utils/logger'
 
@@ -29,6 +30,7 @@ export function useMapRender() {
   const projectionStore = useProjectionStore()
   const geoDataStore = useGeoDataStore()
   const uiStore = useUIStore()
+  const telemetryStore = useTelemetryStore()
   const { territoryName } = useTerritoryNames()
   const { locale } = useI18n()
   // The frames of the last render of this map, for its basemap
@@ -76,7 +78,7 @@ export function useMapRender() {
   let basemapController: AbortController | null = null
   let basemapTimer: ReturnType<typeof setTimeout> | null = null
   const basemapResult = shallowRef<Result<BasemapImage, BasemapError> | null>(null)
-  // True from the scheduling of a basemap until its last pass or its cancellation
+  // True from the scheduling of a basemap until its last image is decoded, or until its cancellation
   const basemapLoading = shallowRef(false)
 
   function cancelBasemap() {
@@ -127,7 +129,7 @@ export function useMapRender() {
       : null
     // The graticule or the borders draw the map again without changing its basemap
     if (fingerprint && shown?.fingerprint === fingerprint) {
-      MapRenderCoordinator.insertBasemap(svg, shown.url, { fingerprint })
+      void MapRenderCoordinator.insertBasemap(svg, shown.url, { fingerprint })
       return
     }
     const controller = new AbortController()
@@ -135,13 +137,14 @@ export function useMapRender() {
     basemapLoading.value = true
     const placements = shown?.key === key ? provisionalPlacements(shown.frames, renderedFrames) : []
     if (shown && placements.length > 0) {
-      MapRenderCoordinator.insertBasemap(svg, shown.url, { placements, view: shown.view })
+      void MapRenderCoordinator.insertBasemap(svg, shown.url, { placements, view: shown.view })
     }
     const scheduledAt = Date.now()
     const show = (image: Blob, complete: boolean) => {
       const url = URL.createObjectURL(image)
-      MapRenderCoordinator.insertBasemap(svg, url, complete && fingerprint ? { fingerprint } : {})
+      const decoded = MapRenderCoordinator.insertBasemap(svg, url, complete && fingerprint ? { fingerprint } : {})
       replaceShown({ url, key, fingerprint: complete ? fingerprint : null, frames: renderedFrames, view })
+      return decoded
     }
 
     const draw = async () => {
@@ -154,7 +157,7 @@ export function useMapRender() {
           }
           if (cached) {
             basemapResult.value = ok({ image: cached, missingTiles: 0 })
-            show(cached, true)
+            await show(cached, true)
             return
           }
         }
@@ -170,6 +173,7 @@ export function useMapRender() {
         const options = { width, height, palette: VECTOR_PALETTE, locale: locale.value, signal: controller.signal, zoomPixelRatio: pixelRatio }
         // Without a provisional image, a raster basemap draws a coarse first pass, then the pass at the resolution of the screen; a coarse pass would blur the provisional image of every frame, and a vector basemap costs the same at any resolution
         const passes = BASEMAP_SOURCE_DEFINITIONS[basemap].kind === 'raster' && placements.length === 0 ? [0.5, pixelRatio] : [pixelRatio]
+        let decoded: Promise<void> | undefined
         for (const passRatio of passes) {
           const result = await renderBasemap(renderedFrames, basemap, { ...options, pixelRatio: passRatio })
           if (!result || controller.signal.aborted) {
@@ -181,7 +185,17 @@ export function useMapRender() {
             replaceShown(null)
             return
           }
-          show(result.value.image, passRatio === pixelRatio && pixelRatio === cachedRatio && result.value.missingTiles === 0)
+          decoded = show(result.value.image, passRatio === pixelRatio && pixelRatio === cachedRatio && result.value.missingTiles === 0)
+        }
+        await decoded
+      }
+      catch (error) {
+        console.error('Error rendering the basemap', error)
+        telemetryStore.reportError(error)
+        if (basemapController === controller) {
+          basemapResult.value = null
+          MapRenderCoordinator.removeBasemap(svg)
+          replaceShown(null)
         }
       }
       finally {

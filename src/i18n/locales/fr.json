@@ -48,6 +48,7 @@
     "graticule": "Graticule",
     "compositionBorders": "Bordures",
     "mapLimits": "Limites",
+    "outlines": "Contours",
     "renderingOptions": "Options de rendu"
   },
   "projectionParams": {

@@ -44,6 +44,16 @@ describe('basemap of the map', () => {
     decode.mockRestore()
   })
 
+  it('shows a new image alone when its decoding fails', async () => {
+    const svg = view()
+    await MapRenderCoordinator.insertBasemap(svg, 'blob:0')
+    const decode = vi.spyOn(SVGImageElement.prototype, 'decode').mockRejectedValue(new DOMException('decode', 'EncodingError'))
+    await MapRenderCoordinator.insertBasemap(svg, 'blob:1')
+
+    expect([...basemap(svg).children].map(element => element.getAttribute('href'))).toEqual(['blob:1'])
+    decode.mockRestore()
+  })
+
   it('shows each rectangle of a previous image in its rectangle of the view, in the order of the placements', () => {
     const svg = view()
     MapRenderCoordinator.insertBasemap(svg, 'blob:1')

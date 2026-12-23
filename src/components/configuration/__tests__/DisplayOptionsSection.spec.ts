@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import { BASEMAP_SOURCES } from '@/core/basemap'
 import i18n from '@/i18n'
 import { useUIStore } from '@/stores/ui'
@@ -30,7 +31,7 @@ describe('display options section', () => {
   it('switches the borders, the limits and the graticule', async () => {
     const uiStore = useUIStore()
     const wrapper = mountSection()
-    const [borders, limits, graticule] = wrapper.findAll<HTMLInputElement>('input[type="checkbox"]')
+    const [, borders, limits, graticule] = wrapper.findAll<HTMLInputElement>('input[type="checkbox"]')
 
     expect([borders!.element.checked, limits!.element.checked, graticule!.element.checked])
       .toEqual([uiStore.showCompositionBorders, uiStore.showMapLimits, uiStore.showGraticule])
@@ -40,5 +41,20 @@ describe('display options section', () => {
     await graticule!.setValue(true)
 
     expect([uiStore.showCompositionBorders, uiStore.showMapLimits, uiStore.showGraticule]).toEqual([false, false, true])
+  })
+
+  it('switches the outlines over a basemap, and shows them as on without one', async () => {
+    const uiStore = useUIStore()
+    const wrapper = mountSection()
+    const outlines = wrapper.get<HTMLInputElement>('input[type="checkbox"]')
+    expect([outlines.element.checked, outlines.element.disabled]).toEqual([true, false])
+
+    await outlines.setValue(false)
+    expect(uiStore.showOutlines).toBe(false)
+
+    uiStore.basemap = 'none'
+    await nextTick()
+    expect([outlines.element.checked, outlines.element.disabled]).toEqual([true, true])
+    expect(uiStore.showOutlines).toBe(false)
   })
 })

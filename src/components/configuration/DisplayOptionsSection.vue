@@ -43,6 +43,14 @@ const basemaps = computed(() => BASEMAP_SOURCES.map(source => ({ value: source, 
         {{ basemap.label }}
       </label>
     </div>
+    <!-- Without a basemap, the outlines always show -->
+    <ToggleControl
+      :model-value="uiStore.showOutlines || uiStore.basemap === 'none'"
+      :label="t('settings.outlines')"
+      :disabled="uiStore.basemap === 'none'"
+      size="xs"
+      @update:model-value="uiStore.showOutlines = $event"
+    />
     <ToggleControl
       v-model="uiStore.showCompositionBorders"
       :label="t('settings.compositionBorders')"
