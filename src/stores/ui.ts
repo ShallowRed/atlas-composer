@@ -15,6 +15,7 @@ export const useUIStore = defineStore('ui', () => {
   const showGraticule = ref(false)
   const showCompositionBorders = ref(true)
   const showMapLimits = ref(true)
+  const showOutlines = ref(true)
   // A display preference, outside the shared link and the exported configuration
   const basemap = ref<BasemapSource>('relief')
   // Without a basemap, the territories are filled; over a basemap, only their outline is drawn
@@ -60,6 +61,7 @@ export const useUIStore = defineStore('ui', () => {
     showGraticule,
     showCompositionBorders,
     showMapLimits,
+    showOutlines,
     basemap,
     fillTerritories,
     toasts,
