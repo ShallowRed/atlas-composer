@@ -8,6 +8,7 @@ This package defines format 1.2 for composite projection configurations shared b
 
 - Draft-07 JSON Schemas: `@atlas-composer/specification/schemas/composite-projection`, `@atlas-composer/specification/schemas/definitions` and `@atlas-composer/specification/schemas/neutral-composite` (paired with `NeutralComposite` for per-territory PROJ pipelines).
 - Runtime validation: `validateConfig`, `isCompositeProjectionConfig`, `validateVersion` and schema TypeScript types (`CompositeProjectionConfig`, `TerritoryConfig` and related interfaces).
+- Zones: `isZoneCode` tells whether the code of an entry is that of a traced zone (`ZZ-1`), and `zoneNumber` gives its number.
 - Projection catalog: `PROJECTION_CATALOG` (identifiers, families and aliases), `resolveProjectionAlias` and format constants (`SPECIFICATION_VERSION`, `PROJECTION_FAMILIES`, `PROJECTION_PARAMETER_KEYS`, `DEFAULT_REFERENCE_SCALE`, `DEFAULT_SCALE_MULTIPLIER`).
 
 ## Usage

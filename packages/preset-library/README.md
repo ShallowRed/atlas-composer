@@ -78,7 +78,7 @@ Extraction and matching rules:
 - In that nearest-vertex fallback, any polygon farther than 50 km from its nearest `50m` polygon and outside its territory's `bounds` (for example a `10m`-only islet) is dropped and listed in `leftOutPolygons`. Territories without `polygonIndices` whose islands exist at `10m` only are omitted at `50m` and `110m` and listed in `emptyTerritories`.
 - `createNaturalEarthSource(features, resolution, features50m, coastlines)` takes finer coasts that replace the geometry of the territories whose code they hold ([Coasts of the islands](#coasts-of-the-islands)).
 - A `{ kind: 'by-code', features }` source groups features by their `properties.code` (for example `FR-GF`).
-- Output rings use d3-geo winding (clockwise exterior rings); `rewindToRfc7946` converts planar geometries to RFC 7946 winding.
+- Output rings use d3-geo winding (clockwise exterior rings); `rewindToRfc7946` converts planar geometries to RFC 7946 winding, and `hasArea` tells whether the exterior ring of a polygon has an area, which a ring of aligned points lacks.
 - `buildTerritories` throws `TerritoryBuildError` with `issues` covering missing or unknown codes, out-of-range indices, duplicated territories without source, antimeridian-crossing rings, `by-code` sources on all-country atlases and unsupported resolutions.
 
 ### Coasts of the islands
