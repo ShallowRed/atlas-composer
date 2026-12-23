@@ -31,7 +31,9 @@
       "noRelevantParameters": "No adjustable parameters",
       "noRelevantParametersMessage": "This projection family ({family}) has no adjustable parameters for individual territories.",
       "projectionShort": "Projection",
-      "advancedShort": "Advanced"
+      "advancedShort": "Advanced",
+      "reset": "Reset {parameter}",
+      "shortcutsHint": "Arrows: nudge · Shift: axis or ×10 · Alt: center or ×0.1"
     },
     "setManager": {
       "noCollections": "No territory collections available",
@@ -44,6 +46,7 @@
   },
   "settings": {
     "language": "Language",
+    "layers": "Layers",
     "graticule": "Graticule",
     "compositionBorders": "Borders",
     "mapLimits": "Limits",
@@ -76,6 +79,9 @@
     "frame": "Clip frame",
     "parallelsRule": "At one sixth of the band",
     "cylindricalParallels": "With φ₁ = −φ₂, d3 draws a cylindrical projection."
+  },
+  "parameters": {
+    "scrubHint": "Drag to adjust · Shift ×10 · Alt ×0.1"
   },
   "projectionControls": {
     "global": {
@@ -138,6 +144,7 @@
       "uniform": "Same scale for all"
     },
     "adjusted": "Composition adjusted by hand. Reset to return to the proposal.",
+    "reset": "Reset",
     "reasons": {
       "polar": "Proposed for a polar territory.",
       "northSouth": "Proposed for a territory elongated from north to south.",
@@ -563,6 +570,12 @@
       "unsaved": "The latest changes could not be saved in this browser. Leaving the page loses them.",
       "notReplaced": "The latest changes do not replace the composition saved on {date}. Leaving the page loses them."
     },
+    "bounds": {
+      "north": "N",
+      "south": "S",
+      "east": "E",
+      "west": "W"
+    },
     "drawing": {
       "label": "Map of the world to trace a zone on",
       "tools": "Tool",
@@ -572,7 +585,7 @@
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "reset": "See the whole world",
-      "hint": "Drag on the map to trace a zone. The wheel, + and - change the zoom.",
+      "hint": "Drag to trace a zone. Hold Space to pan; wheel, + and - to zoom.",
       "panHint": "Drag to move the map. The wheel, + and - change the zoom, the arrows move the map.",
       "loading": "Loading the world"
     },

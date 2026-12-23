@@ -19,6 +19,7 @@ import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
+import { useHistoryStore } from '@/stores/history'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useProjectionStore } from '@/stores/projection'
@@ -26,7 +27,7 @@ import { useSavedCompositionStore } from '@/stores/saved-composition'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
-import { createPresetId } from '@/types/branded'
+import { createPresetId, createProjectionId } from '@/types/branded'
 
 const FRANCE = 'france' as AtlasId
 
@@ -1168,5 +1169,132 @@ describe('the report of the unexpected errors', () => {
     vi.spyOn(PresetLoader, 'loadPreset').mockResolvedValueOnce(err({ code: 'PRESET_UNKNOWN', presetId }))
     await loadPreset({ presetId })
     expect(reportError).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('per-parameter reset', () => {
+  const MET = 'FR-MET' as TerritoryCode
+  const GP = 'FR-GP' as TerritoryCode
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('restores a single parameter while preserving edits to other parameters', async () => {
+    await openAtlasWithCartographer(FRANCE)
+    const compositionStore = useCompositionStore()
+    const parameterStore = useParameterStore()
+    const reference = { ...parameterStore.getTerritoryParameters(MET) }
+
+    parameterStore.setTerritoryParameter(MET, 'scaleMultiplier', 2.5)
+    parameterStore.setTerritoryParameter(MET, 'translateOffset', [42, -18])
+    parameterStore.setTerritoryParameter(MET, 'parallels', [40, 52])
+    parameterStore.setTerritoryParameter(MET, 'pixelClipExtent', [-200, -180, 200, 180])
+    parameterStore.setTerritoryParameter(MET, 'precision', 0.5)
+
+    expect(compositionStore.territoryParameterDiffersFromReference(MET, 'scaleMultiplier')).toBe(true)
+    expect(compositionStore.territoryParameterDiffersFromReference(MET, 'translateOffset')).toBe(true)
+    expect(compositionStore.territoryParameterDiffersFromReference(MET, 'parallels')).toBe(true)
+    expect(compositionStore.territoryParameterDiffersFromReference(MET, 'pixelClipExtent')).toBe(true)
+    expect(compositionStore.territoryParameterDiffersFromReference(MET, 'precision')).toBe(true)
+
+    compositionStore.resetTerritoryParameter(MET, 'scaleMultiplier')
+    expect(compositionStore.territoryParameterDiffersFromReference(MET, 'scaleMultiplier')).toBe(false)
+    expect(parameterStore.getTerritoryParameters(MET).scaleMultiplier).toBe(reference.scaleMultiplier)
+    expect(parameterStore.getTerritoryParameters(MET).translateOffset).toEqual([42, -18])
+
+    compositionStore.resetTerritoryParameter(MET, 'precision')
+    expect(compositionStore.territoryParameterDiffersFromReference(MET, 'precision')).toBe(false)
+    expect(parameterStore.getTerritoryParameters(MET).precision).toBeUndefined()
+
+    compositionStore.resetTerritoryParameter(MET, 'translateOffset')
+    compositionStore.resetTerritoryParameter(MET, 'parallels')
+    compositionStore.resetTerritoryParameter(MET, 'pixelClipExtent')
+    expect(parameterStore.getTerritoryParameters(MET)).toEqual(reference)
+    expect(compositionStore.differsFromReference).toBe(false)
+  })
+
+  it('restores rotate and center cleanly while preserving rotate/center coupling across independent edits and roll', async () => {
+    await openAtlasWithCartographer(FRANCE)
+    const compositionStore = useCompositionStore()
+    const parameterStore = useParameterStore()
+    const reference = { ...parameterStore.getTerritoryParameters(MET) }
+
+    parameterStore.setTerritoryParameters(MET, { rotate: [-12, 0, 0], center: [0, 50] })
+    expect(compositionStore.territoryParameterDiffersFromReference(MET, 'rotate')).toBe(true)
+    expect(compositionStore.territoryParameterDiffersFromReference(MET, 'center')).toBe(true)
+
+    compositionStore.resetTerritoryParameter(MET, 'rotate')
+    expect(parameterStore.getTerritoryParameters(MET).rotate).toEqual(reference.rotate)
+    expect(parameterStore.getTerritoryParameters(MET).center).toEqual([0, 50])
+    expect(compositionStore.territoryParameterDiffersFromReference(MET, 'rotate')).toBe(false)
+    expect(compositionStore.territoryParameterDiffersFromReference(MET, 'center')).toBe(true)
+
+    compositionStore.resetTerritoryParameter(MET, 'center')
+    expect(parameterStore.getTerritoryParameters(MET).center).toEqual(reference.center)
+    expect(compositionStore.differsFromReference).toBe(false)
+
+    const { updatePositioningAxis } = await import('@/core/positioning')
+    const rolled = updatePositioningAxis(parameterStore.getEffectiveParameters(MET), 'rotate', 2, 20)
+    parameterStore.setTerritoryParameters(MET, rolled)
+    expect(compositionStore.territoryParameterDiffersFromReference(MET, 'rotate')).toBe(true)
+    expect(compositionStore.territoryParameterDiffersFromReference(MET, 'center')).toBe(true)
+
+    compositionStore.resetTerritoryParameter(MET, 'rotate')
+    expect(parameterStore.getTerritoryParameters(MET).rotate).toEqual(reference.rotate)
+    expect(parameterStore.getTerritoryParameters(MET).center).toEqual(reference.center)
+    expect(compositionStore.differsFromReference).toBe(false)
+
+    parameterStore.setTerritoryParameters(MET, rolled)
+    compositionStore.resetTerritoryParameter(MET, 'center')
+    expect(parameterStore.getTerritoryParameters(MET).rotate).toEqual(reference.rotate)
+    expect(parameterStore.getTerritoryParameters(MET).center).toEqual(reference.center)
+    expect(compositionStore.differsFromReference).toBe(false)
+  })
+
+  it('removes keys absent from the reference such as parallels or pixelClipExtent and adapts positioning after projection switches', async () => {
+    await openAtlasWithCartographer(FRANCE)
+    const compositionStore = useCompositionStore()
+    const parameterStore = useParameterStore()
+
+    parameterStore.changeTerritoryProjection(GP, createProjectionId('conic-conformal'))
+    expect(compositionStore.territoryParameterDiffersFromReference(GP, 'rotate')).toBe(false)
+    expect(compositionStore.territoryParameterDiffersFromReference(GP, 'center')).toBe(false)
+    expect(compositionStore.territoryParameterDiffersFromReference(GP, 'parallels')).toBe(false)
+
+    const placedRotate = parameterStore.getTerritoryParameters(GP).rotate
+    parameterStore.setTerritoryParameters(GP, { rotate: [70, 0, 0], center: parameterStore.getTerritoryParameters(GP).center })
+    parameterStore.setTerritoryParameter(GP, 'parallels', [14, 18])
+    expect(compositionStore.territoryParameterDiffersFromReference(GP, 'rotate')).toBe(true)
+    expect(compositionStore.territoryParameterDiffersFromReference(GP, 'parallels')).toBe(true)
+
+    compositionStore.resetTerritoryParameter(GP, 'rotate')
+    compositionStore.resetTerritoryParameter(GP, 'parallels')
+    expect(parameterStore.getTerritoryParameters(GP).rotate).toEqual(placedRotate)
+    expect(parameterStore.getTerritoryParameters(GP).parallels).toBeUndefined()
+    expect(compositionStore.territoryParameterDiffersFromReference(GP, 'rotate')).toBe(false)
+    expect(compositionStore.territoryParameterDiffersFromReference(GP, 'parallels')).toBe(false)
+  })
+
+  it('records per-parameter reset cleanly in undo and redo history', async () => {
+    await openAtlasWithCartographer(FRANCE)
+    useAppStore().state = 'ready'
+    const compositionStore = useCompositionStore()
+    const parameterStore = useParameterStore()
+    const historyStore = useHistoryStore()
+    const originalScale = parameterStore.getTerritoryParameters(MET).scaleMultiplier
+
+    parameterStore.setTerritoryParameter(MET, 'scaleMultiplier', 2)
+    historyStore.start()
+
+    compositionStore.resetTerritoryParameter(MET, 'scaleMultiplier')
+    expect(parameterStore.getTerritoryParameters(MET).scaleMultiplier).toBe(originalScale)
+
+    compositionStore.undo()
+    expect(parameterStore.getTerritoryParameters(MET).scaleMultiplier).toBe(2)
+
+    compositionStore.redo()
+    expect(parameterStore.getTerritoryParameters(MET).scaleMultiplier).toBe(originalScale)
   })
 })

@@ -1,7 +1,7 @@
 import type { GeoBounds } from '@atlas-composer/specification'
 import { geoArea, geoContains } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
-import { boxOutline, boxPolygon, boxRects, drawingOrder, isZoneCode, isZoneLargeEnough, nextZoneCode, normalizeBox, proposedZone, WORLD_BOX, zoneCode, zonePrecedes } from '@/core/zones'
+import { boxOutline, boxPolygon, boxRects, drawingOrder, formatGeoBounds, isZoneCode, isZoneLargeEnough, nextZoneCode, normalizeBox, proposedZone, WORLD_BOX, zoneCode, zonePrecedes } from '@/core/zones'
 import { createTerritoryCode } from '@/types/branded'
 
 const ALPS: GeoBounds = [[5, 43.5], [16, 48.5]]
@@ -117,5 +117,26 @@ describe('boxOutline', () => {
 
     expect(coordinates[0]).toEqual(coordinates.at(-1))
     expect(Math.max(...coordinates.map(([lon]) => lon!))).toBe(182)
+  })
+})
+
+describe('formatGeoBounds', () => {
+  const EN = { north: 'N', south: 'S', east: 'E', west: 'W' }
+  const FR = { north: 'N', south: 'S', east: 'E', west: 'O' }
+
+  it('formats cardinal bounds in English and French with localized decimals', () => {
+    expect(formatGeoBounds([[-5, 41], [10, 51]], 'en', EN)).toBe('5° W – 10° E · 41° N – 51° N')
+    expect(formatGeoBounds([[-5, 41], [10, 51]], 'fr', FR)).toBe('5° O – 10° E · 41° N – 51° N')
+    expect(formatGeoBounds(ALPS, 'en', EN)).toBe('5° E – 16° E · 43.5° N – 48.5° N')
+    expect(formatGeoBounds(ALPS, 'fr', FR)).toBe('5° E – 16° E · 43,5° N – 48,5° N')
+  })
+
+  it('omits the hemisphere letter at zero and rounds near-zero negative values cleanly', () => {
+    expect(formatGeoBounds([[-0.04, 0], [10.04, 20]], 'en', EN)).toBe('0° – 10° E · 0° – 20° N')
+  })
+
+  it('formats southern hemisphere, antimeridian and whole-world bounds', () => {
+    expect(formatGeoBounds([[177, -21], [-178, -12]], 'en', EN)).toBe('177° E – 178° W · 21° S – 12° S')
+    expect(formatGeoBounds(WORLD_BOX, 'en', EN)).toBe('180° W – 180° E · 90° S – 90° N')
   })
 })

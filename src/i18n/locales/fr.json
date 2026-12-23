@@ -31,7 +31,9 @@
       "noRelevantParameters": "Aucun paramètre ajustable",
       "noRelevantParametersMessage": "Cette famille de projections ({family}) n'a pas de paramètres ajustables pour les territoires individuels.",
       "projectionShort": "Projection",
-      "advancedShort": "Avancés"
+      "advancedShort": "Avancés",
+      "reset": "Réinitialiser : {parameter}",
+      "shortcutsHint": "Flèches : déplacer · Maj : axe ou ×10 · Alt : centrer ou ×0,1"
     },
     "setManager": {
       "noCollections": "Aucune collection de territoires disponible",
@@ -51,6 +53,7 @@
   },
   "settings": {
     "language": "Langue",
+    "layers": "Calques",
     "graticule": "Graticule",
     "compositionBorders": "Bordures",
     "mapLimits": "Limites",
@@ -76,6 +79,9 @@
     "frame": "Cadre de découpe",
     "parallelsRule": "Au sixième de la bande",
     "cylindricalParallels": "Avec φ₁ = −φ₂, d3 dessine une projection cylindrique."
+  },
+  "parameters": {
+    "scrubHint": "Glisser pour ajuster · Maj ×10 · Alt ×0,1"
   },
   "projectionControls": {
     "global": {
@@ -138,6 +144,7 @@
       "uniform": "Même échelle pour tous"
     },
     "adjusted": "Composition ajustée à la main. Réinitialisez pour revenir à la proposition.",
+    "reset": "Réinitialiser",
     "reasons": {
       "polar": "Proposée pour un territoire polaire.",
       "northSouth": "Proposée pour un territoire allongé du nord au sud.",
@@ -563,6 +570,12 @@
       "unsaved": "Les dernières modifications n'ont pas pu être gardées dans ce navigateur. Quitter la page les perd.",
       "notReplaced": "Les dernières modifications ne remplacent pas la composition gardée le {date}. Quitter la page les perd."
     },
+    "bounds": {
+      "north": "N",
+      "south": "S",
+      "east": "E",
+      "west": "O"
+    },
     "drawing": {
       "label": "Carte du monde où tracer une zone",
       "tools": "Outil",
@@ -572,7 +585,7 @@
       "zoomIn": "Zoomer",
       "zoomOut": "Dézoomer",
       "reset": "Voir le monde entier",
-      "hint": "Faites glisser sur la carte pour tracer une zone. La molette, + et - changent le zoom.",
+      "hint": "Faites glisser pour tracer une zone. Maintenez Espace pour déplacer ; molette, + et - pour zoomer.",
       "panHint": "Faites glisser pour déplacer la carte. La molette, + et - changent le zoom, les flèches déplacent la carte.",
       "loading": "Chargement du monde"
     },

@@ -140,4 +140,20 @@ describe('number field', () => {
     wrapper.unmount()
     expect(isSliderActive.value).toBe(false)
   })
+
+  it('adds a localized modifier tooltip on scrubbable prefixes only', () => {
+    const control = parameterRegistry.getAxisControls('rotate', 'CONIC')?.[1]
+    if (!control) {
+      throw new Error('Missing latitude control')
+    }
+    const scrubbable = mountField(control, 10, { prefix: 'φ', scrub: true })
+    expect(scrubbable.find('span.cursor-ew-resize').attributes('title')).toBe('Drag to adjust · Shift ×10 · Alt ×0.1')
+
+    i18n.global.locale.value = 'fr'
+    const scrubbableFr = mountField(control, 10, { prefix: 'φ', scrub: true })
+    expect(scrubbableFr.find('span.cursor-ew-resize').attributes('title')).toBe('Glisser pour ajuster · Maj ×10 · Alt ×0,1')
+
+    const nonScrubbable = mountField(control, 10, { prefix: 'φ', scrub: false })
+    expect(nonScrubbable.find('span').attributes('title')).toBeUndefined()
+  })
 })

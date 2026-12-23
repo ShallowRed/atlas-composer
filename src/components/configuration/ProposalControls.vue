@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ProposalOptionsControls from '@/components/configuration/ProposalOptionsControls.vue'
 import DropdownControl from '@/components/ui/forms/DropdownControl.vue'
+import PanelSection from '@/components/ui/primitives/PanelSection.vue'
 import { useTerritoryData } from '@/composables/useTerritoryData'
 import { useViewState } from '@/composables/useViewState'
 import { zoneNumber } from '@/core/zones'
@@ -36,10 +37,24 @@ function chooseMainMap(value: string) {
 </script>
 
 <template>
-  <div
+  <PanelSection
     v-if="presetDefaults.proposal"
-    class="flex flex-col gap-3"
+    :title="t('proposal.title')"
   >
+    <template #action>
+      <button
+        v-if="compositionStore.differsFromReference"
+        type="button"
+        class="btn btn-ghost btn-xs"
+        @click="compositionStore.resetTransforms"
+      >
+        <i
+          class="ri-restart-line"
+          aria-hidden="true"
+        />
+        {{ t('proposal.reset') }}
+      </button>
+    </template>
     <DropdownControl
       v-if="isFreeWorldMode"
       :model-value="mainMap"
@@ -62,5 +77,5 @@ function chooseMainMap(value: string) {
     >
       {{ t('proposal.adjusted') }}
     </p>
-  </div>
+  </PanelSection>
 </template>

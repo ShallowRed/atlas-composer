@@ -34,15 +34,27 @@ describe('proposal controls', () => {
     useCompositionStore().startProposal([MAIN, RYUKYU], { arrangement: 'insets-right', scaleMode: 'readable' })
     await nextTick()
 
+    expect(wrapper.find('h3').text()).toBe('New composition')
     expect(wrapper.text()).toContain('Arrangement')
     expect(wrapper.text()).toContain('Insets on the right')
     expect(wrapper.text()).not.toContain('Composition adjusted by hand')
+    expect(wrapper.findAll('button').some(button => button.text().includes('Reset'))).toBe(false)
 
     useParameterStore().setTerritoryParameter(RYUKYU, 'scaleMultiplier', 2)
     await nextTick()
 
     expect(wrapper.text()).toContain('Composition adjusted by hand')
     expect(wrapper.findAll('fieldset button').every(button => button.attributes('disabled') !== undefined)).toBe(true)
+
+    const resetButton = wrapper.findAll('button').find(button => button.text().includes('Reset'))
+    expect(resetButton).toBeDefined()
+    await resetButton?.trigger('click')
+    await nextTick()
+
+    expect(useCompositionStore().differsFromReference).toBe(false)
+    expect(wrapper.text()).not.toContain('Composition adjusted by hand')
+    expect(wrapper.findAll('fieldset button').every(button => button.attributes('disabled') === undefined)).toBe(true)
+    expect(wrapper.findAll('button').some(button => button.text().includes('Reset'))).toBe(false)
   })
 
   it('composes the proposal again in the arrangement chosen in the panel', async () => {

@@ -5,8 +5,8 @@ import { parameterRegistry } from '@/core/parameters'
 import i18n from '@/i18n'
 import ParameterInput from '../ParameterInput.vue'
 
-function mountInput(control: AxisControl) {
-  return mount(ParameterInput, { props: { label: 'Value', control, modelValue: 1 }, global: { plugins: [i18n] } })
+function mountInput(control: AxisControl, extra: { canReset?: boolean } = {}) {
+  return mount(ParameterInput, { props: { label: 'Value', control, modelValue: 1, ...extra }, global: { plugins: [i18n] } })
 }
 
 describe('parameter input', () => {
@@ -36,5 +36,23 @@ describe('parameter input', () => {
     const input = wrapper.find('[role="spinbutton"]')
     expect(label.exists()).toBe(true)
     expect(label.attributes('for')).toBe(input.attributes('id'))
+  })
+
+  it('renders a reset button only when canReset is true and emits reset on click', async () => {
+    i18n.global.locale.value = 'en'
+    const scaleMultiplier = parameterRegistry.getAxisControls('scaleMultiplier', 'CONIC')?.[0]
+    if (!scaleMultiplier) {
+      throw new Error('Missing scaleMultiplier control')
+    }
+    const unmodified = mountInput(scaleMultiplier)
+    expect(unmodified.find('button').exists()).toBe(false)
+
+    const modified = mountInput(scaleMultiplier, { canReset: true })
+    const button = modified.get('button')
+    expect(button.attributes('aria-label')).toBe('Reset Value')
+    expect(button.attributes('title')).toBe('Reset Value')
+
+    await button.trigger('click')
+    expect(modified.emitted('reset')).toEqual([[]])
   })
 })

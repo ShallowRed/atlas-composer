@@ -1,22 +1,32 @@
 <script setup lang="ts">
 import type { GeoBounds } from '@atlas-composer/specification'
 import type { DrawingOnScreen } from '@/composables/useZoneDrawing'
+import type { TerritoryCode } from '@/types/branded'
 import { useElementBounding, useEventListener } from '@vueuse/core'
-import { computed, ref, useId, useTemplateRef } from 'vue'
+import { computed, onUnmounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useZoneDrawing } from '@/composables/useZoneDrawing'
-import { isZoneLargeEnough, normalizeBox } from '@/core/zones'
+import { formatGeoBounds, isZoneLargeEnough, normalizeBox } from '@/core/zones'
+import { useUIStore } from '@/stores/ui'
 import { getTerritoryFillColor, getTerritoryStrokeColor } from '@/utils/color-utils'
 
 type Point = [number, number]
+
+interface DraftBox {
+  from: Point
+  to: Point
+  startClient: Point
+  currentClient: Point
+}
 
 const emit = defineEmits<{
   draw: [box: GeoBounds]
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { errorMessage } = useErrorMessage()
+const uiStore = useUIStore()
 const svg = useTemplateRef<SVGSVGElement>('svg')
 const svgBox = useElementBounding(svg)
 const controlBoxes = [useTemplateRef<HTMLElement>('tools'), useTemplateRef<HTMLElement>('zoomControls'), useTemplateRef<HTMLElement>('corner')].map(control => useElementBounding(control))
@@ -27,10 +37,26 @@ const MAX_ZOOM = 200
 const ZOOM_STEP = 2
 // Share of the width of the map that an arrow moves the view by
 const PAN_STEP = 0.1
+const MIN_DRAG_FEEDBACK_PX = 4
+const TOO_SMALL_FEEDBACK_MS = 2500
+const SPACE_IGNORED_TARGETS = 'input, textarea, select, button, summary, [contenteditable]:not([contenteditable="false"])'
 
 const tool = ref<'draw' | 'pan'>('draw')
+const spacePanning = ref(false)
+const middlePanning = ref(false)
+const isPanning = ref(false)
 const view = ref({ k: 1, x: 0, y: 0 })
-const draft = ref<{ from: Point, to: Point } | null>(null)
+const draft = ref<DraftBox | null>(null)
+const tooSmallFeedback = ref(false)
+
+const effectiveTool = computed<'draw' | 'pan'>(() => (tool.value === 'pan' || spacePanning.value || middlePanning.value) ? 'pan' : 'draw')
+
+const cardinals = computed(() => ({
+  north: t('zones.bounds.north'),
+  south: t('zones.bounds.south'),
+  east: t('zones.bounds.east'),
+  west: t('zones.bounds.west'),
+}))
 
 // The part of the drawing in view and the controls laid over it, in units of the viewBox. Their boxes are read
 // first, so that the names are placed again when one of them changes; the matrix of the screen is not reactive.
@@ -51,9 +77,66 @@ function drawingOnScreen(): DrawingOnScreen | null {
 const { map, entryRects, nameFontSize, error, isLoading, disabled, retry } = useZoneDrawing(view, drawingOnScreen)
 
 let panStart: { pointer: Point, x: number, y: number } | null = null
+let tooSmallTimer: ReturnType<typeof setTimeout> | null = null
+let hoveredEntryCode: TerritoryCode | null = null
 
 const landFill = getTerritoryFillColor()
 const landStroke = getTerritoryStrokeColor()
+
+function clearTooSmallFeedback() {
+  if (tooSmallTimer !== null) {
+    clearTimeout(tooSmallTimer)
+    tooSmallTimer = null
+  }
+  tooSmallFeedback.value = false
+}
+
+function showTooSmallFeedback() {
+  clearTooSmallFeedback()
+  tooSmallFeedback.value = true
+  tooSmallTimer = setTimeout(() => {
+    tooSmallTimer = null
+    tooSmallFeedback.value = false
+  }, TOO_SMALL_FEEDBACK_MS)
+}
+
+function clearHoveredEntry() {
+  if (hoveredEntryCode) {
+    uiStore.clearHoveredTerritory(hoveredEntryCode)
+    hoveredEntryCode = null
+  }
+}
+
+function resetTemporaryPan() {
+  spacePanning.value = false
+  middlePanning.value = false
+  panStart = null
+  isPanning.value = false
+}
+
+watch(tool, (next) => {
+  if (next === 'pan') {
+    spacePanning.value = false
+  }
+})
+
+function isSpaceKey(event: KeyboardEvent): boolean {
+  return event.code === 'Space' || event.key === ' '
+}
+
+function isSpaceIgnoredElement(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) {
+    return false
+  }
+  return Boolean(target.closest(SPACE_IGNORED_TARGETS)) || (target instanceof HTMLElement && target.isContentEditable)
+}
+
+function isSpaceIgnored(target: EventTarget | null): boolean {
+  const source = target instanceof Element && target !== document.body && target !== document.documentElement
+    ? target
+    : document.activeElement
+  return isSpaceIgnoredElement(source)
+}
 
 function toViewBox(x: number, y: number, matrix: DOMMatrix): Point {
   const point = new DOMPoint(x, y).matrixTransform(matrix)
@@ -61,8 +144,9 @@ function toViewBox(x: number, y: number, matrix: DOMMatrix): Point {
 }
 
 // The point of the viewBox under the pointer
-function viewBoxPoint(event: PointerEvent | WheelEvent): Point {
-  return toViewBox(event.clientX, event.clientY, svg.value!.getScreenCTM()!.inverse())
+function viewBoxPoint(event: PointerEvent | WheelEvent): Point | null {
+  const matrix = svg.value?.getScreenCTM()?.inverse()
+  return matrix ? toViewBox(event.clientX, event.clientY, matrix) : null
 }
 
 // The pixel of the world before the zoom, under a point of the viewBox
@@ -72,7 +156,11 @@ function worldPoint([x, y]: Point): Point {
 
 // Keeps some of the world in view
 function clamped(k: number, x: number, y: number) {
-  const { width, height } = map.value!
+  const drawing = map.value
+  if (!drawing) {
+    return { k, x, y }
+  }
+  const { width, height } = drawing
   return {
     k,
     x: Math.min(width / 2, Math.max(width / 2 - width * k, x)),
@@ -87,12 +175,20 @@ function zoomAround([px, py]: Point, factor: number) {
 }
 
 function zoomCenter(factor: number) {
-  zoomAround([map.value!.width / 2, map.value!.height / 2], factor)
+  const drawing = map.value
+  if (!drawing) {
+    return
+  }
+  zoomAround([drawing.width / 2, drawing.height / 2], factor)
 }
 
 function onWheel(event: WheelEvent) {
+  const point = viewBoxPoint(event)
+  if (!point) {
+    return
+  }
   event.preventDefault()
-  zoomAround(viewBoxPoint(event), Math.exp(-event.deltaY * 0.002))
+  zoomAround(point, Math.exp(-event.deltaY * 0.002))
 }
 
 // The arrows move the view, + and - change the zoom, Escape cancels a draft
@@ -102,7 +198,11 @@ function onKeydown(event: KeyboardEvent) {
     draft.value = null
     return
   }
-  const step = map.value!.width * PAN_STEP
+  const drawing = map.value
+  if (!drawing) {
+    return
+  }
+  const step = drawing.width * PAN_STEP
   const moves: Record<string, Point> = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }
   const move = moves[event.key]
   if (move) {
@@ -123,44 +223,146 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   if (event.key === 'Escape' && draft.value) {
     event.preventDefault()
     draft.value = null
+    return
+  }
+  if (
+    tool.value === 'draw'
+    && map.value
+    && !draft.value
+    && !event.ctrlKey
+    && !event.metaKey
+    && !event.altKey
+    && isSpaceKey(event)
+    && !isSpaceIgnored(event.target)
+  ) {
+    event.preventDefault()
+    spacePanning.value = true
   }
 })
 
+useEventListener(window, 'keyup', (event: KeyboardEvent) => {
+  if (spacePanning.value && isSpaceKey(event)) {
+    spacePanning.value = false
+  }
+})
+
+useEventListener(window, 'blur', resetTemporaryPan)
+
+function onMouseDown(event: MouseEvent) {
+  if (event.button === 1) {
+    event.preventDefault()
+  }
+}
+
 function onPointerDown(event: PointerEvent) {
-  if (event.button !== 0) {
+  if (!map.value || !svg.value) {
     return
   }
-  svg.value!.setPointerCapture?.(event.pointerId)
+  const isMiddleButton = event.button === 1
+  if (event.button !== 0 && !isMiddleButton) {
+    return
+  }
+  if (isMiddleButton && draft.value) {
+    return
+  }
   const point = viewBoxPoint(event)
-  if (tool.value === 'pan') {
+  if (!point) {
+    return
+  }
+  if (isMiddleButton) {
+    event.preventDefault()
+    middlePanning.value = true
+  }
+  svg.value.setPointerCapture?.(event.pointerId)
+  clearHoveredEntry()
+  if (isMiddleButton || effectiveTool.value === 'pan') {
     panStart = { pointer: point, x: view.value.x, y: view.value.y }
+    isPanning.value = true
   }
   else if (!disabled.value) {
+    clearTooSmallFeedback()
     const at = worldPoint(point)
-    draft.value = { from: at, to: at }
+    draft.value = {
+      from: at,
+      to: at,
+      startClient: [event.clientX, event.clientY],
+      currentClient: [event.clientX, event.clientY],
+    }
   }
 }
 
 function onPointerMove(event: PointerEvent) {
+  if (!panStart && !draft.value) {
+    return
+  }
   const point = viewBoxPoint(event)
+  if (!point) {
+    return
+  }
   if (panStart) {
     view.value = clamped(view.value.k, panStart.x + point[0] - panStart.pointer[0], panStart.y + point[1] - panStart.pointer[1])
   }
   else if (draft.value) {
-    draft.value = { ...draft.value, to: worldPoint(point) }
+    draft.value = {
+      ...draft.value,
+      to: worldPoint(point),
+      currentClient: [event.clientX, event.clientY],
+    }
   }
 }
 
 function onPointerUp() {
   panStart = null
-  if (draft.value) {
-    const box = normalizeBox([map.value!.invert(draft.value.from), map.value!.invert(draft.value.to)])
-    draft.value = null
-    if (isZoneLargeEnough(box) && !disabled.value) {
+  isPanning.value = false
+  middlePanning.value = false
+  const current = draft.value
+  const drawing = map.value
+  draft.value = null
+  if (current && drawing && !disabled.value) {
+    const box = normalizeBox([drawing.invert(current.from), drawing.invert(current.to)])
+    const dragDistance = Math.hypot(
+      current.currentClient[0] - current.startClient[0],
+      current.currentClient[1] - current.startClient[1],
+    )
+    if (isZoneLargeEnough(box)) {
       emit('draw', box)
+    }
+    else if (dragDistance >= MIN_DRAG_FEEDBACK_PX) {
+      showTooSmallFeedback()
     }
   }
 }
+
+function onPointerCancel() {
+  panStart = null
+  isPanning.value = false
+  middlePanning.value = false
+  draft.value = null
+}
+
+function isHovered(code: TerritoryCode): boolean {
+  return uiStore.hoveredTerritoryCode === code
+}
+
+function onEntryPointerEnter(code: TerritoryCode) {
+  if (draft.value || isPanning.value) {
+    return
+  }
+  hoveredEntryCode = code
+  uiStore.setHoveredTerritory(code)
+}
+
+function onEntryPointerLeave(code: TerritoryCode) {
+  if (hoveredEntryCode === code) {
+    hoveredEntryCode = null
+  }
+  uiStore.clearHoveredTerritory(code)
+}
+
+onUnmounted(() => {
+  clearTooSmallFeedback()
+  uiStore.clearHoveredTerritory()
+})
 
 const draftRect = computed(() => {
   if (!draft.value) {
@@ -168,6 +370,29 @@ const draftRect = computed(() => {
   }
   const [[x0, y0], [x1, y1]] = [draft.value.from, draft.value.to]
   return { x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) }
+})
+
+const draftBox = computed<GeoBounds | null>(() => {
+  const current = draft.value
+  const drawing = map.value
+  if (!current || !drawing) {
+    return null
+  }
+  if (current.from[0] === current.to[0] && current.from[1] === current.to[1]) {
+    return null
+  }
+  return normalizeBox([drawing.invert(current.from), drawing.invert(current.to)])
+})
+
+const draftBoundsLabel = computed(() => draftBox.value
+  ? formatGeoBounds(draftBox.value, locale.value, cardinals.value)
+  : null)
+
+const svgCursorClass = computed(() => {
+  if (effectiveTool.value === 'pan') {
+    return isPanning.value ? 'cursor-grabbing' : 'cursor-grab active:cursor-grabbing'
+  }
+  return disabled.value ? 'cursor-wait' : 'cursor-crosshair'
 })
 
 const zoomControlItems = computed(() => [
@@ -240,6 +465,20 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
       >
         <slot name="corner" />
       </div>
+      <p
+        v-if="draftBoundsLabel"
+        class="map-note bottom-2 left-2 right-2 z-10 w-fit py-0.5 text-base-content tabular-nums"
+        data-draft-bounds
+      >
+        {{ draftBoundsLabel }}
+      </p>
+      <p
+        v-else-if="tooSmallFeedback"
+        class="map-note bottom-2 left-2 right-2 z-10 w-fit py-0.5 text-error"
+        role="status"
+      >
+        {{ t('zones.form.tooSmallError') }}
+      </p>
       <div
         v-if="isLoading"
         class="skeleton absolute inset-0 rounded-none opacity-50"
@@ -266,7 +505,7 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
         v-else-if="map"
         ref="svg"
         class="block h-full w-full touch-none select-none focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-        :class="tool === 'pan' ? 'cursor-grab active:cursor-grabbing' : disabled ? 'cursor-wait' : 'cursor-crosshair'"
+        :class="svgCursorClass"
         :viewBox="`0 0 ${map.width} ${map.height}`"
         preserveAspectRatio="xMidYMid meet"
         role="application"
@@ -275,10 +514,11 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
         :aria-describedby="hintId"
         @wheel="onWheel"
         @keydown="onKeydown"
+        @mousedown="onMouseDown"
         @pointerdown="onPointerDown"
         @pointermove="onPointerMove"
         @pointerup="onPointerUp"
-        @pointercancel="onPointerUp"
+        @pointercancel="onPointerCancel"
       >
         <g :transform="transform">
           <path
@@ -301,15 +541,20 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
             vector-effect="non-scaling-stroke"
           />
           <g
-            v-for="{ key, name, rect, namePlace } in entryRects"
+            v-for="{ key, code, name, rect, namePlace } in entryRects"
             :key="key"
             data-entry-rect
+            :data-entry-code="code"
+            :data-hovered="isHovered(code) || undefined"
+            @pointerenter="onEntryPointerEnter(code)"
+            @pointerleave="onEntryPointerLeave(code)"
           >
             <title>{{ name }}</title>
             <rect
               v-bind="rect"
-              class="fill-base-content/5 stroke-base-content"
-              stroke-width="1.5"
+              class="transition-colors"
+              :class="isHovered(code) ? 'fill-primary/15 stroke-primary' : 'fill-base-content/5 stroke-base-content'"
+              :stroke-width="isHovered(code) ? 2.5 : 1.5"
               vector-effect="non-scaling-stroke"
             />
             <text
@@ -320,13 +565,14 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
               :stroke-width="nameStrokeWidth"
               paint-order="stroke"
               stroke-linejoin="round"
-              class="fill-base-content stroke-base-100 font-medium"
+              class="stroke-base-100 transition-colors"
+              :class="isHovered(code) ? 'fill-primary font-semibold' : 'fill-base-content font-medium'"
             >{{ name }}</text>
           </g>
           <rect
             v-if="draftRect"
             v-bind="draftRect"
-            class="fill-base-content/10 stroke-base-content"
+            class="pointer-events-none fill-base-content/10 stroke-base-content"
             stroke-dasharray="4 3"
             stroke-width="1.5"
             vector-effect="non-scaling-stroke"

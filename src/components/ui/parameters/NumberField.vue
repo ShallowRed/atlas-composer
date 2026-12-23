@@ -31,7 +31,7 @@ const emit = defineEmits<{
   'update:modelValue': [value: number]
 }>()
 
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 const { setSliderActive, setSliderInactive } = useSliderState()
 
 const control = computed<AxisControl>(() => props.limits
@@ -143,6 +143,7 @@ onUnmounted(() => {
       v-if="prefix || prefixIcon"
       class="flex-none select-none text-base-content/70"
       :class="{ 'cursor-ew-resize touch-none': scrub }"
+      :title="scrub ? t('parameters.scrubHint') : undefined"
       aria-hidden="true"
       @pointerdown="onScrubStart"
       @pointermove="onScrubMove"

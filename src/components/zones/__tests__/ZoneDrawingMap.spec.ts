@@ -9,6 +9,7 @@ import { useAppStore } from '@/stores/app'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
+import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
 import ZoneDrawingMap from '../ZoneDrawingMap.vue'
 
@@ -24,15 +25,15 @@ async function mountMap(slots = {}) {
   return wrapper
 }
 
-function pointer(type: string, x: number, y: number) {
-  return new PointerEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true })
+function pointer(type: string, x: number, y: number, button = 0) {
+  return new PointerEvent(type, { clientX: x, clientY: y, button, bubbles: true, cancelable: true })
 }
 
-function drag(wrapper: Awaited<ReturnType<typeof mountMap>>, from: readonly [number, number], to: readonly [number, number]) {
+function drag(wrapper: Awaited<ReturnType<typeof mountMap>>, from: readonly [number, number], to: readonly [number, number], button = 0) {
   const svg = wrapper.find('svg').element
-  svg.dispatchEvent(pointer('pointerdown', ...from))
-  svg.dispatchEvent(pointer('pointermove', ...to))
-  svg.dispatchEvent(pointer('pointerup', ...to))
+  svg.dispatchEvent(pointer('pointerdown', ...from, button))
+  svg.dispatchEvent(pointer('pointermove', ...to, button))
+  svg.dispatchEvent(pointer('pointerup', ...to, button))
 }
 
 // The application shows its loading for a minimum time before it is ready
@@ -204,5 +205,201 @@ describe('zoneDrawingMap', () => {
 
     svg.dispatchEvent(pointer('pointerup', ...pixel(16, 48.5)))
     expect(wrapper.emitted('draw')).toBeUndefined()
+  })
+
+  it('switches temporarily to pan mode while Space is held and restores draw on keyup and blur', async () => {
+    await openAtlas()
+    const wrapper = await mountMap()
+    const svg = wrapper.find('svg')
+    await svg.trigger('keydown', { key: '+' })
+    const beforePan = wrapper.find('svg > g').attributes('transform')
+
+    expect(svg.classes()).toContain('cursor-crosshair')
+
+    const spaceDown = new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true })
+    window.dispatchEvent(spaceDown)
+    await wrapper.vm.$nextTick()
+
+    expect(spaceDown.defaultPrevented).toBe(true)
+    expect(svg.classes()).toContain('cursor-grab')
+
+    drag(wrapper, [200, 200], [260, 220])
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('svg > g').attributes('transform')).not.toBe(beforePan)
+    expect(wrapper.emitted('draw')).toBeUndefined()
+
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true }))
+    await wrapper.vm.$nextTick()
+    expect(svg.classes()).toContain('cursor-crosshair')
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }))
+    await wrapper.vm.$nextTick()
+    expect(svg.classes()).toContain('cursor-grab')
+
+    window.dispatchEvent(new Event('blur'))
+    await wrapper.vm.$nextTick()
+    expect(svg.classes()).toContain('cursor-crosshair')
+  })
+
+  it.each([
+    { name: 'input', create: () => document.createElement('input') },
+    { name: 'textarea', create: () => document.createElement('textarea') },
+    { name: 'select', create: () => document.createElement('select') },
+    {
+      name: 'contenteditable',
+      create: () => {
+        const element = document.createElement('div')
+        element.setAttribute('contenteditable', 'true')
+        element.tabIndex = 0
+        return element
+      },
+    },
+  ])('ignores Space pan when focus is in $name', async ({ create }) => {
+    await openAtlas()
+    const wrapper = await mountMap()
+    const field = create()
+    document.body.append(field)
+    field.focus()
+
+    const spaceDown = new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true })
+    field.dispatchEvent(spaceDown)
+    await wrapper.vm.$nextTick()
+
+    expect(spaceDown.defaultPrevented).toBe(false)
+    expect(wrapper.find('svg').classes()).toContain('cursor-crosshair')
+  })
+
+  it('pans temporarily on middle mouse drag and restores draw on pointerup', async () => {
+    await openAtlas()
+    const wrapper = await mountMap()
+    const svg = wrapper.find('svg')
+    await svg.trigger('keydown', { key: '+' })
+    const beforePan = wrapper.find('svg > g').attributes('transform')
+
+    const mouseDown = new MouseEvent('mousedown', { button: 1, bubbles: true, cancelable: true })
+    svg.element.dispatchEvent(mouseDown)
+    expect(mouseDown.defaultPrevented).toBe(true)
+
+    const down = pointer('pointerdown', 200, 200, 1)
+    svg.element.dispatchEvent(down)
+    await wrapper.vm.$nextTick()
+    expect(down.defaultPrevented).toBe(true)
+    expect(svg.classes()).toContain('cursor-grabbing')
+
+    svg.element.dispatchEvent(pointer('pointermove', 260, 220, 1))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('svg > g').attributes('transform')).not.toBe(beforePan)
+
+    svg.element.dispatchEvent(pointer('pointerup', 260, 220, 1))
+    await wrapper.vm.$nextTick()
+    expect(svg.classes()).toContain('cursor-crosshair')
+    expect(wrapper.emitted('draw')).toBeUndefined()
+  })
+
+  it('mentions Space pan in the draw hint in English and French', async () => {
+    const wrapper = await mountMap()
+    expect(wrapper.find('p').text()).toContain('Space')
+
+    i18n.global.locale.value = 'fr'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('p').text()).toContain('Espace')
+  })
+
+  it('shows live formatted bounds while dragging a draft and hides them on click, release or Escape', async () => {
+    await openAtlas()
+    const wrapper = await mountMap()
+    const svg = wrapper.find('svg').element
+
+    svg.dispatchEvent(pointer('pointerdown', ...pixel(-5, 41)))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-draft-bounds]').exists()).toBe(false)
+
+    svg.dispatchEvent(pointer('pointermove', ...pixel(10, 51)))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('[data-draft-bounds]').text()).toBe('5° W – 10° E · 41° N – 51° N')
+
+    i18n.global.locale.value = 'fr'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('[data-draft-bounds]').text()).toBe('5° O – 10° E · 41° N – 51° N')
+
+    await wrapper.find('svg').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('[data-draft-bounds]').exists()).toBe(false)
+  })
+
+  it('shows a temporary status message for a too-small drag but stays silent for a click under 4 px', async () => {
+    await openAtlas()
+    const wrapper = await mountMap()
+    vi.useFakeTimers()
+
+    try {
+      const start = pixel(5, 43.5)
+      drag(wrapper, start, [start[0] + 2, start[1] + 2])
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('[role="status"]').exists()).toBe(false)
+
+      drag(wrapper, pixel(5, 43.5), pixel(5.1, 48.5))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.get('[role="status"]').text()).toContain('0.2°')
+
+      vi.advanceTimersByTime(2500)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('[role="status"]').exists()).toBe(false)
+
+      drag(wrapper, pixel(5, 43.5), pixel(5.1, 48.5))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('[role="status"]').exists()).toBe(true)
+
+      wrapper.find('svg').element.dispatchEvent(pointer('pointerdown', ...pixel(10, 40)))
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    }
+    finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('syncs hover highlights bidirectionally with uiStore and skips map hover while drawing or panning', async () => {
+    await openAtlas()
+    const fiji = 'FJ' as TerritoryCode
+    const zone = 'ZZ-1' as TerritoryCode
+    useCompositionEntriesStore().setEntries([
+      { code: fiji, name: 'Fiji', bounds: [[177, -21], [-178, -12]] },
+      { code: zone, name: 'Zone 1', bounds: [[5, 43.5], [16, 48.5]] },
+    ])
+    useViewStore().setActiveTerritories([fiji, zone])
+    const uiStore = useUIStore()
+    const wrapper = await mountMap()
+
+    uiStore.setHoveredTerritory(fiji)
+    await wrapper.vm.$nextTick()
+    const fijiGroups = wrapper.findAll('[data-entry-code="FJ"]')
+    expect(fijiGroups).toHaveLength(2)
+    expect(fijiGroups.every(group => group.attributes('data-hovered') === 'true')).toBe(true)
+    expect(fijiGroups.every(group => group.get('rect').classes().includes('stroke-primary'))).toBe(true)
+    expect(wrapper.get('[data-entry-code="ZZ-1"]').attributes('data-hovered')).toBeUndefined()
+
+    uiStore.clearHoveredTerritory()
+    await wrapper.vm.$nextTick()
+
+    const zoneGroup = wrapper.get('[data-entry-code="ZZ-1"]')
+    await zoneGroup.trigger('pointerenter')
+    expect(uiStore.hoveredTerritoryCode).toBe(zone)
+    expect(zoneGroup.attributes('data-hovered')).toBe('true')
+
+    await zoneGroup.trigger('pointerleave')
+    expect(uiStore.hoveredTerritoryCode).toBeNull()
+
+    const svg = wrapper.find('svg').element
+    svg.dispatchEvent(pointer('pointerdown', ...pixel(5, 43.5)))
+    await wrapper.vm.$nextTick()
+    await zoneGroup.trigger('pointerenter')
+    expect(uiStore.hoveredTerritoryCode).toBeNull()
+    svg.dispatchEvent(pointer('pointerup', ...pixel(5, 43.5)))
+
+    svg.dispatchEvent(pointer('pointerdown', 200, 200, 1))
+    await wrapper.vm.$nextTick()
+    await zoneGroup.trigger('pointerenter')
+    expect(uiStore.hoveredTerritoryCode).toBeNull()
+    svg.dispatchEvent(pointer('pointerup', 200, 200, 1))
   })
 })
