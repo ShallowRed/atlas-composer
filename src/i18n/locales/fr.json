@@ -402,7 +402,7 @@
       "description": "Votre navigateur s'adresse aussi à d'autres services, qui reçoivent votre adresse IP et le nom de votre navigateur\u00a0:",
       "hosting": "GitHub, qui héberge le site et enregistre votre adresse IP pour sa sécurité\u00a0;",
       "basemaps": {
-        "relief": "Amazon Web Services, pour le fond de carte «\u00a0{basemap}\u00a0», affiché par défaut\u00a0;",
+        "relief": "Mapterhorn et OpenFreeMap, pour le fond de carte «\u00a0{basemap}\u00a0», affiché par défaut\u00a0;",
         "imagery": "EOX, pour le fond de carte «\u00a0{basemap}\u00a0»\u00a0;",
         "streets": "OpenFreeMap, pour le fond de carte «\u00a0{basemap}\u00a0»\u00a0;"
       },

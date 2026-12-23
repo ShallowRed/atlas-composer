@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { afterEach, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { BASEMAP_SOURCE_DEFINITIONS } from '@/core/basemap'
+import { BASEMAP_SOURCE_DEFINITIONS, sourceAddresses } from '@/core/basemap'
 import { EARTHQUAKE_FEED } from '@/core/examples'
 import i18n from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -49,18 +49,24 @@ it('puts the toggle back and says it when the browser refuses the choice', async
 
 it('names each service that the browser contacts', () => {
   const nameByHost: Record<string, string> = {
-    's3.amazonaws.com': 'Amazon Web Services',
+    'tiles.mapterhorn.com': 'Mapterhorn',
     'tiles.maps.eox.at': 'EOX',
     'tiles.openfreemap.org': 'OpenFreeMap',
     'earthquake.usgs.gov': 'USGS',
   }
-  const addresses = Object.values(BASEMAP_SOURCE_DEFINITIONS).map(source => source.kind === 'raster' ? source.tiles : source.tileJson)
-  const text = mountPage().wrapper.text()
+  const lines = mountPage().wrapper.findAll('li').map(line => line.text())
+  const contacts = [
+    ...Object.entries(BASEMAP_SOURCE_DEFINITIONS).map(([source, definition]) => ({ subject: i18n.global.t(`basemap.sources.${source}`), addresses: sourceAddresses(definition) })),
+    { subject: 'USGS', addresses: [EARTHQUAKE_FEED] },
+  ]
 
-  for (const address of [...addresses, EARTHQUAKE_FEED]) {
-    const { host } = new URL(address)
-    expect(nameByHost, `${host} is a new service: name it in the page`).toHaveProperty([host])
-    expect(text).toContain(nameByHost[host])
+  for (const { subject, addresses } of contacts) {
+    const line = lines.find(line => line.includes(subject))
+    for (const address of addresses) {
+      const { host } = new URL(address)
+      expect(nameByHost, `${host} is a new service: name it in the page`).toHaveProperty([host])
+      expect(line).toContain(nameByHost[host])
+    }
   }
 })
 

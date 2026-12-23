@@ -6,8 +6,8 @@ import { invertOnGlobe } from '@/core/frames'
 
 const SIZE = 4
 
-// A tile of one gray level
-const plainTile = (level: number) => new Uint8ClampedArray(SIZE * SIZE * 4).fill(level)
+// An opaque tile of one gray level
+const plainTile = (level: number) => Uint8ClampedArray.from({ length: SIZE * SIZE * 4 }, (_, i) => (i % 4 === 3 ? 255 : level))
 
 function read(tiles: Map<string, Uint8ClampedArray | null>, n: number, fx: number, fy: number): number | null {
   const out = new Uint8ClampedArray(4)
@@ -34,6 +34,25 @@ describe('sampleTiles', () => {
     const alone = new Map([['0,0', plainTile(80)]])
     expect(read(alone, 2, 1 - 0.0001, 0.5 / SIZE)).toBe(80)
     expect(read(alone, 2, 1.5, 0.5 / SIZE)).toBeNull()
+  })
+})
+
+describe('sampleTiles at the edge of the relief', () => {
+  // A row of an opaque pixel of level 200, then transparent ones
+  const shore = new Uint8ClampedArray(SIZE * SIZE * 4)
+  for (let row = 0; row < SIZE; row++) {
+    shore.set([200, 200, 200, 255], row * SIZE * 4)
+  }
+  const sample = (fx: number) => {
+    const out = new Uint8ClampedArray(4)
+    sampleTiles(new Map([['0,0', shore]]), 1, SIZE)(fx, 0.5 / SIZE, out, 0)
+    return [...out]
+  }
+
+  it('lowers the opacity toward a transparent pixel, and keeps the color', () => {
+    expect(sample(0.5 / SIZE)).toEqual([200, 200, 200, 255])
+    expect(sample(1 / SIZE)).toEqual([200, 200, 200, 128])
+    expect(sample(1.5 / SIZE)[3]).toBe(0)
   })
 })
 

@@ -402,7 +402,7 @@
       "description": "Your browser also sends requests to other services, which receive your IP address and the name of your browser:",
       "hosting": "GitHub, which hosts the site and stores your IP address for its security;",
       "basemaps": {
-        "relief": "Amazon Web Services, for the “{basemap}” basemap, shown by default;",
+        "relief": "Mapterhorn and OpenFreeMap, for the “{basemap}” basemap, shown by default;",
         "imagery": "EOX, for the “{basemap}” basemap;",
         "streets": "OpenFreeMap, for the “{basemap}” basemap;"
       },

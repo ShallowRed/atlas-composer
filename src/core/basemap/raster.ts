@@ -52,22 +52,26 @@ export function sampleTiles(tiles: Map<string, Uint8ClampedArray | null>, n: num
     locate(x0 + 1, y0 + 1, base, baseX, baseY)
     const d11 = corner.data!
     const o11 = corner.offset
-    const w00 = (1 - wx) * (1 - wy)
-    const w10 = wx * (1 - wy)
-    const w01 = (1 - wx) * wy
-    const w11 = wx * wy
-    out[o] = d00[o00]! * w00 + d10[o10]! * w10 + d01[o01]! * w01 + d11[o11]! * w11
-    out[o + 1] = d00[o00 + 1]! * w00 + d10[o10 + 1]! * w10 + d01[o01 + 1]! * w01 + d11[o11 + 1]! * w11
-    out[o + 2] = d00[o00 + 2]! * w00 + d10[o10 + 2]! * w10 + d01[o01 + 2]! * w01 + d11[o11 + 2]! * w11
-    out[o + 3] = 255
+    // A transparent pixel counts by its opacity: it leaves the color of its neighbors as it is
+    const a00 = d00[o00 + 3]! * (1 - wx) * (1 - wy)
+    const a10 = d10[o10 + 3]! * wx * (1 - wy)
+    const a01 = d01[o01 + 3]! * (1 - wx) * wy
+    const a11 = d11[o11 + 3]! * wx * wy
+    const alpha = a00 + a10 + a01 + a11
+    if (alpha > 0) {
+      out[o] = (d00[o00]! * a00 + d10[o10]! * a10 + d01[o01]! * a01 + d11[o11]! * a11) / alpha
+      out[o + 1] = (d00[o00 + 1]! * a00 + d10[o10 + 1]! * a10 + d01[o01 + 1]! * a01 + d11[o11 + 1]! * a11) / alpha
+      out[o + 2] = (d00[o00 + 2]! * a00 + d10[o10 + 2]! * a10 + d01[o01 + 2]! * a01 + d11[o11 + 2]! * a11) / alpha
+    }
+    out[o + 3] = alpha
     return true
   }
 }
 
-// Visits each pixel of an extent of the image that the projection draws on the globe, with its position in the tile grid of a zoom: the inverse is interpolated in each cell of a grid, and computed pixel by pixel in a cell over the edge of the globe, the antimeridian or the border between two insets. Yields after each row of cells
+// Visits each pixel of an extent, in whole pixels of the image, that the projection draws on the globe, with its position in the tile grid of a zoom: the inverse is interpolated in each cell of a grid, and computed pixel by pixel in a cell over the edge of the globe, the antimeridian or the border between two insets. Yields after each row of cells
 export function* tilePositions(
   projection: InvertibleProjection,
-  [[x0, y0], [x1, y1]]: Extent,
+  [[left, top], [right, bottom]]: Extent,
   { zoom, pixelRatio, tileSize }: { zoom: number, pixelRatio: number, tileSize: number },
   visit: (px: number, py: number, fx: number, fy: number) => void,
 ): Generator<void, void> {
@@ -76,10 +80,6 @@ export function* tilePositions(
     const inverse = invertOnGlobe(projection, [(px + 0.5) / pixelRatio, (py + 0.5) / pixelRatio])
     return inverse && tileOf(inverse, zoom)
   }
-  const left = Math.floor(x0 * pixelRatio)
-  const top = Math.floor(y0 * pixelRatio)
-  const right = Math.ceil(x1 * pixelRatio)
-  const bottom = Math.ceil(y1 * pixelRatio)
   if (right <= left || bottom <= top) {
     return
   }
