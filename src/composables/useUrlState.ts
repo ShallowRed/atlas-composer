@@ -3,7 +3,6 @@ import type { TerritoryCode } from '@/types'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { getDefaultPreset } from '@/core/atlases/registry'
 import { parameterRegistry } from '@/core/parameters'
 import { parseSharedLink, serializeSharedLink } from '@/core/view'
 import { isZoneCode } from '@/core/zones'
@@ -50,13 +49,9 @@ export function useUrlState() {
     const sharedProposal = proposal && codes.length + added.length > 0
       ? { codes, added, arrangement: proposal.arrangement, scaleMode: proposal.scaleMode, canvas: presetDefaults.referenceCanvas().dimensions }
       : undefined
-    const defaultPresetId = getDefaultPreset(atlasStore.selectedAtlasId)?.id
-    const preset = !sharedProposal && presetDefaults.presetId && presetDefaults.presetId !== defaultPresetId
-      ? presetDefaults.presetId
-      : undefined
     return serializeSharedLink({
       atlas: atlasStore.selectedAtlasId,
-      preset,
+      preset: presetDefaults.presetId ?? undefined,
       territories,
       proposal: sharedProposal,
     })

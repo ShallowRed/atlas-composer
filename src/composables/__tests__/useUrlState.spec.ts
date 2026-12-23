@@ -1,6 +1,7 @@
 import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openCompositeWithContours, openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
+import { readCompositeSources } from '@/__tests__/test-utils'
 import { parseSharedLink } from '@/core/view'
 import { JsonFileLoader } from '@/services/data/json-file-loader'
 import { useAtlasStore } from '@/stores/atlas'
@@ -87,8 +88,9 @@ describe('useUrlState', () => {
       await openFranceWithSettings()
       const state = useUrlState().serializeState()
 
-      expect(Object.keys(state)).toEqual(['atlas', 't'])
-      for (const key of Object.keys(state)) {
+      expect(Object.keys(state)).toEqual(['atlas', 'preset', 't'])
+      expect(parseSharedLink({ atlas: state.atlas! }).atlas).toBe(FRANCE)
+      for (const key of ['preset', 't']) {
         const { [key]: _, ...others } = state
         expect(parseSharedLink(others), key).not.toEqual(parseSharedLink(state))
       }
@@ -142,11 +144,11 @@ describe('useUrlState', () => {
     expect(Object.keys(useUrlState().serializeState()).filter(key => !allowed.includes(key))).toEqual([])
   })
 
-  it('writes preset for a non-default layout, omits it for the default layout or a proposal, and restores it on open', async () => {
+  it('writes the preset of every layout and restores it on open, and omits it for an imported file or a proposal', async () => {
     route.query = {}
     await startApplication('france' as AtlasId)
     await useCompositionStore().initializeAtlas()
-    expect(useUrlState().serializeState().preset).toBeUndefined()
+    expect(useUrlState().serializeState().preset).toBe('france-inhabited-adjusted')
 
     await useCompositionStore().loadPreset({ presetId: 'france-inhabited-equal' as PresetId })
     const serialized = useUrlState().serializeState()
@@ -157,6 +159,9 @@ describe('useUrlState', () => {
     await useCompositionStore().startMapView(useUrlState().readSharedLink())
     expect(usePresetDefaultsStore().presetId).toBe('france-inhabited-equal')
     expect(useCompositionEntriesStore().entries.map(({ code }) => code)).toContain('FR-NC')
+
+    await useCompositionStore().importConfiguration(readCompositeSources().find(({ presetId }) => presetId === 'france-departments-equal')!.config)
+    expect(useUrlState().serializeState().preset).toBeUndefined()
 
     await openCompositeWithContours('japan' as AtlasId)
     useCompositionStore().startProposal(['JP-MAIN', 'JP-RYU'] as TerritoryCode[], { arrangement: 'insets-right', scaleMode: 'readable' })
