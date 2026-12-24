@@ -22,7 +22,7 @@ export interface Earthquake {
 }
 
 // The contours of an atlas: one feature per territory code, with the ISO code of its country
-export type TerritoryContours = GeoJSON.FeatureCollection<GeoJSON.Geometry, { code: string, iso: string }>
+export type TerritoryContours = GeoJSON.FeatureCollection<GeoJSON.Geometry, { id: string, code: string, iso: string }>
 type TerritoryContour = TerritoryContours['features'][number]
 
 export interface CompositionDemoInput {

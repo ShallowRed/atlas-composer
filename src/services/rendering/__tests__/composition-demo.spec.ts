@@ -34,6 +34,16 @@ describe('renderCompositionDemo', () => {
     expect(renderCompositionDemo(demoInput('france-departments-equal'), []).marks.find(({ label }) => label === 'Fort-de-France')?.territory).toBe('FR-MQ')
   })
 
+  it('leaves out the places of the country of a territory that the preset does not draw', () => {
+    const input = demoInput('japan-adjusted')
+    const dokdo: GeoJSON.Polygon = { type: 'Polygon', coordinates: [[[131.86, 37.24], [131.87, 37.25], [131.88, 37.24], [131.86, 37.24]]] }
+    input.territories = { ...input.territories, features: [...input.territories.features, { type: 'Feature', properties: { id: '410-DOK', code: 'JP-DOK', iso: 'KOR' }, geometry: dokdo }] }
+    const labels = renderCompositionDemo(input, []).marks.map(({ label }) => label)
+
+    expect(labels).toContain('Tokyo')
+    expect(labels).not.toContain('Busan')
+  })
+
   it('draws each vertex of a territory at its raw position, then at its place through the sub-projection of its code', () => {
     const input = demoInput('japan-adjusted')
     const demo = renderCompositionDemo(input, [])
@@ -116,6 +126,9 @@ describe('renderCompositionDemo', () => {
 
     expect(moroni?.territory).toBe('KM')
     expect(portLouis?.territory).toBe('MU')
+    // Their country code is the one of France, which the preset does not draw
+    expect(demo.marks.find(({ label }) => label === 'St.-Denis')?.territory).toBe('FR-RE')
+    expect(demo.marks.find(({ label }) => label === 'Dzaoudzi')?.territory).toBe('FR-YT')
     expect(demo.framesPath.match(/M/g)).toHaveLength(4)
   })
 
