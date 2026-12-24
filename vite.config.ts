@@ -5,7 +5,6 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { defineConfig } from 'vite'
-import eslint from 'vite-plugin-eslint'
 import { contentSecurityPolicyPlugin, pageFilesPlugin, serveConfigsPlugin } from './scripts/vite-plugins'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -39,10 +38,6 @@ export default defineConfig(env => ({
     serveConfigsPlugin(), // Serve configs folder as public assets
     contentSecurityPolicyPlugin(),
     pageFilesPlugin(),
-    eslint({
-      failOnError: false,
-      failOnWarning: false,
-    }),
     // Bundle analyzer - run with ANALYZE=true
     ...(process.env.ANALYZE
       ? [
