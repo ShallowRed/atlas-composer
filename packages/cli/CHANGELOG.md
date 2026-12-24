@@ -1,5 +1,12 @@
 # @atlas-composer/cli
 
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies [[`eb60482`](https://github.com/ShallowRed/atlas-composer/commit/eb604822dc4f10baefc951ee502a71c0ed2449af)]:
+  - @atlas-composer/projection-loader@4.0.0
+
 ## 0.5.0
 
 ### Minor Changes

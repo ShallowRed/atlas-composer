@@ -1,7 +1,7 @@
 {
   "name": "@atlas-composer/cli",
   "type": "module",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Command that writes the territories of an Atlas Composer atlas as GeoJSON, places them in a composite projection, or outputs PROJ pipelines",
   "author": "Lucas Poulain (ShallowRed)",
   "license": "MIT",

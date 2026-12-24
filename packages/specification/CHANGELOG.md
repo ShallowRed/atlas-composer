@@ -1,5 +1,11 @@
 # @atlas-composer/specification
 
+## 5.0.0
+
+### Major Changes
+
+- [#242](https://github.com/ShallowRed/atlas-composer/pull/242) [`eb60482`](https://github.com/ShallowRed/atlas-composer/commit/eb604822dc4f10baefc951ee502a71c0ed2449af) Thanks [@ShallowRed](https://github.com/ShallowRed)! - The schema bounds each side of a canvas to 10,000 pixels, in `canvasDimensions` and in `editor.reference.canvasDimensions`. `validateConfig` refuses a configuration with a longer side.
+
 ## 4.2.0
 
 ### Minor Changes
