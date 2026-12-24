@@ -16,9 +16,9 @@ npm install @atlas-composer/cli
 npx atlas-composer territories france > france.geojson
 ```
 
-`territories <atlas>` writes a GeoJSON `FeatureCollection` to stdout with one feature per territory in longitude and latitude (`id`, `code`, `name` and `iso` in `properties`). At `50m` and `110m`, territories without `polygonIndices` whose islands exist at `10m` only are omitted and logged to stderr (`BR-FN` and `BR-TMV` in `brazil`). Rings follow RFC 7946 (counterclockwise exterior rings, antimeridian crossings split). Geometries at `50m` are GEOS-valid; at `10m` and `110m`, some Natural Earth rings self-intersect and can be repaired with `ogr2ogr -makevalid`.
+`territories <atlas>` writes a GeoJSON `FeatureCollection` to stdout with one feature per territory in longitude and latitude (`id`, `code`, `name` and `iso` in `properties`, and `claimed` for a territory that several states claim). At `50m` and `110m`, territories without `polygonIndices` whose islands exist at `10m` only are omitted and logged to stderr (`BR-FN` and `BR-TMV` in `brazil`). Rings follow RFC 7946 (counterclockwise exterior rings, antimeridian crossings split). Geometries at `50m` are GEOS-valid; at `10m` and `110m`, some Natural Earth rings self-intersect and can be repaired with `ogr2ogr -makevalid`.
 
-- `--resolution 10m|50m|110m` selects the Natural Earth resolution (`50m` by default), using the multi-resolution matching rules of `buildTerritories` in [`@atlas-composer/preset-library`](https://github.com/ShallowRed/atlas-composer/tree/main/packages/preset-library#atlases). At `10m`, the territories made of islands take their coasts from the [USGS and OpenStreetMap](https://github.com/ShallowRed/atlas-composer/tree/main/packages/preset-library#coasts-of-the-islands); `FJ-CR` and `BR-SPP` do so at every resolution.
+- `--resolution 10m|50m|110m` selects the Natural Earth resolution (`50m` by default), using the multi-resolution matching rules of `buildTerritories` in [`@atlas-composer/preset-library`](https://github.com/ShallowRed/atlas-composer/tree/main/packages/preset-library#atlases). At `10m`, the territories made of islands take their coasts from the [USGS and OpenStreetMap](https://github.com/ShallowRed/atlas-composer/tree/main/packages/preset-library#coasts-of-the-islands); `FJ-CR`, `BR-SPP` and `JP-DOK` do so at every resolution.
 - `--data <file>` reads custom GeoJSON features from a JSON file, matched by `properties.code`.
 
 ## Composed maps
@@ -32,7 +32,7 @@ npx atlas-composer compose france-departments-equal --out france-departments-equ
 - `france-departments-equal.geojson`: GeoJSON `FeatureCollection` of placed territories. The property `frame` of a territory is the code of the frame that shows it.
 - `france-departments-equal.geojson.json`: `coordinateSpace` (`canvas`), `canvasDimensions`, `referenceScale`, `skippedCodes` (territories that the composition leaves out) and `emptyCodes` (territories that their frame, the zones or the canvas clip completely).
 
-`compose <file.json>` reads an exported Atlas Composer configuration using its `metadata.atlasId`. `--data <file>` and `--resolution` (default `50m`, logging missing territories to stderr) behave as in `territories`.
+`compose <file.json>` reads an exported Atlas Composer configuration using its `metadata.atlasId`. `--data <file>` and `--resolution` (default `50m`, logging to stderr the missing territories that the composition places) behave as in `territories`.
 
 ### Coordinates
 
