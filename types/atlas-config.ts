@@ -126,15 +126,19 @@ export interface JSONTerritoryConfig {
    */
   id: string;
   /**
-   * Territory code (e.g., 'PT-CONT', 'PT-20', 'FR', 'DE')
+   * Territory code (e.g., 'PT-CONT', 'PT-20', 'FR', 'DE'). In the atlas of a country, the prefix is the one of the country, including for an island that another state administers
    */
   code: string;
   name: I18NValue;
   shortName?: I18NValue;
   /**
-   * ISO 3166-1 alpha-3 code
+   * ISO 3166-1 alpha-3 code of the territory or, without one, of the state that administers it
    */
   iso: string;
+  /**
+   * True when several states claim the territory: the maps draw it in a color of its own
+   */
+  claimed?: boolean;
   region?: I18NValue;
   /**
    * Bounding box [[minLon, minLat], [maxLon, maxLat]], with longitudes in [-180, 180]; a box whose minLon exceeds maxLon crosses the antimeridian
@@ -155,7 +159,7 @@ export interface JSONTerritoryConfig {
    */
   extraction?: {
     /**
-     * Parent territory ID to extract from
+     * Natural Earth ID of the country to extract from, which may not be a territory of the atlas
      */
     extractFrom?: string;
     /**

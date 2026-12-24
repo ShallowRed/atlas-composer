@@ -99,8 +99,8 @@ describe('buildTerritories', () => {
   })
 
   describe('at 10m, with the features of 50m', () => {
-    // A country of id 001 whose polygons have the given exterior rings
-    const country = (rings: number[][][]): FeatureInput => ({ type: 'Feature', id: '001', properties: { name: 'Main' }, geometry: { type: 'MultiPolygon', coordinates: rings.map(ring => [ring]) } })
+    // A country whose polygons have the given exterior rings
+    const country = (rings: number[][][], id = '001'): FeatureInput => ({ type: 'Feature', id, properties: { name: 'Main' }, geometry: { type: 'MultiPolygon', coordinates: rings.map(ring => [ring]) } })
 
     const listed = registry.atlases.map(atlas => atlas.id).filter(id => atlasConfig(id).territories !== '*')
 
@@ -192,6 +192,44 @@ describe('buildTerritories', () => {
       expect(collection.features.find(territory => territory.properties.code === 'ISLAND')?.geometry.coordinates).toEqual([[square(20.5, 20.5, false)], [islet]])
       expect(collection.features.find(territory => territory.properties.code === 'MAIN')?.geometry.coordinates).toEqual([[square(1, 1, false)], [islandInBounds]])
       expect(leftOutPolygons.map(({ code }) => code)).toEqual(['ISLAND'])
+    })
+
+    describe('with an island extracted from a country that is not a territory', () => {
+      const config = {
+        territories: [
+          { id: '1', code: 'MAIN', name: 'Main', iso: 'MAI', bounds: [[0, 0], [10, 10]] },
+          { id: '2-I', code: 'ISLAND', name: 'Island', iso: 'NEI', bounds: [[20.4, 20.4], [21.6, 21.6]], extraction: { extractFrom: '2' } },
+        ],
+      }
+      const main = country([square(1, 1, false)])
+      const islet = (longitude: number, latitude: number) => [[longitude, latitude], [longitude, latitude + 0.05], [longitude + 0.05, latitude + 0.05], [longitude + 0.05, latitude], [longitude, latitude]]
+      const codesAndPolygons = ({ collection }: ReturnType<typeof buildTerritories>) => collection.features.map(({ properties, geometry }) => [properties.code, geometry.coordinates])
+
+      it('extracts the island and none of the other polygons of the country', () => {
+        const neighbor50m = country([square(30, 30, false), square(20.5, 20.5, false)], '002')
+        const nearTheIsland = islet(21.7, 21.7)
+        const neighbor10m = country([square(30, 30, false), square(20.5, 20.5, false), nearTheIsland, islet(31.1, 31.1), islet(50, 50), islet(15, 15)], '002')
+
+        expect(codesAndPolygons(buildTerritories(config, createNaturalEarthSource([main, neighbor50m], '50m'))))
+          .toEqual([['MAIN', [[square(1, 1, false)]]], ['ISLAND', [[square(20.5, 20.5, false)]]]])
+        const at10m = buildTerritories(config, createNaturalEarthSource([main, neighbor10m], '10m', [main, neighbor50m]))
+        expect(codesAndPolygons(at10m)).toEqual([['MAIN', [[square(1, 1, false)]]], ['ISLAND', [[square(20.5, 20.5, false)], [nearTheIsland]]]])
+        // The islet far from both is nearest to the island; the one far from the rest of the country is not a loss of the atlas
+        expect(at10m.leftOutPolygons.map(({ code }) => code)).toEqual(['ISLAND'])
+      })
+
+      it('extracts an island drawn at 10m only, and nothing from a country of one polygon', () => {
+        const neighbor50m: FeatureInput = { type: 'Feature', id: '002', properties: { name: 'Neighbor' }, geometry: { type: 'Polygon', coordinates: [square(30, 30, false)] } }
+        const neighbor10m = country([square(30, 30, false), islet(21, 21)], '002')
+
+        const at50m = buildTerritories(config, createNaturalEarthSource([main, neighbor50m], '50m'))
+        expect(codesAndPolygons(at50m)).toEqual([['MAIN', [[square(1, 1, false)]]]])
+        expect(at50m.emptyTerritories).toEqual(['ISLAND'])
+        for (const rules of [[main, neighbor50m], [main]]) {
+          expect(codesAndPolygons(buildTerritories(config, createNaturalEarthSource([main, neighbor10m], '10m', rules))))
+            .toEqual([['MAIN', [[square(1, 1, false)]]], ['ISLAND', [[islet(21, 21)]]]])
+        }
+      })
     })
   })
 

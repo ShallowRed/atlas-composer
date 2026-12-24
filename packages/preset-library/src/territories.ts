@@ -26,6 +26,7 @@ export interface TerritoryInput {
   code: string
   name: I18NInput
   iso: string
+  claimed?: boolean
   bounds: ReadonlyArray<ReadonlyArray<number>>
   extraction?: {
     extractFrom?: string
@@ -72,6 +73,8 @@ export interface TerritoryFeature {
     code: string
     name: string
     iso: string
+    /** Present when several states claim the territory */
+    claimed?: true
   }
   geometry: AreaGeometry
 }
@@ -172,6 +175,7 @@ function territoryFeature(territory: TerritoryInput, geometry: AreaGeometry, loc
       code: territory.code,
       name: localizedName(territory.name, locale),
       iso: territory.iso,
+      ...(territory.claimed && { claimed: true as const }),
     },
     geometry,
   }
@@ -235,16 +239,17 @@ function buildWorld(source: NaturalEarthSource): BuiltTerritories {
 
 interface AssignedPolygon {
   polygon: Ring[]
-  code: string
+  // Without a code, the polygon belongs to a country that the atlas has no territory for
+  code: string | undefined
 }
 
 function withoutPolygonIndices(rules: ReadonlyArray<TerritoryInput>): TerritoryInput[] {
   return rules.filter(rule => rule.extraction?.extractFrom && !rule.extraction.polygonIndices)
 }
 
-// The extraction rules of a parent applied to its polygons at 50m: by index, then by bounds, the rest to the parent
+// The extraction rules of a country applied to its polygons at 50m: by index, then by bounds, the rest to the country
 function assignByRules(
-  parent: TerritoryInput,
+  parentCode: string | undefined,
   rules: ReadonlyArray<TerritoryInput>,
   polygons: Ring[][],
   outOfRangeIndices: Array<{ code: string, index: number }>,
@@ -264,7 +269,7 @@ function assignByRules(
   const byBounds = withoutPolygonIndices(rules)
   return polygons.map((polygon, index) => ({
     polygon,
-    code: codeByIndex.get(index) ?? byBounds.find(candidate => fitsInBounds(polygon, candidate.bounds))?.code ?? parent.code,
+    code: codeByIndex.get(index) ?? byBounds.find(candidate => fitsInBounds(polygon, candidate.bounds))?.code ?? parentCode,
   }))
 }
 
@@ -279,16 +284,13 @@ function asPolygon(coordinates: Ring[]) {
  * territory, such as an islet that Natural Earth draws at 10m only, is left out.
  */
 function attachToRules(
-  parent: TerritoryInput,
+  parentCode: string | undefined,
   polygons: Ring[][],
   assigned: AssignedPolygon[],
   withoutIndices: ReadonlyArray<TerritoryInput>,
   boundsOf: (code: string) => TerritoryInput['bounds'],
   leftOutPolygons: LeftOutPolygon[],
 ): AssignedPolygon[] {
-  if (assigned.length === 0) {
-    return polygons.map(polygon => ({ polygon, code: parent.code }))
-  }
   return polygons.flatMap((polygon) => {
     const centroid = geoCentroid(asPolygon(polygon))
     const container = assigned.find(candidate => geoContains(asPolygon(candidate.polygon), centroid))
@@ -298,6 +300,9 @@ function attachToRules(
     const byBounds = withoutIndices.find(territory => fitsInBounds(polygon, territory.bounds))
     if (byBounds) {
       return [{ polygon, code: byBounds.code }]
+    }
+    if (assigned.length === 0) {
+      return [{ polygon, code: parentCode }]
     }
 
     let nearest = assigned[0]!
@@ -311,7 +316,7 @@ function attachToRules(
         }
       }
     }
-    if (distance > ATTACHMENT_DISTANCE && !fitsInBounds(polygon, boundsOf(nearest.code))) {
+    if (nearest.code !== undefined && distance > ATTACHMENT_DISTANCE && !fitsInBounds(polygon, boundsOf(nearest.code))) {
       leftOutPolygons.push({ code: nearest.code, centroid })
       return []
     }
@@ -356,29 +361,39 @@ function buildFromNaturalEarth(
   const outOfRangeIndices: Array<{ code: string, index: number }> = []
   const leftOutPolygons: LeftOutPolygon[] = []
 
-  for (const parent of territories) {
-    const feature = countries.get(pad(parent.id))
+  // A country that the atlas has no territory for gives the polygons that the rules extract from it, and no other
+  const parentById = new Map<string, TerritoryInput | undefined>(territories.map(territory => [pad(territory.id), territory]))
+  for (const { extraction } of territories) {
+    if (extraction?.extractFrom && !parentById.has(pad(extraction.extractFrom))) {
+      parentById.set(pad(extraction.extractFrom), undefined)
+    }
+  }
+
+  for (const [id, parent] of parentById) {
+    const feature = countries.get(id)
     if (!feature?.geometry) {
       continue
     }
-    const ruleGeometry = ruleCountries.get(pad(parent.id))?.geometry
-    const rules = territories.filter(territory => territory.extraction?.extractFrom === parent.id)
-    const appliesRules = rules.length > 0 && ruleGeometry?.type === 'MultiPolygon'
-    if (!ruleGeometry || (!attaches && !appliesRules)) {
+    const ruleGeometry = ruleCountries.get(id)?.geometry
+    const rules = territories.filter(({ extraction }) => extraction?.extractFrom && pad(extraction.extractFrom) === id)
+    const appliesRules = rules.length > 0 && (!parent || ruleGeometry?.type === 'MultiPolygon')
+    if (parent && (!ruleGeometry || (!attaches && !appliesRules))) {
       result.set(parent.code, territoryFeature(parent, feature.geometry, locale))
       continue
     }
 
     const byRules = appliesRules
-      ? assignByRules(parent, rules, polygonsOf(ruleGeometry), outOfRangeIndices)
-      : polygonsOf(ruleGeometry).map(polygon => ({ polygon, code: parent.code }))
+      ? assignByRules(parent?.code, rules, polygonsOf(ruleGeometry ?? null), outOfRangeIndices)
+      : polygonsOf(ruleGeometry ?? null).map(polygon => ({ polygon, code: parent?.code }))
     // d3-geo reads a flat ring as the whole sphere, which would contain every centroid
     const assigned = attaches
-      ? attachToRules(parent, polygonsOf(feature.geometry).filter(hasArea), byRules.filter(({ polygon }) => hasArea(polygon)), appliesRules ? withoutPolygonIndices(rules) : [], boundsOf, leftOutPolygons)
+      ? attachToRules(parent?.code, polygonsOf(feature.geometry).filter(hasArea), byRules.filter(({ polygon }) => hasArea(polygon)), appliesRules ? withoutPolygonIndices(rules) : [], boundsOf, leftOutPolygons)
       : byRules
     const polygonsOfCode = (code: string) => assigned.filter(candidate => candidate.code === code).map(({ polygon }) => polygon)
 
-    result.set(parent.code, territoryFeature(parent, { type: 'MultiPolygon', coordinates: polygonsOfCode(parent.code) }, locale))
+    if (parent) {
+      result.set(parent.code, territoryFeature(parent, { type: 'MultiPolygon', coordinates: polygonsOfCode(parent.code) }, locale))
+    }
     for (const rule of rules) {
       const rulePolygons = polygonsOfCode(rule.code)
       if (rulePolygons.length > 0) {
