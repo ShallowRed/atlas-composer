@@ -3,7 +3,7 @@
 // produced on the commit "fix(atlases): widen the bounds of Réunion to cover the whole island", the points of FR-MET,
 // FR-GP, FR-MQ, FR-GF, FR-WF and FR-NC in this key, produced on the commit
 // "fix(presets): show wallis and cover the coasts of france", the points of FR-MF and FR-BL in this key, produced on the
-// commit "feat(presets): show saint-martin in the default map of france", the composite-custom keys of Japan, Portugal and
+// commit "feat(presets): show saint-martin in the default map of france", the composite-custom keys of Portugal and
 // Spain, produced on the commit "fix(presets): place the conics of the composite presets on an upright globe", and the
 // composite-custom keys of each atlas added since, produced on the commit "feat(atlases): add the <atlas> atlas", and the
 // europe/composite-custom key, produced on the commit
@@ -12,8 +12,7 @@
 // that commit, the points of the territories that the commit
 // "feat(geodata): give the island territories the coast of the usgs" changes, produced on that commit, and those of FJ-CR
 // and BR-SPP, produced on the commit "feat(presets): enlarge ceva-i-ra and saint peter and saint paul",
-// and the points of JP-SEN, JP-RYU, JP-KUR and JP-DOK in the japan/composite-custom key, produced on the commit
-// "feat(presets): add the inhabited and the claimed islands of japan";
+// and the japan/composite-custom key, produced on the commit "feat(presets): open japan on its inhabited islands";
 // regenerate a key only on the commit that produced it.
 import type { Point } from '@/__tests__/composite-utils'
 import type { AtlasId } from '@/types/branded'
