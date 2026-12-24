@@ -1,5 +1,11 @@
 # @atlas-composer/specification
 
+## 4.2.0
+
+### Minor Changes
+
+- [#237](https://github.com/ShallowRed/atlas-composer/pull/237) [`803de36`](https://github.com/ShallowRed/atlas-composer/commit/803de36b3cd646e1896185aa2487a64e492d5bf3) Thanks [@ShallowRed](https://github.com/ShallowRed)! - `isZoneCode` tells whether the code of an entry is that of a traced zone (`ZZ-1`), and `zoneNumber` gives its number.
+
 ## 4.1.0
 
 ### Minor Changes

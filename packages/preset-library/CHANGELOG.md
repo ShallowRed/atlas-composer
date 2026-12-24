@@ -1,5 +1,11 @@
 # @atlas-composer/preset-library
 
+## 4.1.0
+
+### Minor Changes
+
+- [#237](https://github.com/ShallowRed/atlas-composer/pull/237) [`803de36`](https://github.com/ShallowRed/atlas-composer/commit/803de36b3cd646e1896185aa2487a64e492d5bf3) Thanks [@ShallowRed](https://github.com/ShallowRed)! - `hasArea` tells whether the exterior ring of a polygon has an area, which a ring of aligned points of Natural Earth lacks.
+
 ## 4.0.0
 
 ### Major Changes
