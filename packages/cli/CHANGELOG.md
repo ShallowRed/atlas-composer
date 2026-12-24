@@ -1,5 +1,13 @@
 # @atlas-composer/cli
 
+## 0.5.2
+
+### Patch Changes
+
+- [#246](https://github.com/ShallowRed/atlas-composer/pull/246) [`7d8f591`](https://github.com/ShallowRed/atlas-composer/commit/7d8f591d9bee71125a902a20d13ad2a51a40c782) Thanks [@ShallowRed](https://github.com/ShallowRed)! - `compose` names on stderr the territories without polygon at the chosen resolution only when the composition places them.
+- Updated dependencies [[`7d8f591`](https://github.com/ShallowRed/atlas-composer/commit/7d8f591d9bee71125a902a20d13ad2a51a40c782), [`7d8f591`](https://github.com/ShallowRed/atlas-composer/commit/7d8f591d9bee71125a902a20d13ad2a51a40c782), [`429a280`](https://github.com/ShallowRed/atlas-composer/commit/429a2801a50849efe96710cf3c99eeef9487bb88), [`7d8f591`](https://github.com/ShallowRed/atlas-composer/commit/7d8f591d9bee71125a902a20d13ad2a51a40c782), [`7d8f591`](https://github.com/ShallowRed/atlas-composer/commit/7d8f591d9bee71125a902a20d13ad2a51a40c782)]:
+  - @atlas-composer/preset-library@4.2.0
+
 ## 0.5.1
 
 ### Patch Changes
