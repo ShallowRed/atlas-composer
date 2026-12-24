@@ -1,5 +1,19 @@
 # @atlas-composer/preset-library
 
+## 4.2.0
+
+### Minor Changes
+
+- [#246](https://github.com/ShallowRed/atlas-composer/pull/246) [`7d8f591`](https://github.com/ShallowRed/atlas-composer/commit/7d8f591d9bee71125a902a20d13ad2a51a40c782) Thanks [@ShallowRed](https://github.com/ShallowRed)! - An atlas marks the territories that several states claim with `claimed`, and `buildTerritories` copies this field in the properties of their feature.
+
+- [#246](https://github.com/ShallowRed/atlas-composer/pull/246) [`7d8f591`](https://github.com/ShallowRed/atlas-composer/commit/7d8f591d9bee71125a902a20d13ad2a51a40c782) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Adds the preset `japan-claimed-adjusted`, which places three groups of islands claimed by several states on the layout of `japan-inhabited-equal`: the Southern Kurils (`JP-KUR`), extracted from Russia, Dokdo (`JP-DOK`), extracted from South Korea, and the Senkaku islands (`JP-SEN`). Dokdo takes its coast from OpenStreetMap, the two other groups from the USGS. Natural Earth draws the Senkaku islands at 10m only: compose this preset with `--resolution 10m` in the CLI, or with the 10m data and `@atlas-composer/preset-library/coastlines` in the library.
+
+- [#248](https://github.com/ShallowRed/atlas-composer/pull/248) [`429a280`](https://github.com/ShallowRed/atlas-composer/commit/429a2801a50849efe96710cf3c99eeef9487bb88) Thanks [@ShallowRed](https://github.com/ShallowRed)! - `getDefaultPreset('japan')` returns `japan-inhabited-equal`, where Hokkaido is at its place. `japan-adjusted` keeps its id and its layout.
+
+- [#246](https://github.com/ShallowRed/atlas-composer/pull/246) [`7d8f591`](https://github.com/ShallowRed/atlas-composer/commit/7d8f591d9bee71125a902a20d13ad2a51a40c782) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Adds the preset `japan-inhabited-equal`: the inhabited islands that Japan administers, at one scale, with Hokkaido at its place. In the `japan` atlas, `JP-RYU` holds the islands from Tokara to Yonaguni and Minamidaito, `JP-OGA` the islands from Mukojima to Hahajima, both with the coast of the USGS, and the Senkaku islands have their own territory, `JP-SEN`. In `japan-adjusted`, the frame of `JP-RYU` shows Yonaguni, Hateruma and two islets of the Tokara Islands, and leaves out the Senkaku islands, which are smaller than a pixel.
+
+- [#246](https://github.com/ShallowRed/atlas-composer/pull/246) [`7d8f591`](https://github.com/ShallowRed/atlas-composer/commit/7d8f591d9bee71125a902a20d13ad2a51a40c782) Thanks [@ShallowRed](https://github.com/ShallowRed)! - `buildTerritories` extracts a territory from a country that is not a territory of the atlas: `extractFrom` takes the Natural Earth id of the country, and the other polygons of that country stay out of the collection.
+
 ## 4.1.0
 
 ### Minor Changes
