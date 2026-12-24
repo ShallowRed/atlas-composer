@@ -34,7 +34,7 @@ const PORTUGAL = 'portugal' as AtlasId
 const MAIN = 'JP-MAIN' as TerritoryCode
 const HOKKAIDO = 'JP-01' as TerritoryCode
 const RYUKYU = 'JP-RYU' as TerritoryCode
-const OGASAWARA = 'JP-OGA' as TerritoryCode
+const DOKDO = 'JP-DOK' as TerritoryCode
 const BOX: GeoBounds = [[-10, 35], [30, 60]]
 const OPTIONS = { arrangement: 'insets-right', scaleMode: 'readable' } as const
 
@@ -124,7 +124,7 @@ const TABLE: Record<string, StoreEntry> = {
       resetTransforms: call(() => useCompositionStore().resetTransforms(), { arrange: changeMainScale }),
       resetTerritoryParameter: call(() => useCompositionStore().resetTerritoryParameter(MAIN, 'scaleMultiplier'), { arrange: changeMainScale }),
       resetTerritoryToDefaults: call(() => useCompositionStore().resetTerritoryToDefaults(MAIN), { arrange: changeMainScale }),
-      addTerritoryToComposite: call(() => useCompositionStore().addTerritoryToComposite(OGASAWARA)),
+      addTerritoryToComposite: call(() => useCompositionStore().addTerritoryToComposite(DOKDO)),
       removeTerritoryFromComposite: call(() => useCompositionStore().removeTerritoryFromComposite(RYUKYU)),
       addZone: call(() => useCompositionStore().addZone(BOX)),
       removeZone: call(() => useCompositionStore().removeZone(zone()), { opening: 'free-world' }),
@@ -230,7 +230,7 @@ const TABLE: Record<string, StoreEntry> = {
       storeProposal: call(() => usePresetDefaultsStore().storeProposal({ codes: [MAIN], additions: [], ...OPTIONS, reasons: {} })),
       addToReference: call(() => usePresetDefaultsStore().addToReference(RYUKYU, { ...usePresetDefaultsStore().presetParameters[RYUKYU], scaleMultiplier: 2 })),
       removeFromReference: call(() => usePresetDefaultsStore().removeFromReference(RYUKYU)),
-      addToProposal: call(() => usePresetDefaultsStore().addToProposal(OGASAWARA, { scaleMultiplier: 2 }, 'midLatitude'), {
+      addToProposal: call(() => usePresetDefaultsStore().addToProposal(DOKDO, { scaleMultiplier: 2 }, 'midLatitude'), {
         arrange: () => useCompositionStore().startProposal([MAIN, RYUKYU], OPTIONS),
       }),
       storePresetCanvas: call(() => usePresetDefaultsStore().storePresetCanvas({ referenceScale: 1000, dimensions: { width: 100, height: 100 } })),

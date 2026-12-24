@@ -165,7 +165,7 @@ describe('composition store', () => {
       expect(presetDefaults.presetId).toBeNull()
 
       await openCompositeWithContours('japan' as AtlasId)
-      expect(usePresetDefaultsStore().presetId).toBe('japan-adjusted')
+      expect(usePresetDefaultsStore().presetId).toBe('japan-inhabited-equal')
       useCompositionStore().startProposal(['JP-MAIN' as TerritoryCode, 'JP-RYU' as TerritoryCode], { arrangement: 'insets-right', scaleMode: 'readable' })
       expect(usePresetDefaultsStore().presetId).toBeNull()
 
@@ -833,7 +833,7 @@ describe('composition store', () => {
 
       await useCompositionStore().selectAtlas(JAPAN)
 
-      const config = JSON.parse(await readFile('configs/presets/japan/japan-adjusted.json', 'utf8')) as CompositeProjectionConfig
+      const config = JSON.parse(await readFile('configs/presets/japan/japan-inhabited-equal.json', 'utf8')) as CompositeProjectionConfig
       expect(useCompositionEntriesStore().entries).toEqual(compositionStateFromConfig(config).entries)
     })
 
@@ -1064,7 +1064,7 @@ describe('the count of the openings and of the applied presets', () => {
 
   it.each([
     ['default', {}, FRANCE, 'france-inhabited-adjusted'],
-    ['link', { atlas: 'japan' }, JAPAN, 'japan-adjusted'],
+    ['link', { atlas: 'japan' }, JAPAN, 'japan-inhabited-equal'],
   ] as const)('gives the origin %s to the opening of the address', async (via, query, atlasId, presetId) => {
     await startApplication(FRANCE)
     const { openings } = spyOnCounts()
@@ -1101,7 +1101,7 @@ describe('the count of the openings and of the applied presets', () => {
     await useCompositionStore().openFreeWorld()
 
     expect(openings.mock.calls).toEqual([
-      ['choice', { atlasId: JAPAN, presetId: 'japan-adjusted' }],
+      ['choice', { atlasId: JAPAN, presetId: 'japan-inhabited-equal' }],
       ['choice', { atlasId: 'world', presetId: null }],
     ])
   })

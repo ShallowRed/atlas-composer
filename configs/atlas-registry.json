@@ -174,30 +174,13 @@
       "configPath": "./atlases/japan.json",
       "presets": [
         {
-          "id": "japan-adjusted",
-          "formerIds": ["japan-standard"],
-          "name": {
-            "en": "Adjusted scales",
-            "fr": "Échelles ajustées"
-          },
-          "type": "composite-custom",
-          "isDefault": true,
-          "configPath": "./presets/japan/japan-adjusted.json",
-          "revisions": [
-            { "date": "2026-12-23" }
-          ],
-          "description": {
-            "en": "Honshu, Shikoku, Kyushu, Hokkaido and the Ryukyu Islands, in the layout of geoConicEquidistantJapan from d3-composite-projections. Without the Ogasawara Islands",
-            "fr": "Honshū, Shikoku, Kyūshū, Hokkaidō et les îles Ryūkyū, dans la disposition de geoConicEquidistantJapan de d3-composite-projections. Sans les îles Ogasawara"
-          }
-        },
-        {
           "id": "japan-inhabited-equal",
           "name": {
             "en": "Inhabited islands, one scale",
             "fr": "Îles habitées, même échelle"
           },
           "type": "composite-custom",
+          "isDefault": true,
           "configPath": "./presets/japan/japan-inhabited-equal.json",
           "revisions": [
             { "date": "2026-12-24" }
@@ -221,6 +204,23 @@
           "description": {
             "en": "The inhabited islands, with three groups of islands that Japan presents as its territory. Russia administers the Southern Kurils, and South Korea administers Dokdo. Japan administers the Senkaku islands, which China and Taiwan claim. The site draws these three groups in orange, and the insets of Dokdo and Senkaku are enlarged. The smallest islands, such as Taisho in the Senkaku islands, are not drawn.",
             "fr": "Les îles habitées, avec trois groupes d'îles que le Japon présente comme son territoire. La Russie administre les Kouriles du Sud, et la Corée du Sud administre Dokdo. Le Japon administre les Senkaku, que la Chine et Taïwan revendiquent. Le site dessine ces trois groupes en orange, et les encarts de Dokdo et des Senkaku sont agrandis. Les plus petites îles, comme Taishō dans les Senkaku, ne sont pas dessinées."
+          }
+        },
+        {
+          "id": "japan-adjusted",
+          "formerIds": ["japan-standard"],
+          "name": {
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
+          },
+          "type": "composite-custom",
+          "configPath": "./presets/japan/japan-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-23" }
+          ],
+          "description": {
+            "en": "Honshu, Shikoku, Kyushu, Hokkaido and the Ryukyu Islands, in the layout of geoConicEquidistantJapan from d3-composite-projections. Without the Ogasawara Islands",
+            "fr": "Honshū, Shikoku, Kyūshū, Hokkaidō et les îles Ryūkyū, dans la disposition de geoConicEquidistantJapan de d3-composite-projections. Sans les îles Ogasawara"
           }
         }
       ],
