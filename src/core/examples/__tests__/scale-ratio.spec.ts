@@ -59,7 +59,7 @@ describe('computeScaleRatios', () => {
       type: 'FeatureCollection',
       features: [
         ...contours.features,
-        { type: 'Feature', properties: { code: 'EMPTY', iso: 'FRA' }, geometry: { type: 'MultiPolygon', coordinates: [] } },
+        { type: 'Feature', properties: { id: '250-EMPTY', code: 'EMPTY', iso: 'FRA' }, geometry: { type: 'MultiPolygon', coordinates: [] } },
       ],
     }
     const projections = unclippedSubProjections('france-departments-equal')

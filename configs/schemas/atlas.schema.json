@@ -174,7 +174,7 @@
         },
         "code": {
           "type": "string",
-          "description": "Territory code (e.g., 'PT-CONT', 'PT-20', 'FR', 'DE')",
+          "description": "Territory code (e.g., 'PT-CONT', 'PT-20', 'FR', 'DE'). In the atlas of a country, the prefix is the one of the country, including for an island that another state administers",
           "pattern": "^[A-Z]{2}(-[A-Z0-9-]+)?$"
         },
         "name": { "$ref": "#/definitions/i18nValue" },
@@ -183,7 +183,11 @@
         "iso": {
           "type": "string",
           "pattern": "^[A-Z]{3}$",
-          "description": "ISO 3166-1 alpha-3 code"
+          "description": "ISO 3166-1 alpha-3 code of the territory or, without one, of the state that administers it"
+        },
+        "claimed": {
+          "type": "boolean",
+          "description": "True when several states claim the territory: the maps draw it in a color of its own"
         },
         "region": { "$ref": "#/definitions/i18nValue" },
         "bounds": {
@@ -211,7 +215,7 @@
           "properties": {
             "extractFrom": {
               "type": "string",
-              "description": "Parent territory ID to extract from"
+              "description": "Natural Earth ID of the country to extract from, which may not be a territory of the atlas"
             },
             "polygonIndices": {
               "type": "array",

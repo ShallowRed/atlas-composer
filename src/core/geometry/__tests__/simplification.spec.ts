@@ -1,13 +1,16 @@
+import type { GeoProjection } from 'd3-geo'
 import type { GeometryCollection, Objects, Topology } from 'topojson-specification'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { geoArea, geoMercator } from 'd3-geo'
+import { geoArea, geoCentroid, geoMercator } from 'd3-geo'
 import { feature, mesh } from 'topojson-client'
 import { topology } from 'topojson-server'
 import { presimplify, sphericalTriangleArea } from 'topojson-simplify'
 import { describe, expect, it } from 'vitest'
+import { readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
 import { minWeightAt, simplifyTopology, withoutAntimeridianSeams } from '@/core/geometry'
 import { CUT_LINE_TOLERANCE } from '@/core/geometry/simplification'
+import { unclippedPresetProjections } from '@/services/rendering/preset-frames'
 import { ON_ANTIMERIDIAN } from '../../../../packages/cli/src/antimeridian'
 
 // A zigzag of n teeth of the given height, in degrees, from [x0, y] to [x0 + n, y]
@@ -97,6 +100,22 @@ describe('simplifyTopology', () => {
     expect(polygons.flat().every(ring => ring.length >= 4)).toBe(true)
     expect(polygons).toHaveLength(1)
     expect(geoArea(territory)).toBeLessThan(2 * Math.PI)
+  })
+})
+
+describe('the islands claimed around Japan', () => {
+  it('are drawn at the scale of their frame, with each island of Dokdo and Senkaku', () => {
+    const { config } = readCompositeSources().find(({ presetId }) => presetId === 'japan-claimed-adjusted')!
+    const projections = unclippedPresetProjections(config)
+    const contours = readAtlasContours('japan', '10m')
+    const weights = new Map(contours.features.map(feature => [feature.properties.code, minWeightAt(projections.get(feature.properties.code) as GeoProjection, geoCentroid(feature))]))
+    const simplified = simplifyTopology(presimplify(topology({ territories: contours } as never) as Topology<Objects>, sphericalTriangleArea), 'territories', geometry => weights.get((geometry.properties as { code: string }).code))
+    const islandsOf = (code: string) => {
+      const { geometry } = featureOf(simplified, code)
+      return geometry.type === 'MultiPolygon' ? geometry.coordinates.length : 1
+    }
+
+    expect({ kurils: islandsOf('JP-KUR'), dokdo: islandsOf('JP-DOK'), senkaku: islandsOf('JP-SEN') }).toEqual({ kurils: 8, dokdo: 4, senkaku: 4 })
   })
 })
 

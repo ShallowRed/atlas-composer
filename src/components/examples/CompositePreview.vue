@@ -111,6 +111,11 @@ function selectFrame(frame: CompositePreviewFrame) {
         class="land"
       />
       <path
+        v-if="frame.claimedPath"
+        :d="frame.claimedPath"
+        class="land claimed"
+      />
+      <path
         v-if="frame.antimeridianPath"
         :d="frame.antimeridianPath"
         class="antimeridian"
@@ -212,6 +217,11 @@ function selectFrame(frame: CompositePreviewFrame) {
   stroke-width: 0.6;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
+}
+
+.claimed {
+  fill: color-mix(in oklch, var(--color-claimed) 20%, var(--color-base-100));
+  stroke: var(--color-claimed);
 }
 
 .antimeridian {

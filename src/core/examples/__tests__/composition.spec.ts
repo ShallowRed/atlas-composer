@@ -25,7 +25,7 @@ describe('territoryOf', () => {
   it('reads bounds whose minLon exceeds maxLon as crossing the antimeridian', () => {
     // A square on each side of the antimeridian
     const square = (west: number, east: number): GeoJSON.Polygon => ({ type: 'Polygon', coordinates: [[[west, -18], [west, -16], [east, -16], [east, -18], [west, -18]]] })
-    const contour = { type: 'Feature' as const, properties: { code: 'FJ', iso: 'FJI' }, geometry: { type: 'MultiPolygon' as const, coordinates: [square(177, 179).coordinates, square(-179.5, -178.5).coordinates] } }
+    const contour = { type: 'Feature' as const, properties: { id: '242', code: 'FJ', iso: 'FJI' }, geometry: { type: 'MultiPolygon' as const, coordinates: [square(177, 179).coordinates, square(-179.5, -178.5).coordinates] } }
     const config: CompositeProjectionConfig = { ...input.config, territories: [{ ...input.config.territories[0]!, code: 'FJ', bounds: [[174.5, -21.8], [-178.2, -12.4]] }] }
 
     expect(territoryOf(config, [contour], [-179.9, -20])).toBe('FJ')

@@ -55,6 +55,13 @@ describe('renderCompositePreview', () => {
     expect(zoneFrame?.labelAnchor).toBe('end')
   })
 
+  it('draws the territories claimed by several states apart from the others', () => {
+    const scene = renderCompositePreview(presetConfig('japan-claimed-adjusted'), readAtlasContours('japan', '10m'), new Map(), new Map())
+    const drawn = Object.fromEntries(scene.frames.map(({ codes, contoursPath, claimedPath }) => [codes.join(' '), [contoursPath !== '', claimedPath !== '']]))
+
+    expect(drawn).toEqual({ 'JP-DOK': [false, true], 'JP-MAIN JP-01 JP-KUR': [true, true], 'JP-SEN': [false, true], 'JP-RYU': [true, false], 'JP-OGA': [true, false] })
+  })
+
   it('draws the 180 meridian inside Fiji main frame and leaves non-crossing frames empty', () => {
     const fiji = presetConfig('fiji-adjusted')
     const scene = renderCompositePreview(fiji, readAtlasContours('fiji'), new Map(), new Map())

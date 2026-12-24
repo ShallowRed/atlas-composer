@@ -3,6 +3,7 @@ import { geoMercator, geoPath } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 import { boundsPolygon } from '@/__tests__/composite-utils'
 import { D3MapRenderer, TERRITORY_STROKE_WIDTH } from '@/services/rendering/d3-map-renderer'
+import { getTerritoryFillColor, getTerritoryStrokeColor } from '@/utils/color-utils'
 
 function territory(code: string, [lon, lat]: [number, number]): GeoJSON.Feature<GeoJSON.Polygon> {
   return boundsPolygon([[lon, lat], [lon + 1, lat + 1]], { code, name: `Territory ${code}` })
@@ -82,6 +83,22 @@ describe('drawing of the territories through one entry', () => {
 
     expect(groups).toEqual([['AA', 'BB']])
     expect(svg.querySelector('g.borders path')!.getAttribute('d')).toBe(geoPath(projection)(mesh))
+  })
+})
+
+describe('drawing of the territories claimed by several states', () => {
+  it('gives them a fill and borders of their own color, apart from those of the other territories', () => {
+    const [own, other] = collection.features as [GeoJSON.Feature, GeoJSON.Feature]
+    const claimed = { ...other, properties: { ...other.properties, claimed: true } }
+    const svg = D3MapRenderer.createSvgElement(800, 600)
+    const paths = D3MapRenderer.entryPaths({ type: 'FeatureCollection', features: [own, claimed] }, projection)
+    D3MapRenderer.renderEntries(svg, { type: 'FeatureCollection', features: [own, claimed] }, [{ code: 'AA', paths }])
+
+    const attributes = (selector: string, name: string) => [...svg.querySelectorAll(selector)].map(path => path.getAttribute(name))
+    expect(attributes('g.territories path', 'fill')).toEqual([getTerritoryFillColor(), getTerritoryFillColor(true)])
+    expect(attributes('g.borders path', 'stroke')).toEqual([getTerritoryStrokeColor(), getTerritoryStrokeColor(true)])
+    expect(attributes('g.borders path', 'd')).toEqual([own, claimed].map(({ geometry }) => geoPath(projection)({ type: 'GeometryCollection', geometries: [geometry] })))
+    expect(getTerritoryStrokeColor(true)).not.toBe(getTerritoryStrokeColor())
   })
 })
 

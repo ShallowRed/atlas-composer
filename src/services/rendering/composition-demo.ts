@@ -6,6 +6,7 @@ import { inExtent } from '@atlas-composer/projection-core'
 import { geoBounds, geoEquirectangular, geoPath } from 'd3-geo'
 import { interpolate, territoryOf } from '@/core/examples'
 import { ANTIMERIDIAN_LINE, assignContoursToFrames, clampExtent, groupSharedFrames, hasNonEmptyExtent, longitudeSpan, visibleLabels } from '@/core/frames'
+import { parentCountryId } from '@/core/geometry'
 import { presetFrames } from '@/services/rendering/preset-frames'
 
 type Point = [number, number]
@@ -70,7 +71,10 @@ export function renderCompositionDemo({ config, territories, places }: Compositi
     return { territory, raw: rawPosition, composite, frame: index, x: composite[0], y: composite[1] }
   }
 
-  const isoCodes = new Set(territories.features.map(({ properties }) => properties.iso))
+  // The places of Réunion have the code of France: a place belongs to a drawn territory or to the country that contains it
+  const parentIds = new Set(drawnContours.map(({ properties }) => parentCountryId(properties.id)))
+  const parents = territories.features.filter(({ properties }) => parentIds.has(properties.id.padStart(3, '0')))
+  const isoCodes = new Set([...drawnContours, ...parents].map(({ properties }) => properties.iso))
   const placed = places
     .filter(place => isoCodes.has(place[5]))
     .flatMap(([longitude, latitude, population, name]) => {

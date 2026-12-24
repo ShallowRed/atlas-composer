@@ -11,6 +11,7 @@ import { registerAllD3Projections } from '@atlas-composer/projection-loader/help
 import { describeComposite } from '@atlas-composer/projection-loader/neutral'
 import { toRfc7946 } from './antimeridian.js'
 import { composeTerritories } from './compose.js'
+import { entrySelector } from './entries.js'
 import { naturalEarthSource } from './natural-earth.js'
 
 const USAGE = `Usage:
@@ -97,7 +98,8 @@ async function compose(target: string, options: { data?: string, out?: string, r
   }
   const config = await readComposite(target)
   const { collection: built, emptyTerritories } = buildTerritories(readAtlas(config.metadata.atlasId), readSource(options.data, options.resolution))
-  reportEmptyTerritories(emptyTerritories, options.resolution)
+  const entriesPlacing = entrySelector(config, config.territories)
+  reportEmptyTerritories(emptyTerritories.filter(code => entriesPlacing(code).length > 0), options.resolution)
 
   const loader = new ProjectionLoader()
   registerAllD3Projections(factories => loader.registerAll(factories))

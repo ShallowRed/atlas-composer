@@ -79,6 +79,34 @@
       }
     },
     {
+      "id": "392-SEN",
+      "code": "JP-SEN",
+      "name": {
+        "en": "Senkaku / Diaoyu / Diaoyutai",
+        "fr": "Senkaku / Diaoyu / Diaoyutai"
+      },
+      "iso": "JPN",
+      "claimed": true,
+      "region": "South",
+      "bounds": [
+        [
+          123.4,
+          25.6
+        ],
+        [
+          124.7,
+          26.0
+        ]
+      ],
+      "center": [
+        123.6,
+        25.8
+      ],
+      "extraction": {
+        "extractFrom": "392"
+      }
+    },
+    {
       "id": "392-RYU",
       "code": "JP-RYU",
       "name": {
@@ -89,29 +117,20 @@
       "region": "South",
       "bounds": [
         [
-          123.45,
-          24.2
+          122.9,
+          24.0
         ],
         [
-          130.1,
-          28.6
+          131.4,
+          30.1
         ]
       ],
       "center": [
-        127.6,
-        26.4
+        127.2,
+        27.0
       ],
       "extraction": {
-        "extractFrom": "392",
-        "polygonIndices": [
-          26,
-          27,
-          28,
-          29,
-          30,
-          31,
-          32
-        ]
+        "extractFrom": "392"
       }
     },
     {
@@ -125,23 +144,79 @@
       "region": "Pacific",
       "bounds": [
         [
-          142.1,
-          26.54
+          142.0,
+          26.5
         ],
         [
           142.3,
-          27.2
+          27.8
         ]
       ],
       "center": [
         142.16,
-        26.67
+        26.9
       ],
       "extraction": {
         "extractFrom": "392",
         "polygonIndices": [
           21
         ]
+      }
+    },
+    {
+      "id": "643-KUR",
+      "code": "JP-KUR",
+      "name": {
+        "en": "Southern Kurils / Northern Territories",
+        "fr": "Kouriles du Sud / Territoires du Nord"
+      },
+      "iso": "RUS",
+      "claimed": true,
+      "region": "North",
+      "bounds": [
+        [
+          145.3,
+          43.3
+        ],
+        [
+          149.0,
+          45.6
+        ]
+      ],
+      "center": [
+        147.0,
+        44.4
+      ],
+      "extraction": {
+        "extractFrom": "643"
+      }
+    },
+    {
+      "id": "410-DOK",
+      "code": "JP-DOK",
+      "name": {
+        "en": "Dokdo / Takeshima",
+        "fr": "Dokdo / Takeshima"
+      },
+      "iso": "KOR",
+      "claimed": true,
+      "region": "West",
+      "bounds": [
+        [
+          131.8,
+          37.2
+        ],
+        [
+          131.95,
+          37.3
+        ]
+      ],
+      "center": [
+        131.87,
+        37.24
+      ],
+      "extraction": {
+        "extractFrom": "410"
       }
     }
   ],
@@ -177,7 +252,48 @@
             "JP-MAIN",
             "JP-01",
             "JP-RYU",
+            "JP-OGA",
+            "JP-SEN",
+            "JP-KUR",
+            "JP-DOK"
+          ]
+        }
+      ]
+    },
+    "claims": {
+      "label": {
+        "en": "Claims",
+        "fr": "Revendications"
+      },
+      "selectionType": "mutually-exclusive",
+      "description": {
+        "en": "Inhabited islands, and islands claimed by several states",
+        "fr": "Îles habitées, et îles revendiquées par plusieurs États"
+      },
+      "collections": [
+        {
+          "id": "inhabited",
+          "label": {
+            "en": "Main islands and inhabited islands",
+            "fr": "Îles principales et îles habitées"
+          },
+          "territories": [
+            "JP-MAIN",
+            "JP-01",
+            "JP-RYU",
             "JP-OGA"
+          ]
+        },
+        {
+          "id": "claimed",
+          "label": {
+            "en": "Islands claimed by several states",
+            "fr": "Îles revendiquées par plusieurs États"
+          },
+          "territories": [
+            "JP-SEN",
+            "JP-KUR",
+            "JP-DOK"
           ]
         }
       ]

@@ -1,0 +1,340 @@
+{
+  "$schema": "../../schemas/preset.schema.json",
+  "version": "1.0",
+  "metadata": {
+    "atlasId": "japan",
+    "atlasName": "Japan",
+    "exportDate": "2026-12-24T00:00:00.000Z",
+    "createdWith": "Atlas composer",
+    "notes": "The inhabited islands and the Southern Kurils are at the scale of the main islands, on the layout of japan-inhabited-equal. The insets of Dokdo and Senkaku are enlarged"
+  },
+  "referenceScale": 1750,
+  "canvasDimensions": {
+    "width": 960,
+    "height": 500
+  },
+  "territories": [
+    {
+      "code": "JP-DOK",
+      "name": "Dokdo / Takeshima",
+      "projection": {
+        "id": "conic-equidistant",
+        "family": "CONIC",
+        "parameters": {
+          "rotate": [
+            -131.867,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            37.243
+          ],
+          "parallels": [
+            37.2,
+            37.28
+          ],
+          "scaleMultiplier": 280
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -200,
+          1.8
+        ],
+        "pixelClipExtent": [
+          -62.5,
+          -50,
+          62.5,
+          50
+        ]
+      },
+      "bounds": [
+        [
+          131.8,
+          37.2
+        ],
+        [
+          131.95,
+          37.3
+        ]
+      ]
+    },
+    {
+      "code": "JP-MAIN",
+      "name": "Honshu, Shikoku and Kyushu",
+      "projection": {
+        "id": "conic-equidistant",
+        "family": "CONIC",
+        "parameters": {
+          "rotate": [
+            -137.2,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            37.9
+          ],
+          "parallels": [
+            32.8,
+            43.0
+          ],
+          "scaleMultiplier": 1
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          102.5,
+          10.2
+        ],
+        "pixelClipExtent": [
+          -240,
+          -253,
+          285,
+          232.6
+        ]
+      },
+      "bounds": [
+        [
+          128.5,
+          30.2
+        ],
+        [
+          142.1,
+          41.6
+        ]
+      ]
+    },
+    {
+      "code": "JP-01",
+      "name": "Hokkaido",
+      "projection": {
+        "id": "conic-equidistant",
+        "family": "CONIC",
+        "parameters": {
+          "rotate": [
+            -137.2,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            37.9
+          ],
+          "parallels": [
+            32.8,
+            43.0
+          ],
+          "scaleMultiplier": 1
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          102.5,
+          10.2
+        ],
+        "pixelClipExtent": [
+          -240,
+          -253,
+          285,
+          232.6
+        ]
+      },
+      "bounds": [
+        [
+          139.3,
+          41.4
+        ],
+        [
+          145.9,
+          45.6
+        ]
+      ]
+    },
+    {
+      "code": "JP-KUR",
+      "name": "Southern Kurils / Northern Territories",
+      "projection": {
+        "id": "conic-equidistant",
+        "family": "CONIC",
+        "parameters": {
+          "rotate": [
+            -137.2,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            37.9
+          ],
+          "parallels": [
+            32.8,
+            43.0
+          ],
+          "scaleMultiplier": 1
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          102.5,
+          10.2
+        ],
+        "pixelClipExtent": [
+          -240,
+          -253,
+          285,
+          232.6
+        ]
+      },
+      "bounds": [
+        [
+          145.3,
+          43.3
+        ],
+        [
+          149.0,
+          45.6
+        ]
+      ]
+    },
+    {
+      "code": "JP-SEN",
+      "name": "Senkaku / Diaoyu / Diaoyutai",
+      "projection": {
+        "id": "conic-equidistant",
+        "family": "CONIC",
+        "parameters": {
+          "rotate": [
+            -123.573,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            25.825
+          ],
+          "parallels": [
+            25.7,
+            25.9
+          ],
+          "scaleMultiplier": 12
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -325,
+          1.8
+        ],
+        "pixelClipExtent": [
+          -62.5,
+          -50,
+          62.5,
+          50
+        ]
+      },
+      "bounds": [
+        [
+          123.4,
+          25.6
+        ],
+        [
+          124.7,
+          26.0
+        ]
+      ]
+    },
+    {
+      "code": "JP-RYU",
+      "name": "Ryukyu Islands",
+      "projection": {
+        "id": "conic-equidistant",
+        "family": "CONIC",
+        "parameters": {
+          "rotate": [
+            -127.2,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            27.05
+          ],
+          "parallels": [
+            25.0,
+            29.1
+          ],
+          "scaleMultiplier": 1
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -259.5,
+          149.8
+        ],
+        "pixelClipExtent": [
+          -128,
+          -98,
+          122,
+          93
+        ]
+      },
+      "bounds": [
+        [
+          122.9,
+          24.0
+        ],
+        [
+          131.4,
+          30.1
+        ]
+      ]
+    },
+    {
+      "code": "JP-OGA",
+      "name": "Ogasawara Islands",
+      "projection": {
+        "id": "conic-equidistant",
+        "family": "CONIC",
+        "parameters": {
+          "rotate": [
+            -142.2,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            27.1
+          ],
+          "parallels": [
+            26.7,
+            27.6
+          ],
+          "scaleMultiplier": 1
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          347.5,
+          202.8
+        ],
+        "pixelClipExtent": [
+          -40,
+          -40,
+          40,
+          40
+        ]
+      },
+      "bounds": [
+        [
+          142.0,
+          26.5
+        ],
+        [
+          142.3,
+          27.8
+        ]
+      ]
+    }
+  ]
+}

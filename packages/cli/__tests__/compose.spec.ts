@@ -10,7 +10,7 @@ import { ProjectionLoader } from '@atlas-composer/projection-loader'
 import { registerAllD3Projections } from '@atlas-composer/projection-loader/helpers'
 import { afterAll, describe, expect, it } from 'vitest'
 import { composeTerritories } from '../src'
-import { failureOf, run } from './cli'
+import { failureOf, run, warningsOf } from './cli'
 import { expectRfc7946, ringsOf, vertexCount, visibleRectangle } from './geometry'
 
 const RADIANS = Math.PI / 180
@@ -121,6 +121,38 @@ describe('atlas-composer compose', () => {
     const { collection, composition } = runCompose(file, 'empty-frame')
     expect(composition.emptyCodes).toEqual([code])
     expect(collection.features.map(feature => feature.properties.code)).not.toContain(code)
+  })
+
+  it.each([
+    ['japan-inhabited-equal', ['JP-01', 'JP-MAIN', 'JP-OGA', 'JP-RYU'], ['JP-SEN', 'JP-KUR', 'JP-DOK']],
+    ['japan-claimed-adjusted', ['JP-01', 'JP-DOK', 'JP-KUR', 'JP-MAIN', 'JP-OGA', 'JP-RYU', 'JP-SEN'], []],
+  ])('should compose in %s the islands claimed around Japan that it places', (presetId, drawn, skipped) => {
+    const { collection, composition } = runCompose(presetId, `${presetId}-10m`, ['--resolution', '10m'])
+
+    expect(collection.features.map(feature => feature.properties.code).sort()).toEqual(drawn)
+    expect(composition.skippedCodes).toEqual(skipped)
+  })
+
+  it('should name the territories without polygon at 50m only when the composition places them', () => {
+    const out = join(directory, 'japan-50m.geojson')
+
+    expect(warningsOf(['compose', 'japan-inhabited-equal', '--out', out])).toBe('')
+    expect(warningsOf(['compose', 'japan-claimed-adjusted', '--out', out])).toBe('Left out, without polygon at 50m, drawn at 10m: JP-SEN\n')
+  })
+
+  it('should name a territory without polygon at 50m that a zone covers, unless the person unchecked it', async () => {
+    const config = await readPreset('japan-claimed-adjusted')
+    const senkaku = config.territories.find(({ code }) => code === 'JP-SEN')!
+    const others = config.territories.filter(entry => entry !== senkaku)
+    const withZone = { ...config, territories: [...others, { ...senkaku, code: 'ZZ-1', name: 'Zone 1' }] }
+    const warningsFor = (composition: CompositeProjectionConfig) => {
+      const file = join(directory, 'zone.json')
+      writeFileSync(file, JSON.stringify(composition))
+      return warningsOf(['compose', file, '--out', join(directory, 'zone.geojson')])
+    }
+
+    expect(warningsFor(withZone)).toBe('Left out, without polygon at 50m, drawn at 10m: JP-SEN\n')
+    expect(warningsFor({ ...withZone, editor: { uncheckedTerritories: [senkaku] } })).toBe('')
   })
 
   it('should clip to the canvas the territories of a file without pixelClipExtent', async () => {

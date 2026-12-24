@@ -4,7 +4,7 @@
  * Writes the coasts of the territories made of islands to configs/coastlines.json.
  *
  * Source: USGS Global Islands (Sayre, 2023, https://doi.org/10.5066/P91ZCSGM), in the public domain. The islands that the
- * USGS did not draw keep the polygons of Natural Earth, and two archipelagos smaller than the pixels of the USGS come from
+ * USGS did not draw keep the polygons of Natural Earth, and three archipelagos smaller than the pixels of the USGS come from
  * OpenStreetMap.
  *
  * Usage:
@@ -59,8 +59,9 @@ interface Coast {
   geometry: MultiPolygonGeometry
 }
 
-// The country of each territory in Natural Earth and the zone that holds its islands, whose west is east of its east across the antimeridian
-const TERRITORIES: Record<string, { country: string, zone: Zone }> = {
+// The country of each territory in Natural Earth, the zone that holds its islands, whose west is east of its east across the
+// antimeridian, and the territory whose zone is left out of it
+const TERRITORIES: Record<string, { country: string, zone: Zone, without?: string }> = {
   'BR-FN': { country: '076', zone: [-32.6, -4, -32.25, -3.7] },
   'BR-SPP': { country: '076', zone: [-29.55, 0.7, -29.2, 1.05] },
   'BR-TMV': { country: '076', zone: [-29.5, -20.7, -28.7, -20.35] },
@@ -81,8 +82,11 @@ const TERRITORIES: Record<string, { country: string, zone: Zone }> = {
   'FR-TF': { country: '260', zone: [38.9, -50.1, 77.1, -36.9] },
   'FR-WF': { country: '876', zone: [-178.3, -14.5, -176, -13.1] },
   'FR-YT': { country: '250', zone: [44.88, -13.1, 45.4, -12.54] },
-  'JP-OGA': { country: '392', zone: [142, 26.5, 142.4, 27.3] },
-  'JP-RYU': { country: '392', zone: [123.4, 24.1, 130.2, 28.7] },
+  'JP-DOK': { country: '410', zone: [131.8, 37.2, 131.95, 37.3] },
+  'JP-KUR': { country: '643', zone: [145.2, 43.2, 149.1, 45.7] },
+  'JP-OGA': { country: '392', zone: [141.9, 26.4, 142.4, 27.9] },
+  'JP-RYU': { country: '392', zone: [122.8, 23.9, 131.5, 30.2], without: 'JP-SEN' },
+  'JP-SEN': { country: '392', zone: [123.3, 25.5, 124.8, 26.1] },
   'KM': { country: '174', zone: [43.1, -12.5, 44.7, -11.2] },
   'MT': { country: '470', zone: [14, 35.7, 14.7, 36.2] },
   'MU': { country: '480', zone: [57.1, -20.7, 58, -19.8] },
@@ -108,11 +112,18 @@ const TERRITORIES: Record<string, { country: string, zone: Zone }> = {
 const OPENSTREETMAP_WAYS: Record<string, number[]> = {
   'BR-SPP': [35479074, 35479075, 35479076, 35479078, 35479080],
   'FJ-CR': [1145121397],
+  'JP-DOK': [456788679, 456788681, 456788710, 456788796],
 }
 
 // The islands of the USGS to replace with those of Natural Earth, by a point inside: its east half of Taveuni ends 1.4 km before the antimeridian
 const MISDRAWN_BY_USGS: Record<string, [number, number][]> = {
   'FJ-MAIN': [[-179.95, -16.85]],
+}
+
+// The islands that Natural Earth lacks at 10m and whose nearest polygon belongs to another country, by a point inside: Tanfilyev
+// and Anuchina, in the Habomai Islands
+const MISSING_FROM_COUNTRY: Record<string, [number, number][]> = {
+  'JP-KUR': [[145.92, 43.44], [146, 43.37]],
 }
 
 function areaOf(polygon: Ring[]): number {
@@ -303,21 +314,23 @@ async function readCoast(code: string, countries: CountryPolygon[]): Promise<Coa
   if (ways) {
     return { type: 'Feature', properties: { code, sources: ['OpenStreetMap'], atEveryResolution: true }, geometry: { type: 'MultiPolygon', coordinates: await readWays(ways) } }
   }
-  const { country, zone } = TERRITORIES[code]!
-  const found = (await readIslands(zone)).map(island => ({ ...island, country: nearestCountry(island.polygon, countries) }))
-  const misdrawn = MISDRAWN_BY_USGS[code] ?? []
-  const islands = found.filter(island => island.country === country).map(({ polygon, drawnByUsgs }) => ({
+  const { country, zone, without } = TERRITORIES[code]!
+  const isElsewhere = (polygon: Ring[]) => without !== undefined && isInZone(centroidOf(polygon), TERRITORIES[without]!.zone)
+  const found = (await readIslands(zone)).filter(({ polygon }) => !isElsewhere(polygon)).map(island => ({ ...island, country: nearestCountry(island.polygon, countries) }))
+  const holdsOneOf = (polygon: Ring[], points: [number, number][] = []) => points.some(point => geoContains({ type: 'Polygon', coordinates: polygon }, point))
+  const isInCountry = (island: typeof found[number]) => island.country === country || holdsOneOf(island.polygon, MISSING_FROM_COUNTRY[code])
+  const islands = found.filter(isInCountry).map(({ polygon, drawnByUsgs }) => ({
     polygon,
-    drawnByUsgs: drawnByUsgs && !misdrawn.some(point => geoContains({ type: 'Polygon', coordinates: polygon }, point)),
+    drawnByUsgs: drawnByUsgs && !holdsOneOf(polygon, MISDRAWN_BY_USGS[code]),
   }))
-  const undrawn = undrawnIslands(country, zone, islands, countries)
+  const undrawn = undrawnIslands(country, zone, islands, countries).filter(polygon => !isElsewhere(polygon))
   // The outline that Natural Earth gives an island can cover an islet of the USGS
   const isCovered = (polygon: Ring[]) => undrawn.some(coordinates => geoContains({ type: 'Polygon', coordinates }, centroidOf(polygon)))
   const drawn = islands.filter(({ polygon, drawnByUsgs }) => drawnByUsgs && !isCovered(polygon)).map(({ polygon }) => simplified(polygon))
 
   const [area, expected] = [totalArea([...drawn, ...undrawn]), totalArea(islands.map(({ polygon }) => polygon))]
   logger.data(code, `${drawn.length} islands of the USGS, ${undrawn.length} of Natural Earth, ${area.toFixed(0)} km² for ${expected.toFixed(0)}`)
-  for (const { polygon, country: other } of found.filter(island => island.country !== country)) {
+  for (const { polygon, country: other } of found.filter(island => !isInCountry(island))) {
     logger.dim(`  Left to the country ${other}: ${areaOf(polygon).toFixed(1)} km² at ${centroidOf(polygon).map(value => value.toFixed(2)).join()}`)
   }
   if (Math.abs(area - expected) > expected * LARGEST_AREA_GAP) {

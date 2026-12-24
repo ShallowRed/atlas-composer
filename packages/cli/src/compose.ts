@@ -5,10 +5,10 @@ import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { GeoStream } from 'd3-geo'
 import type { GeoJsonTerritories, GeoJsonTerritory } from './geojson.js'
 import { rewindToRfc7946 } from '@atlas-composer/preset-library'
-import { isZoneCode } from '@atlas-composer/specification'
 import { geoClipRectangle } from 'd3-geo'
 import { geoProject } from 'd3-geo-projection'
 import { stitchAtAntimeridian, toRfc7946 } from './antimeridian.js'
+import { entrySelector } from './entries.js'
 import { mapPositions, mapRings, roundPositions, withoutFlatRings, withoutStrayHoles } from './geojson.js'
 
 /**
@@ -78,20 +78,6 @@ function framesOf(loader: ProjectionLoader, config: CompositeProjectionConfig): 
     const [[left, top], [right, bottom]] = projection.clipExtent?.() ?? [[0, 0], [width, height]]
     return { code, projection, rectangle: [Math.max(0, left), Math.max(0, top), Math.min(width, right), Math.min(height, bottom)] }
   })
-}
-
-/** The frames that show a territory: its own one, or each zone when it has no entry and the person did not uncheck it */
-function frameSelector(config: CompositeProjectionConfig, frames: Frame[]): (code: string) => Frame[] {
-  const byCode = new Map(frames.map(frame => [frame.code, frame]))
-  const zones = frames.filter(({ code }) => isZoneCode(code))
-  const unchecked = new Set(config.editor?.uncheckedTerritories?.map(({ code }) => code))
-  return (code) => {
-    const own = byCode.get(code)
-    if (own) {
-      return [own]
-    }
-    return unchecked.has(code) ? [] : zones
-  }
 }
 
 // The first of the largest frames, to within a square pixel
@@ -183,7 +169,7 @@ export function composeTerritories(
 ): ComposedTerritories {
   const { referenceScale, canvasDimensions: { width, height } } = config
   const frames = framesOf(loader, config)
-  const framesShowing = frameSelector(config, frames)
+  const framesShowing = entrySelector(config, frames)
   const clipToCanvas = geoClipRectangle(0, 0, width, height)
 
   const drawings: Drawing[] = []

@@ -1,7 +1,8 @@
-import type { JSONAtlasConfig, JSONTerritoryConfig } from '#types'
+import type { AtlasRegistry, JSONAtlasConfig, JSONTerritoryConfig } from '#types'
 import { readdirSync, readFileSync } from 'node:fs'
 import { boundsFromArray, isPointInBounds } from '@atlas-composer/projection-core'
 import { describe, expect, it } from 'vitest'
+import atlasRegistry from '#configs/atlas-registry.json'
 import { readAtlasContours } from '@/__tests__/test-utils'
 
 const ATLAS_DIR = 'configs/atlases'
@@ -30,5 +31,25 @@ describe('atlas files', () => {
     })
 
     expect(uncovered.map(({ properties }) => properties.code)).toEqual(uncoveredByAtlas[id] ?? [])
+  })
+
+  const grouped = (atlasRegistry as AtlasRegistry).atlases.flatMap(({ id, behavior }) => {
+    const setId = behavior?.collectionSets?.territoryManager
+    return setId ? [[id, setId] as const] : []
+  })
+
+  it.each(grouped)('%s puts each territory in one group of the editor', (id, setId) => {
+    const { territories, territoryCollections } = atlases.find(atlas => atlas.id === id)!
+    const { selectionType, collections } = territoryCollections![setId]!
+
+    expect(selectionType).toBe('mutually-exclusive')
+    expect(collections.flatMap(collection => collection.territories).sort()).toEqual(territories.map(({ code }) => code).sort())
+  })
+
+  it('japan gathers the territories claimed by several states in one group of the editor', () => {
+    const { territories, territoryCollections } = atlases.find(atlas => atlas.id === 'japan')!
+    const group = territoryCollections!.claims!.collections.find(({ id }) => id === 'claimed')!
+
+    expect(territories.filter(({ claimed }) => claimed).map(({ code }) => code)).toEqual(group.territories)
   })
 })
