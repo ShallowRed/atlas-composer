@@ -10,9 +10,6 @@ export interface SharedLinkTerritory {
   translation?: [number, number]
 }
 
-// The largest side of a canvas that a link gives, in pixels: the control of the canvas has no upper bound
-const SHARED_CANVAS_MAX_LENGTH = 4000
-
 // The version of the placement of a proposal. The scales of the territories of a link depend on it: a link without version comes from
 // the proposals that tilted the globe under their conics, a link of version 2 from those that kept the central meridian of a transverse mercator at 0°
 const PROPOSAL_VERSION = '3'
@@ -84,7 +81,8 @@ function readCodes(value: unknown): string[] {
 function readCanvas(value: unknown): CanvasDimensions | undefined {
   const match = typeof value === 'string' ? /^(\d+)x(\d+)$/.exec(value) : null
   const [width, height] = match ? [Number(match[1]), Number(match[2])] : []
-  const inBounds = (length: number | undefined) => length !== undefined && length >= CANVAS_LENGTH_CONTROL.domain.min && length <= SHARED_CANVAS_MAX_LENGTH
+  const { min, max } = CANVAS_LENGTH_CONTROL.domain
+  const inBounds = (length: number | undefined) => length !== undefined && length >= min && length <= max
   return inBounds(width) && inBounds(height) ? { width: width!, height: height! } : undefined
 }
 

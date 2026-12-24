@@ -3,7 +3,7 @@ import type { AxisControl } from '@/core/parameters/parameter-registry'
 // Domains from canvasDimensions of definitions.schema.json and referenceScale of composite-projection.schema.json
 export const CANVAS_LENGTH_CONTROL: AxisControl = {
   kind: 'canvas-length',
-  domain: { min: 1, max: Number.POSITIVE_INFINITY },
+  domain: { min: 1, max: 10000 },
   step: 1,
   format: { maximumFractionDigits: 0 },
   symbol: 'px',

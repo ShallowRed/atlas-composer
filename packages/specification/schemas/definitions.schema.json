@@ -319,11 +319,13 @@
         "width": {
           "type": "number",
           "minimum": 1,
+          "maximum": 10000,
           "description": "Canvas width in pixels"
         },
         "height": {
           "type": "number",
           "minimum": 1,
+          "maximum": 10000,
           "description": "Canvas height in pixels"
         }
       },
