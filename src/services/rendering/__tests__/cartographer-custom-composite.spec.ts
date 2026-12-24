@@ -58,15 +58,16 @@ describe('drawing of the custom composite of france-inhabited-equal', () => {
     ;({ svg, frames } = await render())
   })
 
-  // The loader draws a shared frame once per sub-projection
-  it('draws both territories through each entry of the frame that they share', () => {
-    for (const entry of CODES) {
-      const subProjection = cartographer.customComposite!.getSubProjectionData(entry)!.projection
-      for (const feature of features) {
-        expect(svg.querySelector(`g.entry[data-entry="${entry}"] path[data-territory="${feature.properties!.code}"]`)!.getAttribute('d'))
-          .toBe(geoPath(subProjection)(feature))
-      }
+  // Drawn by each entry of the frame, the transparent fills of a territory would add up
+  it('draws each territory of a shared frame once, in the group of its own entry, under the borders of both', () => {
+    for (const feature of features) {
+      const { code } = feature.properties!
+      const drawn = [...svg.querySelectorAll(`g.territories path[data-territory="${code}"]`)]
+      expect(drawn.map(path => path.getAttribute('data-entry'))).toEqual([code])
+      expect(drawn[0]!.getAttribute('d')).toBe(geoPath(cartographer.customComposite!.getSubProjectionData(code)!.projection)(feature))
     }
+    const borders = [...svg.querySelectorAll('g.borders path')].filter(path => path.getAttribute('d'))
+    expect(borders.map(path => path.closest('g.entry')!.getAttribute('data-entry'))).toEqual([entryOrder.at(-1)])
   })
 
   // The basemap draws one frame per active territory, in the order of the entries, from the projections of this render
@@ -81,6 +82,27 @@ describe('drawing of the custom composite of france-inhabited-equal', () => {
     expect(cartographer.geoData.getTerritoriesData).toHaveBeenCalledWith(entryOrder)
     expect(svg.querySelector(`g.territories path[data-territory="${INACTIVE}"]`)).toBeNull()
     expect(frames.map(frame => frame.code)).not.toContain(INACTIVE)
+  })
+
+  it('draws both territories through each entry when their frames differ', async () => {
+    const moved = createTerritoryCode(CODES[0]!)
+    const [x, y] = useParameterStore().getEffectiveParameters(moved).translateOffset ?? [0, 0]
+    useParameterStore().setTerritoryParameter(moved, 'translateOffset', [x + 1, y])
+    const { svg: apart } = await render()
+    useParameterStore().setTerritoryParameter(moved, 'translateOffset', [x, y])
+
+    for (const { properties } of features) {
+      expect([...apart.querySelectorAll(`g.territories path[data-territory="${properties!.code}"]`)].map(path => path.getAttribute('data-entry'))).toEqual(entryOrder)
+    }
+  })
+
+  it('draws the borders of a shared frame in the last entry that draws a territory', async () => {
+    const [drawn] = entryOrder
+    vi.mocked(cartographer.geoData.getTerritoriesData).mockReturnValueOnce({ type: 'FeatureCollection', features: features.filter(({ properties }) => properties!.code === drawn) })
+    const { svg: partial } = await render()
+
+    const borders = [...partial.querySelectorAll('g.borders path')].filter(path => path.getAttribute('d'))
+    expect(borders.map(path => path.closest('g.entry')!.getAttribute('data-entry'))).toEqual([drawn])
   })
 
   it('draws an empty map without an active territory', async () => {
@@ -145,11 +167,22 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
     }
   })
 
-  it('draws an active geometry in an entry when the sub-projection of the entry draws a part of it', () => {
+  it('draws once each path that the sub-projections give, in the group of its own entry when it has one', () => {
+    const groupsOf = new Map<string, { entry: string, territory: string }[]>()
     for (const { code: entry, projection } of entries) {
       for (const [territory, geometry] of geometries) {
-        expect(pathOf(entry, territory) !== null, `${territory} in ${entry}`).toBe(Boolean(geoPath(projection)(geometry)))
+        const d = geoPath(projection)(geometry)
+        if (d) {
+          groupsOf.set(d, [...groupsOf.get(d) ?? [], { entry, territory }])
+        }
       }
+    }
+    const drawn = [...svg.querySelectorAll('g.entry g.territories path')].map(path => path.getAttribute('d')!)
+
+    expect(drawn.sort()).toEqual([...groupsOf.keys()].sort())
+    for (const places of groupsOf.values()) {
+      const { entry, territory } = places.find(place => place.entry === place.territory) ?? places[0]!
+      expect(pathOf(entry, territory), `${territory} in ${entry}`).not.toBeNull()
     }
   })
 
@@ -227,6 +260,30 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
   })
 })
 
+describe('drawing of two territories with the same geometry and the same parameters', () => {
+  afterAll(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps the path of each one in its own entry, and draws their borders once', async () => {
+    const { cartographer } = await openAtlasWithCartographer(FRANCE)
+    await useCompositionStore().loadPreset({ presetId: createPresetId('france-departments-equal') })
+    const topology = toTopology(readAtlasContours(FRANCE))
+    vi.stubGlobal('fetch', async (url: string) => new Response(JSON.stringify(url === cartographer!.geoData.config.dataPath ? topology : {})))
+    await cartographer!.init()
+    const copies = ['FR-PF', 'FR-PF-2']
+    copies.forEach(code => useCompositionStore().addTerritoryToComposite(createTerritoryCode(code)))
+    const { svg } = await cartographer!.render({ width: 960, height: 500 })
+    const groups = copies.map(code => svg.querySelector(`g.entry[data-entry="${code}"]`)!)
+    const pathsIn = (group: Element, layer: string) => [...group.querySelectorAll(`g.${layer} path`)].map(path => path.getAttribute('d')).filter(Boolean)
+    const [first, second] = groups.map((group, index) => group.querySelector(`path[data-territory="${copies[index]}"]`)?.getAttribute('d'))
+
+    expect(first).toBeTruthy()
+    expect(second).toBe(first)
+    expect(groups.flatMap(group => pathsIn(group, 'borders'))).toHaveLength(1)
+  })
+})
+
 // The cartographer of the geoData store, as its state unwraps it
 type StoreCartographer = NonNullable<Awaited<ReturnType<typeof openAtlasWithCartographer>>['cartographer']>
 
@@ -278,9 +335,12 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
     expect(layer.getAttribute('pointer-events')).toBe('none')
     const groups = [...layer.querySelectorAll(':scope > g.world')]
     expect(groups.map(group => group.getAttribute('data-entry'))).toEqual(framedEntries().map(({ code }) => code))
+    const drawn: string[] = []
     for (const [index, { projection }] of framedEntries().entries()) {
-      expect([...groups[index]!.querySelectorAll('path')].map(path => path.getAttribute('d')))
-        .toEqual(neighbors.map(feature => geoPath(projection)(feature)).filter(Boolean))
+      // A frame that several entries share shows the neighbors once
+      const expected = neighbors.map(feature => geoPath(projection)(feature)).filter(d => d !== null && !drawn.includes(d))
+      expect([...groups[index]!.querySelectorAll('path')].map(path => path.getAttribute('d'))).toEqual(expected)
+      drawn.push(...expected as string[])
     }
   })
 

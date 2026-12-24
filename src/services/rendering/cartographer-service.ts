@@ -56,6 +56,24 @@ function appliedParameters(projection: GeoProjection): string {
   ])
 }
 
+// Entries that share a frame, and a territory that copies another one for a second inset, give the same path several times, whose transparent
+// fills would add up. Each territory keeps its path in its own entry, which the selection reads, and any other path is drawn once. The same
+// borders go to the last entry that still draws a territory, over the fills
+function withoutRepeatedPaths(drawings: readonly EntryDrawing[], codes: readonly (string | undefined)[]): EntryDrawing[] {
+  const drawn = new Set(drawings.flatMap(({ code, paths }) => paths.territories.filter((_, index) => codes[index] === code)))
+  const drawOnce = (d: string) => {
+    const isRepeated = drawn.has(d)
+    drawn.add(d)
+    return isRepeated ? '' : d
+  }
+  const filled = drawings.map(({ code, paths }) => ({
+    code,
+    paths: { ...paths, territories: paths.territories.map((d, index) => codes[index] === code ? d : drawOnce(d)) },
+  }))
+  const bordersEntry = new Map(filled.filter(({ paths }) => paths.territories.some(Boolean)).map(({ code, paths }) => [paths.borders, code]))
+  return filled.map(({ code, paths }) => ({ code, paths: { ...paths, borders: bordersEntry.get(paths.borders) === code ? paths.borders : '' } }))
+}
+
 // The map drawn, and the frames of its projections for the basemap, taken at the same render
 export interface RenderedMap {
   svg: SVGSVGElement
@@ -193,17 +211,21 @@ export class Cartographer {
 
     // Each territory keeps the simplification at the scale of its own entry, in the frames of the other entries too
     const { territories, mesh, source } = this.simplify(rawData, feature => customComposite.getSubProjectionData(feature.properties?.code)?.projection)
-    const codes = JSON.stringify(territories.features.map(feature => feature.properties?.code ?? null))
+    const territoryCodes = territories.features.map(feature => feature.properties?.code as string | undefined)
+    const codes = JSON.stringify(territoryCodes)
     const neighbors = this.neighborFeatures
     const drawings: EntryDrawing[] = []
     const entryNeighbors: EntryNeighbors[] = []
+    const drawnNeighbors = new Set<string>()
     for (const { code, projection } of frames) {
       const projectionId = this.parameterProvider?.getEffectiveParameters(createTerritoryCode(code)).projectionId
       const parameters = appliedParameters(projection)
       drawings.push({ code, paths: this.pathsOfEntry(code, projection, territories, mesh, { projectionId, parameters, topology: source, codes }) })
       // An entry without clipExtent would cover the other frames with its neighbors
       if (neighbors.length > 0 && projection.clipExtent()) {
-        entryNeighbors.push({ code, paths: this.neighborPathsOfEntry(code, projection, { projectionId, parameters, neighbors }) })
+        const paths = this.neighborPathsOfEntry(code, projection, { projectionId, parameters, neighbors }).filter(d => !drawnNeighbors.has(d))
+        paths.forEach(d => drawnNeighbors.add(d))
+        entryNeighbors.push({ code, paths })
       }
     }
     // An entry that leaves the composition leaves the memory of the paths
@@ -218,7 +240,7 @@ export class Cartographer {
     if (neighbors.length > 0) {
       D3MapRenderer.renderNeighbors(svg, entryNeighbors)
     }
-    D3MapRenderer.renderEntries(svg, territories, drawings, { enableTooltips: true, titleOf, fillTerritories })
+    D3MapRenderer.renderEntries(svg, territories, withoutRepeatedPaths(drawings, territoryCodes), { enableTooltips: true, titleOf, fillTerritories })
 
     return { svg, frames }
   }

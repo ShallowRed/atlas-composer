@@ -24,7 +24,7 @@ export interface TerritoryRenderOptions {
   onClick?: (feature: GeoJSON.Feature, event: MouseEvent) => void
 }
 
-/** The paths of an entry of a composite: the d of each territory of the layer through its sub-projection, empty outside its frame, and of their borders */
+/** The paths of an entry of a composite: the d of each territory of the layer through its sub-projection, empty outside its frame or when another entry draws it, and of their borders */
 export interface EntryPaths {
   territories: string[]
   borders: string
