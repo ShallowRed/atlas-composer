@@ -7,7 +7,7 @@ import type { GeoDataConfig } from '@/types'
 import type { ProjectionParameterProvider } from '@/types/projection-parameters'
 import type { ActiveTerritoryProvider, EntryProvider } from '@/types/territory'
 import { boxedGeometry, frameBox, geometryInFrame } from '@/core/frames'
-import { minWeightAt } from '@/core/geometry'
+import { islandsOfNeighbors, minWeightAt, withoutIslands } from '@/core/geometry'
 import { coversWorld, zoneBox } from '@/core/zones'
 import { GeoDataService } from '@/services/data/geo-data-service'
 import { CompositeProjection } from '@/services/projection/composite-projection'
@@ -30,11 +30,11 @@ export function samePathsKey(a: EntryPathsKey, b: EntryPathsKey): boolean {
   return a.projectionId === b.projectionId && a.parameters === b.parameters && a.topology === b.topology && a.codes === b.codes
 }
 
-// What the paths of the neighbor countries of an entry depend on: its projection and the parameters applied to it, and the collection of the neighbors
+// What the paths of the neighbor countries of an entry depend on: its projection and the parameters applied to it, and the geometries of the neighbors
 interface NeighborPathsKey {
   projectionId: string | undefined
   parameters: string
-  neighbors: readonly GeoJSON.Feature[]
+  neighbors: readonly BoxedGeometry[]
 }
 
 function sameNeighborPathsKey(a: NeighborPathsKey, b: NeighborPathsKey): boolean {
@@ -70,8 +70,18 @@ function withoutRepeatedPaths(drawings: readonly EntryDrawing[], codes: readonly
     code,
     paths: { ...paths, territories: paths.territories.map((d, index) => codes[index] === code ? d : drawOnce(d)) },
   }))
-  const bordersEntry = new Map(filled.filter(({ paths }) => paths.territories.some(Boolean)).map(({ code, paths }) => [paths.borders, code]))
-  return filled.map(({ code, paths }) => ({ code, paths: { ...paths, borders: bordersEntry.get(paths.borders) === code ? paths.borders : '' } }))
+  const withTerritory = filled.filter(({ paths }) => paths.territories.some(Boolean))
+  const lastEntryOf = (layer: 'borders' | 'claimedBorders') => new Map(withTerritory.map(({ code, paths }) => [paths[layer], code]))
+  const bordersEntry = lastEntryOf('borders')
+  const claimedEntry = lastEntryOf('claimedBorders')
+  return filled.map(({ code, paths }) => ({
+    code,
+    paths: {
+      ...paths,
+      borders: bordersEntry.get(paths.borders) === code ? paths.borders : '',
+      claimedBorders: claimedEntry.get(paths.claimedBorders) === code ? paths.claimedBorders : '',
+    },
+  }))
 }
 
 // The map drawn, and the frames of its projections for the basemap, taken at the same render
@@ -108,6 +118,8 @@ export class Cartographer {
   private neighborFeatures: readonly GeoJSON.Feature[] = []
   // The geometry of each neighbor country with its boxes, in the order of the neighbors
   private neighborGeometries: readonly BoxedGeometry[] = []
+  // The same geometries without the islands that the last render drew as territories, and the codes of these islands
+  private geometriesAroundIslands: { geometries: readonly BoxedGeometry[], codes: string } | null = null
   // The paths of the neighbor countries of each entry at its last render, with the key that gave them
   private neighborPaths = new Map<string, { key: NeighborPathsKey, paths: string[] }>()
 
@@ -137,6 +149,21 @@ export class Cartographer {
     this.neighborFeatures = features
     // Frozen, the array stays out of the reactive proxy of the store that holds the cartographer, which would wrap each coordinate read at each render
     this.neighborGeometries = Object.freeze(features.map(feature => boxedGeometry(feature.geometry)))
+    this.geometriesAroundIslands = null
+  }
+
+  private neighborGeometriesAround(territories: readonly GeoJSON.Feature[]): readonly BoxedGeometry[] {
+    const islands = islandsOfNeighbors(this.neighborFeatures, territories)
+    if (islands.length === 0) {
+      return this.neighborGeometries
+    }
+    const codes = JSON.stringify(islands.map(({ properties }) => properties?.code))
+    if (this.geometriesAroundIslands?.codes !== codes) {
+      const around = withoutIslands(this.neighborFeatures, islands)
+      const geometries = this.neighborGeometries.map((boxed, index) => around[index] === this.neighborFeatures[index] ? boxed : boxedGeometry(around[index]!.geometry))
+      this.geometriesAroundIslands = { geometries: Object.freeze(geometries), codes }
+    }
+    return this.geometriesAroundIslands.geometries
   }
 
   async init(): Promise<Result<void, GeoDataError>> {
@@ -213,7 +240,7 @@ export class Cartographer {
     const { territories, mesh, source } = this.simplify(rawData, feature => customComposite.getSubProjectionData(feature.properties?.code)?.projection)
     const territoryCodes = territories.features.map(feature => feature.properties?.code as string | undefined)
     const codes = JSON.stringify(territoryCodes)
-    const neighbors = this.neighborFeatures
+    const neighbors = this.neighborGeometriesAround(rawData.features)
     const drawings: EntryDrawing[] = []
     const entryNeighbors: EntryNeighbors[] = []
     const drawnNeighbors = new Set<string>()
@@ -263,7 +290,7 @@ export class Cartographer {
       return kept.paths
     }
     const frame = frameBox(projection)
-    const paths = D3MapRenderer.neighborPaths(this.neighborGeometries.map(boxed => geometryInFrame(boxed, frame)), projection)
+    const paths = D3MapRenderer.neighborPaths(key.neighbors.map(boxed => geometryInFrame(boxed, frame)), projection)
     this.neighborPaths.set(code, { key, paths })
     return paths
   }

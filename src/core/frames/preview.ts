@@ -6,6 +6,7 @@ export interface CompositePreviewFrame {
   height: number
   graticulePath: string
   contoursPath: string
+  claimedPath: string
   antimeridianPath: string
   title: string
   subtitle: string

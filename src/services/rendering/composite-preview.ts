@@ -8,7 +8,7 @@ import { rectFromCorners, rectsOverlap } from '@/core/positioning'
 import { GraticuleService } from '@/services/rendering/graticule-service'
 import { presetFrames } from '@/services/rendering/preset-frames'
 
-type ContourFeature = GeoJSON.Feature<GeoJSON.Geometry, { code: string }>
+type ContourFeature = GeoJSON.Feature<GeoJSON.Geometry, { code: string, claimed?: boolean }>
 
 const LABEL_INSET_X = 6
 const LABEL_TOP_OFFSET = 13
@@ -32,7 +32,7 @@ function placeFrameLabel([[x0, y0], [x1, y1]]: Extent, overlays: readonly Canvas
 
 export function renderCompositePreview(
   config: CompositeProjectionConfig,
-  territories: GeoJSON.FeatureCollection<GeoJSON.Geometry, { code: string }>,
+  territories: GeoJSON.FeatureCollection<GeoJSON.Geometry, ContourFeature['properties']>,
   labels: ReadonlyMap<string, string>,
   projectionLabels: ReadonlyMap<string, string>,
 ): CompositePreviewScene {
@@ -67,11 +67,10 @@ export function renderCompositePreview(
 
     const path = geoPath(group.projection)
     const graticulePath = path(graticuleGeometry) ?? ''
-    const contoursPath = group.codes
-      .flatMap(code => featuresByFrame.get(code) ?? [])
-      .map(feature => path(feature))
-      .filter((d): d is string => Boolean(d))
-      .join('')
+    const contours = group.codes.flatMap(code => featuresByFrame.get(code) ?? [])
+    const pathOf = (features: readonly ContourFeature[]) => features.map(feature => path(feature) ?? '').join('')
+    const contoursPath = pathOf(contours.filter(({ properties }) => !properties.claimed))
+    const claimedPath = pathOf(contours.filter(({ properties }) => properties.claimed))
     const antimeridianPath = path(ANTIMERIDIAN_LINE) ?? ''
 
     const title = group.codes.map(code => labels.get(code) ?? code).join(' / ')
@@ -88,6 +87,7 @@ export function renderCompositePreview(
       height: y1 - y0,
       graticulePath,
       contoursPath,
+      claimedPath,
       antimeridianPath,
       title,
       subtitle,

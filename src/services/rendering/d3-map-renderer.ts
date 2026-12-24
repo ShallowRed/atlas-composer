@@ -24,10 +24,11 @@ export interface TerritoryRenderOptions {
   onClick?: (feature: GeoJSON.Feature, event: MouseEvent) => void
 }
 
-/** The paths of an entry of a composite: the d of each territory of the layer through its sub-projection, empty outside its frame or when another entry draws it, and of their borders */
+/** The paths of an entry of a composite: the d of each territory of the layer through its sub-projection, empty outside its frame or when another entry draws it, of their borders, and of the borders of the territories claimed by several states */
 export interface EntryPaths {
   territories: string[]
   borders: string
+  claimedBorders: string
 }
 
 /** An entry of a composite: its code, and its paths */
@@ -40,6 +41,10 @@ export interface EntryDrawing {
 export interface EntryNeighbors {
   code: string
   paths: readonly string[]
+}
+
+function isClaimed(feature: GeoJSON.Feature): boolean {
+  return feature.properties?.claimed === true
 }
 
 export class D3MapRenderer {
@@ -60,7 +65,12 @@ export class D3MapRenderer {
   static entryPaths(geoData: GeoJSON.FeatureCollection, projection: GeoProjection, bordersOf?: TerritoryBorders): EntryPaths {
     const path = geoPath(projection)
     const territories = geoData.features.map(feature => path(feature) || '')
-    return { territories, borders: this.bordersPath(path, geoData.features.filter((_, index) => territories[index]), bordersOf) }
+    const drawn = geoData.features.filter((_, index) => territories[index])
+    return {
+      territories,
+      borders: this.bordersPath(path, drawn.filter(feature => !isClaimed(feature)), bordersOf),
+      claimedBorders: this.bordersPath(path, drawn.filter(isClaimed), bordersOf),
+    }
   }
 
   // One group per entry, in the order of the entries, and an entry drawn later covers the fills and borders of the previous ones
@@ -76,7 +86,7 @@ export class D3MapRenderer {
         return d ? [{ feature, d }] : []
       })
       const group = select(svg).append('g').attr('class', 'entry').attr('data-entry', code)
-      this.drawTerritories(group, drawn, paths.borders, options, code)
+      this.drawTerritories(group, drawn, paths, options, code)
     }
     debug('Rendered %d territories through %d entries', geoData.features.length, entries.length)
   }
@@ -123,7 +133,7 @@ export class D3MapRenderer {
   private static drawTerritories<Parent extends SVGElement>(
     parent: Selection<Parent, unknown, null, undefined>,
     drawn: { feature: GeoJSON.Feature, d: string }[],
-    borders: string,
+    { borders, claimedBorders }: Pick<EntryPaths, 'borders' | 'claimedBorders'>,
     options: TerritoryRenderOptions,
     entry?: string,
   ): void {
@@ -144,9 +154,9 @@ export class D3MapRenderer {
       .data(features)
       .join('path')
       .attr('d', d => pathOf.get(d)!)
-      .attr('fill', fillTerritories ? getTerritoryFillColor() : 'transparent')
+      .attr('fill', d => fillTerritories ? getTerritoryFillColor(isClaimed(d)) : 'transparent')
       .attr('pointer-events', fillTerritories ? null : 'all')
-      .attr('stroke', getTerritoryStrokeColor())
+      .attr('stroke', d => getTerritoryStrokeColor(isClaimed(d)))
       .attr('stroke-width', 0)
       .attr('data-territory', d => d.properties?.code || d.properties?.INSEE_DEP || '')
       .attr('data-entry', entry ?? null)
@@ -157,11 +167,11 @@ export class D3MapRenderer {
       .attr('class', 'borders')
       .attr('pointer-events', 'none')
       .selectAll('path')
-      .data(features.length > 0 ? [borders] : [])
+      .data([{ d: borders, claimed: false }, { d: claimedBorders, claimed: true }].filter(({ d }) => d))
       .join('path')
-      .attr('d', d => d)
+      .attr('d', ({ d }) => d)
       .attr('fill', 'none')
-      .attr('stroke', getTerritoryStrokeColor())
+      .attr('stroke', ({ claimed }) => getTerritoryStrokeColor(claimed))
       .attr('stroke-width', TERRITORY_STROKE_WIDTH)
 
     if (enableTooltips) {

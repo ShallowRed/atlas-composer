@@ -5,6 +5,11 @@
   themes: light --default;
 }
 
+/* The territories claimed by several states, on the maps: 3:1 with the sea of the relief basemap */
+:root {
+  --color-claimed: color-mix(in oklch, var(--color-warning) 40%, var(--color-warning-content));
+}
+
 /* On desktop scrolling pages (outside the full-height editor shell), daisyUI keeps the scrollbar gutter under a modal
    only when its scroll-timeline check sees a scrolling page, which fails in Chromium. On < lg bottom-sheet modals,
    keeping scrollbar-gutter: auto avoids a right-edge gutter gap beside the full-width modal-box. */
