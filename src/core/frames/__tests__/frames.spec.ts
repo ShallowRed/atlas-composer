@@ -198,6 +198,7 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
   const partlyShownByPreset: Record<string, string[]> = {
     'france-inhabited-adjusted': ['FR-PF'],
     'france-inhabited-equal': ['FR-PF', 'FR-PF-2'],
+    'japan-adjusted': ['JP-RYU'],
   }
 
   // The composite projects a point with the first entry whose bounds contain it: these territories overlap an earlier entry
@@ -279,6 +280,16 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     const [[left], [right]] = geoPath(unclippedPresetProjections(presetConfig(presetId)).get(code)!).bounds(territory)
 
     expect(right - left).toBeGreaterThanOrEqual(8)
+  })
+
+  it('draws the inhabited islands of the two maps of Japan with the same sub-projections', () => {
+    const parametersOf = (presetId: string) => new Map(presetConfig(presetId).territories.map(({ code, projection }) => [code, projection]))
+    const claimed = parametersOf('japan-claimed-adjusted')
+
+    expect(presetConfig('japan-claimed-adjusted').referenceScale).toBe(presetConfig('japan-inhabited-equal').referenceScale)
+    for (const [code, projection] of parametersOf('japan-inhabited-equal')) {
+      expect(claimed.get(code), code).toEqual(projection)
+    }
   })
 
   it('merges shared frames, excludes an empty frame, clamps Portugal and sorts by descending area', () => {

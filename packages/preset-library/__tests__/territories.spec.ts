@@ -38,7 +38,7 @@ const LEFT_OUT_AT_10M: Record<string, Record<string, number>> = {
   'europe': { 'IT': 2, 'PT-30': 2, 'ES': 3, 'FR-PF': 1, 'FR-NC': 1, 'NO': 1, 'GB': 2 },
   'fiji': {},
   'france': { 'FR-PF': 1, 'FR-NC': 1, 'FR-TF': 7 },
-  'japan': { 'JP-RYU': 4, 'JP-OGA': 9, 'JP-MAIN': 4 },
+  'japan': { 'JP-OGA': 6 },
   'macaronesia': { 'PT-30': 2, 'ES-CONT': 3 },
   'malaysia': {},
   'new-zealand': { 'NZ-CIT': 1, 'NZ-MAIN': 2 },
@@ -53,6 +53,7 @@ const LEFT_OUT_AT_10M: Record<string, Record<string, number>> = {
 // The territories whose islands Natural Earth draws at 10m only
 const DRAWN_AT_10M_ONLY: Record<string, string[]> = {
   brazil: ['BR-FN', 'BR-SPP', 'BR-TMV'],
+  japan: ['JP-SEN', 'JP-DOK'],
 }
 
 const registry = JSON.parse(readFileSync('configs/atlas-registry.json', 'utf8')) as { atlases: Array<{ id: string, configPath: string }> }
@@ -246,6 +247,12 @@ describe('buildTerritories', () => {
     for (const territory of collection.features) {
       expect(geoArea(territory)).toBeLessThanOrEqual(2 * Math.PI)
     }
+  })
+
+  it('marks the territories claimed by several states, and no other', () => {
+    const { collection } = buildTerritories(atlasConfig('japan'), naturalEarth('50m'))
+
+    expect(collection.features.filter(({ properties }) => 'claimed' in properties).map(({ properties }) => [properties.code, properties.claimed])).toEqual([['JP-KUR', true]])
   })
 
   it('leaves out of the world a feature without id and an id without name, and names them', () => {

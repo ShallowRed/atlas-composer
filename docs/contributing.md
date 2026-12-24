@@ -25,7 +25,7 @@ Presets are `composite-custom` JSON files in `configs/presets/<atlas>/<id>.json`
 
 The ID of a preset is `<atlas>-<territories>-<scale>`:
 
-- `<territories>` names the rule that chose the territories, when the atlas has others: `inhabited` for the territories with a permanent population, `departments` for the departments of France. The description names a territory left out without a rule.
+- `<territories>` names the rule that chose the territories, when the atlas has others: `inhabited` for the territories with a permanent population, `departments` for the departments of France, `claimed` for the inhabited territories and those that several states claim. The description names a territory left out without a rule.
 - `<scale>` is `equal` when the scale of each territory is between 0.9 and 1.1 times that of the largest territory of the largest frame, and `adjusted` otherwise. `src/core/frames/__tests__/frames.spec.ts` measures it on the coasts.
 - Two presets with the same territories and the same scale end with the place of their insets, as in `europe-adjusted-west`.
 
@@ -80,13 +80,15 @@ guyane
 
 Territory `extraction` rules (`configs/schemas/atlas.schema.json`):
 
-- `extractFrom` targets a parent territory `id`. With `polygonIndices`, it extracts those 0-based polygons from the 50m topology; without `polygonIndices`, it extracts remaining polygons whose first ring fits inside `bounds` (0.1° tolerance, supporting antimeridian boxes where `minLon > maxLon`). Unmatched polygons stay in the parent.
+- `extractFrom` targets the Natural Earth `id` of the parent country. With `polygonIndices`, it extracts those 0-based polygons from the 50m topology; without `polygonIndices`, it extracts remaining polygons whose first ring fits inside `bounds` (0.1° tolerance, supporting antimeridian boxes where `minLon > maxLon`). A polygon that fits the `bounds` of several territories goes to the first one in the list. Unmatched polygons stay in the parent, or are left out when the parent is not a territory of the atlas: an atlas can take islands from a country that it does not show, which the editor then draws as a neighbor, without the islands that the map draws.
 - `duplicateFrom` runs after extraction and copies a built territory's geometry by `id` or `code`.
 - `pnpm geodata:lookup` and `pnpm geodata:analyze` default to 50m so reported indices match `polygonIndices`.
 
+Set `claimed: true` on a territory that several states claim: the maps of the app draw it in the color `--color-claimed` of `src/styles.css`.
+
 See [packages/preset-library/README.md](../packages/preset-library/README.md#atlases) for how `buildTerritories` maps 10m and 110m polygons onto 50m rules.
 
-`configs/coastlines.json` holds the coasts of the territories made of islands smaller than 20,000 km² together, which replace the polygons of Natural Earth at 10m: Natural Earth draws some small islands several kilometers away from their place. The coasts of `BR-SPP` and `FJ-CR` do so at every resolution (`atEveryResolution`). `pnpm geodata:coastlines` writes the file from [USGS Global Islands](https://doi.org/10.5066/P91ZCSGM), OpenStreetMap (`BR-SPP`, `FJ-CR`) and Natural Earth (the islands that the USGS lacks or draws incompletely). `FR-MF`, `TK` and `CL-JF` stay with Natural Earth: the first has a land border, and the service holds the main islands of the two others under another license than the coasts of the USGS. The script calls the services of the USGS and of OpenStreetMap, so run it by hand and commit the file:
+`configs/coastlines.json` holds the coasts of the territories made of islands smaller than 20,000 km² together, which replace the polygons of Natural Earth at 10m: Natural Earth draws some small islands several kilometers away from their place. The coasts of `BR-SPP`, `FJ-CR` and `JP-DOK` do so at every resolution (`atEveryResolution`). `pnpm geodata:coastlines` writes the file from [USGS Global Islands](https://doi.org/10.5066/P91ZCSGM), OpenStreetMap (`BR-SPP`, `FJ-CR`, `JP-DOK`) and Natural Earth (the islands that the USGS lacks or draws incompletely). `FR-MF`, `TK` and `CL-JF` stay with Natural Earth: the first has a land border, and the service holds the main islands of the two others under another license than the coasts of the USGS. The script calls the services of the USGS and of OpenStreetMap, so run it by hand and commit the file:
 
 - Add a territory to `TERRITORIES` in `scripts/dev/fetch-coastlines.ts` with its Natural Earth country and the zone that holds its islands, then run `pnpm geodata:coastlines <code>`. Without a code, the script writes every territory.
 - Check that the log gives the territory its islands and leaves those of a neighbor to the neighbor, then run `pnpm test`, which names the bounds and the frames that the new coast exceeds.

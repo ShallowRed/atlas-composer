@@ -11,7 +11,9 @@
 // territories that the commit "fix(atlases): cover every coast and center the prince edward islands" changes, produced on
 // that commit, the points of the territories that the commit
 // "feat(geodata): give the island territories the coast of the usgs" changes, produced on that commit, and those of FJ-CR
-// and BR-SPP, produced on the commit "feat(presets): enlarge ceva-i-ra and saint peter and saint paul";
+// and BR-SPP, produced on the commit "feat(presets): enlarge ceva-i-ra and saint peter and saint paul",
+// and the points of JP-SEN, JP-RYU, JP-KUR and JP-DOK in the japan/composite-custom key, produced on the commit
+// "feat(presets): add the inhabited and the claimed islands of japan";
 // regenerate a key only on the commit that produced it.
 import type { Point } from '@/__tests__/composite-utils'
 import type { AtlasId } from '@/types/branded'

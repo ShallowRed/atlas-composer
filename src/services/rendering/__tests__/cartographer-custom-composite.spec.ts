@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { boundsPolygon, openAtlasWithCartographer, openFreeWorldWithCartographer } from '@/__tests__/composite-utils'
 import { readAtlasContours, readPresetFiles } from '@/__tests__/test-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
-import { minWeightAt, neighborCountries } from '@/core/geometry'
+import { islandsOfNeighbors, minWeightAt, neighborCountries, withoutIslands } from '@/core/geometry'
 import { WORLD_BOX } from '@/core/zones'
 import { Cartographer, samePathsKey } from '@/services/rendering/cartographer-service'
 import { D3MapRenderer } from '@/services/rendering/d3-map-renderer'
@@ -328,6 +328,8 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
 
   it('draws the neighbors of each framed entry through its sub-projection, in a group under the entries that the pointer ignores', async () => {
     const svg = await render()
+    const territories = readAtlasContours(atlasId, '10m').features.filter(({ properties }) => framedEntries().some(({ code }) => code === properties?.code))
+    const around = withoutIslands(neighbors, islandsOfNeighbors(neighbors, territories))
     const layer = svg.querySelector(':scope > g.world-layer')!
     const children = [...svg.children]
 
@@ -338,7 +340,7 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
     const drawn: string[] = []
     for (const [index, { projection }] of framedEntries().entries()) {
       // A frame that several entries share shows the neighbors once
-      const expected = neighbors.map(feature => geoPath(projection)(feature)).filter(d => d !== null && !drawn.includes(d))
+      const expected = around.map(feature => geoPath(projection)(feature)).filter(d => d !== null && !drawn.includes(d))
       expect([...groups[index]!.querySelectorAll('path')].map(path => path.getAttribute('d'))).toEqual(expected)
       drawn.push(...expected as string[])
     }
@@ -391,13 +393,13 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
     expect(others(after)).toEqual(others(before))
   })
 
-  // A checked territory changes the codes of the layer, which the neighbors do not depend on
+  // A checked territory changes the codes of the layer, which the neighbors depend on for an island of a neighbor country only
   it('keeps the neighbors of each entry when a territory is unchecked', async () => {
     await render()
     const view = useViewStore()
     const checked = [...view.activeTerritoryCodes]
     const spy = vi.spyOn(D3MapRenderer, 'neighborPaths')
-    view.setActiveTerritories(checked.slice(1))
+    view.setActiveTerritories(checked.slice(0, -1))
     await render()
     const computed = spy.mock.calls.length
     spy.mockRestore()
@@ -421,6 +423,40 @@ describe('neighbor countries traced in the frames of the custom composite of fra
 
     expect(traced).toHaveLength(framedEntriesOf(cartographer).length)
     expect(Math.min(...traced)).toBeLessThan(neighbors.length)
+  })
+})
+
+describe('claimed territories of the custom composite of japan-claimed-adjusted', () => {
+  afterAll(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('draws once the borders of each frame and those of its claimed territories', async () => {
+    const { cartographer } = await openPresetWithNeighbors('japan-claimed-adjusted', 'japan' as AtlasId)
+    const { svg } = await cartographer.render(neighborsRenderOptions)
+    const borders = [...svg.querySelectorAll('g.borders path')].map(path => path.getAttribute('d'))
+    const entriesWithBorders = [...svg.querySelectorAll('g.entry')].filter(entry => entry.querySelector('g.borders path')).map(entry => entry.getAttribute('data-entry'))
+
+    expect(new Set(borders).size).toBe(borders.length)
+    // One entry for the frame of Honshu, Hokkaido and the Southern Kurils, which has both borders
+    expect(borders).toHaveLength(entriesWithBorders.length + 1)
+  })
+
+  it('draws the Southern Kurils with Russia while their territory is unchecked', async () => {
+    const { cartographer, neighbors } = await openPresetWithNeighbors('japan-claimed-adjusted', 'japan' as AtlasId)
+    const kurils = createTerritoryCode('JP-KUR')
+    const russia = neighbors.find(({ properties }) => properties?.id === '643')!
+    const drawsWholeRussia = async () => {
+      const { svg } = await cartographer.render(neighborsRenderOptions)
+      const { projection } = cartographer.customComposite!.getSubProjectionData('JP-MAIN')!
+      return [...svg.querySelectorAll('g.world[data-entry="JP-MAIN"] path')].some(path => path.getAttribute('d') === geoPath(projection)(russia))
+    }
+
+    expect(await drawsWholeRussia()).toBe(false)
+    useViewStore().removeTerritoryFromComposite(kurils)
+    expect(await drawsWholeRussia()).toBe(true)
+    useCompositionStore().addTerritoryToComposite(kurils)
+    expect(await drawsWholeRussia()).toBe(false)
   })
 })
 

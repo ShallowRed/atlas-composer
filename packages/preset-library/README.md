@@ -94,12 +94,12 @@ import coastlines from '@atlas-composer/preset-library/coastlines' with { type: 
 const source = createNaturalEarthSource(countries10m, '10m', countries50m, coastlines)
 ```
 
-A coast replaces the geometry of its territory at `10m`. Those of `FJ-CR` and `BR-SPP`, whose `atEveryResolution` is true, do so at every resolution: Natural Earth draws these islets more than 5 km away from their place. `fiji-adjusted` and `brazil-adjusted` enlarge them, so compose these two presets with the coasts: without them, the frame of `FJ-CR` is empty, and that of `BR-SPP` too at `10m`.
+A coast replaces the geometry of its territory at `10m`. Those of `FJ-CR`, `BR-SPP` and `JP-DOK`, whose `atEveryResolution` is true, do so at every resolution: Natural Earth draws the first two more than 5 km away from their place, and the third as a triangle, at `10m` only. `fiji-adjusted`, `brazil-adjusted` and `japan-claimed-adjusted` enlarge them, so compose these three presets with the coasts: without them, the frame of `FJ-CR` is empty, that of `BR-SPP` too at `10m`, and that of `JP-DOK` shows the triangle, or is empty at the other resolutions.
 
 Each feature names its `code` and its `sources`:
 
 - `USGS`: [Global Islands](https://doi.org/10.5066/P91ZCSGM), U.S. Geological Survey, in the public domain. Islands of 0.2 km² and more, drawn from satellite images of 2014 and simplified.
-- `OpenStreetMap`: `BR-SPP` and `FJ-CR`, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+- `OpenStreetMap`: `BR-SPP`, `FJ-CR` and `JP-DOK`, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - `Natural Earth`: the islands that the USGS lacks or draws incompletely in `FJ-MAIN`, `FR-PF` and `MT`, in the public domain.
 
 ## License
