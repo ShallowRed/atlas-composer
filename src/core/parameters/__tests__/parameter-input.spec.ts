@@ -66,9 +66,10 @@ describe('step of an axis', () => {
 })
 
 describe('controls of the composition', () => {
-  it('accepts any canvas length from 1 px, in whole pixels', () => {
+  it('keeps a canvas length between 1 and 10,000 px, in whole pixels', () => {
     expect(toDomain(0, CANVAS_LENGTH_CONTROL.domain, CANVAS_LENGTH_CONTROL.format)).toBe(1)
-    expect(toDomain(12000.4, CANVAS_LENGTH_CONTROL.domain, CANVAS_LENGTH_CONTROL.format)).toBe(12000)
+    expect(toDomain(1200.4, CANVAS_LENGTH_CONTROL.domain, CANVAS_LENGTH_CONTROL.format)).toBe(1200)
+    expect(toDomain(12000, CANVAS_LENGTH_CONTROL.domain, CANVAS_LENGTH_CONTROL.format)).toBe(10000)
   })
 
   it.each([700, 1070, 2700, 4800])('gives back the reference scale %s after up then down', (value) => {

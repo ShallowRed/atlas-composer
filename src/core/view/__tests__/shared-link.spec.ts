@@ -85,7 +85,7 @@ describe('proposal in a shared link', () => {
     expect(parseSharedLink({ proposal: 'JP-MAIN', arrangement: 'circle', scaleMode: 'huge' }).proposal).toMatchObject({ arrangement: 'insets-right', scaleMode: 'readable' })
   })
 
-  it.each(['0x500', '960x4001', '960', 'wide'])('ignores the canvas %s', (canvas) => {
+  it.each(['0x500', '960x10001', '960', 'wide'])('ignores the canvas %s', (canvas) => {
     expect(parseSharedLink({ proposal: 'JP-MAIN', canvas }).proposal).not.toHaveProperty('canvas')
   })
 

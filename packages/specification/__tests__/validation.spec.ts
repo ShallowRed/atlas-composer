@@ -84,6 +84,15 @@ describe('validateConfig', () => {
     expect(validateConfig(config).valid).toBe(false)
   })
 
+  it.each(['width', 'height'] as const)('accepts a canvas %s of 10,000 pixels and refuses one more', (side) => {
+    const config = structuredClone(minimal)
+    config.canvasDimensions[side] = 10000
+    expect(validateConfig(config).valid).toBe(true)
+
+    config.canvasDimensions[side] = 10001
+    expect(validateConfig(config).valid).toBe(false)
+  })
+
   it('accepts bounds across the antimeridian and on the edges of the globe', () => {
     const config = structuredClone(minimal)
     config.territories.push({ ...structuredClone(config.territories[0]), code: 'FR-MQ', bounds: [[170, -90], [-170, 90]] })
