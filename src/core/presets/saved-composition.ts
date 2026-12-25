@@ -1,6 +1,12 @@
+import type { CompositeProjectionConfig } from '@atlas-composer/specification'
+import type { ImportError } from '@/core/types/errors'
+import type { Result } from '@/core/types/result'
 import type { AtlasId } from '@/types/branded'
-import { getAtlasConfigPath } from '@/core/atlases/registry'
+import { getAtlasConfig, getAtlasConfigPath } from '@/core/atlases/registry'
+import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
+import { ok } from '@/core/types/result'
 import { isZoneCode } from '@/core/zones'
+import { readCompositionFile } from './composite-config'
 
 const SAVED_COMPOSITION_MAX_AGE_DAYS = 30
 const DAY = 24 * 60 * 60 * 1000
@@ -58,4 +64,13 @@ export function parseSavedComposition(text: string, now: number): ParsedSavedCom
     return { state: 'unreadable', atlasId, date }
   }
   return { state: 'readable', value, atlasId, date, tracedZoneCount: countTracedZones(value) }
+}
+
+/**
+ * Gives the JSON text of a file, unless the editor would refuse to reopen it, for example when a placement gives NaN, which JSON writes as null.
+ */
+export function reopenableText(file: CompositeProjectionConfig): Result<string, ImportError> {
+  const text = JSON.stringify(file)
+  const read = readCompositionFile(JSON.parse(text), { atlasConfig: getAtlasConfig(file.metadata.atlasId as AtlasId), canvasDimensions: DEFAULT_CANVAS_DIMENSIONS })
+  return read.ok ? ok(text) : read
 }

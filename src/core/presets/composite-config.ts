@@ -17,6 +17,9 @@ export interface CompositeConfigContext {
   canvasDimensions: CanvasDimensions
 }
 
+// The largest composition file that the editor reads, from a file or from a link
+export const MAX_COMPOSITION_FILE_SIZE_IN_MB = 10
+
 type RawObject = Record<string, unknown>
 
 const FAMILIES: ReadonlySet<unknown> = new Set(PROJECTION_FAMILIES)

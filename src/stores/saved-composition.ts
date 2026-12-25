@@ -5,10 +5,7 @@ import type { AtlasId } from '@/types/branded'
 
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
-import { getAtlasConfig } from '@/core/atlases/registry'
-import { readCompositionFile } from '@/core/presets'
-import { parseSavedComposition } from '@/core/presets/saved-composition'
-import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
+import { parseSavedComposition, reopenableText } from '@/core/presets/saved-composition'
 import { err } from '@/core/types/result'
 import { readSavedComposition, removeSavedComposition, writeSavedComposition } from '@/services/storage/saved-composition'
 import { useGeoDataStore } from '@/stores/geoData'
@@ -39,15 +36,13 @@ function withoutDate({ metadata: { exportDate: _date, ...metadata }, ...file }: 
   return JSON.stringify({ ...file, metadata })
 }
 
-// Writes the file unless the next opening would refuse it, for example when a placement gives NaN, which JSON writes as null
 function writeReadable(file: CompositeProjectionConfig): Result<void, StorageError> {
-  const text = JSON.stringify(file)
-  const read = readCompositionFile(JSON.parse(text), { atlasConfig: getAtlasConfig(file.metadata.atlasId as AtlasId), canvasDimensions: DEFAULT_CANVAS_DIMENSIONS })
-  if (!read.ok) {
-    debug('Composition that the editor would not reopen: %O', read.error)
+  const text = reopenableText(file)
+  if (!text.ok) {
+    debug('Composition that the editor would not reopen: %O', text.error)
     return err({ code: 'STORAGE_WRITE_FAILED', quotaExceeded: false })
   }
-  return writeSavedComposition(text)
+  return writeSavedComposition(text.value)
 }
 
 // The composition of the editor in the browser storage. src/stores/composition.ts imports it for the openings,
