@@ -681,7 +681,7 @@ export const useCompositionStore = defineStore('composition', () => {
 
   // The applied state is the state that the editor's Reset all returns to, unless it holds another one. The proposal is the one
   // that the state holds, from a resumed file, or else the given one, null for a preset or an imported file.
-  // The zones of a layout of the registry come back with a link, unlike the zones of a file or of a proposal
+  // The zones of a layout of the registry come back when it opens again, unlike the zones of a file or of a proposal
   function applyCompositionState(
     state: CompositionState,
     { proposal = null, fromLayout = false, presetId = null }: { proposal?: CompositionProposal | null, fromLayout?: boolean, presetId?: PresetId | null } = {},

@@ -8,7 +8,6 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { changeScale, currentAtlas, refuseWritings, SAVED_COMPOSITION_KEY, savedText, startEditor } from '@/__tests__/composite-utils'
 import App from '@/App.vue'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
-import { useUrlState } from '@/composables/useUrlState'
 import { err, ok } from '@/core/types/result'
 import { packComposition } from '@/core/view'
 import i18n from '@/i18n'
@@ -170,7 +169,7 @@ describe('the saved composition on the page of the editor', () => {
       expect(router.currentRoute.value.fullPath).toBe('/atlas?atlas=france')
     })
 
-    it('holds the zone of a layout once the composition is resumed, and no confirmation counts it', async () => {
+    it('gives the zone of a layout back as such once the composition is resumed, and no confirmation counts it', async () => {
       await openPage('/?atlas=europe')
       changeScale(1.2)
       await elapse(DELAY)
@@ -178,8 +177,7 @@ describe('the saved composition on the page of the editor', () => {
       await openPage()
 
       expect(currentAtlas()).toBe(EUROPE)
-      const link = page!.findComponent(MapView).vm.$.appContext.app.runWithContext(() => useUrlState().serializeState())
-      expect(link.t).toContain('ZZ-1')
+      expect(useCompositionEntriesStore().layoutZoneCodes).toEqual(['ZZ-1'])
       expect(await useCompositionLossGuard().confirmLoss('Opening this atlas')).toBe(true)
     })
   })

@@ -117,9 +117,7 @@
   "share": {
     "button": "Partager",
     "copied": "Copié",
-    "error": "Échec de la copie",
-    "withoutZones": "Le lien ne contient pas les zones tracées.",
-    "copiedWithoutZones": "Copié, sans les zones tracées"
+    "error": "Échec de la copie"
   },
   "presets": {
     "label": "Mise en page prédéfinie",

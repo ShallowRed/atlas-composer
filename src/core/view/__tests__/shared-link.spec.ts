@@ -1,7 +1,5 @@
-import type { SharedLink } from '../shared-link'
-import type { AtlasId, PresetId } from '@/types/branded'
 import { describe, expect, it } from 'vitest'
-import { parseSharedLink, serializeSharedLink } from '../shared-link'
+import { parseSharedLink, sharedLinkAddress } from '../shared-link'
 
 describe('parseSharedLink', () => {
   it('reads the atlas and the territories of a link, and ignores the values of the removed views', () => {
@@ -63,6 +61,12 @@ describe('composition in a shared link', () => {
     expect(parseSharedLink({ atlas: 'france', ...EARLIER }, '#composition=eJyrVg')).toEqual({ atlas: 'france', territories: new Map(), packedComposition: 'eJyrVg' })
   })
 
+  it('is read back from the address of the link', () => {
+    const { searchParams, hash } = new URL(sharedLinkAddress('japan', 'eJyr-_g'), 'https://example.org/atlas-composer/')
+
+    expect(parseSharedLink(Object.fromEntries(searchParams), hash)).toEqual({ atlas: 'japan', territories: new Map(), packedComposition: 'eJyr-_g' })
+  })
+
   it('stays without a known atlas', () => {
     expect(parseSharedLink({}, '#composition=eJyrVg')).toEqual({ territories: new Map(), packedComposition: 'eJyrVg' })
   })
@@ -72,25 +76,13 @@ describe('composition in a shared link', () => {
   })
 })
 
-describe('serializeSharedLink', () => {
-  it('writes a query that parseSharedLink reads back', () => {
-    const link: SharedLink = {
-      atlas: 'france' as SharedLink['atlas'],
-      territories: new Map([['FR-MET', { scale: 1.5, translation: [12, -4] }], ['FR-RE', { scale: 2 }]]),
-    }
-
-    expect(parseSharedLink(serializeSharedLink(link))).toEqual(link)
-  })
-})
-
 describe('proposal in a shared link', () => {
   const PROPOSAL = { proposal: 'JP-MAIN,JP-RYU', proposalVersion: '3', added: 'JP-OGA', arrangement: 'insets-bottom', scaleMode: 'uniform', canvas: '1200x600' }
 
-  it('reads the composed and the added territories, the options and the canvas, and writes them back', () => {
+  it('reads the composed and the added territories, the options and the canvas', () => {
     const link = parseSharedLink(PROPOSAL)
 
     expect(link.proposal).toEqual({ codes: ['JP-MAIN', 'JP-RYU'], added: ['JP-OGA'], arrangement: 'insets-bottom', scaleMode: 'uniform', canvas: { width: 1200, height: 600 } })
-    expect(serializeSharedLink(link)).toEqual(PROPOSAL)
   })
 
   it('counts once a territory added twice or already composed', () => {
@@ -145,23 +137,5 @@ describe('preset in a shared link', () => {
 
   it('rejects both atlas and preset when atlas is unknown', () => {
     expect(parseSharedLink({ atlas: 'nowhere', preset: 'france-departments-equal' })).toEqual({ territories: new Map() })
-  })
-
-  it('round-trips atlas, preset and territories, and omits preset when a proposal is present', () => {
-    const link: SharedLink = {
-      atlas: 'france' as AtlasId,
-      preset: 'france-inhabited-equal' as PresetId,
-      territories: new Map([['FR-MET', { scale: 1.2, translation: [10, -5] }]]),
-    }
-
-    const query = serializeSharedLink(link)
-    expect(query.preset).toBe('france-inhabited-equal')
-    expect(parseSharedLink(query)).toEqual(link)
-
-    const withProposal: SharedLink = {
-      ...link,
-      proposal: { codes: ['FR-MET'], added: [], arrangement: 'insets-right', scaleMode: 'readable' },
-    }
-    expect(serializeSharedLink(withProposal).preset).toBeUndefined()
   })
 })

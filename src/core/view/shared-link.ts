@@ -5,7 +5,7 @@ import { findPresetById, getAtlasConfigPath } from '@/core/atlases/registry'
 import { CANVAS_LENGTH_CONTROL } from '@/core/parameters/composition-controls'
 import { knownProposalOptions } from '@/core/territories/proposal'
 
-export interface SharedLinkTerritory {
+interface SharedLinkTerritory {
   scale?: number
   translation?: [number, number]
 }
@@ -137,43 +137,8 @@ export function parseSharedLink(query: Record<string, unknown>, fragment = ''): 
   return link
 }
 
-// The query of a shared link, which parseSharedLink reads back
-export function serializeSharedLink(link: SharedLink): Record<string, string> {
-  const query: Record<string, string> = {}
-  if (link.atlas !== undefined) {
-    query.atlas = link.atlas
-  }
-  if (link.preset !== undefined && !link.proposal) {
-    query.preset = link.preset
-  }
-
-  const settings: Record<string, number> = {}
-  for (const [code, { scale }] of link.territories) {
-    if (scale !== undefined) {
-      settings[`s_${code}`] = scale
-    }
-  }
-  for (const [code, { translation }] of link.territories) {
-    if (translation) {
-      [settings[`tx_${code}`], settings[`ty_${code}`]] = translation
-    }
-  }
-  if (Object.keys(settings).length > 0) {
-    query.t = JSON.stringify(settings)
-  }
-
-  if (link.proposal) {
-    const { codes, added, arrangement, scaleMode, canvas } = link.proposal
-    query.proposal = codes.join(',')
-    query.proposalVersion = PROPOSAL_VERSION
-    if (added.length > 0) {
-      query.added = added.join(',')
-    }
-    query.arrangement = arrangement
-    query.scaleMode = scaleMode
-    if (canvas) {
-      query.canvas = `${canvas.width}x${canvas.height}`
-    }
-  }
-  return query
+// The end of the address of a shared link, which parseSharedLink reads back. The browser does not send the fragment to the server of the site,
+// which refuses a long address
+export function sharedLinkAddress(atlasId: string, packedComposition: string): string {
+  return `?atlas=${atlasId}${COMPOSITION_FRAGMENT}${packedComposition}`
 }

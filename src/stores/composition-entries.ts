@@ -39,7 +39,7 @@ export const useCompositionEntriesStore = defineStore('compositionEntries', () =
 
   function renameEntry(code: string, name: CompositionEntry['name']) {
     entries.value = entries.value.map(entry => entry.code === code ? { ...entry, name } : entry)
-    // A renamed zone has a name that no link holds
+    // The person loses a renamed zone when another layout opens, as a traced one
     layoutZoneCodes.value = layoutZoneCodes.value.filter(zone => zone !== code)
   }
 
@@ -49,7 +49,7 @@ export const useCompositionEntriesStore = defineStore('compositionEntries', () =
   }
 
   const zoneCodes = computed(() => entries.value.map(({ code }) => code).filter(isZoneCode))
-  // The zones traced by the person, which no link holds and which the saved composition gives back
+  // The zones traced or renamed by the person, which no layout gives back
   const tracedZoneCodes = computed(() => zoneCodes.value.filter(code => !layoutZoneCodes.value.includes(code)))
 
   // The entries with the translated name of the catalogue for a code that it declares, which the composite reads at each build

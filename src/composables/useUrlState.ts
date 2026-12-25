@@ -1,69 +1,37 @@
-import type { SharedLinkTerritory } from '@/core/view'
-import type { TerritoryCode } from '@/types'
-import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { useActionCount } from '@/composables/useActionCount'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
-import { parameterRegistry } from '@/core/parameters'
-import { parseSharedLink, serializeSharedLink } from '@/core/view'
-import { isZoneCode } from '@/core/zones'
+import { reopenableText } from '@/core/presets/saved-composition'
+import { packComposition, parseSharedLink, sharedLinkAddress } from '@/core/view'
 import i18n from '@/i18n'
-import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
-import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
-import { useParameterStore } from '@/stores/parameters'
-import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useSavedCompositionStore } from '@/stores/saved-composition'
+import { useUIStore } from '@/stores/ui'
 import { logger } from '@/utils/logger'
 
 const debug = logger.vue.composable
 
+// Firefox has no ClipboardItem before its version 127, and Chrome refuses the promise of a string before its version 133
+async function writeToClipboard(text: Promise<string>): Promise<void> {
+  if (typeof ClipboardItem === 'undefined') {
+    await navigator.clipboard.writeText(await text)
+    return
+  }
+  await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then(value => new Blob([value], { type: 'text/plain' })) })])
+}
+
 export function useUrlState() {
   const route = useRoute()
   const router = useRouter()
-  const atlasStore = useAtlasStore()
   const compositionStore = useCompositionStore()
-  const parameterStore = useParameterStore()
   const geoDataStore = useGeoDataStore()
-  const presetDefaults = usePresetDefaultsStore()
-  const entriesStore = useCompositionEntriesStore()
   const savedComposition = useSavedCompositionStore()
+  const uiStore = useUIStore()
   const { countAction } = useActionCount()
   const { confirmLoss, answer } = useCompositionLossGuard()
   let isAskingToOpen = false
-
-  function serializeState() {
-    debug('Serializing state...')
-
-    const defaultScale = parameterRegistry.getDefaultValue('scaleMultiplier')
-
-    // The preset gives values that differ from the default values of the registry: the link writes each territory
-    const territories = new Map<string, SharedLinkTerritory>()
-    // The link opens the layout of the atlas: a zone that this layout gives takes its scale and its position from the link
-    const linkedCodes = [...geoDataStore.filteredTerritories.map(territory => territory.code as TerritoryCode), ...entriesStore.layoutZoneCodes]
-    for (const code of linkedCodes) {
-      const scale = parameterStore.getTerritoryParameters(code).scaleMultiplier ?? defaultScale
-      const { x, y } = parameterStore.getTerritoryTranslation(code)
-      territories.set(code, { scale, translation: [x, y] })
-    }
-
-    // The link of a proposal holds its territories, active or not, its options and the canvas on which it was composed
-    const { proposal } = presetDefaults
-    // A traced zone has no geometry that a link could reopen: the link of the free world holds no proposal
-    const codes = proposal?.codes.filter(code => !isZoneCode(code)) ?? []
-    const added = proposal?.additions.filter(code => !isZoneCode(code)) ?? []
-    const sharedProposal = proposal && codes.length + added.length > 0
-      ? { codes, added, arrangement: proposal.arrangement, scaleMode: proposal.scaleMode, canvas: presetDefaults.referenceCanvas().dimensions }
-      : undefined
-    return serializeSharedLink({
-      atlas: atlasStore.selectedAtlasId,
-      preset: presetDefaults.presetId ?? undefined,
-      territories,
-      proposal: sharedProposal,
-    })
-  }
 
   function readSharedLink() {
     return parseSharedLink(route.query, route.hash)
@@ -110,16 +78,24 @@ export function useUrlState() {
     }
   }
 
-  const shareableUrl = computed(() => {
-    const state = serializeState()
-    const url = new URL(window.location.origin + window.location.pathname)
-    url.search = new URLSearchParams(state).toString()
-    return url.toString()
-  })
+  // The link holds the file that the browser storage keeps, so that it reopens the same composition.
+  // The browser accepts the writing during the click only, before the compression ends
+  async function copyShareableUrl(): Promise<boolean> {
+    const exported = geoDataStore.exportConfiguration()
+    if (!exported.ok) {
+      uiStore.showErrorToast(exported.error, 5000)
+      return false
+    }
+    const text = reopenableText(exported.value)
+    if (!text.ok) {
+      debug('Composition that the editor would not reopen: %O', text.error)
+      return false
+    }
 
-  async function copyShareableUrl() {
+    const { atlasId } = exported.value.metadata
     try {
-      await navigator.clipboard.writeText(shareableUrl.value)
+      await writeToClipboard(packComposition(text.value)
+        .then(packed => `${window.location.origin}${window.location.pathname}${sharedLinkAddress(atlasId, packed)}`))
       countAction({ name: 'link-copied' })
       return true
     }
@@ -130,7 +106,6 @@ export function useUrlState() {
   }
 
   return {
-    serializeState,
     readSharedLink,
     openFromAddress,
     openChangedAddress,

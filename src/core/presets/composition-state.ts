@@ -98,7 +98,7 @@ export function compositionStateFromConfig(config: CompositeProjectionConfig, { 
   }
 }
 
-// The file of the export dialog, without the reference, the zones of a layout and the preset, which the saved composition alone keeps
+// The file of the export dialog, without the reference, the zones of a layout and the preset, which the saved composition and the links keep
 export function exportedFile(config: CompositeProjectionConfig): CompositeProjectionConfig {
   const { editor, ...file } = config
   if (!editor) {

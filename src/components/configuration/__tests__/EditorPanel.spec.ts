@@ -203,12 +203,4 @@ describe('editor panel', () => {
     await flushPromises()
     expect(wrapper.findComponent(CompositeExportDialog).props('modelValue')).toBe(true)
   })
-
-  it('shows a visible warning in Export Link when the composition holds traced zones', async () => {
-    await openFreeWorldWithCartographer()
-    useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
-    const { wrapper } = mountPanel('export')
-
-    expect(wrapper.get('[role="alert"]').text()).toContain('The link does not hold the traced zones.')
-  })
 })
