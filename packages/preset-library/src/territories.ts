@@ -217,6 +217,11 @@ function gatherById(features: SourceFeature[]): { countries: Map<string, Natural
   return { countries, skippedFeatures }
 }
 
+// Natural Earth gives no id to an area without an ISO 3166-1 numeric code, such as Kosovo: a territory names it in its own id
+function identifiedByName(features: SourceFeature[]): SourceFeature[] {
+  return features.map(feature => feature.id === undefined ? { ...feature, id: String(feature.properties?.name ?? '') } : feature)
+}
+
 function buildWorld(source: NaturalEarthSource): BuiltTerritories {
   const { countries, skippedFeatures } = gatherById(source.features)
   const features: TerritoryFeature[] = []
@@ -352,8 +357,8 @@ function buildFromNaturalEarth(
   }
   const attaches = source.resolution !== RULES_RESOLUTION && source.ruleFeatures !== undefined
 
-  const { countries } = gatherById(source.features)
-  const ruleCountries = attaches ? gatherById(source.ruleFeatures!).countries : countries
+  const { countries } = gatherById(identifiedByName(source.features))
+  const ruleCountries = attaches ? gatherById(identifiedByName(source.ruleFeatures!)).countries : countries
   const pad = (id: string) => id.padStart(3, '0')
   const boundsOf = (code: string) => territories.find(territory => territory.code === code)!.bounds
 

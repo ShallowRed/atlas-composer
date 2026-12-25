@@ -10,7 +10,7 @@ import { createPresetId } from '@/types/branded'
 
 type Point = [number, number]
 
-// A place of examples/world-places.json: longitude, latitude, population, name, 1 for a capital, ISO code of the country (adm0_a3)
+// A place of examples/world-places.json: longitude, latitude, population, name, 1 for a capital, code of the country, as the iso of a territory
 export type Place = [number, number, number, string, number, string]
 
 export interface Earthquake {

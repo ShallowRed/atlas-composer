@@ -327,7 +327,7 @@ describe('geoData store', () => {
       const exported = await geoDataStore.exportGeoJson()
       const features = exported.ok ? JSON.parse(exported.value.content).features as GeoJSON.Feature[] : []
 
-      expect(features.filter(({ properties }) => properties!.frame === 'ZZ-1')).toHaveLength(36)
+      expect(features.filter(({ properties }) => properties!.frame === 'ZZ-1')).toHaveLength(37)
     })
 
     it('fails without a checked territory', async () => {

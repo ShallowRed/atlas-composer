@@ -110,12 +110,13 @@ describe('renderCompositionDemo', () => {
     const zoneCodes = [...demo.frameByContour.entries()].filter(([, frameCode]) => frameCode === 'ZZ-1').map(([code]) => code)
     const insetCodes = [...demo.frameByContour.entries()].filter(([, frameCode]) => frameCode !== 'ZZ-1').map(([code]) => code)
 
-    expect(drawnCodes).toHaveLength(45)
-    expect(zoneCodes).toHaveLength(36)
+    expect(drawnCodes).toHaveLength(46)
+    expect(zoneCodes).toHaveLength(37)
     expect(insetCodes).toHaveLength(9)
     expect(drawnCodes).not.toContain('FR-PF')
     expect(demo.marks.find(({ label }) => label === 'Paris')?.territory).toBe('FR')
     expect(demo.marks.find(({ label }) => label === 'Valletta')?.territory).toBe('MT')
+    expect(demo.marks.find(({ label }) => label === 'Pristina')?.territory).toBe('XK')
     expect(demo.antimeridianPath).toBe('')
   })
 
