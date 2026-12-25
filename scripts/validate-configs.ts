@@ -248,7 +248,7 @@ async function validateAtlas(atlas: string): Promise<ValidationSummary> {
         }
         results.info.push(`  ${resolution}: ${dataFormat} with ${featureCount} features`)
 
-        // The free world reads its countries at 50m, by the control on the ground and by the maps of the United Nations
+        // The free world reads its countries at 50m, by de facto control and by the maps of the United Nations
         if (atlas === FREE_WORLD_ATLAS && resolution === '50m' && !('objects' in generatedData && generatedData.objects?.unMaps)) {
           results.errors.push(`  ${resolution}: No countries of the maps of the United Nations (run: pnpm geodata:prepare ${atlas})`)
         }

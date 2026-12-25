@@ -6,6 +6,7 @@ import { defineStore } from 'pinia'
 import { computed, shallowRef, toRaw } from 'vue'
 import { recordState, redoState, startHistory, undoState } from '@/core/history'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
+import { useBordersStore } from '@/stores/borders'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
@@ -15,6 +16,7 @@ import { useViewStore } from '@/stores/view'
 // The states of the open composition that the editor can go back to. src/stores/composition.ts imports it and applies the states,
 // so this store reads the composition in the other stores and does not import that store
 export const useHistoryStore = defineStore('history', () => {
+  const bordersStore = useBordersStore()
   const entriesStore = useCompositionEntriesStore()
   const parameterStore = useParameterStore()
   const presetDefaults = usePresetDefaultsStore()
@@ -42,6 +44,7 @@ export const useHistoryStore = defineStore('history', () => {
       },
       reference: { territoryParameters: toRaw(presetDefaults.presetParameters), canvas: toRaw(presetDefaults.referenceCanvas()) },
       layoutZones: toRaw(entriesStore.layoutZoneCodes),
+      borders: bordersStore.rule,
       ...(proposal && { proposal: toRaw(proposal) }),
       ...(presetId && { presetId }),
     }

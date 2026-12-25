@@ -20,7 +20,7 @@ const areaOf = (feature: Countries[number]) => geoArea(feature) * EARTH_RADIUS_K
 const areaOfAll = (countries: Countries) => countries.reduce((sum, country) => sum + areaOf(country), 0)
 const countryAt = (countries: Countries, place: Place) => countries.filter(country => geoContains(country, place)).map(({ properties }) => properties.name)
 
-// A place, its country by the control on the ground, and its country on the maps of the United Nations
+// A place, its country by de facto control, and its country on the maps of the United Nations
 const PLACES: [name: string, place: Place, deFacto: string, unMaps: string][] = [
   ['Pristina', [21.16, 42.66], 'Kosovo', 'Serbia'],
   ['Hargeisa', [44.06, 9.56], 'Somaliland', 'Somalia'],

@@ -51,7 +51,9 @@ describe('steps of the editor', () => {
     expect(shows(wrapper, 'MapRenderer')).toBe(false)
     expect(shows(wrapper, 'DisplayOptionsSection')).toBe(false)
     expect(shows(wrapper, 'CompositionLossDialog')).toBe(true)
-    expect(wrapper.get('details').text()).toContain(i18n.global.t('zones.borders.note'))
+    expect(wrapper.get('details').text()).toContain(i18n.global.t('zones.borders.notes.de-facto'))
+
+    expect(shows(wrapper, 'BorderRuleChoice')).toBe(true)
 
     await wrapper.findAll('nav button')[2]!.trigger('click')
     expect(currentStep(wrapper)).toContain('Composition')
@@ -74,6 +76,10 @@ describe('steps of the editor', () => {
     expect(currentStep(wrapper)).toContain('Composition')
     expect(shows(wrapper, 'MapRenderer')).toBe(true)
     expect(shows(wrapper, 'DisplayOptionsSection')).toBe(true)
+
+    await wrapper.findAll('nav button')[1]!.trigger('click')
+    expect(shows(wrapper, 'BorderRuleChoice')).toBe(false)
+    expect(wrapper.get('details').text()).toContain(i18n.global.t('zones.borders.summary'))
   })
 
   it.each([

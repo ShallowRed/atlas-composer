@@ -1,5 +1,6 @@
 import type { CanvasDimensions, CompositeProjectionConfig, ConfigMetadata, EditorState, ProjectionParameters, TerritoryConfig } from '@atlas-composer/specification'
 import type { I18nValue } from '#types'
+import type { BorderRule } from '@/core/atlases/border-rule'
 import type { CompositionProposal } from '@/core/territories/proposal'
 import type { CompositeProjection } from '@/services/projection/composite-projection'
 import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
@@ -50,13 +51,14 @@ function roundBounds(
 }
 
 // The state of the editor beside the active territories: the entries that are not active, with their parameters in the parameter provider
-// of the export, the box traced for the main map, the zones that come from a preset's layout, the proposal and the state that Reset all returns to
+// of the export, the box traced for the main map, the zones that come from a preset's layout, the proposal, the rule of the borders and the state that Reset all returns to
 export interface EditorExport {
   uncheckedCodes: ReadonlySet<TerritoryCode>
   tracedMainMap?: { code: TerritoryCode, bounds: [[number, number], [number, number]] }
   layoutZoneCodes: readonly TerritoryCode[]
   presetId: PresetId | null
   proposal: CompositionProposal | null
+  borders: BorderRule
   reference: {
     codes: ReadonlySet<TerritoryCode>
     parameterProvider: ProjectionParameterProvider
@@ -101,7 +103,7 @@ function territoryConfigs(subProjections: ExportedSubProjections, parameterProvi
 
 // The unchecked territories and the reference go through the writing of the active territories, by other providers on the same composite
 function editorState(compositeProjection: CompositeProjection, parameterProvider: ProjectionParameterProvider, editor: EditorExport): EditorState {
-  const { uncheckedCodes, tracedMainMap, layoutZoneCodes, presetId, proposal, reference } = editor
+  const { uncheckedCodes, tracedMainMap, layoutZoneCodes, presetId, proposal, borders, reference } = editor
   const uncheckedTerritories = territoryConfigs(
     compositeProjection.exportConfig({ activeTerritoryProvider: { getActiveTerritoryCodes: () => uncheckedCodes }, parameterProvider }).subProjections,
     parameterProvider,
@@ -118,6 +120,7 @@ function editorState(compositeProjection: CompositeProjection, parameterProvider
     reference: { referenceScale: reference.referenceScale, canvasDimensions: { ...reference.canvasDimensions }, territories: referenceTerritories },
     ...(layoutZoneCodes.length > 0 && { layoutZones: [...layoutZoneCodes] }),
     ...(presetId && { presetId }),
+    ...(borders !== 'de-facto' && { borders }),
   }
 }
 

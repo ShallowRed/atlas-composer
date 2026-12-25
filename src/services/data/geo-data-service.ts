@@ -25,15 +25,15 @@ interface TerritoryRecord {
 
 const TERRITORIES_OBJECT = 'territories'
 
-/** The territories of a file of src/public/data/: a topology whose object `territories` holds one geometry per territory, with its code */
-export function territoryFeatures(topology: unknown, path: string): Result<GeoJSON.Feature[], GeoDataError> {
+/** The territories of a file of src/public/data/: a topology whose object `territories`, or another one by its name, holds one geometry per territory, with its code */
+export function territoryFeatures(topology: unknown, path: string, objectName = TERRITORIES_OBJECT): Result<GeoJSON.Feature[], GeoDataError> {
   const candidate = topology as Partial<Topology> | null
   if (candidate?.type !== 'Topology' || !Array.isArray(candidate.arcs) || !candidate.objects) {
     return err({ code: 'GEODATA_INVALID_STRUCTURE', path })
   }
-  const territories = candidate.objects[TERRITORIES_OBJECT]
+  const territories = candidate.objects[objectName]
   if (territories?.type !== 'GeometryCollection') {
-    return err({ code: 'GEODATA_MISSING_OBJECT', objectName: TERRITORIES_OBJECT })
+    return err({ code: 'GEODATA_MISSING_OBJECT', objectName })
   }
   return ok(topojson.feature(candidate as Topology, territories).features)
 }

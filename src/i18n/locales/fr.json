@@ -559,8 +559,17 @@
   "zones": {
     "defaultName": "Zone {n}",
     "borders": {
+      "label": "Frontières",
+      "rules": {
+        "de-facto": "Contrôle de fait",
+        "un-maps": "Cartes de l'ONU"
+      },
       "summary": "Frontières : contrôle de fait",
-      "note": "Natural Earth dit tracer les frontières selon le contrôle de fait. Cette carte ne préjuge pas des statuts. Le Kosovo, le Somaliland, le nord de Chypre et le glacier de Siachen, au statut contesté, sont dessinés à part. La Crimée est dessinée avec la Russie, et le plateau du Golan avec Israël."
+      "source": "Contours\u00a0: Natural Earth",
+      "notes": {
+        "de-facto": "Natural Earth dit tracer les frontières selon le contrôle de fait. Cette carte ne préjuge pas des statuts. Le Kosovo, le Somaliland, le nord de Chypre et le glacier de Siachen, au statut contesté, sont dessinés à part. La Crimée est dessinée avec la Russie, et le plateau du Golan avec Israël.",
+        "un-maps": "Contours de Natural Earth, répartis d'après les cartes de l'ONU, qui ne se prononcent pas sur le statut des territoires. Le Kosovo, le Somaliland et le nord de Chypre sont dessinés avec la Serbie, la Somalie et Chypre. La Crimée est dessinée avec l'Ukraine, le plateau du Golan avec la Syrie, et le Sahara occidental est entier. Le Jammu-et-Cachemire, l'Aksai Chin, l'Arunachal Pradesh, Abyei, Kounachir, Shikotan et les Habomai, au statut indéterminé, sont dessinés à part."
+      }
     },
     "loss": {
       "title": "Remplacer la composition",

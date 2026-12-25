@@ -1,4 +1,5 @@
 import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/specification'
+import type { BorderRule } from '@/core/atlases/border-rule'
 import type { Positioning } from '@/core/positioning'
 import type { CompositionState } from '@/core/presets'
 import type { ProjectionFamilyType } from '@/core/projections/types'
@@ -17,6 +18,7 @@ import type { CompositionEntry } from '@/types/territory'
 
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { DEFAULT_BORDER_RULE } from '@/core/atlases/border-rule'
 import { findPresetById, getAtlasConfig, getDefaultPreset } from '@/core/atlases/registry'
 import { FREE_WORLD_ATLAS_ID, isFreeWorld } from '@/core/atlases/utils'
 import { areValuesEqual, parameterRegistry } from '@/core/parameters'
@@ -35,6 +37,7 @@ import { CompositeImportService } from '@/services/export/composite-import-servi
 import { PresetLoader } from '@/services/presets/preset-loader'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
+import { useBordersStore } from '@/stores/borders'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useHistoryStore } from '@/stores/history'
@@ -89,6 +92,7 @@ function referencePositioning(current: ProjectionParameters, reference: Projecti
 export const useCompositionStore = defineStore('composition', () => {
   const appStore = useAppStore()
   const atlasStore = useAtlasStore()
+  const bordersStore = useBordersStore()
   const entriesStore = useCompositionEntriesStore()
   const geoDataStore = useGeoDataStore()
   const historyStore = useHistoryStore()
@@ -573,7 +577,8 @@ export const useCompositionStore = defineStore('composition', () => {
     for (const code of new Set([...atlasStore.territoryCodes, ...territoryCodes])) {
       parameterStore.clearAllTerritoryOverrides(code as TerritoryCode)
     }
-    applyCompositionState(state, { proposal: { codes: state.activeTerritories, additions: [], ...options, reasons } })
+    // A proposal gives the zones their place and keeps the borders
+    applyCompositionState({ ...state, borders: bordersStore.rule }, { proposal: { codes: state.activeTerritories, additions: [], ...options, reasons } })
     updateCartographer(state.canvas!.referenceScale)
     debug('Proposal of %d territories', territoryCodes.length)
   }
@@ -668,6 +673,13 @@ export const useCompositionStore = defineStore('composition', () => {
     entriesStore.renameEntry(code, name)
   }
 
+  function setBorderRule(rule: BorderRule): void {
+    if (isInitializing.value || !isFreeWorld(atlasStore.selectedAtlasId)) {
+      throw new Error('The rule of the borders changes in the free world, outside the initialization of an atlas')
+    }
+    bordersStore.setRule(rule)
+  }
+
   function resetTerritory(operation: TerritoryResetOperation): void {
     parameterStore.clearAllTerritoryOverrides(operation.territoryCode)
     parameterStore.setTerritoryParameters(operation.territoryCode, operation.parameters)
@@ -703,6 +715,7 @@ export const useCompositionStore = defineStore('composition', () => {
     presetDefaults.storePresetDefaults(reference.territoryParameters)
     presetDefaults.storePresetId(state.presetId ?? presetId)
     presetDefaults.storeProposal(state.proposal ?? proposal)
+    bordersStore.setRule(state.borders ?? DEFAULT_BORDER_RULE)
   }
 
   // A state of the history replaces the composition of the open atlas, which only an opening changes
@@ -869,6 +882,7 @@ export const useCompositionStore = defineStore('composition', () => {
     addZone,
     removeZone,
     renameZone,
+    setBorderRule,
     startProposal,
     recomposeProposal,
     resetCanvas,

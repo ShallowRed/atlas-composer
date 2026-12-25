@@ -15,6 +15,7 @@ import router from '@/router'
 import { TerritoryDataLoader } from '@/services/data/territory-data-loader'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
+import { useBordersStore } from '@/stores/borders'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useExamplesStore } from '@/stores/examples'
@@ -93,6 +94,13 @@ const TABLE: Record<string, StoreEntry> = {
       displayedLatitudeBand: call(() => useAtlasStore().displayedLatitudeBand([MAIN, RYUKYU])),
     },
   },
+  useBordersStore: {
+    class: 'subscribed',
+    modifies: {
+      setRule: call(() => useBordersStore().setRule('un-maps'), { opening: 'free-world' }),
+    },
+    unchanged: {},
+  },
   useCompositionEntriesStore: {
     class: 'subscribed',
     modifies: {
@@ -129,6 +137,7 @@ const TABLE: Record<string, StoreEntry> = {
       addZone: call(() => useCompositionStore().addZone(BOX)),
       removeZone: call(() => useCompositionStore().removeZone(zone()), { opening: 'free-world' }),
       renameZone: call(() => useCompositionStore().renameZone(zone(), 'Renamed'), { opening: 'free-world' }),
+      setBorderRule: call(() => useCompositionStore().setBorderRule('un-maps'), { opening: 'free-world' }),
       startProposal: call(() => useCompositionStore().startProposal([MAIN, RYUKYU], OPTIONS)),
       recomposeProposal: call(() => useCompositionStore().recomposeProposal({ arrangement: 'insets-bottom' }), {
         arrange: () => useCompositionStore().startProposal([MAIN, HOKKAIDO, RYUKYU], OPTIONS),

@@ -52,6 +52,8 @@ describe('useAtlasPreview', () => {
     mode.value = 'footprint'
     await flushPromises()
     expect(worldCountriesSpy).toHaveBeenCalledTimes(1)
+    // Without a rule: the globe keeps de facto control, whatever the composition of the editor
+    expect(worldCountriesSpy).toHaveBeenCalledWith()
     expect(preview.error.value).not.toBeNull()
     expect(preview.canRetryFootprint.value).toBe(true)
 

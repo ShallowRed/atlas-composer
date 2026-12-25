@@ -1,5 +1,6 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
-import type { AppError, ExportError, GeoDataError, InitializationError } from '@/core/types/errors'
+import type { BorderRule } from '@/core/atlases/border-rule'
+import type { AppError, AtlasConfigError, ExportError, GeoDataError, InitializationError, JsonFileError } from '@/core/types/errors'
 import type { Result } from '@/core/types/result'
 import type { EditorExport } from '@/services/export/composite-export-service'
 import type { CompositeProjection } from '@/services/projection/composite-projection'
@@ -9,7 +10,8 @@ import type { GeoJsonExport } from '@/types/geojson-export'
 
 import { DEFAULT_REFERENCE_SCALE } from '@atlas-composer/specification'
 import { defineStore } from 'pinia'
-import { computed, markRaw, ref, toRaw } from 'vue'
+import { computed, markRaw, ref, toRaw, watch } from 'vue'
+import { DEFAULT_BORDER_RULE } from '@/core/atlases/border-rule'
 import { isFreeWorld } from '@/core/atlases/utils'
 import { neighborCountries } from '@/core/geometry'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
@@ -20,10 +22,12 @@ import { CompositeExportService } from '@/services/export/composite-export-servi
 
 import { Cartographer } from '@/services/rendering/cartographer-service'
 import { useAtlasStore } from '@/stores/atlas'
+import { useBordersStore } from '@/stores/borders'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useProjectionStore } from '@/stores/projection'
+import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
 import { logger } from '@/utils/logger'
 
@@ -197,25 +201,38 @@ export const useGeoDataStore = defineStore('geoData', () => {
     renderKey.value++
   }
 
-  // The read of the countries of the world, shared by simultaneous calls; a failed read is forgotten, and the next call reads again
-  let worldCountriesRead: ReturnType<typeof loadWorldCountries> | null = null
+  // The read of the countries of the world, shared by simultaneous calls; a read that lacks the countries of a rule is forgotten, and the next call reads again
+  let worldRead: ReturnType<typeof loadWorldCountries> | null = null
 
-  const readWorldCountries = () => {
-    worldCountriesRead ??= loadWorldCountries().then((result) => {
-      if (!result.ok) {
-        worldCountriesRead = null
-        return result
+  const readWorld = () => {
+    worldRead ??= loadWorldCountries().then((world) => {
+      if (!world.ok || Object.values(world.value).some(countries => !countries.ok)) {
+        worldRead = null
       }
-      return ok(markRaw(result.value))
+      return world
     })
-    return worldCountriesRead
+    return worldRead
   }
 
-  // The countries of the world around the territories of the atlas, given to the cartographer of the custom composite
+  // The countries of the world by de facto control, or by the given rule
+  const worldCountries = async (rule: BorderRule = DEFAULT_BORDER_RULE): Promise<Result<GeoJSON.FeatureCollection, AtlasConfigError | JsonFileError | GeoDataError>> => {
+    const world = await readWorld()
+    return world.ok ? world.value[rule] : world
+  }
+
+  const reportMissingNeighbors = (failure: AppError) => {
+    debug('Neighbor countries not loaded: %O', failure)
+    // The map keeps other borders than those that the person chose
+    if (useBordersStore().rule !== DEFAULT_BORDER_RULE) {
+      useUIStore().showErrorToast(failure, 5000)
+    }
+  }
+
+  // The countries of the world around the territories of the atlas, by the rule of the composition, given to the cartographer of the custom composite
   const loadNeighbors = async (): Promise<void> => {
-    const world = await readWorldCountries()
+    const world = await readWorld()
     if (!world.ok) {
-      debug('Neighbor countries not loaded: %O', world.error)
+      reportMissingNeighbors(world.error)
       return
     }
 
@@ -229,9 +246,22 @@ export const useGeoDataStore = defineStore('geoData', () => {
     if (cartographer.value !== target) {
       return
     }
-    target.setNeighbors(markRaw(neighborCountries(world.value, atlasFeatures)))
+    // Read after the last wait, since the rule can change meanwhile
+    const countries = world.value[useBordersStore().rule]
+    if (!countries.ok) {
+      reportMissingNeighbors(countries.error)
+      return
+    }
+    target.setNeighbors(markRaw(neighborCountries(countries.value, atlasFeatures)))
     triggerRender()
   }
+
+  // An opening loads the countries at its end. Synchronous, to read the state of the opening that changes the rule
+  watch(() => useBordersStore().rule, () => {
+    if (!isReinitializing.value) {
+      void loadNeighbors()
+    }
+  }, { flush: 'sync' })
 
   const setReinitializing = (value: boolean) => {
     isReinitializing.value = value
@@ -250,6 +280,7 @@ export const useGeoDataStore = defineStore('geoData', () => {
       layoutZoneCodes: entriesStore.layoutZoneCodes,
       presetId: presetDefaults.presetId,
       proposal: presetDefaults.proposal,
+      borders: useBordersStore().rule,
       reference: {
         codes: new Set(Object.keys(presetDefaults.presetParameters) as TerritoryCode[]),
         parameterProvider: presetDefaults.referenceParameterProvider,
@@ -285,12 +316,16 @@ export const useGeoDataStore = defineStore('geoData', () => {
   }
 
   // The outlines of the territories, each at the place of its frame
-  async function exportGeoJson(): Promise<Result<GeoJsonExport, ExportError>> {
+  async function exportGeoJson(): Promise<Result<GeoJsonExport, ExportError | AtlasConfigError | JsonFileError | GeoDataError>> {
     const configuration = exportConfiguration()
     if (!configuration.ok) {
       return configuration
     }
-    const features = toRaw(territoriesData.value).flatMap(({ data }) => data.features)
+    const countries = isFreeWorld(configuration.value.metadata.atlasId) ? await worldCountries(useBordersStore().rule) : null
+    if (countries && !countries.ok) {
+      return countries
+    }
+    const features = countries?.value.features ?? toRaw(territoriesData.value).flatMap(({ data }) => data.features)
     // eslint-disable-next-line no-restricted-syntax -- the only load of the service
     const { exportTerritories } = await import('@/services/export/geojson-export-service')
     return ok(exportTerritories(configuration.value, features))
@@ -318,8 +353,7 @@ export const useGeoDataStore = defineStore('geoData', () => {
     exportConfiguration,
     exportGeoJson,
     loadNeighbors,
-    // The countries of the world, for the drawing of a zone and for the layer of the countries around the territories
-    worldCountries: readWorldCountries,
+    worldCountries,
     triggerRender, // Expose method to force re-render
   }
 })
