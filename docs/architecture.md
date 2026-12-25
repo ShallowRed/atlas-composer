@@ -33,7 +33,7 @@ Tests under `__tests__/` combine layers freely. Store actions pass values and st
 
 Expected failures (files, network, imports) return `Result<T, E>` (`src/core/types/result.ts`) with typed errors (`src/core/types/errors.ts`), translated in the UI by `useErrorMessage`. Programming errors throw `Error`. A `catch` converts browser or library exceptions, ignores unreadable URL params or bounds a use case. `eslint.config.js` rejects `success` and `isValid` fields.
 
-The editor has four steps: Atlas, Zones, Composition and Export. Built-in atlases open on their default preset; `world` has no preset and opens the free world, where compositions come from zones traced on a plate carrée map. Rendering draws active territories through every entry's sub-projection over clipped neighbor countries, keeps the path of each territory in its own entry and draws any other repeated path once, and draws shared borders once from the TopoJSON mesh without Natural Earth antimeridian seams.
+The editor has four steps: Atlas, Zones, Composition and Export. Built-in atlases open on their default preset; `world` has no preset and opens the free world, where compositions come from zones traced on a plate carrée map. Rendering draws active territories, and the territories without entry of an atlas that has a zone, through every entry's sub-projection over clipped neighbor countries, keeps the path of each territory in its own entry and draws any other repeated path once, and draws shared borders once from the TopoJSON mesh without Natural Earth antimeridian seams.
 
 ## Interface
 

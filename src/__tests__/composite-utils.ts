@@ -10,7 +10,7 @@ import { vi } from 'vitest'
 import { loadAtlasFromConfigs, readAtlasContours } from '@/__tests__/test-utils'
 import { resolveI18nValue } from '@/core/atlases/i18n-utils'
 import { DEFAULT_ATLAS, getAtlasConfig } from '@/core/atlases/registry'
-import { FREE_WORLD_ATLAS_ID } from '@/core/atlases/utils'
+import { FREE_WORLD_ATLAS_ID, isFreeWorld } from '@/core/atlases/utils'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { ok } from '@/core/types/result'
 import { packComposition, parseSharedLink } from '@/core/view'
@@ -65,11 +65,13 @@ export async function startApplication(atlasId: AtlasId) {
 // A real cartographer of the custom composite on the configuration of the current atlas, without geographic data
 function attachCartographer() {
   const geoDataStore = useGeoDataStore()
-  geoDataStore.cartographer = new Cartographer(useAtlasStore().currentAtlasConfig!.geoDataConfig, {
+  const atlasConfig = useAtlasStore().currentAtlasConfig!
+  geoDataStore.cartographer = new Cartographer(atlasConfig.geoDataConfig, {
     entryProvider: useCompositionEntriesStore().entryProvider,
     parameterProvider: useParameterStore().parameterProvider,
     activeTerritoryProvider: useViewStore().activeTerritoryProvider,
     referenceScale: useProjectionStore().referenceScale,
+    isFreeWorld: isFreeWorld(atlasConfig.id),
   })
   return geoDataStore
 }

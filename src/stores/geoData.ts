@@ -84,6 +84,7 @@ export const useGeoDataStore = defineStore('geoData', () => {
         parameterProvider: useParameterStore().parameterProvider,
         activeTerritoryProvider: useViewStore().activeTerritoryProvider,
         referenceScale: projectionStore.referenceScale,
+        isFreeWorld: isFreeWorld(atlasConfig.id),
       })
       const result = await newCartographer.init()
       if (generation !== initializationGeneration) {
