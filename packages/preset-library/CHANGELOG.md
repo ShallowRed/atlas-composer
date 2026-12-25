@@ -1,5 +1,13 @@
 # @atlas-composer/preset-library
 
+## 4.4.0
+
+### Minor Changes
+
+- [#255](https://github.com/ShallowRed/atlas-composer/pull/255) [`41353e3`](https://github.com/ShallowRed/atlas-composer/commit/41353e336986a2c22ab37ae37e1c1acb61e3045a) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Each preset of the catalog has `notes`: sentences that complete its description, such as the note of the European Union on Kosovo. `description` says what the map shows, in 160 characters at most; the presets `japan-inhabited-equal`, `japan-claimed-adjusted`, `usa-adjusted`, `europe-adjusted-west` and `europe-adjusted-east` have the rest of their former description in `notes`.
+
+- [#256](https://github.com/ShallowRed/atlas-composer/pull/256) [`d77ef5f`](https://github.com/ShallowRed/atlas-composer/commit/d77ef5ffe66a172dddc143ed9882f3b1e0418ca0) Thanks [@ShallowRed](https://github.com/ShallowRed)! - The atlas `world` draws the areas of `world-atlas` that have no ID, with their name as `id` and `WD-<name>` as code: Kosovo, Somaliland, Northern Cyprus, the Siachen Glacier and the Indian Ocean Territories at 50m. The atlas `europe` gains Northern Cyprus (`CY-N`), which its two presets draw in the frame of the continent and which their notes name. A source of features by code needs a feature with the code `CY-N` for this atlas.
+
 ## 4.3.0
 
 ### Minor Changes
