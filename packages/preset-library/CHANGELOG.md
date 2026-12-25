@@ -1,5 +1,13 @@
 # @atlas-composer/preset-library
 
+## 4.3.0
+
+### Minor Changes
+
+- [#252](https://github.com/ShallowRed/atlas-composer/pull/252) [`387c468`](https://github.com/ShallowRed/atlas-composer/commit/387c468e3d66c329c5e78822a51074f39af40b48) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Revision 2 of `europe-adjusted-west`, on a canvas of 605 × 500 pixels, and of `europe-adjusted-east`, on a canvas of 655 × 500 pixels. The frame of the continent fills the canvas; it ends to the east of Cyprus in the first and to the east of the insets in the second. In the first, the column of insets has the same margin on the left and at the top.
+
+- [#254](https://github.com/ShallowRed/atlas-composer/pull/254) [`7674c2b`](https://github.com/ShallowRed/atlas-composer/commit/7674c2b27414a2d5177252357d5233c1b1e0c976) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Adds Kosovo (`XK`) to the atlas `europe`, whose two presets draw it in the frame of the continent. Their descriptions hold the note of the European Union on this name. The `id` of a territory can be the name of an area that `world-atlas` draws without an ID. A source of features by code needs a feature with the code `XK` for this atlas.
+
 ## 4.2.0
 
 ### Minor Changes
