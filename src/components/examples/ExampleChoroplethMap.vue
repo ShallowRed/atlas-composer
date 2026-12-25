@@ -115,7 +115,7 @@ function territoryName(code: string): string {
       >
         <svg
           :viewBox="`0 0 ${map.width} ${map.height}`"
-          class="w-full h-auto"
+          class="page-map"
           role="group"
           :aria-label="t(`examples.${example.id}.title`)"
         >

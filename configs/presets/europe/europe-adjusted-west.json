@@ -11,7 +11,7 @@
   },
   "referenceScale": 750,
   "canvasDimensions": {
-    "width": 960,
+    "width": 605,
     "height": 500
   },
   "territories": [
@@ -40,14 +40,14 @@
       },
       "layout": {
         "translateOffset": [
-          -60.0,
+          20,
           0
         ],
         "pixelClipExtent": [
           -322.5,
-          -247.5,
-          435.0,
-          247.5
+          -250,
+          282.5,
+          250
         ]
       },
       "bounds": [
@@ -86,7 +86,7 @@
       },
       "layout": {
         "translateOffset": [
-          -341.25,
+          -251.25,
           -210.0
         ],
         "pixelClipExtent": [
@@ -132,7 +132,7 @@
       },
       "layout": {
         "translateOffset": [
-          -341.25,
+          -251.25,
           -157.5
         ],
         "pixelClipExtent": [
@@ -178,7 +178,7 @@
       },
       "layout": {
         "translateOffset": [
-          -341.25,
+          -251.25,
           -105.0
         ],
         "pixelClipExtent": [
@@ -224,7 +224,7 @@
       },
       "layout": {
         "translateOffset": [
-          -341.25,
+          -251.25,
           -52.5
         ],
         "pixelClipExtent": [
@@ -261,7 +261,7 @@
       },
       "layout": {
         "translateOffset": [
-          -341.25,
+          -251.25,
           0.0
         ],
         "pixelClipExtent": [
@@ -298,7 +298,7 @@
       },
       "layout": {
         "translateOffset": [
-          -341.25,
+          -251.25,
           52.5
         ],
         "pixelClipExtent": [
@@ -335,7 +335,7 @@
       },
       "layout": {
         "translateOffset": [
-          -341.25,
+          -251.25,
           105.0
         ],
         "pixelClipExtent": [
@@ -372,7 +372,7 @@
       },
       "layout": {
         "translateOffset": [
-          -341.25,
+          -251.25,
           157.5
         ],
         "pixelClipExtent": [
@@ -409,7 +409,7 @@
       },
       "layout": {
         "translateOffset": [
-          -341.25,
+          -251.25,
           210.0
         ],
         "pixelClipExtent": [
