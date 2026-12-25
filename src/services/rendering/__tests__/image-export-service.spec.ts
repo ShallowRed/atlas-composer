@@ -1,6 +1,7 @@
 import type { DrawnBasemapSource } from '@/core/basemap'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BASEMAP_SOURCE_DEFINITIONS } from '@/core/basemap'
+import { OUTLINE_ATTRIBUTION } from '@/core/view'
 import { ImageExportService } from '../image-export-service'
 import { MapRenderCoordinator } from '../map-render-coordinator'
 
@@ -71,6 +72,22 @@ describe('imageExportService', () => {
     const root = parse(await ImageExportService.toSvgString(createTestSvg('relief', 'relief', 'imagery')))
 
     expect(attributionOf(root)).toBe(`${BASEMAP_SOURCE_DEFINITIONS.relief.attribution} · ${BASEMAP_SOURCE_DEFINITIONS.imagery.attribution}`)
+  })
+
+  it.each([
+    ['visible', `Outlines: ${OUTLINE_ATTRIBUTION}`],
+    ['hidden', ''],
+  ])('cites the sources of the outlines of a map whose page keeps them %s', async (visibility, attribution) => {
+    const sheet = document.createElement('style')
+    sheet.textContent = `.borders path { visibility: ${visibility} }`
+    document.head.appendChild(sheet)
+    const svg = createTestSvg()
+    const borders = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    borders.setAttribute('class', 'borders')
+    borders.append(svg.querySelector('path')!)
+    svg.append(borders)
+
+    expect(attributionOf(parse(await ImageExportService.toSvgString(svg)))).toBe(attribution)
   })
 
   it('rasterizes the map with its attribution, at twice its size', async () => {

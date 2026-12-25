@@ -55,7 +55,7 @@ describe('exportTerritories', async () => {
     expect(exported).toEqual({ fileName: 'portugal-projection.geojson', coordinateSpace: 'main-frame' })
     // RFC 7946, section 7.1, keeps "coordinates", "geometries", "geometry" and "properties" for the other objects
     expect(Object.keys(file)).toEqual(['type', 'attribution', 'coordinateSpace', 'mainFrame', 'features'])
-    expect(file.attribution).toContain('© OpenStreetMap contributors')
+    expect(file.attribution).toContain('©\u00A0OpenStreetMap contributors')
     expect(file).toMatchObject({ type: 'FeatureCollection', coordinateSpace: 'main-frame', mainFrame: 'PT-CONT' })
     expect(file.features.map(({ properties }: GeoJSON.Feature) => [properties!.code, properties!.frame])).toEqual([['PT-CONT', 'PT-CONT'], ['PT-20', 'PT-20']])
     expect(file.features[0].geometry.coordinates[0]).toContainEqual([-8, 39.2])

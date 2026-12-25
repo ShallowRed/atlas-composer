@@ -20,7 +20,7 @@ import { useEditorStep } from '@/composables/useEditorStep'
 import { useSavedComposition } from '@/composables/useSavedComposition'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import { useUrlState } from '@/composables/useUrlState'
-import { BASEMAP_SOURCE_DEFINITIONS } from '@/core/basemap'
+import { mapAttribution, mapAttributionSummary } from '@/core/view'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
@@ -33,7 +33,7 @@ const atlasStore = useAtlasStore()
 const geoDataStore = useGeoDataStore()
 const uiStore = useUIStore()
 
-const basemapSource = computed(() => uiStore.basemap === 'none' ? null : BASEMAP_SOURCE_DEFINITIONS[uiStore.basemap])
+const drawnLayers = computed(() => ({ basemaps: uiStore.basemap === 'none' ? [] : [uiStore.basemap], outlines: uiStore.drawsOutlines }))
 const compositionStore = useCompositionStore()
 
 const route = useRoute()
@@ -180,31 +180,31 @@ watch(step, async () => {
                 </div>
               </Transition>
 
-              <!-- From lg, the line of the display options and of the attribution keeps its height on the map of the zones, so that changing step leaves the map in place -->
+              <!-- From lg, the attribution has its own line whatever its length, so that changing basemap or layer leaves the map in place; the map of the zones keeps the height of both lines -->
               <div
-                class="relative mt-auto flex min-h-10 flex-wrap items-center gap-x-4 text-xs text-base-content/70"
+                class="relative mt-auto flex min-h-12 flex-wrap items-center gap-x-4 text-xs text-base-content/70"
                 :class="{ 'max-lg:hidden': step === 'zones' }"
               >
                 <template v-if="step !== 'zones'">
                   <DisplayOptionsSection>
                     <details
-                      v-if="basemapSource"
                       ref="attributionDetails"
-                      class="ml-auto min-w-0 max-lg:ml-0"
+                      class="min-w-0 lg:w-full"
                       @keydown.escape.stop="closeAttribution(true)"
                     >
                       <summary
                         ref="attributionSummary"
-                        class="flex min-w-0 cursor-pointer list-none items-center gap-1 rounded-field hover:text-base-content [&::-webkit-details-marker]:hidden"
+                        class="flex min-w-0 max-w-full cursor-pointer list-none items-center gap-1 rounded-field hover:text-base-content lg:ml-auto lg:w-fit [&::-webkit-details-marker]:hidden"
                       >
-                        <span class="truncate">{{ basemapSource.attributionSummary }}</span>
+                        <span class="truncate">{{ mapAttributionSummary(drawnLayers) }}</span>
                         <i
                           class="ri-information-line shrink-0"
                           aria-hidden="true"
                         />
                       </summary>
-                      <p class="absolute inset-x-0 bottom-full z-10 mb-1 rounded-field border-(length:--border) border-base-300 bg-base-100 px-2 py-1 text-left text-xs text-base-content shadow-sm">
-                        {{ basemapSource.attribution }}
+                      <!-- Below lg, the text can be taller than the map, whose scroll container would cut it: it goes to the bottom of the screen -->
+                      <p class="absolute inset-x-0 bottom-full z-10 mb-1 max-lg:fixed max-lg:inset-x-4 max-lg:bottom-4 max-lg:mb-0 rounded-field border-(length:--border) border-base-300 bg-base-100 px-2 py-1 text-left text-xs text-base-content shadow-sm">
+                        {{ mapAttribution(drawnLayers) }}
                       </p>
                     </details>
                   </DisplayOptionsSection>

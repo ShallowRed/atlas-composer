@@ -21,6 +21,8 @@ export const useUIStore = defineStore('ui', () => {
   const basemap = ref<BasemapSource>('relief')
   // Without a basemap, the territories are filled; over a basemap, only their outline is drawn
   const fillTerritories = computed(() => basemap.value === 'none')
+  // Without a basemap, the outlines always show
+  const drawsOutlines = computed(() => showOutlines.value || basemap.value === 'none')
 
   const hoveredTerritoryCode = ref<TerritoryCode | null>(null)
 
@@ -77,6 +79,7 @@ export const useUIStore = defineStore('ui', () => {
     showOutlines,
     basemap,
     fillTerritories,
+    drawsOutlines,
     hoveredTerritoryCode,
     toasts,
 
