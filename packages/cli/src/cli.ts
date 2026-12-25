@@ -97,6 +97,9 @@ async function compose(target: string, options: { data?: string, out?: string, r
     throw new Error('compose writes a file: give its path with --out')
   }
   const config = await readComposite(target)
+  if (config.editor?.borders) {
+    console.error('Countries drawn by de facto control: compose does not read editor.borders')
+  }
   const { collection: built, emptyTerritories } = buildTerritories(readAtlas(config.metadata.atlasId), readSource(options.data, options.resolution))
   const entriesPlacing = entrySelector(config, config.territories)
   reportEmptyTerritories(emptyTerritories.filter(code => entriesPlacing(code).length > 0), options.resolution)
