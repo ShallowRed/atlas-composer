@@ -142,9 +142,14 @@ export function readAtlasContours(atlasId: string, resolution: '10m' | '50m' = '
 export const WORLD_TOPOLOGY_FILE = 'world-territories-50m.json'
 let worldTopology: string | undefined
 
-// Stubs fetch with the files of the site, as loadAtlasFromConfigs serves them, and with the topology of the world built from readAtlasContours; answer gives the response for the topology, the topology itself by default
+// Stubs fetch with the files of the site, as loadAtlasFromConfigs serves them, and with the topology of the world built from readAtlasContours, whose object unMaps lacks Kosovo; answer gives the response for the topology, the topology itself by default
 export function stubWorldTopology(answer: (world: string) => Response | Promise<Response> = world => new Response(world)) {
-  worldTopology ??= JSON.stringify(topology({ territories: readAtlasContours('world') }))
+  if (!worldTopology) {
+    const territories = readAtlasContours('world')
+    // Kosovo is enough to tell the countries of the maps of the United Nations from those of de facto control
+    const unMaps = { ...territories, features: territories.features.filter(({ properties }) => properties.code !== 'WD-Kosovo') }
+    worldTopology = JSON.stringify(topology({ territories, unMaps }))
+  }
   const world = worldTopology
   vi.stubGlobal('fetch', async (url: string) => url.endsWith(WORLD_TOPOLOGY_FILE) ? answer(world) : serveSiteFile(url))
 }

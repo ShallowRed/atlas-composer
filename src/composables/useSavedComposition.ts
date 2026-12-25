@@ -1,5 +1,6 @@
 import { useDebounceFn, useEventListener } from '@vueuse/core'
 import { onBeforeUnmount } from 'vue'
+import { useBordersStore } from '@/stores/borders'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
@@ -9,6 +10,7 @@ import { useViewStore } from '@/stores/view'
 
 // The stores whose state enters the composition file and changes outside an opening of an atlas
 export const COMPOSITION_FILE_STORES = [
+  useBordersStore,
   useCompositionEntriesStore,
   useParameterStore,
   useProjectionStore,

@@ -1,5 +1,6 @@
 import type { CanvasDimensions, CompositeProjectionConfig, EditorState, TerritoryConfig as FileTerritory } from '@atlas-composer/specification'
 import type { I18nValue } from '#types'
+import type { BorderRule } from '@/core/atlases/border-rule'
 import type { CompositionProposal } from '@/core/territories/proposal'
 import type { PresetId, TerritoryCode } from '@/types/branded'
 import type { ProjectionParameters } from '@/types/projection-parameters'
@@ -7,6 +8,7 @@ import type { CompositionEntry, TerritoryConfig } from '@/types/territory'
 
 import { DEFAULT_REFERENCE_SCALE } from '@atlas-composer/specification'
 import { findPresetById } from '@/core/atlases/registry'
+import { isFreeWorld } from '@/core/atlases/utils'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { isZoneCode, zoneBox, zonePrecedes } from '@/core/zones'
 import { extractTerritoryParameters } from './converter'
@@ -26,6 +28,8 @@ export interface CompositionState {
   proposal?: CompositionProposal
   layoutZones?: TerritoryCode[]
   presetId?: PresetId
+  // The rule of the borders of the free world; without it, de facto control
+  borders?: BorderRule
 }
 
 interface ReadOptions {
@@ -95,6 +99,7 @@ export function compositionStateFromConfig(config: CompositeProjectionConfig, { 
     ...(proposal && { proposal }),
     ...(layoutZones && { layoutZones }),
     ...(preset?.atlasId === config.metadata.atlasId && { presetId: preset.preset.id as PresetId }),
+    ...(isFreeWorld(config.metadata.atlasId) && editor?.borders && { borders: editor.borders }),
   }
 }
 

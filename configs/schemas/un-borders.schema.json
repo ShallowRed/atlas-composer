@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Lines of the maps of the United Nations",
+  "description": "Lines that separate, inside a country of Natural Earth, an area that the maps of the United Nations attach elsewhere or draw on its own",
+  "type": "object",
+  "required": ["type", "features"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "type": { "const": "FeatureCollection" },
+    "features": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/line" },
+      "minItems": 1
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "line": {
+      "type": "object",
+      "required": ["type", "properties", "geometry"],
+      "properties": {
+        "type": { "const": "Feature" },
+        "properties": {
+          "type": "object",
+          "required": ["id", "country", "inside", "areaKm2", "source"],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z]+(-[a-z]+)*$",
+              "description": "Name of the line in the table of scripts/geodata/un-borders.ts"
+            },
+            "country": {
+              "type": "string",
+              "pattern": "^[0-9]{3}$",
+              "description": "ISO 3166-1 numeric code of the country that the line cuts"
+            },
+            "inside": {
+              "$ref": "#/definitions/position",
+              "description": "A place of the area that the line separates"
+            },
+            "areaKm2": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Area of the piece of Natural Earth that gives the line"
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "description": "File and version of Natural Earth that hold this piece"
+            }
+          },
+          "additionalProperties": false
+        },
+        "geometry": {
+          "type": "object",
+          "required": ["type", "coordinates"],
+          "properties": {
+            "type": { "const": "LineString" },
+            "coordinates": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/position" },
+              "minItems": 2
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "position": {
+      "type": "array",
+      "items": [
+        { "type": "number", "minimum": -180, "maximum": 180 },
+        { "type": "number", "minimum": -90, "maximum": 90 }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    }
+  }
+}

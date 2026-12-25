@@ -27,5 +27,5 @@ export function findTerritory(
   return config.territories.find(t => t.code === code)
 }
 
-export const SPECIFICATION_VERSION = '1.2'
+export const SPECIFICATION_VERSION = '1.3'
 export const DEFAULT_REFERENCE_SCALE = 2700

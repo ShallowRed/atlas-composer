@@ -155,6 +155,13 @@ describe('atlas-composer compose', () => {
     expect(warningsFor({ ...withZone, editor: { uncheckedTerritories: [senkaku] } })).toBe('')
   })
 
+  it('should say that it draws the countries by de facto control for a file that asks for the maps of the United Nations', async () => {
+    const file = join(directory, 'borders.json')
+    writeFileSync(file, JSON.stringify({ ...await readPreset('portugal-adjusted'), editor: { borders: 'un-maps' } }))
+
+    expect(warningsOf(['compose', file, '--out', join(directory, 'borders.geojson')])).toBe('Countries drawn by de facto control: compose does not read editor.borders\n')
+  })
+
   it('should clip to the canvas the territories of a file without pixelClipExtent', async () => {
     const config = await readPreset('portugal-adjusted')
     const withoutFrames = {

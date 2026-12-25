@@ -559,8 +559,17 @@
   "zones": {
     "defaultName": "Zone {n}",
     "borders": {
+      "label": "Borders",
+      "rules": {
+        "de-facto": "De facto control",
+        "un-maps": "UN maps"
+      },
       "summary": "Borders: de facto control",
-      "note": "Natural Earth states that it draws the borders by de facto control. This map is without prejudice to status. Kosovo, Somaliland, Northern Cyprus and the Siachen Glacier, whose status is disputed, are drawn apart. Crimea is drawn with Russia, and the Golan Heights with Israel."
+      "source": "Outlines: Natural Earth",
+      "notes": {
+        "de-facto": "Natural Earth states that it draws the borders by de facto control. This map is without prejudice to status. Kosovo, Somaliland, Northern Cyprus and the Siachen Glacier, whose status is disputed, are drawn apart. Crimea is drawn with Russia, and the Golan Heights with Israel.",
+        "un-maps": "Outlines of Natural Earth, attached as on the maps of the United Nations, which take no position on the status of territories. Kosovo, Somaliland and Northern Cyprus are drawn with Serbia, Somalia and Cyprus. Crimea is drawn with Ukraine, the Golan Heights with Syria, and Western Sahara is whole. Jammu and Kashmir, Aksai Chin, Arunachal Pradesh, Abyei, Kunashir, Shikotan and the Habomai Islands, whose status is undetermined, are drawn apart."
+      }
     },
     "loss": {
       "title": "Replace the composition",

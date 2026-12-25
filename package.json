@@ -49,6 +49,7 @@
     "geodata:prepare": "tsx scripts/prepare-geodata.ts",
     "examples:prepare": "tsx scripts/prepare-examples.ts",
     "basemaps:render": "tsx scripts/render-basemap-cache.ts",
+    "geodata:un-borders": "tsx scripts/dev/fetch-un-borders.ts",
     "geodata:validate": "tsx scripts/validate-configs.ts",
     "changeset": "changeset",
     "version": "changeset version",

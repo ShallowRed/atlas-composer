@@ -170,6 +170,15 @@ describe('entryName', () => {
   })
 })
 
+describe('the rule of the borders of a file', () => {
+  it.each([true, false])('is read for the free world only, when the editor resumes it (%s)', (resume) => {
+    const ruleOf = (atlasId: string) => compositionStateFromConfig({ ...config, metadata: { ...config.metadata, atlasId }, editor: { borders: 'un-maps' } }, { resume }).borders
+
+    expect(ruleOf('world')).toBe('un-maps')
+    expect(ruleOf(config.metadata.atlasId)).toBeUndefined()
+  })
+})
+
 describe('emptyCompositionState', () => {
   it('gives no entry, no active code, no parameter and the default canvas', () => {
     expect(emptyCompositionState()).toEqual({ territoryParameters: {}, activeTerritories: [], entries: [], canvas: { referenceScale: 2700, dimensions: { width: 960, height: 500 } } })

@@ -44,6 +44,8 @@ This output targets GIS and tile tools (QGIS, GDAL, tippecanoe, MapLibre). For d
 
 `compose` projects each territory through its own sub-projection, rejoining Natural Earth antimeridian splits before clipping to the territory frame and canvas. A territory with a frame of its own appears once, in this frame (`FR-MF` and `FR-BL` in `france-inhabited-equal`). In a composition with zones, each zone shows the part of the other territories that it covers: `europe-adjusted-west` draws 38 of its 47 territories in the frame of its zone, and a territory that two zones cover is written once for each. Territories without a frame are omitted when no zone covers them (`US-ALEU`, `US-VI` and `US-MP` in `usa-adjusted`), and so are those that an exported file lists in `editor.uncheckedTerritories`.
 
+`compose` draws the countries of the free world by de facto control. It says so on the standard error for a file whose `editor.borders` is `un-maps`, which the editor draws as the maps of the United Nations do.
+
 ## PROJ pipelines
 
 ```bash

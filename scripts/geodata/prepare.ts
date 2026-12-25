@@ -2,11 +2,13 @@ import type { Topology } from 'topojson-specification'
 import type { BackendConfig, BackendTerritory } from '#scripts/config/adapter'
 import type { LoadedConfig } from '#scripts/config/loader'
 import type { FeaturesInput, SourceFeature, TerritoryFeature } from '../../packages/preset-library/src/territories.js'
+import type { CutLines } from './un-borders.js'
 import { readFileSync } from 'node:fs'
 import * as topojson from 'topojson-client'
 import { topology as toTopologyOf } from 'topojson-server'
+import { countriesOfUnMaps } from '#scripts/geodata/un-borders'
 import { logger } from '#scripts/utils/logger'
-import { buildTerritories, createNaturalEarthSource } from '../../packages/preset-library/src/territories.js'
+import { buildTerritories, createNaturalEarthSource, RULES_RESOLUTION } from '../../packages/preset-library/src/territories.js'
 
 interface Metadata {
   name: string
@@ -21,6 +23,8 @@ interface Metadata {
 
 export interface PreparedAtlasData {
   territories: { type: 'FeatureCollection', features: TerritoryFeature[] }
+  /** The countries of the world as the maps of the United Nations attach them, for the atlas of the world at 50m */
+  unMaps?: { type: 'FeatureCollection', features: TerritoryFeature[] }
   metadata: Metadata
 }
 
@@ -45,6 +49,10 @@ function naturalEarthUrl(resolution: string): string {
 
 function readCoastlines(): FeaturesInput {
   return JSON.parse(readFileSync('configs/coastlines.json', 'utf8'))
+}
+
+function readUnBorders(): CutLines {
+  return JSON.parse(readFileSync('configs/un-borders.json', 'utf8'))
 }
 
 function countriesOf(topology: Topology) {
@@ -75,8 +83,11 @@ export function prepareAtlasData(
     logger.warning(`  Left out ${leftOutPolygons.length} polygons that ${options.resolution} draws far from their territory: ${polygons.join(', ')}`)
   }
   logger.success(`  Total territories: ${collection.features.length}`)
+  // The lines end on the vertices of the countries at 50m, the resolution that the site reads
+  const hasUnMaps = unified.territories === '*' && options.resolution === RULES_RESOLUTION
   return {
     territories: collection,
+    ...(hasUnMaps && { unMaps: { type: 'FeatureCollection', features: countriesOfUnMaps(collection.features, readUnBorders()) } }),
     metadata: createMetadata(config, options.resolution, naturalEarthUrl(options.resolution), options.created, source.coastlines ?? []),
   }
 }
@@ -84,7 +95,7 @@ export function prepareAtlasData(
 // Steps of the grid of coordinates across the extent of an atlas: 4 m at most, for an atlas that spans the globe
 const GRID_STEPS = 1e7
 
-/** The territories of an atlas as a topology, whose object `territories` holds one geometry per territory */
-export function toTopology(territories: PreparedAtlasData['territories']): Topology {
-  return toTopologyOf({ territories } as Record<string, GeoJSON.FeatureCollection>, GRID_STEPS)
+/** The territories of an atlas as a topology, whose object `territories` holds one geometry per territory, and whose object `unMaps` holds the countries of the maps of the United Nations */
+export function toTopology(territories: PreparedAtlasData['territories'], unMaps?: PreparedAtlasData['unMaps']): Topology {
+  return toTopologyOf({ territories, ...(unMaps && { unMaps }) } as Record<string, GeoJSON.FeatureCollection>, GRID_STEPS)
 }

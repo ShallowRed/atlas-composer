@@ -133,7 +133,7 @@ describe('compositeExportDialog', () => {
     wrapper.unmount()
   })
 
-  it('downloads the file of format 1.2 with the proposal, without the reference and the zones of a layout', async () => {
+  it('downloads the file with the proposal, without the reference and the zones of a layout', async () => {
     await openFreeWorldWithCartographer()
     useCompositionStore().addZone([[-10, 35], [30, 60]])
     // The zone counts as a zone of a layout, so that the saved composition lists it
@@ -145,7 +145,7 @@ describe('compositeExportDialog', () => {
     await clickButton(wrapper, 'export.downloadFile')
     const file = JSON.parse(await createObjectURL.mock.calls[0]![0].text()) as CompositeProjectionConfig
 
-    expect(file.version).toBe('1.2')
+    expect(file.version).toBe('1.3')
     expect(file.editor).toEqual({ proposal: expect.objectContaining({ codes: ['ZZ-1'] }) })
   })
 })

@@ -1,10 +1,11 @@
 import type { MaybeRefOrGetter } from 'vue'
 import type { CanvasRect } from '@/core/positioning'
 import type { AtlasConfigError, GeoDataError, JsonFileError } from '@/core/types/errors'
-import { computed, onMounted, shallowRef, toValue } from 'vue'
+import { computed, onMounted, shallowRef, toValue, watch } from 'vue'
 import { useTerritoryNames } from '@/composables/useTerritoryNames'
 import { boxRects, zoneBox } from '@/core/zones'
 import { NAME_FONT_SIZE, placeFrameNames, renderDrawingMap } from '@/services/rendering/zone-drawing'
+import { useBordersStore } from '@/stores/borders'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
@@ -22,6 +23,7 @@ export interface DrawingOnScreen { inView: CanvasRect, controls: CanvasRect[] }
 // The world on which a zone is traced, with a named rectangle for each active entry that has a box,
 // and the place of each name in the view, clear of the controls
 export function useZoneDrawing(view: MaybeRefOrGetter<DrawingView>, onScreen: () => DrawingOnScreen | null) {
+  const bordersStore = useBordersStore()
   const compositionStore = useCompositionStore()
   const entriesStore = useCompositionEntriesStore()
   const geoDataStore = useGeoDataStore()
@@ -33,7 +35,11 @@ export function useZoneDrawing(view: MaybeRefOrGetter<DrawingView>, onScreen: ()
 
   async function load() {
     error.value = null
-    const result = await geoDataStore.worldCountries()
+    const { rule } = bordersStore
+    const result = await geoDataStore.worldCountries(rule)
+    if (rule !== bordersStore.rule) {
+      return
+    }
     if (result.ok) {
       world.value = result.value
     }
@@ -42,6 +48,8 @@ export function useZoneDrawing(view: MaybeRefOrGetter<DrawingView>, onScreen: ()
     }
   }
   onMounted(load)
+  // The map stays in place until the countries of the new rule replace it
+  watch(() => bordersStore.rule, load)
 
   const map = computed(() => world.value ? renderDrawingMap(world.value, DRAWING_WIDTH) : null)
 

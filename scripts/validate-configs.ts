@@ -5,7 +5,7 @@ import process from 'node:process'
 import { validateConfig } from '@atlas-composer/specification'
 import { listConfigs, listPresetFiles, loadConfig, loadRegistry } from '#scripts/config/loader'
 import { logger } from '#scripts/utils/logger'
-import { validateCoastlinesSchema, validateRegistrySchema } from '#scripts/utils/schema-validator'
+import { validateCoastlinesSchema, validateRegistrySchema, validateUnBordersSchema } from '#scripts/utils/schema-validator'
 
 interface ValidationResults {
   errors: string[]
@@ -40,6 +40,7 @@ interface TopoJSONData {
     territories?: {
       geometries?: Array<{ properties?: { code?: string } }>
     }
+    unMaps?: object
   }
 }
 
@@ -197,6 +198,10 @@ async function validateCoastlines(atlases: string[]): Promise<string[]> {
   return (coastlines as CoastlinesFile).features.filter(({ properties }) => !codes.has(properties.code)).map(({ properties }) => `No atlas has the territory ${properties.code}`)
 }
 
+async function validateUnBorders(): Promise<string[]> {
+  return validateUnBordersSchema(JSON.parse(await readFile(resolve(process.cwd(), 'configs/un-borders.json'), 'utf-8')))
+}
+
 async function validateAtlas(atlas: string): Promise<ValidationSummary> {
   logger.section(`Validating: ${atlas}`)
 
@@ -242,6 +247,11 @@ async function validateAtlas(atlas: string): Promise<ValidationSummary> {
           featureCount = generatedData.objects.territories.geometries.length
         }
         results.info.push(`  ${resolution}: ${dataFormat} with ${featureCount} features`)
+
+        // The free world reads its countries at 50m, by de facto control and by the maps of the United Nations
+        if (atlas === FREE_WORLD_ATLAS && resolution === '50m' && !('objects' in generatedData && generatedData.objects?.unMaps)) {
+          results.errors.push(`  ${resolution}: No countries of the maps of the United Nations (run: pnpm geodata:prepare ${atlas})`)
+        }
 
         if (backendConfig && Object.keys(backendConfig.territories).length > 0) {
           const backendCodes = extractBackendCodes(backendConfig)
@@ -348,6 +358,16 @@ async function main(): Promise<void> {
     }
     logger.newline()
 
+    logger.section('Validating: configs/un-borders.json')
+    const unBorderErrors = await validateUnBorders()
+    unBorderErrors.forEach((msg) => {
+      logger.error(msg)
+    })
+    if (unBorderErrors.length === 0) {
+      logger.success('The lines match configs/schemas/un-borders.schema.json')
+    }
+    logger.newline()
+
     logger.section('Summary')
     const successful = results.filter(r => r.success)
     const failed = results.filter(r => !r.success)
@@ -374,6 +394,10 @@ async function main(): Promise<void> {
     }
     if (coastlineErrors.length > 0) {
       logger.error(`configs/coastlines.json with ${coastlineErrors.length} errors`)
+      process.exitCode = 1
+    }
+    if (unBorderErrors.length > 0) {
+      logger.error(`configs/un-borders.json with ${unBorderErrors.length} errors`)
       process.exitCode = 1
     }
   }

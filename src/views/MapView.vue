@@ -14,6 +14,7 @@ import MapRenderer from '@/components/MapRenderer.vue'
 import MainLayout from '@/components/ui/layout/MainLayout.vue'
 import CardContainer from '@/components/ui/primitives/CardContainer.vue'
 import MapFootnote from '@/components/ui/primitives/MapFootnote.vue'
+import BorderRuleChoice from '@/components/zones/BorderRuleChoice.vue'
 import ZoneDrawingMap from '@/components/zones/ZoneDrawingMap.vue'
 import { useCompositionHistory } from '@/composables/useCompositionHistory'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
@@ -21,6 +22,7 @@ import { useEditorStep } from '@/composables/useEditorStep'
 import { useSavedComposition } from '@/composables/useSavedComposition'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import { useUrlState } from '@/composables/useUrlState'
+import { isFreeWorld } from '@/core/atlases/utils'
 import { mapAttribution, mapAttributionSummary } from '@/core/view'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
@@ -180,11 +182,12 @@ watch(step, async () => {
                     </MapFootnote>
                   </DisplayOptionsSection>
                 </template>
+                <BorderRuleChoice v-else-if="isFreeWorld(atlasStore.selectedAtlasId)" />
                 <MapFootnote
                   v-else
                   :summary="t('zones.borders.summary')"
                 >
-                  {{ t('zones.borders.note') }}
+                  {{ t('zones.borders.notes.de-facto') }}
                 </MapFootnote>
               </div>
 

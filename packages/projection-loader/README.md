@@ -61,7 +61,7 @@ catch (error) {
 }
 ```
 
-The package also exports `validateConfig`, which returns `{ valid, errors, warnings }` without throwing. The loader ignores the `editor` field of a configuration, which versions older than 3.6.0 reject.
+The package also exports `validateConfig`, which returns `{ valid, errors, warnings }` without throwing. The loader ignores the `editor` field of a configuration, which versions older than 3.6.0 reject; versions older than 4.1.0 reject a file whose `editor.borders` is set.
 
 ## Projection parameters
 

@@ -2,7 +2,7 @@
 
 > Configuration format and JSON Schemas for Atlas Composer composite projections.
 
-This package defines format 1.2 for composite projection configurations shared by Atlas Composer, `@atlas-composer/projection-loader` and `@atlas-composer/preset-library`. Validation code and TypeScript types are generated at build time from the JSON Schemas in `schemas/`.
+This package defines format 1.3 for composite projection configurations shared by Atlas Composer, `@atlas-composer/projection-loader` and `@atlas-composer/preset-library`. Validation code and TypeScript types are generated at build time from the JSON Schemas in `schemas/`.
 
 ## Exports
 
@@ -27,9 +27,9 @@ Each error has a `path` (for example `territories[0].code`), a schema `message` 
 
 ## Format
 
-Configurations declare a `version` with major 1 (for example `"1.2"`) and contain at most 1000 territories. Each side of a canvas measures at most 10,000 pixels. Beyond JSON Schema, `validateConfig` rejects a territory `code` that appears twice in `territories` and `editor.uncheckedTerritories` together.
+Configurations declare a `version` with major 1 (for example `"1.3"`) and contain at most 1000 territories. Each side of a canvas measures at most 10,000 pixels. Beyond JSON Schema, `validateConfig` rejects a territory `code` that appears twice in `territories` and `editor.uncheckedTerritories` together.
 
-The optional `editor` field (format 1.2, `EditorState`) holds the state of the Atlas Composer editor beside `territories`: the unchecked territories, the box traced for the main map of the free world, the automatic proposal, the state that the editor's Reset all returns to, the zones that come from a preset's layout and the preset. Loaders and `describeComposite` ignore it. Validators of `@atlas-composer/specification` older than 4.1.0 reject a file that contains it.
+The optional `editor` field (format 1.2, `EditorState`) holds the state of the Atlas Composer editor beside `territories`: the unchecked territories, the box traced for the main map of the free world, the automatic proposal, the state that the editor's Reset all returns to, the zones that come from a preset's layout, the preset and, since format 1.3, the borders of the countries of the free world (`borders`). Loaders and `describeComposite` ignore it. Validators of `@atlas-composer/specification` older than 4.1.0 reject a file that contains it, and those older than 5.1.0 a file that contains `editor.borders`.
 
 A `mercator` or `equirectangular` territory placed with `center: [λ, φ]`, no non-zero `rotate` and no `clipAngle` is cut along the opposite meridian λ + 180°. The loader applies `rotate([-λ, 0, 0])` and `center([0, φ])` so coordinates stay continuous around the center and match `center([λ, φ])` modulo one world width.
 
