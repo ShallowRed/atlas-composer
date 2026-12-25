@@ -86,4 +86,5 @@ export type AppError
     | ExportError
     | BasemapError
     | StorageError
+    | { code: 'LINK_UNREADABLE' }
     | { code: 'ATLAS_SWITCH_FAILED', atlasId: string, cause: InitializationError }

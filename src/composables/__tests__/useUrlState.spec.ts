@@ -1,19 +1,20 @@
-import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { openCompositeWithContours, openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
-import { readCompositeSources } from '@/__tests__/test-utils'
-import { parseSharedLink } from '@/core/view'
+import type { CompositeProjectionConfig } from '@atlas-composer/specification'
+import type { AtlasId, TerritoryCode } from '@/types/branded'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { changeScale, openAtlasWithCartographer, startApplication } from '@/__tests__/composite-utils'
+import { parseSharedLink, unpackComposition } from '@/core/view'
 import { JsonFileLoader } from '@/services/data/json-file-loader'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
-import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { useTelemetryStore } from '@/stores/telemetry'
+import { useUIStore } from '@/stores/ui'
+import { useViewStore } from '@/stores/view'
 import { useUrlState } from '../useUrlState'
 
-const route = vi.hoisted(() => ({ name: 'map', query: {} as Record<string, string> }))
+const route = vi.hoisted(() => ({ name: 'map', query: {} as Record<string, string>, hash: '' }))
 const replace = vi.hoisted(() => vi.fn())
 
 vi.mock('vue-router', () => ({
@@ -60,22 +61,13 @@ describe('useUrlState', () => {
       ])
     }
 
-    async function openFranceWithSettings() {
+    it.each([5, 40])('restores the state in one initialization, with files that answer in %i ms', async (milliseconds) => {
       await startApplication(FRANCE)
       await useCompositionStore().initializeAtlas()
+      const expected = snapshot().map(([code, ...settings]) => code === GUADELOUPE ? [code, 1, { x: 0, y: 0 }] : [code, ...settings])
 
       // Equal to the territory defaults, and different from the values of the composite preset
-      const parameterStore = useParameterStore()
-      parameterStore.setTerritoryParameter(GUADELOUPE, 'scaleMultiplier', 1)
-      parameterStore.setTerritoryTranslation(GUADELOUPE, 'x', 0)
-      parameterStore.setTerritoryTranslation(GUADELOUPE, 'y', 0)
-    }
-
-    it.each([5, 40])('restores the state in one initialization, with files that answer in %i ms', async (milliseconds) => {
-      await openFranceWithSettings()
-      const expected = snapshot()
-      route.query = useUrlState().serializeState()
-
+      route.query = { atlas: FRANCE, preset: 'france-inhabited-adjusted', t: '{"s_FR-GP":1,"tx_FR-GP":0,"ty_FR-GP":0}' }
       await startApplication(FRANCE)
       delayFiles(milliseconds)
       const loadAtlas = vi.spyOn(useAtlasStore(), 'loadAtlas')
@@ -83,18 +75,6 @@ describe('useUrlState', () => {
 
       expect(loadAtlas).toHaveBeenCalledTimes(1)
       expect(snapshot()).toEqual(expected)
-    })
-
-    it('reads each key that serializeState writes', async () => {
-      await openFranceWithSettings()
-      const state = useUrlState().serializeState()
-
-      expect(Object.keys(state)).toEqual(['atlas', 'preset', 't'])
-      expect(parseSharedLink({ atlas: state.atlas! }).atlas).toBe(FRANCE)
-      for (const key of ['preset', 't']) {
-        const { [key]: _, ...others } = state
-        expect(parseSharedLink(others), key).not.toEqual(parseSharedLink(state))
-      }
     })
 
     it('opens another atlas in one initialization', async () => {
@@ -137,93 +117,88 @@ describe('useUrlState', () => {
     })
   })
 
-  it('writes the atlas, the preset, the settings of the territories and the proposal alone', async () => {
-    route.query = {}
-    await openCompositeWithContours('france' as AtlasId)
-    const allowed = ['atlas', 'preset', 't', 'proposal', 'proposalVersion', 'added', 'arrangement', 'scaleMode', 'canvas']
+  describe('the copy of a link', () => {
+    const JAPAN = 'japan' as AtlasId
+    const refused = () => Promise.reject(new DOMException('refused', 'NotAllowedError'))
 
-    expect(Object.keys(useUrlState().serializeState()).filter(key => !allowed.includes(key))).toEqual([])
-  })
+    // A browser whose clipboard takes the content of an item once its promise ends
+    function stubClipboard({ withItem }: { withItem: boolean }) {
+      const texts: string[] = []
+      const writeText = vi.fn(async (text: string) => void texts.push(text))
+      const write = vi.fn(async ([item]: { content: Record<string, Promise<Blob>> }[]) => {
+        const blob = await item!.content['text/plain']!
+        expect(blob).toBeInstanceOf(Blob)
+        expect(blob.type).toBe('text/plain')
+        texts.push(await blob.text())
+      })
+      vi.stubGlobal('navigator', { clipboard: { writeText, write } })
+      vi.stubGlobal('ClipboardItem', withItem
+        ? class {
+          content: Record<string, Promise<Blob>>
+          constructor(content: Record<string, Promise<Blob>>) {
+            this.content = content
+          }
+        }
+        : undefined)
+      return { texts, write, writeText }
+    }
 
-  it('writes the preset of every layout and restores it on open, and omits it for an imported file or a proposal', async () => {
-    route.query = {}
-    await startApplication('france' as AtlasId)
-    await useCompositionStore().initializeAtlas()
-    expect(useUrlState().serializeState().preset).toBe('france-inhabited-adjusted')
-
-    await useCompositionStore().loadPreset({ presetId: 'france-inhabited-equal' as PresetId })
-    const serialized = useUrlState().serializeState()
-    expect(serialized.preset).toBe('france-inhabited-equal')
-
-    route.query = serialized
-    await startApplication('france' as AtlasId)
-    await useCompositionStore().startMapView(useUrlState().readSharedLink())
-    expect(usePresetDefaultsStore().presetId).toBe('france-inhabited-equal')
-    expect(useCompositionEntriesStore().entries.map(({ code }) => code)).toContain('FR-NC')
-
-    await useCompositionStore().importConfiguration(readCompositeSources().find(({ presetId }) => presetId === 'france-departments-equal')!.config)
-    expect(useUrlState().serializeState().preset).toBeUndefined()
-
-    await openCompositeWithContours('japan' as AtlasId)
-    useCompositionStore().startProposal(['JP-MAIN', 'JP-RYU'] as TerritoryCode[], { arrangement: 'insets-right', scaleMode: 'readable' })
-    expect(useUrlState().serializeState().preset).toBeUndefined()
-  })
-
-  it('counts a copied link, and none when the browser refuses the clipboard', async () => {
-    await startApplication('france' as AtlasId)
-    await useCompositionStore().initializeAtlas()
-    const countAction = vi.spyOn(useTelemetryStore(), 'countAction')
-    const writeText = vi.fn(async () => undefined)
-    vi.stubGlobal('navigator', { clipboard: { writeText } })
-
-    expect(await useUrlState().copyShareableUrl()).toBe(true)
-    writeText.mockRejectedValueOnce(new DOMException('refused', 'NotAllowedError'))
-    expect(await useUrlState().copyShareableUrl()).toBe(false)
-    vi.unstubAllGlobals()
-
-    expect(countAction.mock.calls).toEqual([[{ name: 'link-copied' }, { atlasId: 'france', presetId: 'france-inhabited-adjusted' }]])
-  })
-
-  describe('traced zones', () => {
-    it('writes no zone and no proposal in the link of the free world', async () => {
-      route.query = {}
-      await openFreeWorldWithCartographer()
-      useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
-      const state = useUrlState().serializeState()
-
-      expect(JSON.stringify(state)).not.toContain('ZZ-')
-      expect(state).not.toHaveProperty('proposal')
-      expect(state).not.toHaveProperty('arrangement')
-      expect(state).not.toHaveProperty('scaleMode')
+    afterEach(() => {
+      vi.unstubAllGlobals()
     })
 
-    it('writes the scale and the position of a zone of the layout', async () => {
-      route.query = {}
-      await openCompositeWithContours('europe' as AtlasId)
-      const zone = 'ZZ-1' as TerritoryCode
-      useParameterStore().setTerritoryParameter(zone, 'scaleMultiplier', 1.5)
-      const { t } = useUrlState().serializeState()
+    it.each([[true, 'write'], [false, 'writeText']] as const)('gives the address that reopens the composition (ClipboardItem: %s)', async (withItem, method) => {
+      const geoDataStore = await openAtlasWithCartographer(JAPAN)
+      changeScale(1.75)
+      const exported = geoDataStore.exportConfiguration()
+      const clipboard = stubClipboard({ withItem })
 
-      expect(JSON.parse(t!)).toMatchObject({ 's_ZZ-1': 1.5, 'tx_ZZ-1': -60, 'ty_ZZ-1': 0 })
+      const copy = useUrlState().copyShareableUrl()
+      // Safari refuses a writing that starts after the click
+      expect(clipboard.write).toHaveBeenCalledTimes(withItem ? 1 : 0)
+      expect(await copy).toBe(true)
+
+      expect(clipboard[method]).toHaveBeenCalledOnce()
+      const { origin, pathname, search, hash } = new URL(clipboard.texts[0]!)
+      expect(`${origin}${pathname}${search}`).toBe(`${window.location.origin}${window.location.pathname}?atlas=japan`)
+      const { packedComposition } = parseSharedLink({ atlas: JAPAN }, hash)
+      const { metadata: { exportDate: _date, ...metadata }, ...file } = await unpackComposition(packedComposition!, 1e6) as CompositeProjectionConfig
+      expect({ ...file, metadata }).toEqual(JSON.parse(JSON.stringify(exported.ok && { ...exported.value, metadata })))
     })
 
-    it('writes nothing of a zone of the layout once it is removed', async () => {
-      route.query = {}
-      await openCompositeWithContours('europe' as AtlasId)
-      useCompositionStore().removeZone('ZZ-1' as TerritoryCode)
+    it('counts a copied link, and none when the browser refuses the clipboard', async () => {
+      await openAtlasWithCartographer('france' as AtlasId)
+      const countAction = vi.spyOn(useTelemetryStore(), 'countAction')
+      const { write } = stubClipboard({ withItem: true })
 
-      expect(JSON.stringify(useUrlState().serializeState())).not.toContain('ZZ-1')
+      expect(await useUrlState().copyShareableUrl()).toBe(true)
+      write.mockImplementationOnce(refused)
+      expect(await useUrlState().copyShareableUrl()).toBe(false)
+
+      expect(countAction.mock.calls).toEqual([[{ name: 'link-copied' }, { atlasId: 'france', presetId: 'france-inhabited-adjusted' }]])
     })
 
-    it('writes the territories of a proposal without its zones', async () => {
-      route.query = {}
-      await openCompositeWithContours('japan' as AtlasId)
-      useCompositionStore().startProposal(['JP-MAIN', 'JP-RYU'] as TerritoryCode[], { arrangement: 'insets-right', scaleMode: 'readable' })
-      useCompositionStore().addZone([[135, 33], [141, 37]])
-      const state = useUrlState().serializeState()
+    it('copies nothing without a checked territory, and says why', async () => {
+      await openAtlasWithCartographer(JAPAN)
+      for (const code of [...useViewStore().activeTerritoryCodes]) {
+        useCompositionStore().removeTerritoryFromComposite(code)
+      }
+      const { texts } = stubClipboard({ withItem: true })
 
-      expect(JSON.stringify(state)).toContain('JP-RYU')
-      expect(JSON.stringify(state)).not.toContain('ZZ-')
+      expect(await useUrlState().copyShareableUrl()).toBe(false)
+
+      expect(texts).toEqual([])
+      expect(useUIStore().toasts).toEqual([expect.objectContaining({ error: { code: 'EXPORT_NO_TERRITORY' } })])
+    })
+
+    it('copies nothing that the editor would refuse to reopen', async () => {
+      await openAtlasWithCartographer(JAPAN)
+      changeScale(Number.NaN)
+      const { texts } = stubClipboard({ withItem: true })
+
+      expect(await useUrlState().copyShareableUrl()).toBe(false)
+
+      expect(texts).toEqual([])
     })
   })
 })

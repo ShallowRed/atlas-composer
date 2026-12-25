@@ -3,7 +3,6 @@ import { readFile } from 'node:fs/promises'
 import { describe, expect, it, vi } from 'vitest'
 import { buildApplicationComposite, importIntoApplication, openCompositeWithContours, openFreeWorldWithCartographer, startApplication, territoriesWithContours } from '@/__tests__/composite-utils'
 import { readPresetFiles } from '@/__tests__/test-utils'
-import { useUrlState } from '@/composables/useUrlState'
 import { rectFromFrame, subProjectionAnchor } from '@/core/positioning'
 import { shapeFrame } from '@/core/positioning/fit'
 import { freeCell } from '@/core/territories/proposal'
@@ -227,9 +226,22 @@ describe('the end of a proposal', () => {
   })
 })
 
-// The page opened at the link of the current state, in a new application whose loading gives the contours of the atlas; gives whether the proposal was applied when the page became ready
-async function reopenFromLink(extraQuery: Record<string, string> = {}): Promise<{ proposedWhenReady: boolean }> {
-  const query = { ...useUrlState().serializeState(), ...extraQuery }
+// The query that a link of the current proposal held before the links held the whole composition
+function earlierLink(): Record<string, string> {
+  const presetDefaults = usePresetDefaultsStore()
+  const { codes, additions, arrangement, scaleMode } = presetDefaults.proposal!
+  const { width, height } = presetDefaults.referenceCanvas().dimensions
+  const settings = [...codes, ...additions].flatMap((code) => {
+    const { x, y } = useParameterStore().getTerritoryTranslation(code)
+    return [[`s_${code}`, parametersOf(code).scaleMultiplier], [`tx_${code}`, x], [`ty_${code}`, y]]
+  })
+  return { atlas: JAPAN, proposal: codes.join(','), proposalVersion: '3', added: additions.join(','), arrangement, scaleMode, canvas: `${width}x${height}`, t: JSON.stringify(Object.fromEntries(settings)) }
+}
+
+// The page opened at an earlier link of the current state, in a new application whose loading gives the contours of the atlas; gives whether the proposal was applied when the page became ready
+const reopenFromLink = (extraQuery: Record<string, string> = {}) => reopen({ ...earlierLink(), ...extraQuery })
+
+async function reopen(query: Record<string, string>): Promise<{ proposedWhenReady: boolean }> {
   await startApplication(JAPAN)
   const geoDataStore = useGeoDataStore()
   vi.spyOn(geoDataStore, 'loadAllAtlasData').mockImplementation(async () => {
@@ -247,7 +259,7 @@ async function reopenFromLink(extraQuery: Record<string, string> = {}): Promise<
   return { proposedWhenReady }
 }
 
-describe('a proposal in a shared link', () => {
+describe('a proposal in an earlier shared link', () => {
   it('opens the same proposal before the page is ready, with the territories added after it in their order, and no difference from its reference', async () => {
     await propose()
     useCompositionStore().addTerritoryToComposite(OGASAWARA)
@@ -300,6 +312,14 @@ describe('a proposal in a shared link', () => {
 
     expect([MAIN, RYUKYU].map(parametersOf)).toEqual(parameters)
     expect(differsFromReference()).toBe(false)
+  })
+
+  it('opens a link copied from the site in December 2026 with its scales and its positions', async () => {
+    const settings = '{"s_JP-MAIN":1,"s_JP-01":0.506,"s_JP-RYU":0.319,"tx_JP-MAIN":-33,"ty_JP-MAIN":21.61,"tx_JP-01":414.6,"ty_JP-01":-189.86,"tx_JP-RYU":414.68,"ty_JP-RYU":-65.67}'
+    await reopen({ atlas: 'japan', t: settings, proposal: 'JP-MAIN,JP-01,JP-RYU', proposalVersion: '3', arrangement: 'insets-right', scaleMode: 'readable', canvas: '960x500' })
+
+    expect(usePresetDefaultsStore().proposal).toMatchObject({ codes: [MAIN, HOKKAIDO, RYUKYU], arrangement: 'insets-right', scaleMode: 'readable' })
+    expect([MAIN, HOKKAIDO, RYUKYU].map(code => [parametersOf(code).scaleMultiplier, parametersOf(code).translateOffset])).toEqual([[1, [-33, 21.61]], [0.506, [414.6, -189.86]], [0.319, [414.68, -65.67]]])
   })
 
   it('opens the default preset when the atlas has none of the composed territories', async () => {

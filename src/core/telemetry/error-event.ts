@@ -28,7 +28,7 @@ export interface ErrorEvent {
 }
 
 // A parameter of an address: a shared link holds a composition
-const ADDRESS_PARAMETER = /[?&][\w.~%-]+=[^\s"'&]*/g
+const ADDRESS_PARAMETER = /[?&#][\w.~%-]+=[^\s"'&]*/g
 
 function withoutParameters(text: string | undefined): string | undefined {
   return text?.replace(ADDRESS_PARAMETER, '')

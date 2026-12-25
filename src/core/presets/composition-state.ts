@@ -8,7 +8,7 @@ import type { CompositionEntry, TerritoryConfig } from '@/types/territory'
 import { DEFAULT_REFERENCE_SCALE } from '@atlas-composer/specification'
 import { findPresetById } from '@/core/atlases/registry'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
-import { isZoneCode, zonePrecedes } from '@/core/zones'
+import { isZoneCode, zoneBox, zonePrecedes } from '@/core/zones'
 import { extractTerritoryParameters } from './converter'
 
 interface Canvas { referenceScale: number, dimensions: CanvasDimensions }
@@ -29,7 +29,7 @@ export interface CompositionState {
 }
 
 interface ReadOptions {
-  // The reading of a saved composition, which takes the reference, the proposal, the zones of a layout and the preset of the file
+  // The reading of a saved composition or of a link, which takes the reference, the proposal, the zones of a layout and the preset of the file
   resume?: boolean
   // The codes of the atlas, in the order where the unchecked entries take their place
   catalogueCodes?: readonly string[]
@@ -49,6 +49,27 @@ function canvasOf({ referenceScale, canvasDimensions }: { referenceScale: number
   return { referenceScale, dimensions: canvasDimensions }
 }
 
+// The commands of the editor compose the territories of a proposal again: each one is an entry, once, that the atlas or a traced box places
+function isComposable({ codes, additions }: CompositionProposal, entries: readonly CompositionEntry[], catalogueCodes: readonly string[]): boolean {
+  const proposed = [...codes, ...additions]
+  return codes.length > 0 && new Set(proposed).size === proposed.length && proposed.every((code) => {
+    const entry = entries.find(candidate => candidate.code === code)
+    return entry !== undefined && (isZoneCode(code) ? zoneBox(entry) !== undefined : catalogueCodes.includes(code))
+  })
+}
+
+// The state that Reset all returns to, without the codes that are no entry of the file; none when no code is left.
+// An active code that neither the reference nor the atlas places returns to the parameters of the file
+function referenceOf(reference: NonNullable<EditorState['reference']>, { territories: active }: CompositeProjectionConfig, entryCodes: ReadonlySet<string>, catalogueCodes: readonly string[]): CompositionState['reference'] {
+  const territories = reference.territories.filter(({ code }) => entryCodes.has(code))
+  if (territories.length === 0 && reference.territories.length > 0) {
+    return undefined
+  }
+  const referenceCodes = new Set(territories.map(({ code }) => code))
+  const unplaced = active.filter(({ code }) => !referenceCodes.has(code) && !catalogueCodes.includes(code))
+  return { territoryParameters: extractTerritoryParameters({ territories: [...territories, ...unplaced] }), canvas: canvasOf(reference) }
+}
+
 // The editor state of a file: its unchecked territories take their place among the territories in the order of the catalogue.
 // readCompositeConfig has replaced an unknown arrangement or scale mode of the proposal and dropped an unknown reason
 export function compositionStateFromConfig(config: CompositeProjectionConfig, { resume = false, catalogueCodes = [] }: ReadOptions = {}): CompositionState {
@@ -58,12 +79,11 @@ export function compositionStateFromConfig(config: CompositeProjectionConfig, { 
     .reduce((placed, entry) => insertInCatalogueOrder(placed, entry, catalogueCodes), entriesOf(config.territories, editor?.tracedMainMap))
   const canvas = canvasOf(config)
   const activeParameters = extractTerritoryParameters(config)
-  const reference = resume && editor?.reference
-    ? { territoryParameters: extractTerritoryParameters(editor.reference), canvas: canvasOf(editor.reference) }
-    : { territoryParameters: activeParameters, canvas }
   const entryCodes = new Set<string>(entries.map(({ code }) => code))
+  const reference = (resume && editor?.reference && referenceOf(editor.reference, config, entryCodes, catalogueCodes)) || { territoryParameters: activeParameters, canvas }
   const layoutZones = resume ? editor?.layoutZones?.filter(code => isZoneCode(code) && entryCodes.has(code)) as TerritoryCode[] | undefined : undefined
-  const proposal = resume ? editor?.proposal as CompositionProposal | undefined : undefined
+  const savedProposal = resume ? editor?.proposal as CompositionProposal | undefined : undefined
+  const proposal = savedProposal && isComposable(savedProposal, entries, catalogueCodes) ? savedProposal : undefined
   const preset = resume && editor?.presetId !== undefined ? findPresetById(editor.presetId as PresetId) : undefined
 
   return {
@@ -78,7 +98,7 @@ export function compositionStateFromConfig(config: CompositeProjectionConfig, { 
   }
 }
 
-// The file of the export dialog, without the reference, the zones of a layout and the preset, which the saved composition alone keeps
+// The file of the export dialog, without the reference, the zones of a layout and the preset, which the saved composition and the links keep
 export function exportedFile(config: CompositeProjectionConfig): CompositeProjectionConfig {
   const { editor, ...file } = config
   if (!editor) {

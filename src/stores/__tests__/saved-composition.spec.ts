@@ -1,7 +1,7 @@
 import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/specification'
 import type { AtlasId, TerritoryCode } from '@/types/branded'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { changeScale, currentAtlas, refuseWritings, SAVED_COMPOSITION_KEY, savedText, startEditor } from '@/__tests__/composite-utils'
+import { changeScale, currentAtlas, openLinkOf, refuseWritings, SAVED_COMPOSITION_KEY, savedText, startEditor } from '@/__tests__/composite-utils'
 import { err } from '@/core/types/result'
 import { parseSharedLink } from '@/core/view'
 import { PresetLoader } from '@/services/presets/preset-loader'
@@ -469,6 +469,22 @@ describe('the saved composition', () => {
 
       expect(store().isReplacementAsked).toBe(true)
       expect(store().isUnsaved).toBe(true)
+      expect(savedText()).toBe(text)
+    })
+
+    it.each([
+      ['readable', (packed: string) => packed],
+      ['unreadable', (packed: string) => packed.slice(0, -20)],
+    ])('stays as it is under a link that holds a composition, %s, until the answer to the first change', async (_title, change) => {
+      const text = await saveZones()
+
+      expect(await openLinkOf(savedFile(), { change })).toBe(true)
+      expect(savedText()).toBe(text)
+      expect(store().unreadable).toBeNull()
+      expect(store().pendingReplacement?.text).toBe(text)
+
+      changeAndSave()
+      expect(store().isReplacementAsked).toBe(true)
       expect(savedText()).toBe(text)
     })
 

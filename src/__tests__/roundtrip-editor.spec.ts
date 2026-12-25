@@ -2,7 +2,7 @@ import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/speci
 import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { importIntoApplication, openAtlasWithCartographer, openFreeWorldWithCartographer, resumeIntoApplication, savedText } from '@/__tests__/composite-utils'
+import { importIntoApplication, openAtlasWithCartographer, openFreeWorldWithCartographer, openLinkOf, resumeIntoApplication, savedText } from '@/__tests__/composite-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
 import { readCompositionFile } from '@/core/presets'
 import { exportedFile } from '@/core/presets/composition-state'
@@ -45,11 +45,11 @@ function withoutDate({ metadata: { exportDate: _date, ...metadata }, editor, ...
   }
 }
 
-// The saved composition of the state, then the file of the same state resumed from it, with whether each differs from its reference, its zones of a layout and its preset
-async function resumeCurrent() {
+// The file of the state, then the file of the same state reopened from it, with whether each differs from its reference, its zones of a layout and its preset
+async function reopenCurrent(reopen: (file: CompositeProjectionConfig) => Promise<unknown>) {
   const saved = exportFile()
   const before = { differsFromReference: useCompositionStore().differsFromReference, layoutZoneCodes: [...useCompositionEntriesStore().layoutZoneCodes], presetId: usePresetDefaultsStore().presetId }
-  await resumeIntoApplication(saved)
+  await reopen(saved)
   const after = { differsFromReference: useCompositionStore().differsFromReference, layoutZoneCodes: [...useCompositionEntriesStore().layoutZoneCodes], presetId: usePresetDefaultsStore().presetId }
   return { saved, resumed: exportFile(), before, after }
 }
@@ -58,7 +58,13 @@ function lastActive(): TerritoryCode {
   return [...useViewStore().activeTerritoryCodes].at(-1)!
 }
 
-describe('the state of the editor through the saved composition', () => {
+// A file in the browser storage, and the link of a file: both reopen the same state
+describe.each([
+  ['the saved composition', resumeIntoApplication],
+  ['a link', openLinkOf],
+])('the state of the editor through %s', (_title, reopen) => {
+  const resumeCurrent = () => reopenCurrent(reopen)
+
   afterEach(() => {
     localStorage.clear()
     vi.restoreAllMocks()

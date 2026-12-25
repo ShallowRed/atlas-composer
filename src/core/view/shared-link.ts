@@ -5,7 +5,7 @@ import { findPresetById, getAtlasConfigPath } from '@/core/atlases/registry'
 import { CANVAS_LENGTH_CONTROL } from '@/core/parameters/composition-controls'
 import { knownProposalOptions } from '@/core/territories/proposal'
 
-export interface SharedLinkTerritory {
+interface SharedLinkTerritory {
   scale?: number
   translation?: [number, number]
 }
@@ -28,7 +28,11 @@ export interface SharedLink {
   preset?: PresetId
   territories: Map<string, SharedLinkTerritory>
   proposal?: SharedLinkProposal
+  // The whole composition, as packComposition wrote it: the settings of the query, which earlier links hold, are then left out
+  packedComposition?: string
 }
+
+const COMPOSITION_FRAGMENT = '#composition='
 
 function readTerritorySettings(value: unknown): Map<string, number> {
   const settings = new Map<string, number>()
@@ -97,13 +101,19 @@ function readProposal(query: Record<string, unknown>): SharedLinkProposal | unde
   return { codes, added, ...knownProposalOptions(query.arrangement, query.scaleMode), ...(canvas ? { canvas } : {}) }
 }
 
-export function parseSharedLink(query: Record<string, unknown>): SharedLink {
+export function parseSharedLink(query: Record<string, unknown>, fragment = ''): SharedLink {
   const { atlas } = query
-  const link: SharedLink = { territories: readTerritories(query.t) }
+  const link: SharedLink = { territories: new Map() }
 
   if (typeof atlas === 'string' && getAtlasConfigPath(atlas as AtlasId)) {
     link.atlas = atlas as AtlasId
   }
+  if (fragment.startsWith(COMPOSITION_FRAGMENT)) {
+    link.packedComposition = fragment.slice(COMPOSITION_FRAGMENT.length)
+    return link
+  }
+
+  link.territories = readTerritories(query.t)
   const proposal = readProposal(query)
   if (proposal) {
     link.proposal = proposal
@@ -127,43 +137,8 @@ export function parseSharedLink(query: Record<string, unknown>): SharedLink {
   return link
 }
 
-// The query of a shared link, which parseSharedLink reads back
-export function serializeSharedLink(link: SharedLink): Record<string, string> {
-  const query: Record<string, string> = {}
-  if (link.atlas !== undefined) {
-    query.atlas = link.atlas
-  }
-  if (link.preset !== undefined && !link.proposal) {
-    query.preset = link.preset
-  }
-
-  const settings: Record<string, number> = {}
-  for (const [code, { scale }] of link.territories) {
-    if (scale !== undefined) {
-      settings[`s_${code}`] = scale
-    }
-  }
-  for (const [code, { translation }] of link.territories) {
-    if (translation) {
-      [settings[`tx_${code}`], settings[`ty_${code}`]] = translation
-    }
-  }
-  if (Object.keys(settings).length > 0) {
-    query.t = JSON.stringify(settings)
-  }
-
-  if (link.proposal) {
-    const { codes, added, arrangement, scaleMode, canvas } = link.proposal
-    query.proposal = codes.join(',')
-    query.proposalVersion = PROPOSAL_VERSION
-    if (added.length > 0) {
-      query.added = added.join(',')
-    }
-    query.arrangement = arrangement
-    query.scaleMode = scaleMode
-    if (canvas) {
-      query.canvas = `${canvas.width}x${canvas.height}`
-    }
-  }
-  return query
+// The end of the address of a shared link, which parseSharedLink reads back. The browser does not send the fragment to the server of the site,
+// which refuses a long address
+export function sharedLinkAddress(atlasId: string, packedComposition: string): string {
+  return `?atlas=${atlasId}${COMPOSITION_FRAGMENT}${packedComposition}`
 }

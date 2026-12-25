@@ -16,7 +16,7 @@ Each store owns one domain concept (`atlas` for the selected atlas and config, `
 
 ## Use cases are store actions, and services import no store
 
-State-reading or state-writing use cases are store actions (with `useUrlState` reading stores from the UI layer to serialize links). Actions pass plain values to services; a service may own internal state (for example `ProjectionParameterManager` owned by the parameters store). `eslint.config.js` enforces one-way dependencies, and services remain testable with plain arguments.
+State-reading or state-writing use cases are store actions (with `useUrlState` calling them from the UI layer to open and copy links). Actions pass plain values to services; a service may own internal state (for example `ProjectionParameterManager` owned by the parameters store). `eslint.config.js` enforces one-way dependencies, and services remain testable with plain arguments.
 
 ## Projection preferences belong in atlas configs
 

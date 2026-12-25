@@ -2,7 +2,7 @@
 import { breakpointsTailwind, onClickOutside, useActiveElement, useBreakpoints, useElementSize, useMediaQuery } from '@vueuse/core'
 import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import AtlasStep from '@/components/configuration/AtlasStep.vue'
 import CompositionLossDialog from '@/components/configuration/CompositionLossDialog.vue'
 import DisplayOptionsSection from '@/components/configuration/DisplayOptionsSection.vue'
@@ -36,7 +36,8 @@ const uiStore = useUIStore()
 const basemapSource = computed(() => uiStore.basemap === 'none' ? null : BASEMAP_SOURCE_DEFINITIONS[uiStore.basemap])
 const compositionStore = useCompositionStore()
 
-const { openFromAddress } = useUrlState()
+const route = useRoute()
+const { openFromAddress, openChangedAddress } = useUrlState()
 
 const contentKey = computed(() => atlasStore.selectedAtlasId)
 
@@ -75,6 +76,7 @@ watch(hasSelectedTerritory, async (selected) => {
 })
 
 onMounted(openFromAddress)
+watch(() => route.hash, openChangedAddress)
 
 // The message of a failed opening has its own button, and the empty map takes it once the person closes the message
 const canRetryHere = computed(() => compositionStore.hasOpeningFailed && geoDataStore.error === null)

@@ -8,8 +8,8 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { changeScale, currentAtlas, refuseWritings, SAVED_COMPOSITION_KEY, savedText, startEditor } from '@/__tests__/composite-utils'
 import App from '@/App.vue'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
-import { useUrlState } from '@/composables/useUrlState'
 import { err, ok } from '@/core/types/result'
+import { packComposition } from '@/core/view'
 import i18n from '@/i18n'
 import { PresetLoader } from '@/services/presets/preset-loader'
 import { useAtlasStore } from '@/stores/atlas'
@@ -169,7 +169,7 @@ describe('the saved composition on the page of the editor', () => {
       expect(router.currentRoute.value.fullPath).toBe('/atlas?atlas=france')
     })
 
-    it('holds the zone of a layout once the composition is resumed, and no confirmation counts it', async () => {
+    it('gives the zone of a layout back as such once the composition is resumed, and no confirmation counts it', async () => {
       await openPage('/?atlas=europe')
       changeScale(1.2)
       await elapse(DELAY)
@@ -177,9 +177,138 @@ describe('the saved composition on the page of the editor', () => {
       await openPage()
 
       expect(currentAtlas()).toBe(EUROPE)
-      const link = page!.findComponent(MapView).vm.$.appContext.app.runWithContext(() => useUrlState().serializeState())
-      expect(link.t).toContain('ZZ-1')
+      expect(useCompositionEntriesStore().layoutZoneCodes).toEqual(['ZZ-1'])
       expect(await useCompositionLossGuard().confirmLoss('Opening this atlas')).toBe(true)
+    })
+  })
+
+  describe('the composition of a link in the address', () => {
+    // The address of the atlas japan with another scale for its first territory
+    async function japanAt(scale: number): Promise<string> {
+      await openPage('/?atlas=japan')
+      changeScale(scale)
+      const exported = useGeoDataStore().exportConfiguration()
+      page!.unmount()
+      page = undefined
+      vi.useRealTimers()
+      localStorage.clear()
+      return `/?atlas=japan#composition=${await packComposition(JSON.stringify(exported.ok && exported.value))}`
+    }
+    const scale = () => useParameterStore().getTerritoryParameters([...useViewStore().activeTerritoryCodes][0]!).scaleMultiplier
+    const failOnce = () => vi.spyOn(useAtlasStore(), 'loadAtlas').mockResolvedValueOnce(err({ code: 'JSON_FILE_UNREACHABLE', path: '/configs/atlases/japan.json' }))
+
+    it('leaves the address after the opening, and is not saved', async () => {
+      const router = await openPage(await japanAt(3))
+
+      expect(scale()).toBe(3)
+      expect(router.currentRoute.value.fullPath).toBe('/')
+      expect(savedText()).toBeNull()
+    })
+
+    it('leaves the address when it cannot be read', async () => {
+      const router = await openPage('/?atlas=japan#composition=eJyrVg')
+
+      expect(currentAtlas()).toBe(JAPAN)
+      expect(useUIStore().toasts).toHaveLength(1)
+      expect(router.currentRoute.value.fullPath).toBe('/')
+    })
+
+    it('stays after a failure, under Skip to content too, and opens on Try again', async () => {
+      const url = await japanAt(3)
+      const router = await startPage(url, failOnce)
+      await openingEnds()
+
+      document.querySelector<HTMLAnchorElement>('a[href="#main-content"]')!.click()
+      await flushPromises()
+      expect(document.activeElement).toBe(document.querySelector('main'))
+      expect(router.currentRoute.value.fullPath).toBe(url)
+
+      ;[...document.querySelectorAll<HTMLButtonElement>('.toast button')].find(button => button.textContent?.trim() === 'Try again')!.click()
+      await openingEnds()
+      expect(scale()).toBe(3)
+      expect(router.currentRoute.value.fullPath).toBe('/')
+    })
+
+    it('opens when it takes the place of another one in the address', async () => {
+      const [first, second] = [await japanAt(3), await japanAt(4)]
+      const router = await startPage(first, failOnce)
+      await openingEnds()
+
+      await router.push(second)
+      await flushPromises()
+      await openingEnds()
+
+      expect(scale()).toBe(4)
+      expect(router.currentRoute.value.fullPath).toBe('/')
+    })
+
+    it.each([[true, 3, 0], [false, 1.5, 1]])('asks before it replaces traced zones, on the Back button (answer: %s)', async (answer, expectedScale, zones) => {
+      const url = await japanAt(3)
+      const router = await openPage('/?atlas=japan')
+      vi.useRealTimers()
+      useCompositionStore().addZone([[-10, 35], [30, 60]])
+      const code = [...useViewStore().activeTerritoryCodes].find(active => !active.startsWith('ZZ-'))!
+      useParameterStore().setTerritoryParameter(code, 'scaleMultiplier', 1.5)
+      await nextTick()
+
+      await router.push(url)
+      await flushPromises()
+      expect(asked()).toBe('Opening this link replaces the composition and its traced zones.')
+      // The last changes are written before the answer
+      expect(JSON.parse(savedText()!).territories.some((territory: { code: string }) => territory.code === 'ZZ-1')).toBe(true)
+      useCompositionLossGuard().answer(answer)
+      await flushPromises()
+      await openingEnds()
+
+      expect(useParameterStore().getTerritoryParameters(code).scaleMultiplier).toBe(expectedScale)
+      expect(useCompositionEntriesStore().tracedZoneCodes).toHaveLength(zones)
+      expect(router.currentRoute.value.fullPath).toBe('/')
+    })
+  })
+
+  describe('another address during the question about a link', () => {
+    // The atlas japan with a traced zone, then the address of a link of the atlas europe, whose question is open
+    async function askAboutLink() {
+      await openPage('/?atlas=europe')
+      const exported = useGeoDataStore().exportConfiguration()
+      page!.unmount()
+      page = undefined
+      vi.useRealTimers()
+      const packed = await packComposition(JSON.stringify(exported.ok && exported.value))
+      const router = await openPage('/?atlas=japan')
+      vi.useRealTimers()
+      useCompositionStore().addZone([[-10, 35], [30, 60]])
+      await router.push('/?atlas=japan#composition=eJyrVg')
+      await flushPromises()
+      expect(asked()).not.toBeNull()
+      return { router, second: `/?atlas=europe#composition=${packed}` }
+    }
+
+    it('asks about the link that takes the place of the first one, and opens it', async () => {
+      const { router, second } = await askAboutLink()
+
+      await router.push(second)
+      await flushPromises()
+      expect(router.currentRoute.value.fullPath).toBe(second)
+      expect(asked()).not.toBeNull()
+      useCompositionLossGuard().answer(true)
+      await flushPromises()
+      await openingEnds()
+
+      expect(currentAtlas()).toBe(EUROPE)
+      expect(useUIStore().toasts).toEqual([])
+      expect(router.currentRoute.value.fullPath).toBe('/')
+    })
+
+    it('closes the question when the address loses its link, and leaves the composition as it is', async () => {
+      const { router } = await askAboutLink()
+
+      await router.push('/')
+      await flushPromises()
+
+      expect(asked()).toBeNull()
+      expect(currentAtlas()).toBe(JAPAN)
+      expect(useCompositionEntriesStore().tracedZoneCodes).toEqual(['ZZ-1'])
     })
   })
 
