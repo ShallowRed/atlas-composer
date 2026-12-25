@@ -8,15 +8,15 @@ import type { ProjectionParameterProvider } from '@/types/projection-parameters'
 import type { ActiveTerritoryProvider, EntryProvider } from '@/types/territory'
 import { boxedGeometry, frameBox, geometryInFrame } from '@/core/frames'
 import { islandsOfNeighbors, minWeightAt, withoutIslands } from '@/core/geometry'
-import { coversWorld, zoneBox } from '@/core/zones'
+import { coversWorld, isZoneCode, zoneBox } from '@/core/zones'
 import { GeoDataService } from '@/services/data/geo-data-service'
 import { CompositeProjection } from '@/services/projection/composite-projection'
 import { D3MapRenderer } from '@/services/rendering/d3-map-renderer'
 import { createTerritoryCode } from '@/types/branded'
 import { isConicProjection } from '@/types/d3-geo-extended'
 
-// The projection whose scale simplifies a territory, or undefined when the territory has none
-type TerritoryProjection = (feature: GeoJSON.Feature) => GeoProjection | undefined
+// The projections whose scales simplify a territory, the largest scale keeping the most points
+type TerritoryProjections = (feature: GeoJSON.Feature) => GeoProjection[]
 
 // What the paths of an entry depend on: its projection and the parameters applied to it, the simplified topology and the codes of the layer
 export interface EntryPathsKey {
@@ -103,6 +103,8 @@ export interface CustomCompositeSetup {
   parameterProvider: ProjectionParameterProvider
   activeTerritoryProvider: ActiveTerritoryProvider
   referenceScale?: number
+  // The free world draws its countries as neighbors around the zones, an atlas as territories
+  isFreeWorld?: boolean
 }
 
 export class Cartographer {
@@ -112,6 +114,7 @@ export class Cartographer {
   private _lastProjection: GeoProjection | null = null
   private parameterProvider: ProjectionParameterProvider | null = null
   private entryProvider: EntryProvider | null = null
+  private isFreeWorld: boolean
   // The paths of each entry of the custom composite at its last render, with the key that gave them
   private entryPaths = new Map<string, { key: EntryPathsKey, paths: EntryPaths }>()
   // The countries of the world around the territories of the atlas
@@ -125,12 +128,13 @@ export class Cartographer {
 
   constructor(
     geoDataConfig: GeoDataConfig,
-    { entryProvider, parameterProvider, activeTerritoryProvider, referenceScale }: CustomCompositeSetup,
+    { entryProvider, parameterProvider, activeTerritoryProvider, referenceScale, isFreeWorld = false }: CustomCompositeSetup,
   ) {
     this.geoDataService = new GeoDataService(geoDataConfig)
     this.customComposite = new CompositeProjection(entryProvider, parameterProvider, activeTerritoryProvider, referenceScale)
     this.parameterProvider = parameterProvider
     this.entryProvider = entryProvider
+    this.isFreeWorld = isFreeWorld
   }
 
   get lastProjection(): GeoProjection | null {
@@ -178,16 +182,25 @@ export class Cartographer {
     }
   }
 
-  // Each territory simplified to the scale of the projection that draws it, at its centroid, and the meshes of their borders
+  // As in the GeoJSON export, a zone shows the territories of the atlas that have no entry, checked or unchecked
+  private codesInZones(zones: readonly { territoryCode: string }[]): string[] {
+    if (this.isFreeWorld || zones.length === 0) {
+      return []
+    }
+    const entryCodes = new Set<string>(this.entryProvider?.getEntries().map(({ code }) => code))
+    return this.geoDataService.territoryCodes().filter(code => !entryCodes.has(code))
+  }
+
+  // Each territory simplified to the scale of the projections that draw it, at its centroid, and the meshes of their borders
   // The source is the simplified topology, or the collection drawn as given
-  private simplify(data: GeoJSON.FeatureCollection, projectionOf: TerritoryProjection): { territories: GeoJSON.FeatureCollection, mesh?: TerritoryBorders, source: object } {
+  private simplify(data: GeoJSON.FeatureCollection, projectionsOf: TerritoryProjections): { territories: GeoJSON.FeatureCollection, mesh?: TerritoryBorders, source: object } {
     const minWeights = new Map<string, number>()
     for (const feature of data.features) {
       const code = feature.properties?.code
-      const projection = projectionOf(feature)
+      const projections = projectionsOf(feature)
       const centroid = code === undefined ? undefined : this.geoDataService.centroid(code)
-      if (projection && centroid) {
-        minWeights.set(code, minWeightAt(projection, centroid))
+      if (projections.length > 0 && centroid) {
+        minWeights.set(code, Math.min(...projections.map(projection => minWeightAt(projection, centroid))))
       }
     }
     // A collection without a territory of the loaded topology is drawn as given
@@ -222,7 +235,8 @@ export class Cartographer {
     }
 
     const subProjections = customComposite.getAllSubProjectionData()
-    const rawData = this.geoDataService.getTerritoriesData(subProjections.map(({ territoryCode }) => territoryCode))
+    const zones = subProjections.filter(({ territoryCode }) => isZoneCode(territoryCode))
+    const rawData = this.geoDataService.getTerritoriesData([...subProjections.map(({ territoryCode }) => territoryCode), ...this.codesInZones(zones)])
 
     // One frame per active territory, in the order of the drawing; the frame of an entry whose box covers the world shows the whole world
     const entries = this.entryProvider?.getEntries() ?? []
@@ -236,8 +250,11 @@ export class Cartographer {
       }
     })
 
-    // Each territory keeps the simplification at the scale of its own entry, in the frames of the other entries too
-    const { territories, mesh, source } = this.simplify(rawData, feature => customComposite.getSubProjectionData(feature.properties?.code)?.projection)
+    // Each territory keeps the simplification at the scale of its own entry, or of the zones without one, in the frames of the other entries too
+    const { territories, mesh, source } = this.simplify(rawData, (feature) => {
+      const own = customComposite.getSubProjectionData(feature.properties?.code)
+      return (own ? [own] : zones).map(({ projection }) => projection)
+    })
     const territoryCodes = territories.features.map(feature => feature.properties?.code as string | undefined)
     const codes = JSON.stringify(territoryCodes)
     const neighbors = this.neighborGeometriesAround(rawData.features)

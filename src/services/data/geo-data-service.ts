@@ -63,7 +63,7 @@ function sameWeights(a: ReadonlyMap<string, number>, b: ReadonlyMap<string, numb
   for (const [code, weight] of a) {
     const other = b.get(code)
     // A drag translates the projections, and the weights that minWeightAt measures then differ in their last digits only
-    if (other === undefined || Math.abs(other - weight) > 1e-9 * Math.max(other, weight)) {
+    if (other === undefined || Math.abs(other - weight) > 1e-6 * Math.max(other, weight)) {
       return false
     }
   }
@@ -169,6 +169,11 @@ export class GeoDataService {
     if (!this.isLoaded) {
       throw new Error('GeoDataService read before a successful loadData')
     }
+  }
+
+  territoryCodes(): string[] {
+    this.ensureLoaded()
+    return [...this.territoryData.keys()]
   }
 
   centroid(code: string): [number, number] | undefined {

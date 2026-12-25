@@ -6,11 +6,11 @@ import type { EntryPathsKey } from '@/services/rendering/cartographer-service'
 import type { AtlasId } from '@/types/branded'
 import { geoPath } from 'd3-geo'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { boundsPolygon, openAtlasWithCartographer, openFreeWorldWithCartographer } from '@/__tests__/composite-utils'
+import { boundsPolygon, openAtlasWithCartographer, openFreeWorldWithCartographer, territoriesWithContours } from '@/__tests__/composite-utils'
 import { readAtlasContours, readPresetFiles } from '@/__tests__/test-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
 import { islandsOfNeighbors, minWeightAt, neighborCountries, withoutIslands } from '@/core/geometry'
-import { WORLD_BOX } from '@/core/zones'
+import { isZoneCode, WORLD_BOX } from '@/core/zones'
 import { Cartographer, samePathsKey } from '@/services/rendering/cartographer-service'
 import { D3MapRenderer } from '@/services/rendering/d3-map-renderer'
 import { useCompositionStore } from '@/stores/composition'
@@ -123,7 +123,7 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
   let cartographer: NonNullable<Awaited<ReturnType<typeof openAtlasWithCartographer>>['cartographer']>
   let svg: SVGSVGElement
   let entries: { code: string, projection: GeoProjection }[]
-  // The geometries of the active territories, each simplified with the weight of its code at the sub-projection of its entry
+  // The geometries of the territories drawn, each simplified with the weight of its code at the sub-projection of its entry, or of the zone that shows it
   let geometries: Map<string, GeoJSON.Feature>
   const renderOptions = { width: 960, height: 500 }
   const fileOrder = (JSON.parse(json) as { territories: { code: string }[] }).territories.map(({ code }) => code)
@@ -138,7 +138,9 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
     ;({ svg } = await cartographer.render(renderOptions))
 
     entries = cartographer.customComposite!.getAllSubProjectionData().map(({ territoryCode, projection }) => ({ code: territoryCode, projection }))
-    const weights = new Map(entries.flatMap(({ code, projection }) => {
+    const zone = entries.find(({ code }) => isZoneCode(code))
+    const inZone = zone ? cartographer.geoData.territoryCodes().filter(code => !fileOrder.includes(code)).map(code => ({ code, projection: zone.projection })) : []
+    const weights = new Map([...entries, ...inZone].flatMap(({ code, projection }) => {
       const centroid = cartographer.geoData.centroid(code)
       return centroid ? [[code, minWeightAt(projection, centroid)] as const] : []
     }))
@@ -460,6 +462,49 @@ describe('claimed territories of the custom composite of japan-claimed-adjusted'
   })
 })
 
+describe.each(['europe-adjusted-west', 'europe-adjusted-east'])('territories without entry in the zone of %s', (id) => {
+  const EUROPE = 'europe' as AtlasId
+
+  afterAll(() => {
+    vi.unstubAllGlobals()
+  })
+
+  async function openEurope() {
+    const geoDataStore = await openAtlasWithCartographer(EUROPE)
+    await useCompositionStore().loadPreset({ presetId: createPresetId(id) })
+    geoDataStore.territoriesData = territoriesWithContours(EUROPE)
+    const cartographer = geoDataStore.cartographer!
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify(toTopology(readAtlasContours(EUROPE)))))
+    await cartographer.init()
+    const { width, height } = useProjectionStore().canvasDimensions!
+    const drawnInZone = async () => {
+      const { svg } = await cartographer.render({ width, height })
+      return [...svg.querySelectorAll('g.entry[data-entry="ZZ-1"] g.territories path')].map(path => path.getAttribute('data-territory')!)
+    }
+    return { geoDataStore, drawnInZone }
+  }
+
+  it('draws the territories that the GeoJSON export places in the zone', async () => {
+    const { geoDataStore, drawnInZone } = await openEurope()
+    const exported = await geoDataStore.exportGeoJson()
+    const features = exported.ok ? JSON.parse(exported.value.content).features as GeoJSON.Feature[] : []
+    const exportedInZone = features.filter(({ properties }) => properties!.frame === 'ZZ-1').map(({ properties }) => properties!.code as string)
+    const entryCodes = useCompositionEntriesStore().entries.map(({ code }) => code as string)
+
+    expect(exportedInZone.length).toBeGreaterThan(30)
+    expect((await drawnInZone()).filter(code => !entryCodes.includes(code)).sort()).toEqual(exportedInZone.sort())
+  })
+
+  it('leaves out of the zone a territory that is unchecked', async () => {
+    const { drawnInZone } = await openEurope()
+    const malta = createTerritoryCode('MT')
+
+    expect(await drawnInZone()).toContain(malta)
+    useViewStore().removeTerritoryFromComposite(malta)
+    expect(await drawnInZone()).not.toContain(malta)
+  })
+})
+
 describe('key of the paths of an entry', () => {
   const key: EntryPathsKey = { projectionId: 'mercator', parameters: '[0]', topology: {}, codes: '["AA"]' }
 
@@ -519,6 +564,7 @@ describe('drawing of the countries of the world in the free world', () => {
     const drawn = svg.querySelectorAll(`g.world[data-entry="${code}"] path`).length
 
     expect(cartographer.neighbors).toHaveLength(world.length)
+    expect(svg.querySelectorAll('g.territories path')).toHaveLength(0)
     expect(drawn).toBeGreaterThan(5)
     expect(drawn).toBeLessThan(world.length)
   })
