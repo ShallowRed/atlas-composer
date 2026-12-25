@@ -93,4 +93,14 @@ describe('prepareAtlasData', () => {
     expect(australia).toHaveLength(1)
     expect(geoContains(australia[0]!, [134, -25])).toBe(true)
   })
+
+  it('writes the countries of the maps of the United Nations beside those of the world at 50m, which stay the same', async () => {
+    const { territories, unMaps } = await prepare('world', '50m')
+    const geometriesOf = (topology: ReturnType<typeof toTopology>) => feature(topology, topology.objects.territories as GeometryCollection).features
+
+    expect(Object.keys(toTopology(territories, unMaps).objects)).toEqual(['territories', 'unMaps'])
+    expect(geometriesOf(toTopology(territories, unMaps))).toEqual(geometriesOf(toTopology(territories)))
+    expect((await prepare('world', '110m')).unMaps).toBeUndefined()
+    expect((await prepare('europe', '50m')).unMaps).toBeUndefined()
+  })
 })

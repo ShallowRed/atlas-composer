@@ -58,7 +58,7 @@ async function main(): Promise<void> {
 
     logger.subsection('Step 2: Filter territories and create metadata')
     const prepared = prepareAtlasData(config, worldData, { resolution, created: new Date().toISOString(), ruleTopology })
-    await saveData(dataSources.territories, toTopology(prepared.territories))
+    await saveData(dataSources.territories, toTopology(prepared.territories, prepared.unMaps))
     await saveData(dataSources.metadata, prepared.metadata)
 
     logger.newline()

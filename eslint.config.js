@@ -217,6 +217,8 @@ export default antfu({
     'src/public/examples',
     // Written by pnpm geodata:coastlines, one territory per line
     'configs/coastlines.json',
+    // Written by pnpm geodata:un-borders, one line per area
+    'configs/un-borders.json',
     // Code blocks in docs/ are excerpts, not compiled sources
     'docs/**/*.md',
     // Generated from the schema by the build of the specification
