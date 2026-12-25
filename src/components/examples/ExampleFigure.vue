@@ -8,7 +8,8 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <figure class="relative flex min-w-0 flex-col items-stretch gap-3">
+  <!-- daisyUI clips the first and the last figure of a card, which would cut the focus ring of its controls -->
+  <figure class="relative flex min-w-0 flex-col items-stretch gap-3 overflow-visible">
     <slot name="controls" />
     <Alert
       v-if="errorMessage"

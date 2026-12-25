@@ -15,6 +15,7 @@ export function useAtlasList() {
         id: preset.id,
         name: localize(preset.name),
         description: preset.description ? localize(preset.description) : '',
+        notes: (preset.notes ?? []).map(localize),
       })),
     })),
   })))

@@ -70,7 +70,7 @@ describe('atlasesView', () => {
     expect(fetchSpy.mock.calls.some(([url]) => String(url).endsWith(WORLD_TOPOLOGY_FILE))).toBe(false)
     expect(wrapper.find('a.btn-primary').attributes('href')).toBe('/?atlas=france')
 
-    const proportionalLink = wrapper.findAll('a').find(link => link.text().includes('france-inhabited-equal'))!
+    const proportionalLink = wrapper.findAll('a').find(link => link.text() === 'Inhabited territories, one scale')!
     await proportionalLink.trigger('click')
     await flushPromises()
 
@@ -79,6 +79,18 @@ describe('atlasesView', () => {
       expect(wrapper.find('svg').attributes('aria-label')).toContain('Inhabited territories, one scale')
       expect(wrapper.find('svg').text()).toContain('Saint Martin')
     })
+  })
+
+  it('writes the caption of the chosen layout only, with its notes folded', async () => {
+    stubAtlasPreviewFetch()
+    const { wrapper } = await mountAtlasesPage('/atlas?atlas=europe&preset=europe-adjusted-east')
+    await vi.waitFor(() => expect(wrapper.find('svg').exists()).toBe(true))
+
+    const caption = wrapper.get('figcaption')
+    expect(caption.text()).toContain('europe-adjusted-east')
+    expect(wrapper.text()).not.toContain('europe-adjusted-west')
+    expect(caption.get('details').attributes('open')).toBeUndefined()
+    expect(caption.findAll('details li').map(note => note.text())).toContainEqual(expect.stringMatching(/^Kosovo: this designation is without prejudice/))
   })
 
   it('loads world countries lazily when switching to globe footprint mode', async () => {

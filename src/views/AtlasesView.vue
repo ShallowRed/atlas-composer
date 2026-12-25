@@ -42,6 +42,8 @@ const selectedLayout = computed(() => {
 
 const selectedPresetId = computed(() => selectedLayout.value?.id as PresetId | undefined)
 
+const hasMultipleLayouts = computed(() => (chosenAtlas.value?.layouts.length ?? 0) > 1)
+
 const mode = ref<AtlasPreviewMode>('composite')
 const { tabId, panelId, onTabKeydown } = useTabList(
   useTemplateRef<HTMLButtonElement[]>('modeTabs'),
@@ -76,27 +78,10 @@ const openAtlasTo = computed(() => {
   }
 })
 
-const hasMultipleLayouts = computed(() => (chosenAtlas.value?.layouts.length ?? 0) > 1)
-
 function layoutQuery(layoutId: string) {
-  if (!chosenAtlas.value) {
-    return {}
-  }
   return layoutId === defaultLayoutId.value
-    ? { atlas: chosenAtlas.value.value }
-    : { atlas: chosenAtlas.value.value, preset: layoutId }
-}
-
-function layoutItemProps(layoutId: string) {
-  return hasMultipleLayouts.value
-    ? {
-        to: { query: layoutQuery(layoutId) },
-        replace: true,
-        class: 'flex flex-col items-start gap-1',
-      }
-    : {
-        class: 'list-col-grow flex flex-col gap-1',
-      }
+    ? { atlas: chosenAtlas.value?.value }
+    : { atlas: chosenAtlas.value?.value, preset: layoutId }
 }
 </script>
 
@@ -168,6 +153,26 @@ function layoutItemProps(layoutId: string) {
             </RouterLink>
           </div>
 
+          <nav
+            v-if="hasMultipleLayouts"
+            :aria-label="t('atlases.layouts')"
+          >
+            <ul class="menu w-full gap-1 p-0 sm:menu-horizontal">
+              <li
+                v-for="layout in chosenAtlas.layouts"
+                :key="layout.id"
+              >
+                <RouterLink
+                  :to="{ query: layoutQuery(layout.id) }"
+                  replace
+                  :aria-current="selectedLayout?.id === layout.id ? 'true' : undefined"
+                >
+                  {{ layout.name }}
+                </RouterLink>
+              </li>
+            </ul>
+          </nav>
+
           <ExampleFigure
             :error-message="error ? errorMessage(error) : null"
             :loading="previewLoading"
@@ -228,37 +233,33 @@ function layoutItemProps(layoutId: string) {
                 {{ t('atlases.preview.retry') }}
               </button>
             </div>
-          </ExampleFigure>
 
-          <div class="flex flex-col gap-2">
-            <h3 class="text-sm font-medium text-base-content/70">
-              {{ t('atlases.layouts') }}
-            </h3>
-            <ul :class="hasMultipleLayouts ? 'menu w-full gap-1 p-0' : 'list'">
-              <li
-                v-for="layout in chosenAtlas.layouts"
-                :key="layout.id"
-                :class="hasMultipleLayouts ? undefined : 'list-row px-0'"
-              >
-                <component
-                  :is="hasMultipleLayouts ? RouterLink : 'div'"
-                  v-bind="layoutItemProps(layout.id)"
-                  :aria-current="hasMultipleLayouts && selectedLayout?.id === layout.id ? 'true' : undefined"
-                >
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="font-medium">{{ layout.name }}</span>
-                    <code class="badge badge-sm badge-ghost font-mono">{{ layout.id }}</code>
-                  </div>
-                  <p
-                    v-if="layout.description"
-                    class="text-sm text-base-content/70"
+            <figcaption
+              v-if="selectedLayout"
+              class="flex max-w-prose flex-col items-start gap-2 text-sm text-base-content/70"
+            >
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-medium text-base-content">{{ selectedLayout.name }}</span>
+                <code class="badge badge-sm badge-ghost font-mono">{{ selectedLayout.id }}</code>
+              </div>
+              <p v-if="selectedLayout.description">
+                {{ selectedLayout.description }}
+              </p>
+              <details v-if="selectedLayout.notes.length > 0">
+                <summary class="w-fit cursor-pointer rounded-field hover:text-base-content">
+                  {{ t('atlases.notes') }}
+                </summary>
+                <ul class="mt-2 flex list-disc flex-col gap-1 pl-5">
+                  <li
+                    v-for="note in selectedLayout.notes"
+                    :key="note"
                   >
-                    {{ layout.description }}
-                  </p>
-                </component>
-              </li>
-            </ul>
-          </div>
+                    {{ note }}
+                  </li>
+                </ul>
+              </details>
+            </figcaption>
+          </ExampleFigure>
         </div>
       </section>
     </div>

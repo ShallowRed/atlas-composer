@@ -168,20 +168,34 @@
                   "description": "Whether this is the default preset for the atlas"
                 },
                 "description": {
-                  "description": "Description of the preset (can be i18n object or string)",
+                  "description": "What the map shows, in a sentence or two (can be i18n object or string)",
                   "oneOf": [
                     {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 160
                     },
                     {
                       "type": "object",
                       "properties": {
-                        "en": { "type": "string" },
-                        "fr": { "type": "string" }
+                        "en": { "type": "string", "maxLength": 160 },
+                        "fr": { "type": "string", "maxLength": 160 }
                       },
                       "required": ["en"]
                     }
                   ]
+                },
+                "notes": {
+                  "type": "array",
+                  "description": "Sentences that complete the description, one subject per note, such as the statuses of the territories",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "en": { "type": "string", "minLength": 1 },
+                      "fr": { "type": "string", "minLength": 1 }
+                    },
+                    "required": ["en", "fr"]
+                  }
                 }
               }
             }

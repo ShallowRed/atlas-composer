@@ -57,6 +57,7 @@ export const catalog: PresetCatalog = {
     id: preset.id,
     name: english(preset.name),
     description: preset.description && english(preset.description),
+    notes: (preset.notes ?? []).map(english),
     atlasId: atlas.id,
     type: toPresetType(preset.type),
     region: atlas.id,
