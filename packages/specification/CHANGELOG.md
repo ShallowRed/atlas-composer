@@ -1,5 +1,11 @@
 # @atlas-composer/specification
 
+## 5.1.0
+
+### Minor Changes
+
+- [#258](https://github.com/ShallowRed/atlas-composer/pull/258) [`9c08335`](https://github.com/ShallowRed/atlas-composer/commit/9c083355d9cb3b379cb2e0077c6d08b78bba0ffc) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Format 1.3 adds the optional field `editor.borders`, whose value `un-maps` asks the free world for the countries as the maps of the United Nations attach them. Loaders ignore it, and older versions reject a file that contains it. `atlas-composer compose` draws the countries by de facto control and says so on the standard error for such a file.
+
 ## 5.0.0
 
 ### Major Changes
