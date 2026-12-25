@@ -69,9 +69,12 @@ describe('preset catalog', () => {
 
   it('holds the note on Kosovo in each preset of europe', () => {
     const { presets } = registry.atlases.find(({ id }: { id: string }) => id === 'europe')
-    for (const { description } of presets) {
-      expect(description.en).toContain('Kosovo: this designation is without prejudice to positions on status')
-      expect(description.fr).toContain('Kosovo : cette désignation est sans préjudice des positions sur le statut')
+    for (const { id, notes } of presets) {
+      expect(notes).toContainEqual({
+        en: expect.stringContaining('Kosovo: this designation is without prejudice to positions on status'),
+        fr: expect.stringContaining('Kosovo : cette désignation est sans préjudice des positions sur le statut'),
+      })
+      expect(getPresetMetadata(id)?.notes).toEqual(notes.map(({ en }: { en: string }) => en))
     }
   })
 

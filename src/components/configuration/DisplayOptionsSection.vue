@@ -136,7 +136,7 @@ watch(isCompact, (compact) => {
 
     <div
       v-if="isCompact"
-      class="flex w-full min-w-0 items-center justify-between gap-2"
+      class="flex w-full min-w-0 flex-wrap items-center justify-between gap-2"
     >
       <slot />
       <div

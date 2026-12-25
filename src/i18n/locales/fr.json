@@ -445,6 +445,7 @@
     "intro": "{count} atlas intégrés pour des pays et régions dispersés, plus le Monde libre pour composer vos propres zones.",
     "open": "Ouvrir l'atlas",
     "layouts": "Mises en page",
+    "notes": "Notes sur la carte",
     "preview": {
       "modeLabel": "Mode d'aperçu",
       "composite": "Composite",

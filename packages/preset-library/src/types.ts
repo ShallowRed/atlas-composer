@@ -9,7 +9,10 @@ export type PresetRegion = string
 export interface PresetMetadata {
   id: string
   name: string
+  /** What the map shows */
   description?: string
+  /** Sentences that complete the description, such as the statuses of the territories */
+  notes: string[]
   atlasId: string
   type: PresetType
   region: PresetRegion

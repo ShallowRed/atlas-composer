@@ -186,9 +186,19 @@
             { "date": "2026-12-24" }
           ],
           "description": {
-            "en": "The inhabited islands that Japan administers, at one scale. The Southern Kurils, inhabited but administered by Russia, are not part of it, nor are Iwo Jima and the islands around it, which have no civilian population. The smallest islands are not drawn.",
-            "fr": "Les îles habitées que le Japon administre, à la même échelle. Les Kouriles du Sud, habitées mais administrées par la Russie, n'en font pas partie, ni Iwo Jima et les îles voisines, sans population civile. Les plus petites îles ne sont pas dessinées."
-          }
+            "en": "The inhabited islands that Japan administers, at one scale",
+            "fr": "Les îles habitées que le Japon administre, à la même échelle"
+          },
+          "notes": [
+            {
+              "en": "The Southern Kurils, inhabited but administered by Russia, are not part of it, nor are Iwo Jima and the islands around it, which have no civilian population",
+              "fr": "Les Kouriles du Sud, habitées mais administrées par la Russie, n'en font pas partie, ni Iwo Jima et les îles voisines, sans population civile"
+            },
+            {
+              "en": "The smallest islands are not drawn",
+              "fr": "Les plus petites îles ne sont pas dessinées"
+            }
+          ]
         },
         {
           "id": "japan-claimed-adjusted",
@@ -202,9 +212,23 @@
             { "date": "2026-12-24" }
           ],
           "description": {
-            "en": "The inhabited islands, with three groups of islands that Japan presents as its territory. Russia administers the Southern Kurils, and South Korea administers Dokdo. Japan administers the Senkaku islands, which China and Taiwan claim. The site draws these three groups in orange, and the insets of Dokdo and Senkaku are enlarged. The smallest islands, such as Taisho in the Senkaku islands, are not drawn.",
-            "fr": "Les îles habitées, avec trois groupes d'îles que le Japon présente comme son territoire. La Russie administre les Kouriles du Sud, et la Corée du Sud administre Dokdo. Le Japon administre les Senkaku, que la Chine et Taïwan revendiquent. Le site dessine ces trois groupes en orange, et les encarts de Dokdo et des Senkaku sont agrandis. Les plus petites îles, comme Taishō dans les Senkaku, ne sont pas dessinées."
-          }
+            "en": "The inhabited islands and three groups of islands that Japan presents as its territory, orange on the site: the Southern Kurils, Dokdo and the Senkaku islands",
+            "fr": "Les îles habitées et trois groupes d'îles que le Japon présente comme son territoire, en orange sur le site : les Kouriles du Sud, Dokdo et les Senkaku"
+          },
+          "notes": [
+            {
+              "en": "Russia administers the Southern Kurils, and South Korea administers Dokdo. Japan administers the Senkaku islands, which China and Taiwan claim",
+              "fr": "La Russie administre les Kouriles du Sud, et la Corée du Sud administre Dokdo. Le Japon administre les Senkaku, que la Chine et Taïwan revendiquent"
+            },
+            {
+              "en": "The insets of Dokdo and Senkaku are enlarged",
+              "fr": "Les encarts de Dokdo et des Senkaku sont agrandis"
+            },
+            {
+              "en": "The smallest islands, such as Taisho in the Senkaku islands, are not drawn",
+              "fr": "Les plus petites îles, comme Taishō dans les Senkaku, ne sont pas dessinées"
+            }
+          ]
         },
         {
           "id": "japan-adjusted",
@@ -452,9 +476,19 @@
             { "date": "2026-12-23" }
           ],
           "description": {
-            "en": "The contiguous United States, Alaska, Hawaii, Puerto Rico, Guam and American Samoa, in a layout close to geoAlbersUsaTerritories from d3-composite-projections. Without the Aleutian Islands, the US Virgin Islands and the Northern Mariana Islands",
-            "fr": "Les États-Unis contigus, l'Alaska, Hawaï, Porto Rico, Guam et les Samoa américaines, dans une disposition proche de geoAlbersUsaTerritories de d3-composite-projections. Sans les îles Aléoutiennes, les Îles Vierges ni les Mariannes du Nord"
-          }
+            "en": "The contiguous United States, Alaska, Hawaii, Puerto Rico, Guam and American Samoa",
+            "fr": "Les États-Unis contigus, l'Alaska, Hawaï, Porto Rico, Guam et les Samoa américaines"
+          },
+          "notes": [
+            {
+              "en": "Layout close to geoAlbersUsaTerritories from d3-composite-projections",
+              "fr": "Disposition proche de geoAlbersUsaTerritories de d3-composite-projections"
+            },
+            {
+              "en": "Without the Aleutian Islands, the US Virgin Islands and the Northern Mariana Islands",
+              "fr": "Sans les îles Aléoutiennes, les Îles Vierges ni les Mariannes du Nord"
+            }
+          ]
         }
       ]
     },
@@ -546,12 +580,28 @@
           "configPath": "./presets/europe/europe-adjusted-west.json",
           "revisions": [
             { "date": "2026-12-23" },
-            { "date": "2026-12-25", "reason": { "en": "The frame fills the canvas and ends to the east of Cyprus", "fr": "Le cadre remplit le canevas et s'arrête à l'est de Chypre" } }
+            {
+              "date": "2026-12-25",
+              "reason": {
+                "en": "The frame fills the canvas and ends to the east of Cyprus",
+                "fr": "Le cadre remplit le canevas et s'arrête à l'est de Chypre"
+              }
+            }
           ],
           "description": {
-            "en": "Continental Europe as one zone, with insets for the Azores, Madeira, the Canary Islands, Malta and five French overseas departments. Without Svalbard, the Dutch Caribbean islands and the French collectivities of America and the Pacific. Kosovo: this designation is without prejudice to positions on status, and is in line with UN Security Council Resolution 1244 (1999) and the International Court of Justice Opinion on the Kosovo declaration of independence",
-            "fr": "L'Europe continentale en une zone, avec des encarts pour les Açores, Madère, les Canaries, Malte et cinq départements français d'outre-mer. Sans le Svalbard, les îles néerlandaises des Caraïbes ni les collectivités françaises d'Amérique et du Pacifique. Kosovo : cette désignation est sans préjudice des positions sur le statut et est conforme à la résolution 1244 (1999) du Conseil de sécurité des Nations unies ainsi qu'à l'avis de la Cour internationale de justice sur la déclaration d'indépendance du Kosovo"
-          }
+            "en": "Continental Europe, with insets for the Azores, Madeira, the Canary Islands, Malta and five French overseas departments",
+            "fr": "L'Europe continentale, avec des encarts pour les Açores, Madère, les Canaries, Malte et cinq départements français d'outre-mer"
+          },
+          "notes": [
+            {
+              "en": "Without Svalbard, the Dutch Caribbean islands and the French collectivities of America and the Pacific",
+              "fr": "Sans le Svalbard, les îles néerlandaises des Caraïbes ni les collectivités françaises d'Amérique et du Pacifique"
+            },
+            {
+              "en": "Kosovo: this designation is without prejudice to positions on status, and is in line with UN Security Council Resolution 1244 (1999) and the International Court of Justice Opinion on the Kosovo declaration of independence",
+              "fr": "Kosovo : cette désignation est sans préjudice des positions sur le statut et est conforme à la résolution 1244 (1999) du Conseil de sécurité des Nations unies ainsi qu'à l'avis de la Cour internationale de justice sur la déclaration d'indépendance du Kosovo"
+            }
+          ]
         },
         {
           "id": "europe-adjusted-east",
@@ -564,12 +614,28 @@
           "configPath": "./presets/europe/europe-adjusted-east.json",
           "revisions": [
             { "date": "2026-12-23" },
-            { "date": "2026-12-25", "reason": { "en": "The frame fills the canvas and ends to the east of the insets", "fr": "Le cadre remplit le canevas et s'arrête à l'est des encarts" } }
+            {
+              "date": "2026-12-25",
+              "reason": {
+                "en": "The frame fills the canvas and ends to the east of the insets",
+                "fr": "Le cadre remplit le canevas et s'arrête à l'est des encarts"
+              }
+            }
           ],
           "description": {
-            "en": "Continental Europe as one zone, with the insets at their places in geoConicConformalEurope from d3-composite-projections. Without Svalbard, the Dutch Caribbean islands and the French collectivities of America and the Pacific. Kosovo: this designation is without prejudice to positions on status, and is in line with UN Security Council Resolution 1244 (1999) and the International Court of Justice Opinion on the Kosovo declaration of independence",
-            "fr": "L'Europe continentale en une zone, avec les encarts à leur place dans geoConicConformalEurope de d3-composite-projections. Sans le Svalbard, les îles néerlandaises des Caraïbes ni les collectivités françaises d'Amérique et du Pacifique. Kosovo : cette désignation est sans préjudice des positions sur le statut et est conforme à la résolution 1244 (1999) du Conseil de sécurité des Nations unies ainsi qu'à l'avis de la Cour internationale de justice sur la déclaration d'indépendance du Kosovo"
-          }
+            "en": "Continental Europe, with the insets at their places in geoConicConformalEurope from d3-composite-projections",
+            "fr": "L'Europe continentale, avec les encarts à leur place dans geoConicConformalEurope de d3-composite-projections"
+          },
+          "notes": [
+            {
+              "en": "Without Svalbard, the Dutch Caribbean islands and the French collectivities of America and the Pacific",
+              "fr": "Sans le Svalbard, les îles néerlandaises des Caraïbes ni les collectivités françaises d'Amérique et du Pacifique"
+            },
+            {
+              "en": "Kosovo: this designation is without prejudice to positions on status, and is in line with UN Security Council Resolution 1244 (1999) and the International Court of Justice Opinion on the Kosovo declaration of independence",
+              "fr": "Kosovo : cette désignation est sans préjudice des positions sur le statut et est conforme à la résolution 1244 (1999) du Conseil de sécurité des Nations unies ainsi qu'à l'avis de la Cour internationale de justice sur la déclaration d'indépendance du Kosovo"
+            }
+          ]
         }
       ]
     },

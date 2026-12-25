@@ -123,7 +123,7 @@ export interface PresetDefinition {
    */
   isDefault?: boolean;
   /**
-   * Description of the preset (can be i18n object or string)
+   * What the map shows, in a sentence or two (can be i18n object or string)
    */
   description?:
     | string
@@ -131,6 +131,15 @@ export interface PresetDefinition {
         en: string;
         fr?: string;
       };
+  /**
+   * Sentences that complete the description, one subject per note, such as the statuses of the territories
+   *
+   * @minItems 1
+   */
+  notes?: {
+    en: string;
+    fr: string;
+  }[];
 }
 /**
  * Application behavior configuration for this atlas. VALIDATION RULE: the territoryManager key MUST reference a collection set with selectionType='mutually-exclusive'.

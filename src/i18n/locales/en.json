@@ -445,6 +445,7 @@
     "intro": "{count} built-in atlases for dispersed countries and regions, plus the free world to compose your own zones.",
     "open": "Open the atlas",
     "layouts": "Layouts",
+    "notes": "Notes on the map",
     "preview": {
       "modeLabel": "Preview mode",
       "composite": "Composite",

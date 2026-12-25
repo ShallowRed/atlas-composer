@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { breakpointsTailwind, onClickOutside, useActiveElement, useBreakpoints, useElementSize, useMediaQuery } from '@vueuse/core'
+import { breakpointsTailwind, useActiveElement, useBreakpoints, useElementSize, useMediaQuery } from '@vueuse/core'
 import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
@@ -13,6 +13,7 @@ import StepNav from '@/components/configuration/StepNav.vue'
 import MapRenderer from '@/components/MapRenderer.vue'
 import MainLayout from '@/components/ui/layout/MainLayout.vue'
 import CardContainer from '@/components/ui/primitives/CardContainer.vue'
+import MapFootnote from '@/components/ui/primitives/MapFootnote.vue'
 import ZoneDrawingMap from '@/components/zones/ZoneDrawingMap.vue'
 import { useCompositionHistory } from '@/composables/useCompositionHistory'
 import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
@@ -49,23 +50,10 @@ const isPortrait = useMediaQuery('(orientation: portrait)')
 const isHistoryOverMap = computed(() => isBelowLg.value && isPortrait.value)
 const mapCard = useTemplateRef<InstanceType<typeof CardContainer>>('mapCard')
 const panel = useTemplateRef<InstanceType<typeof EditorPanel>>('panel')
-const attributionDetails = useTemplateRef<HTMLDetailsElement>('attributionDetails')
-const attributionSummary = useTemplateRef<HTMLElement>('attributionSummary')
 const { height: mapCardHeight } = useElementSize(mapCard, undefined, { box: 'border-box' })
 const panelStyle = computed(() => isBelowLg.value && isPortrait.value
   ? { scrollMarginTop: `${mapCardHeight.value}px` }
   : undefined)
-
-function closeAttribution(returnFocus = false) {
-  if (attributionDetails.value?.open) {
-    attributionDetails.value.open = false
-    if (returnFocus) {
-      attributionSummary.value?.focus()
-    }
-  }
-}
-
-onClickOutside(attributionDetails, () => closeAttribution(false))
 
 watch(hasSelectedTerritory, async (selected) => {
   if (!selected || !isBelowLg.value) {
@@ -187,26 +175,9 @@ watch(step, async () => {
               >
                 <template v-if="step !== 'zones'">
                   <DisplayOptionsSection>
-                    <details
-                      ref="attributionDetails"
-                      class="min-w-0 lg:w-full"
-                      @keydown.escape.stop="closeAttribution(true)"
-                    >
-                      <summary
-                        ref="attributionSummary"
-                        class="flex min-w-0 max-w-full cursor-pointer list-none items-center gap-1 rounded-field hover:text-base-content lg:ml-auto lg:w-fit [&::-webkit-details-marker]:hidden"
-                      >
-                        <span class="truncate">{{ mapAttributionSummary(drawnLayers) }}</span>
-                        <i
-                          class="ri-information-line shrink-0"
-                          aria-hidden="true"
-                        />
-                      </summary>
-                      <!-- Below lg, the text can be taller than the map, whose scroll container would cut it: it goes to the bottom of the screen -->
-                      <p class="absolute inset-x-0 bottom-full z-10 mb-1 max-lg:fixed max-lg:inset-x-4 max-lg:bottom-4 max-lg:mb-0 rounded-field border-(length:--border) border-base-300 bg-base-100 px-2 py-1 text-left text-xs text-base-content shadow-sm">
-                        {{ mapAttribution(drawnLayers) }}
-                      </p>
-                    </details>
+                    <MapFootnote :summary="mapAttributionSummary(drawnLayers)">
+                      {{ mapAttribution(drawnLayers) }}
+                    </MapFootnote>
                   </DisplayOptionsSection>
                 </template>
               </div>

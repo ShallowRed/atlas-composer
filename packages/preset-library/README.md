@@ -48,7 +48,7 @@ import config from '@atlas-composer/preset-library/france/france-departments-equ
 
 ## Catalog
 
-`catalog` exposes `version` (package version), `atlases` and `presets` (keyed by preset ID). Each preset entry includes `id`, English `name` and `description`, `atlasId`, `region`, `type` (`composite-custom`), `tags` (`['default']` for the atlas default, `[]` otherwise), and `revision` and `revisedOn`, the number and the date of the latest change of its drawing. `listAtlases()` returns atlas IDs sorted alphabetically, while `listRegions()` preserves the order of [`configs/atlas-registry.json`](https://github.com/ShallowRed/atlas-composer/blob/main/configs/atlas-registry.json).
+`catalog` exposes `version` (package version), `atlases` and `presets` (keyed by preset ID). Each preset entry includes `id`, English `name` and `description`, `notes` (English sentences that complete the description, such as the statuses of the territories, `[]` without any), `atlasId`, `region`, `type` (`composite-custom`), `tags` (`['default']` for the atlas default, `[]` otherwise), and `revision` and `revisedOn`, the number and the date of the latest change of its drawing. `listAtlases()` returns atlas IDs sorted alphabetically, while `listRegions()` preserves the order of [`configs/atlas-registry.json`](https://github.com/ShallowRed/atlas-composer/blob/main/configs/atlas-registry.json).
 
 ## Atlases
 

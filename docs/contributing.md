@@ -25,11 +25,13 @@ Presets are `composite-custom` JSON files in `configs/presets/<atlas>/<id>.json`
 
 The ID of a preset is `<atlas>-<territories>-<scale>`:
 
-- `<territories>` names the rule that chose the territories, when the atlas has others: `inhabited` for the territories with a permanent population, `departments` for the departments of France, `claimed` for the inhabited territories and those that several states claim. The description names a territory left out without a rule.
+- `<territories>` names the rule that chose the territories, when the atlas has others: `inhabited` for the territories with a permanent population, `departments` for the departments of France, `claimed` for the inhabited territories and those that several states claim. The description or a note names a territory left out without a rule.
 - `<scale>` is `equal` when the scale of each territory is between 0.9 and 1.1 times that of the largest territory of the largest frame, and `adjusted` otherwise. `src/core/frames/__tests__/frames.spec.ts` measures it on the coasts.
 - Two presets with the same territories and the same scale end with the place of their insets, as in `europe-adjusted-west`.
 
 The ID holds no status, origin, count or version.
+
+The `description` says what the map shows, in 160 characters at most, and the Atlas page writes it under the map. The `notes` complete it, one subject per note, such as the statuses of the territories.
 
 ### Revising a preset
 
@@ -84,7 +86,7 @@ Territory `extraction` rules (`configs/schemas/atlas.schema.json`):
 - `duplicateFrom` runs after extraction and copies a built territory's geometry by `id` or `code`.
 - `pnpm geodata:lookup` and `pnpm geodata:analyze` default to 50m so reported indices match `polygonIndices`.
 
-Set `claimed: true` on a territory that several states claim: the maps of the app draw it in the color `--color-claimed` of `src/styles.css`. Kosovo, on whose status positions differ, keeps the color of the other territories: the description of each preset that draws it holds the note of the European Union on this name.
+Set `claimed: true` on a territory that several states claim: the maps of the app draw it in the color `--color-claimed` of `src/styles.css`. Kosovo, on whose status positions differ, keeps the color of the other territories: the notes of each preset that draws it hold the note of the European Union on this name.
 
 See [packages/preset-library/README.md](../packages/preset-library/README.md#atlases) for how `buildTerritories` maps 10m and 110m polygons onto 50m rules.
 
