@@ -170,6 +170,24 @@ describe('zoneDrawingMap', () => {
     expect(read).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps its map when the read of a rule left meanwhile fails', async () => {
+    const wrapper = await mountMap()
+    let failRead = () => {}
+    vi.mocked(useGeoDataStore().worldCountries).mockReturnValueOnce(new Promise((resolve) => {
+      failRead = () => resolve(err({ code: 'GEODATA_MISSING_OBJECT', objectName: 'unMaps' }))
+    }))
+
+    useBordersStore().setRule('un-maps')
+    await nextTick()
+    useBordersStore().setRule('de-facto')
+    await flushPromises()
+    failRead()
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('svg[role="application"]').exists()).toBe(true)
+  })
+
   it('emits nothing while an atlas initializes', async () => {
     await openAtlas()
     const wrapper = await mountMap()
