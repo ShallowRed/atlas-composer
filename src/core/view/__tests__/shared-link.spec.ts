@@ -56,6 +56,22 @@ describe('parseSharedLink', () => {
   })
 })
 
+describe('composition in a shared link', () => {
+  const EARLIER = { preset: 'france-inhabited-equal', t: '{"s_FR-GP":1.5}', proposal: 'FR-MET', proposalVersion: '3' }
+
+  it('comes from the fragment, with the atlas of the query and none of the settings that earlier links hold', () => {
+    expect(parseSharedLink({ atlas: 'france', ...EARLIER }, '#composition=eJyrVg')).toEqual({ atlas: 'france', territories: new Map(), packedComposition: 'eJyrVg' })
+  })
+
+  it('stays without a known atlas', () => {
+    expect(parseSharedLink({}, '#composition=eJyrVg')).toEqual({ territories: new Map(), packedComposition: 'eJyrVg' })
+  })
+
+  it.each(['', '#main-content', '#compositions=x'])('is absent from the fragment "%s"', (fragment) => {
+    expect(parseSharedLink({ atlas: 'france', ...EARLIER }, fragment)).toEqual(parseSharedLink({ atlas: 'france', ...EARLIER }))
+  })
+})
+
 describe('serializeSharedLink', () => {
   it('writes a query that parseSharedLink reads back', () => {
     const link: SharedLink = {

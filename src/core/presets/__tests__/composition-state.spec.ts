@@ -84,10 +84,10 @@ describe('compositionStateFromConfig on the editor state', () => {
   })
 
   it('takes for a resume the reference, the proposal, the zones of a layout that are zones of the entries and the preset', () => {
-    const state = compositionStateFromConfig(file, { resume: true })
+    const state = compositionStateFromConfig(file, { resume: true, catalogueCodes })
     const { reference } = file.editor!
 
-    expect(state.reference).toEqual({ territoryParameters: extractTerritoryParameters(reference!), canvas: { referenceScale: reference!.referenceScale, dimensions: reference!.canvasDimensions } })
+    expect(state.reference).toEqual({ territoryParameters: extractTerritoryParameters({ territories: [...reference!.territories, file.territories[0]] }), canvas: { referenceScale: reference!.referenceScale, dimensions: reference!.canvasDimensions } })
     expect(state.proposal).toEqual(file.editor!.proposal)
     expect(state.layoutZones).toEqual(['ZZ-1'])
     expect(state.presetId).toBe('france-inhabited-equal')
@@ -97,6 +97,44 @@ describe('compositionStateFromConfig on the editor state', () => {
     const state = compositionStateFromConfig({ ...file, editor: { ...file.editor, presetId } }, { resume: true })
 
     expect(state).not.toHaveProperty('presetId')
+  })
+
+  describe('of another person, in a link', () => {
+    const { reference } = file.editor!
+    const proposal = { codes: ['ZZ-1', 'FR-GP'], additions: ['FR-GF'], arrangement: 'insets-right', scaleMode: 'readable', reasons: {} }
+    const { bounds: _bounds, ...unbounded } = zone('ZZ-3', box)
+    const linked: CompositeProjectionConfig = { ...file, territories: [...file.territories, unbounded, { ...guadeloupe!, code: 'FR-NOPE' }] }
+    const read = (editor: object) => compositionStateFromConfig({ ...linked, editor: { ...file.editor, ...editor } }, { resume: true, catalogueCodes })
+
+    it('takes a proposal of the territories of the atlas and of the zones of the file', () => {
+      expect(read({ proposal }).proposal).toEqual(proposal)
+    })
+
+    it.each([
+      ['without composed territory', { codes: [], additions: [] }],
+      ['with a code twice', { codes: ['ZZ-1', 'FR-GP', 'FR-GP'] }],
+      ['with a code composed and added', { additions: ['FR-GP'] }],
+      ['with a territory that the file does not hold', { codes: ['ZZ-1', 'FR-MQ'] }],
+      ['with a territory that the atlas does not have', { codes: ['ZZ-1', 'FR-NOPE'] }],
+      ['with a zone that the file does not hold', { codes: ['ZZ-1', 'ZZ-9'] }],
+      ['with a zone without bounds', { codes: ['ZZ-1', 'ZZ-3'] }],
+    ])('leaves out a proposal %s', (_title, change) => {
+      expect(read({ proposal: { ...proposal, ...change } })).not.toHaveProperty('proposal')
+    })
+
+    it('leaves out of the reference the territories that the file does not hold, and adds the active ones that neither it nor the atlas holds', () => {
+      const territories = [guadeloupe!, { ...guadeloupe!, code: 'FR-ELSEWHERE' }]
+      const active: CompositeProjectionConfig['territories'] = [...linked.territories, { ...guadeloupe!, code: 'FR-MQ' }]
+      const state = compositionStateFromConfig({ ...linked, territories: active, editor: { ...file.editor, reference: { ...reference!, territories } } }, { resume: true, catalogueCodes })
+
+      expect(state.reference?.territoryParameters).toEqual(extractTerritoryParameters({ territories: active.filter(({ code }) => code !== 'FR-MQ') }))
+    })
+
+    it('takes the active territories and the canvas in place of a reference of unknown territories', () => {
+      const state = read({ reference: { ...reference!, territories: [{ ...guadeloupe!, code: 'FR-ELSEWHERE' }] } })
+
+      expect(state.reference).toEqual({ territoryParameters: extractTerritoryParameters(linked), canvas: { referenceScale: file.referenceScale, dimensions: file.canvasDimensions } })
+    })
   })
 })
 

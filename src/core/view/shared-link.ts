@@ -28,7 +28,11 @@ export interface SharedLink {
   preset?: PresetId
   territories: Map<string, SharedLinkTerritory>
   proposal?: SharedLinkProposal
+  // The whole composition, as packComposition wrote it: the settings of the query, which earlier links hold, are then left out
+  packedComposition?: string
 }
+
+const COMPOSITION_FRAGMENT = '#composition='
 
 function readTerritorySettings(value: unknown): Map<string, number> {
   const settings = new Map<string, number>()
@@ -97,13 +101,19 @@ function readProposal(query: Record<string, unknown>): SharedLinkProposal | unde
   return { codes, added, ...knownProposalOptions(query.arrangement, query.scaleMode), ...(canvas ? { canvas } : {}) }
 }
 
-export function parseSharedLink(query: Record<string, unknown>): SharedLink {
+export function parseSharedLink(query: Record<string, unknown>, fragment = ''): SharedLink {
   const { atlas } = query
-  const link: SharedLink = { territories: readTerritories(query.t) }
+  const link: SharedLink = { territories: new Map() }
 
   if (typeof atlas === 'string' && getAtlasConfigPath(atlas as AtlasId)) {
     link.atlas = atlas as AtlasId
   }
+  if (fragment.startsWith(COMPOSITION_FRAGMENT)) {
+    link.packedComposition = fragment.slice(COMPOSITION_FRAGMENT.length)
+    return link
+  }
+
+  link.territories = readTerritories(query.t)
   const proposal = readProposal(query)
   if (proposal) {
     link.proposal = proposal

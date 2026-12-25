@@ -13,6 +13,7 @@ import { DEFAULT_ATLAS, getAtlasConfig } from '@/core/atlases/registry'
 import { FREE_WORLD_ATLAS_ID } from '@/core/atlases/utils'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { ok } from '@/core/types/result'
+import { packComposition, parseSharedLink } from '@/core/view'
 import { CompositeExportService } from '@/services/export/composite-export-service'
 import { CompositeImportService } from '@/services/export/composite-import-service'
 import { CompositeProjection } from '@/services/projection/composite-projection'
@@ -188,6 +189,13 @@ export async function resumeIntoApplication(config: CompositeProjectionConfig) {
     throw new Error(JSON.stringify(useGeoDataStore().error))
   }
   return useGeoDataStore()
+}
+
+// The link of a composition file, opened in an editor that starts on another atlas; gives whether the opening ended without failure
+export async function openLinkOf(config: CompositeProjectionConfig, { atlas = config.metadata.atlasId, change = (packed: string) => packed } = {}): Promise<boolean> {
+  const packed = change(await packComposition(JSON.stringify(config)))
+  await startEditor()
+  return useCompositionStore().startMapView(parseSharedLink({ atlas }, `#composition=${packed}`))
 }
 
 export const savedText = () => localStorage.getItem(SAVED_COMPOSITION_KEY)

@@ -38,6 +38,7 @@ describe('shareButton', () => {
       serializeState: vi.fn(),
       readSharedLink: vi.fn(),
       openFromAddress: vi.fn(),
+      openChangedAddress: vi.fn(),
     })
 
     vi.useFakeTimers()

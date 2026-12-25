@@ -72,9 +72,11 @@ function closeToast(id: string) {
     class="body__inner flex min-h-dvh flex-col bg-base-200"
     :class="{ 'app-shell': fillsViewport }"
   >
+    <!-- The fragment of the address can hold the composition of a link: the focus moves without changing it -->
     <a
       href="#main-content"
       class="btn btn-primary btn-sm sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50"
+      @click.prevent="main?.focus()"
     >
       {{ t('nav.skipToContent') }}
     </a>

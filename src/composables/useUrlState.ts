@@ -4,15 +4,18 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { useActionCount } from '@/composables/useActionCount'
+import { useCompositionLossGuard } from '@/composables/useCompositionLossGuard'
 import { parameterRegistry } from '@/core/parameters'
 import { parseSharedLink, serializeSharedLink } from '@/core/view'
 import { isZoneCode } from '@/core/zones'
+import i18n from '@/i18n'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
+import { useSavedCompositionStore } from '@/stores/saved-composition'
 import { logger } from '@/utils/logger'
 
 const debug = logger.vue.composable
@@ -26,7 +29,10 @@ export function useUrlState() {
   const geoDataStore = useGeoDataStore()
   const presetDefaults = usePresetDefaultsStore()
   const entriesStore = useCompositionEntriesStore()
+  const savedComposition = useSavedCompositionStore()
   const { countAction } = useActionCount()
+  const { confirmLoss, answer } = useCompositionLossGuard()
+  let isAskingToOpen = false
 
   function serializeState() {
     debug('Serializing state...')
@@ -60,10 +66,10 @@ export function useUrlState() {
   }
 
   function readSharedLink() {
-    return parseSharedLink(route.query)
+    return parseSharedLink(route.query, route.hash)
   }
 
-  // The query leaves the address of the editor only: another page that the person reached meanwhile keeps its own
+  // The link leaves the address of the editor only: another page that the person reached meanwhile keeps its own
   function clearSharedLink() {
     if (route.name === 'map') {
       void router.replace({ name: 'map' })
@@ -72,8 +78,34 @@ export function useUrlState() {
 
   // Opens the editor from its address. Once the link is open, a reload opens the saved composition; after a failure, it tries the link again
   async function openFromAddress(): Promise<void> {
-    const hasQuery = Object.keys(route.query).length > 0
-    if (await compositionStore.startMapView(readSharedLink()) && hasQuery) {
+    const hasLink = Object.keys(route.query).length > 0 || route.hash !== ''
+    if (await compositionStore.startMapView(readSharedLink()) && hasLink) {
+      clearSharedLink()
+    }
+  }
+
+  // Another link pasted in the tab, or the Back button, can bring a composition in the address without a load of the page.
+  // The question about a link closes when this link leaves the address, and its answer then changes nothing
+  async function openChangedAddress(): Promise<void> {
+    if (isAskingToOpen) {
+      isAskingToOpen = false
+      answer(false)
+    }
+    if (route.name !== 'map' || readSharedLink().packedComposition === undefined) {
+      return
+    }
+    const { hash } = route
+    savedComposition.save({ leaving: true })
+    isAskingToOpen = true
+    const isConfirmed = await confirmLoss(i18n.global.t('zones.loss.openLink'))
+    if (route.hash !== hash) {
+      return
+    }
+    isAskingToOpen = false
+    if (isConfirmed) {
+      await openFromAddress()
+    }
+    else {
       clearSharedLink()
     }
   }
@@ -101,6 +133,7 @@ export function useUrlState() {
     serializeState,
     readSharedLink,
     openFromAddress,
+    openChangedAddress,
     copyShareableUrl,
   }
 }

@@ -22,12 +22,13 @@ import { FREE_WORLD_ATLAS_ID, isFreeWorld } from '@/core/atlases/utils'
 import { areValuesEqual, parameterRegistry } from '@/core/parameters'
 import { isPlacedUpright, placeTerritory, updatePositioningAxis } from '@/core/positioning'
 import { frameRect, territoryRect } from '@/core/positioning/fit'
-import { compositionStateFromConfig, emptyCompositionState, readCompositionFile } from '@/core/presets'
+import { compositionStateFromConfig, emptyCompositionState, MAX_COMPOSITION_FILE_SIZE_IN_MB, readCompositionFile } from '@/core/presets'
 import { DEFAULT_CANVAS_DIMENSIONS, DEFAULT_TERRITORY_PROJECTION_ID } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
 import { ARRANGEMENTS, freeCell, proposeAddition, proposeComposition, SCALE_MODES } from '@/core/territories/proposal'
 import { defaultTerritoryParameters, TerritoryResetService } from '@/core/territories/territory-reset-service'
 import { err, ok } from '@/core/types/result'
+import { unpackComposition } from '@/core/view'
 import { isZoneCode, nextZoneCode, normalizeBox, proposedZone, zoneNumber } from '@/core/zones'
 import i18n, { SUPPORTED_LOCALES } from '@/i18n'
 import { CompositeImportService } from '@/services/export/composite-import-service'
@@ -104,6 +105,8 @@ export const useCompositionStore = defineStore('composition', () => {
   const isInitializing = ref(false)
   // The most recent initialization applied the saved composition
   let hasResumed = false
+  // The most recent initialization could not read the composition of its link
+  let hasRefusedLink = false
   // How the most recent initialization ended
   const lastOpening = ref<'none' | 'succeeded' | 'failed'>('none')
   // A change made during an opening, or after a failed one, would be neither saved nor announced as lost
@@ -151,7 +154,12 @@ export const useCompositionStore = defineStore('composition', () => {
       geoDataStore.failInitialization(result.error)
       debug('Initialization error: %O', result.error)
     }
-    return result.ok && run === initializationRun
+    const isOpen = result.ok && run === initializationRun
+    if (isOpen && (hasRefusedLink || (!link && sharedLink?.packedComposition !== undefined))) {
+      // The map on screen is not the one of the link: the message stays until the person closes it
+      uiStore.showErrorToast({ code: 'LINK_UNREADABLE' }, 0)
+    }
+    return isOpen
   }
 
   function measuredMap(): MeasuredMap {
@@ -217,14 +225,11 @@ export const useCompositionStore = defineStore('composition', () => {
       return ok({ state: compositionStateFromConfig(presetResult.value.config), presetId: presetResult.value.id })
     }
 
-    const savedState = (atlasConfig: AtlasConfig): CompositionState | null => {
-      if (saved === undefined) {
-        return null
-      }
-      const read = readCompositionFile(saved, { atlasConfig, canvasDimensions: DEFAULT_CANVAS_DIMENSIONS })
+    // The state of a file of the editor, saved in the browser or held by a link
+    const reopenedState = (file: unknown, atlasConfig: AtlasConfig): CompositionState | null => {
+      const read = readCompositionFile(file, { atlasConfig, canvasDimensions: DEFAULT_CANVAS_DIMENSIONS })
       if (!read.ok) {
-        debug('Saved composition refused: %O', read.error)
-        savedComposition.markUnreadable()
+        debug('Composition refused: %O', read.error)
         return null
       }
       return compositionStateFromConfig(read.value, { resume: true, catalogueCodes: atlasStore.territoryCodes })
@@ -240,14 +245,24 @@ export const useCompositionStore = defineStore('composition', () => {
       }
 
       const atlasConfig = getAtlasConfig(atlasId)
+      const packed = sharedLink?.packedComposition
+      const linked = packed === undefined ? undefined : await unpackComposition(packed, MAX_COMPOSITION_FILE_SIZE_IN_MB * 1024 * 1024)
+      if (isSuperseded()) {
+        return ok(undefined)
+      }
 
       appStore.startLoadingAtlas()
       geoDataStore.setReinitializing(true)
       clearAllApplicationData()
 
-      const resumed = savedState(atlasConfig)
-      const loaded = resumed || isFreeWorld(atlasId)
-        ? ok({ state: resumed ?? emptyCompositionState(), presetId: null as PresetId | null })
+      const resumed = saved === undefined ? null : reopenedState(saved, atlasConfig)
+      if (saved !== undefined && !resumed) {
+        savedComposition.markUnreadable()
+      }
+      const shared = linked === undefined ? null : reopenedState(linked, atlasConfig)
+      const reopened = resumed ?? shared
+      const loaded = reopened || isFreeWorld(atlasId)
+        ? ok({ state: reopened ?? emptyCompositionState(), presetId: null as PresetId | null })
         : await initialPresetState()
       if (isSuperseded()) {
         return ok(undefined)
@@ -257,7 +272,8 @@ export const useCompositionStore = defineStore('composition', () => {
       }
 
       hasResumed = resumed !== null
-      applyCompositionState(loaded.value.state, { fromLayout: !resumed, presetId: loaded.value.presetId })
+      hasRefusedLink = packed !== undefined && !shared
+      applyCompositionState(loaded.value.state, { fromLayout: !reopened, presetId: loaded.value.presetId })
 
       // With a link of a proposal, initializeAtlas applies the territories once the geometries, which the proposal reads, are loaded
       const linkProposal = sharedLink?.proposal
@@ -495,11 +511,16 @@ export const useCompositionStore = defineStore('composition', () => {
   }
 
   // During a proposal, a territory outside the reference goes in the first free cell; else it keeps its parameters, or receives the default ones.
-  // A territory checked again keeps its entry
+  // A territory checked again keeps its entry. A code of a file that the atlas does not declare has no default parameters: it enters the reference with its own
   function addTerritoryToComposite(territoryCode: TerritoryCode): void {
     const proposal = presetDefaults.proposal
-    if (proposal && !(territoryCode in presetDefaults.presetParameters)) {
+    const isReferenced = territoryCode in presetDefaults.presetParameters
+    const isDeclared = atlasStore.territoryCodes.includes(territoryCode)
+    if (proposal && !isReferenced && (isDeclared || hasShape(territoryCode))) {
       addToProposal(territoryCode, proposal)
+    }
+    else if (!isReferenced && !isDeclared) {
+      presetDefaults.addToReference(territoryCode, parameterStore.getTerritoryParameters(territoryCode))
     }
     else if (!parameterStore.getTerritoryProjection(territoryCode)) {
       parameterStore.setTerritoryParameters(territoryCode, defaultTerritoryParameters(atlasStore.territoryCenter(territoryCode)))

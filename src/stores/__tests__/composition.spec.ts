@@ -4,13 +4,13 @@ import type { AtlasConfig } from '@/types/atlas'
 import type { AtlasId, PresetId, TerritoryCode } from '@/types/branded'
 import { readFile } from 'node:fs/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildApplicationComposite, openAtlasWithCartographer, openCompositeWithContours, openFreeWorldWithCartographer, SAVED_COMPOSITION_KEY, startApplication, startEditor } from '@/__tests__/composite-utils'
+import { buildApplicationComposite, importIntoApplication, openAtlasWithCartographer, openCompositeWithContours, openFreeWorldWithCartographer, openLinkOf, SAVED_COMPOSITION_KEY, startApplication, startEditor } from '@/__tests__/composite-utils'
 import { readPresetFiles } from '@/__tests__/test-utils'
 import { compositionStateFromConfig } from '@/core/presets/composition-state'
 import { extractTerritoryParameters } from '@/core/presets/converter'
 import { FALLBACK_PROJECTION_ID } from '@/core/projections/defaults'
 import { err, ok } from '@/core/types/result'
-import { parseSharedLink } from '@/core/view'
+import { packComposition, parseSharedLink } from '@/core/view'
 import { JsonFileLoader } from '@/services/data/json-file-loader'
 import { PresetLoader } from '@/services/presets/preset-loader'
 import { Cartographer } from '@/services/rendering/cartographer-service'
@@ -171,6 +171,145 @@ describe('composition store', () => {
 
       await useCompositionStore().openFreeWorld()
       expect(usePresetDefaultsStore().presetId).toBeNull()
+    })
+  })
+
+  describe('the composition of a link', () => {
+    const JAPAN = 'japan' as AtlasId
+    const UNREADABLE = [expect.objectContaining({ error: { code: 'LINK_UNREADABLE' }, duration: 0 })]
+    const toasts = () => useUIStore().toasts
+
+    afterEach(() => {
+      localStorage.clear()
+      vi.unstubAllGlobals()
+    })
+
+    async function japanWithoutFirst() {
+      const geoDataStore = await openAtlasWithCartographer(JAPAN)
+      const [first] = useViewStore().activeTerritoryCodes
+      useCompositionStore().removeTerritoryFromComposite(first!)
+      const exported = geoDataStore.exportConfiguration()
+      if (!exported.ok) {
+        throw new Error(exported.error.code)
+      }
+      return { file: JSON.parse(JSON.stringify(exported.value)) as CompositeProjectionConfig, unchecked: first! }
+    }
+
+    it('opens without message, and its traced zones count as such', async () => {
+      await japanWithoutFirst()
+      const unchecked = 'JP-MAIN' as TerritoryCode
+      useCompositionStore().addZone([[-10, 35], [30, 60]])
+      const exported = useGeoDataStore().exportConfiguration()
+
+      expect(await openLinkOf(JSON.parse(JSON.stringify(exported.ok && exported.value)))).toBe(true)
+      expect(useCompositionEntriesStore().tracedZoneCodes).toEqual(['ZZ-1'])
+
+      expect(useAtlasStore().selectedAtlasId).toBe(JAPAN)
+      expect(entryCodes()).toContain(unchecked)
+      expect(useViewStore().activeTerritoryCodes.has(unchecked)).toBe(false)
+      expect(toasts()).toEqual([])
+    })
+
+    it.each<[string, { change?: (packed: string) => string, atlas?: string }]>([
+      ['cut', { change: (packed: string) => packed.slice(0, -20) }],
+      ['changed by one character', { change: (packed: string) => `${packed.slice(0, 200)}${packed[200] === 'A' ? 'B' : 'A'}${packed.slice(201)}` }],
+      ['empty', { change: () => '' }],
+      ['of another atlas', { atlas: FRANCE }],
+    ])('opens the default map with a message when it is %s', async (_title, options) => {
+      const { file, unchecked } = await japanWithoutFirst()
+
+      expect(await openLinkOf(file, options)).toBe(true)
+
+      expect(useAtlasStore().selectedAtlasId).toBe(options.atlas ?? JAPAN)
+      expect(usePresetDefaultsStore().presetId).toBe(options.atlas ? 'france-inhabited-adjusted' : 'japan-inhabited-equal')
+      expect(useViewStore().activeTerritoryCodes.has(unchecked)).toBe(!options.atlas)
+      expect(toasts()).toEqual(UNREADABLE)
+    })
+
+    it('opens the default map with a message when the schema refuses it', async () => {
+      const { file } = await japanWithoutFirst()
+
+      expect(await openLinkOf({ ...file, territories: [{ ...file.territories[0]!, layout: {} as never }] })).toBe(true)
+
+      expect(usePresetDefaultsStore().presetId).toBe('japan-inhabited-equal')
+      expect(toasts()).toEqual(UNREADABLE)
+    })
+
+    it('opens the empty free world with a message', async () => {
+      const { file } = await japanWithoutFirst()
+
+      expect(await openLinkOf(file, { atlas: 'world' })).toBe(true)
+
+      expect(entryCodes()).toEqual([])
+      expect(toasts()).toEqual(UNREADABLE)
+    })
+
+    it.each(['', 'atlantis'])('opens the editor as without link, with a message, for the atlas "%s"', async (atlas) => {
+      const { file } = await japanWithoutFirst()
+
+      expect(await openLinkOf(file, { atlas })).toBe(true)
+
+      expect(useAtlasStore().selectedAtlasId).toBe(FRANCE)
+      expect(toasts()).toEqual(UNREADABLE)
+    })
+
+    it.each([
+      ['a link', openLinkOf],
+      ['an import', (file: CompositeProjectionConfig) => importIntoApplication(JSON.stringify(file))],
+    ])('leaves every command to the territories of %s that the atlas does not declare', async (_title, open) => {
+      const { file } = await japanWithoutFirst()
+      const [territory] = file.territories
+      const codes = ['ZZ-1', 'JP-NOPE', 'ZZ-2', 'JP-NEVER'] as TerritoryCode[]
+      const [zone, unknown, uncheckedZone, uncheckedUnknown] = codes.map(code => ({ ...territory!, code, name: code }))
+      await open({ ...file, territories: [...file.territories, zone!, unknown!], editor: { ...file.editor, uncheckedTerritories: [uncheckedZone!, uncheckedUnknown!] } })
+
+      for (const code of codes) {
+        useCompositionStore().addTerritoryToComposite(code)
+        expect(usePresetDefaultsStore().territoryDiffersFromPreset(code, useParameterStore().getTerritoryParameters(code)), code).toBe(false)
+        useParameterStore().setTerritoryParameter(code, 'scaleMultiplier', 7)
+        useCompositionStore().resetTerritoryToDefaults(code)
+        expect(useParameterStore().getTerritoryParameters(code).scaleMultiplier).toBe(territory!.projection.parameters.scaleMultiplier)
+      }
+    })
+
+    it('checks the territories without shape of a link that holds a proposal', async () => {
+      const { file } = await japanWithoutFirst()
+      const { bounds: _bounds, ...territory } = file.territories[0]!
+      const codes = ['JP-NOPE', 'ZZ-1'] as TerritoryCode[]
+      const proposal = { codes: file.territories.map(({ code }) => code), additions: [], arrangement: 'insets-right', scaleMode: 'readable', reasons: {} } satisfies NonNullable<CompositeProjectionConfig['editor']>['proposal']
+      await openLinkOf({ ...file, editor: { ...file.editor, proposal, uncheckedTerritories: codes.map(code => ({ ...territory, code })) } })
+      expect(usePresetDefaultsStore().proposal).not.toBeNull()
+
+      codes.forEach(code => useCompositionStore().addTerritoryToComposite(code))
+
+      expect([...useViewStore().activeTerritoryCodes]).toEqual(expect.arrayContaining(codes))
+    })
+
+    it('gives way to an opening that ends before its decompression', async () => {
+      const { file } = await japanWithoutFirst()
+      const fragment = `#composition=${await packComposition(JSON.stringify(file))}`
+      let release = () => {}
+      const released = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const onDecompression = vi.fn()
+      vi.stubGlobal('DecompressionStream', class extends TransformStream {
+        constructor() {
+          super({ transform: () => released })
+          onDecompression()
+        }
+      })
+      await startEditor()
+
+      const superseded = useCompositionStore().startMapView(parseSharedLink({ atlas: JAPAN }, fragment))
+      await vi.waitFor(() => expect(onDecompression).toHaveBeenCalled())
+      expect(await useCompositionStore().startMapView(parseSharedLink({ atlas: FRANCE }))).toBe(true)
+      release()
+
+      expect(await superseded).toBe(false)
+      expect(useAtlasStore().currentAtlasConfig?.id).toBe(FRANCE)
+      expect(entryCodes()).toContain('FR-MET')
+      expect(toasts()).toEqual([])
     })
   })
 

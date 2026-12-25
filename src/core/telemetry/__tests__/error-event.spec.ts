@@ -43,3 +43,12 @@ it('removes the parameters of an address from a message and from the name of a f
   expect(exception.value).toBe(`Refused ${SITE} why?`)
   expect(exception.stacktrace.frames[0].filename).toBe(SITE)
 })
+
+it.each(['?atlas=france#composition=eJyrVkrOSSxW', '#composition=eJyrVkrOSSxW'])('removes the composition of the link %s', (link) => {
+  const [exception] = sent({
+    exception: { values: [{ type: 'Error', value: `Refused ${SITE}${link} why?`, stacktrace: { frames: [{ filename: `${SITE}${link}` }] } }] },
+  }).exception.values
+
+  expect(exception.value).toBe(`Refused ${SITE} why?`)
+  expect(exception.stacktrace.frames[0].filename).toBe(SITE)
+})

@@ -367,6 +367,9 @@
       "tilesFailed": "No tile of the basemap could be loaded (tiles requested: {missingTiles})",
       "sourceUnreachable": "The basemap service does not respond: {url}"
     },
+    "link": {
+      "unreadable": "This link is incomplete or damaged: its map could not be read. Copy the whole link again."
+    },
     "storage": {
       "readFailed": "The composition saved in this browser could not be read.",
       "writeFailed": "The composition could not be saved in this browser."
@@ -566,6 +569,7 @@
       "openFreeWorld": "Opening the free world",
       "applyPreset": "Applying this layout",
       "importFile": "Importing this file",
+      "openLink": "Opening this link",
       "compose": "Composing",
       "unsaved": "The latest changes could not be saved in this browser. Leaving the page loses them.",
       "notReplaced": "The latest changes do not replace the composition saved on {date}. Leaving the page loses them."

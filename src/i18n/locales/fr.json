@@ -372,6 +372,9 @@
       "tilesFailed": "Aucune tuile du fond de carte n'a pu être chargée (tuiles demandées : {missingTiles})",
       "sourceUnreachable": "Le service du fond de carte ne répond pas : {url}"
     },
+    "link": {
+      "unreadable": "Ce lien est incomplet ou abîmé : sa carte n'a pas pu être lue. Copiez de nouveau le lien entier."
+    },
     "storage": {
       "readFailed": "La composition gardée dans ce navigateur n'a pas pu être lue.",
       "writeFailed": "La composition n'a pas pu être gardée dans ce navigateur."
@@ -566,6 +569,7 @@
       "openFreeWorld": "Ouvrir le Monde libre",
       "applyPreset": "Appliquer cette mise en page",
       "importFile": "Importer ce fichier",
+      "openLink": "Ouvrir ce lien",
       "compose": "Composer",
       "unsaved": "Les dernières modifications n'ont pas pu être gardées dans ce navigateur. Quitter la page les perd.",
       "notReplaced": "Les dernières modifications ne remplacent pas la composition gardée le {date}. Quitter la page les perd."
