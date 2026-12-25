@@ -171,7 +171,7 @@ watch(step, async () => {
               <!-- From lg, the attribution has its own line whatever its length, so that changing basemap or layer leaves the map in place; the map of the zones keeps the height of both lines -->
               <div
                 class="relative mt-auto flex min-h-12 flex-wrap items-center gap-x-4 text-xs text-base-content/70"
-                :class="{ 'max-lg:hidden': step === 'zones' }"
+                :class="{ 'max-lg:min-h-0': step === 'zones' }"
               >
                 <template v-if="step !== 'zones'">
                   <DisplayOptionsSection>
@@ -180,6 +180,12 @@ watch(step, async () => {
                     </MapFootnote>
                   </DisplayOptionsSection>
                 </template>
+                <MapFootnote
+                  v-else
+                  :summary="t('zones.borders.summary')"
+                >
+                  {{ t('zones.borders.note') }}
+                </MapFootnote>
               </div>
 
               <Transition name="fade">

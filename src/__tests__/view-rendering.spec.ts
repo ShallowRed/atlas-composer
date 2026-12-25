@@ -13,7 +13,8 @@
 // "feat(geodata): give the island territories the coast of the usgs" changes, produced on that commit, and those of FJ-CR
 // and BR-SPP, produced on the commit "feat(presets): enlarge ceva-i-ra and saint peter and saint paul",
 // and the japan/composite-custom key, produced on the commit "feat(presets): open japan on its inhabited islands",
-// and the points of XK, produced on the commit "feat(atlases): add kosovo to the atlas of europe";
+// and the points of XK, produced on the commit "feat(atlases): add kosovo to the atlas of europe",
+// and those of CY-N, produced on the commit "feat(atlases): draw the areas without a country code";
 // regenerate a key only on the commit that produced it.
 import type { Point } from '@/__tests__/composite-utils'
 import type { AtlasId } from '@/types/branded'

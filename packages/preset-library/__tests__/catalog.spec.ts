@@ -67,12 +67,16 @@ describe('preset catalog', () => {
     expect(getPresetMetadata('france-departments-equal')?.name).toBe('101 departments, one scale')
   })
 
-  it('holds the note on Kosovo in each preset of europe', () => {
+  it('holds the notes on Kosovo and Northern Cyprus in each preset of europe', () => {
     const { presets } = registry.atlases.find(({ id }: { id: string }) => id === 'europe')
     for (const { id, notes } of presets) {
       expect(notes).toContainEqual({
         en: expect.stringContaining('Kosovo: this designation is without prejudice to positions on status'),
         fr: expect.stringContaining('Kosovo : cette désignation est sans préjudice des positions sur le statut'),
+      })
+      expect(notes).toContainEqual({
+        en: 'Northern Cyprus: areas of the Republic of Cyprus where its Government does not exercise effective control',
+        fr: 'Nord de Chypre : zones de la République de Chypre où son gouvernement n\'exerce pas un contrôle effectif',
       })
       expect(getPresetMetadata(id)?.notes).toEqual(notes.map(({ en }: { en: string }) => en))
     }

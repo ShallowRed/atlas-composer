@@ -321,14 +321,14 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     }
   })
 
-  it('assigns 37 continental territories to ZZ-1 and 9 named insets on europe-adjusted-west, excluding the 9 outside ZZ-1', () => {
+  it('assigns 38 continental territories to ZZ-1 and 9 named insets on europe-adjusted-west, excluding the 9 outside ZZ-1', () => {
     const europe = presetConfig('europe-adjusted-west')
     const contours = readAtlasContours('europe')
     const assigned = assignContoursToFrames(contours.features, europe)
 
-    expect(assigned).toHaveLength(46)
+    expect(assigned).toHaveLength(47)
     const inZone = assigned.filter(({ frameCode }) => frameCode === 'ZZ-1')
-    expect(inZone).toHaveLength(37)
+    expect(inZone).toHaveLength(38)
     const codes = new Set(assigned.map(({ feature }) => feature.properties.code))
     for (const excluded of ['FR-MF', 'FR-PM', 'FR-WF', 'FR-PF', 'FR-NC', 'NL-BQ1', 'NL-BQ2', 'NL-BQ3', 'NO-21']) {
       expect(codes.has(excluded)).toBe(false)

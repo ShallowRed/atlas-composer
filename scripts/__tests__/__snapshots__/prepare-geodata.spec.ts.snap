@@ -2,15 +2,15 @@
 
 exports[`prepareAtlasData > prepares the territories and the metadata of europe in 10m 1`] = `
 {
-  "metadata": "375dd8bb562ffa980ae39f0dac71446dbb119716a0c43c50c1f2e3fdbd532dcd",
-  "territories": "c6ae18a86a47866aef4d2173d7b3fa4b91513a5b9e38b014b7abcc477e77b1f0",
+  "metadata": "32a638a066bc4d45bbd90a2c125f5564dfeca5694153fb8d701739b027687fa8",
+  "territories": "8cc11ad1af68285c50e43ed20f77ccffc6aa3d35bbead2df4cb113948080753f",
 }
 `;
 
 exports[`prepareAtlasData > prepares the territories and the metadata of europe in 50m 1`] = `
 {
-  "metadata": "e2c9c7fd12fe2de66adaf21638269444ac5ec1d9078906522a6192bf45728326",
-  "territories": "837869be5d2e8197e2a90acb4f87022ce2780541c618130cdacfa9b5dcf9d24e",
+  "metadata": "0c1b7c9c008c42b713babd222f4198d1b2d9bb79bb866f8ded59266f4e401b77",
+  "territories": "403f6b755dd3da1b41b466ace1f7d89808f3676fdf32121acda0ce6f23b626e8",
 }
 `;
 
@@ -73,13 +73,13 @@ exports[`prepareAtlasData > prepares the territories and the metadata of usa in 
 exports[`prepareAtlasData > prepares the territories and the metadata of world in 50m 1`] = `
 {
   "metadata": "ac2a3fb165c0401320f4dce90067d431a4e9931f01afaf30ed18ce90005b05b2",
-  "territories": "6adee7ceb57ae26bf156d7b56d56ecfb2f87f4d123a35f20c699a519e85d931f",
+  "territories": "2496130d9dcdef7aad51a85b0a8c1a0ad7835f7b1df5de5cc4c6a9c3447ad61f",
 }
 `;
 
 exports[`prepareAtlasData > prepares the territories and the metadata of world in 110m 1`] = `
 {
   "metadata": "f3894cc7f0f068032ef1e79850fc55bc2b9c2fa9433d2395a9de360de1408022",
-  "territories": "dedc64a11d96bc3a14e7308027423dcabe45ab5e2a704620e257e9802b93e18c",
+  "territories": "02f4d5dc1e59a23c2501e98a6e81430354d5ccd2e00ff3c4b1205c48560613eb",
 }
 `;

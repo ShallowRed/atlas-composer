@@ -1,7 +1,7 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { Earthquake } from '@/core/examples'
 import { describe, expect, it } from 'vitest'
-import { readCompositionDemoInput as demoInput, withEmptyFrame } from '@/__tests__/test-utils'
+import { readCompositionDemoInput as demoInput, readAtlasContours, withEmptyFrame } from '@/__tests__/test-utils'
 import { renderCompositionDemo } from '@/services/rendering/composition-demo'
 
 const earthquake = (longitude: number, latitude: number): Earthquake => ({ longitude, latitude, magnitude: 4, label: `${longitude}, ${latitude}`, time: 0 })
@@ -110,14 +110,25 @@ describe('renderCompositionDemo', () => {
     const zoneCodes = [...demo.frameByContour.entries()].filter(([, frameCode]) => frameCode === 'ZZ-1').map(([code]) => code)
     const insetCodes = [...demo.frameByContour.entries()].filter(([, frameCode]) => frameCode !== 'ZZ-1').map(([code]) => code)
 
-    expect(drawnCodes).toHaveLength(46)
-    expect(zoneCodes).toHaveLength(37)
+    expect(drawnCodes).toHaveLength(47)
+    expect(zoneCodes).toHaveLength(38)
     expect(insetCodes).toHaveLength(9)
     expect(drawnCodes).not.toContain('FR-PF')
     expect(demo.marks.find(({ label }) => label === 'Paris')?.territory).toBe('FR')
     expect(demo.marks.find(({ label }) => label === 'Valletta')?.territory).toBe('MT')
     expect(demo.marks.find(({ label }) => label === 'Pristina')?.territory).toBe('XK')
     expect(demo.antimeridianPath).toBe('')
+  })
+
+  it('gives a place outside the contours the territory of its country', () => {
+    // The site serves the contours of europe at 10m, where Nicosia is in the buffer zone and Melilla has no contour
+    const { marks } = renderCompositionDemo({ ...demoInput('europe-adjusted-west'), territories: readAtlasContours('europe', '10m') }, [])
+    const territoryOfPlace = (name: string) => marks.find(({ label }) => label === name)?.territory
+
+    expect(territoryOfPlace('Nicosia')).toBe('CY')
+    expect(territoryOfPlace('Kyrenia')).toBe('CY-N')
+    expect(territoryOfPlace('Famagusta')).toBe('CY-N')
+    expect(territoryOfPlace('Melilla')).toBe('ES')
   })
 
   it('keeps cities visible in shared frames on south-west-indian-ocean-adjusted and deduplicates framesPath', () => {

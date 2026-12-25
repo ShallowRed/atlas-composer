@@ -1423,6 +1423,30 @@
         ]
       ],
       "extraction": {}
+    },
+    {
+      "id": "N. Cyprus",
+      "code": "CY-N",
+      "name": {
+        "en": "Northern Cyprus",
+        "fr": "Nord de Chypre"
+      },
+      "iso": "CYP",
+      "center": [
+        33.6,
+        35.3
+      ],
+      "bounds": [
+        [
+          32.6,
+          34.99
+        ],
+        [
+          34.6,
+          35.7
+        ]
+      ],
+      "extraction": {}
     }
   ],
   "territoryCollections": {
@@ -1444,6 +1468,7 @@
           "BG",
           "HR",
           "CY",
+          "CY-N",
           "CZ",
           "DK",
           "EE",
@@ -1491,6 +1516,7 @@
           "BG",
           "HR",
           "CY",
+          "CY-N",
           "CZ",
           "DK",
           "EE",
@@ -1526,6 +1552,7 @@
           "BG",
           "HR",
           "CY",
+          "CY-N",
           "CZ",
           "DK",
           "EE",

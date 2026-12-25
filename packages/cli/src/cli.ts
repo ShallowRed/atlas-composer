@@ -86,7 +86,7 @@ function territories(atlasId: string, options: { data?: string, out?: string, re
   }
   const { collection, skippedFeatures, emptyTerritories } = buildTerritories(readAtlas(atlasId), readSource(options.data, options.resolution))
   if (skippedFeatures.length > 0) {
-    console.error(`Left out, without id, geometry or name: ${skippedFeatures.join(', ')}`)
+    console.error(`Left out, without geometry or name: ${skippedFeatures.join(', ')}`)
   }
   reportEmptyTerritories(emptyTerritories, options.resolution)
   process.stdout.write(`${JSON.stringify(toRfc7946(collection))}\n`)

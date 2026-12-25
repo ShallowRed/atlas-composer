@@ -68,7 +68,7 @@ export function prepareAtlasData(
   const source = createNaturalEarthSource(countriesOf(topology), options.resolution, ruleFeatures, readCoastlines())
   const { collection, skippedFeatures, leftOutPolygons } = buildTerritories(unified, source)
   if (skippedFeatures.length > 0) {
-    logger.warning(`  Skipped ${skippedFeatures.length} features without id, geometry or name: ${skippedFeatures.join(', ')}`)
+    logger.warning(`  Skipped ${skippedFeatures.length} features without geometry or name: ${skippedFeatures.join(', ')}`)
   }
   if (leftOutPolygons.length > 0) {
     const polygons = leftOutPolygons.map(({ code, centroid: [longitude, latitude] }) => `${code} (${longitude.toFixed(2)}, ${latitude.toFixed(2)})`)

@@ -55,8 +55,10 @@ export function renderCompositionDemo({ config, territories, places }: Compositi
     .rotate([-center, 0])
     .fitExtent([[RAW_MARGIN, RAW_MARGIN], [width - RAW_MARGIN, height - RAW_MARGIN]], { type: 'FeatureCollection', features: drawnContours })
 
-  function markAt(point: Point): Omit<CompositionMark, 'kind' | 'label' | 'radius' | 'value'> & { frame: number, x: number, y: number } | null {
-    const territory = territoryOf(config, drawnContours, point, frameByContour)
+  function markAt(point: Point, iso?: string): Omit<CompositionMark, 'kind' | 'label' | 'radius' | 'value'> & { frame: number, x: number, y: number } | null {
+    const located = territoryOf(config, drawnContours, point, frameByContour)
+    // A place in a zone but outside its contours, such as Nicosia in the buffer zone of the United Nations, takes the territory of its country
+    const territory = drawnContours.find(({ properties }) => properties.iso === iso && frameByContour.get(properties.code) === located)?.properties.code ?? located
     const frameCode = territory === null ? undefined : (frameByContour.get(territory) ?? territory)
     const index = frameCode === undefined ? undefined : frameIndex.get(frameCode)
     if (territory === null || index === undefined) {
@@ -77,8 +79,8 @@ export function renderCompositionDemo({ config, territories, places }: Compositi
   const isoCodes = new Set([...drawnContours, ...parents].map(({ properties }) => properties.iso))
   const placed = places
     .filter(place => isoCodes.has(place[5]))
-    .flatMap(([longitude, latitude, population, name]) => {
-      const mark = markAt([longitude, latitude])
+    .flatMap(([longitude, latitude, population, name, , iso]) => {
+      const mark = markAt([longitude, latitude], iso)
       return mark ? [{ ...mark, kind: 'place' as const, label: name, value: population }] : []
     })
   const maxPopulation = Math.max(1, ...placed.map(({ value }) => value))
