@@ -72,7 +72,7 @@ const { selectedTerritory, selectTerritory, clearSelection } = useSelectedTerrit
 const isInDragOperation = computed(() => _isDragging.value || isDraggingCorner.value || isSliderActive.value)
 
 // The outlines hold the place of the territories until the basemap shows them
-const hidesOutlines = computed(() => !uiStore.showOutlines && uiStore.basemap !== 'none' && !basemapLoading.value && basemapResult.value?.ok === true)
+const hidesOutlines = computed(() => !uiStore.drawsOutlines && !basemapLoading.value && basemapResult.value?.ok === true)
 
 const cursorStyle = computed(() => {
   if (!isEditable.value) {

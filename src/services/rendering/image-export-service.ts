@@ -1,5 +1,6 @@
 import type { DrawnBasemapSource } from '@/core/basemap'
-import { BASEMAP_SOURCE_DEFINITIONS, SOURCE_ATTRIBUTE } from '@/core/basemap'
+import { SOURCE_ATTRIBUTE } from '@/core/basemap'
+import { mapAttribution } from '@/core/view'
 import { logger } from '@/utils/logger'
 
 const debug = logger.render.export
@@ -48,7 +49,7 @@ export class ImageExportService {
    * with computed styles inlined so theme colors survive outside the app,
    * editor-only interaction overlays stripped,
    * the images of the basemap, held in blob URLs of this page, written in data URLs,
-   * and the attribution of these images written under the map.
+   * and the attribution of these images and of the outlines written under the map.
    */
   static async toSvgString(svg: SVGSVGElement): Promise<string> {
     return new XMLSerializer().serializeToString(await this.standaloneSvg(svg))
@@ -74,10 +75,12 @@ export class ImageExportService {
     return root
   }
 
-  // The attribution of each source drawn on the map: while a basemap replaces another one, the map can hold an image of both
+  // While a basemap replaces another one, the map can hold an image of both; the page hides the outlines by a rule of style, inlined in the clone
   private static attributionOf(map: SVGSVGElement): string {
-    const sources = new Set([...map.querySelectorAll(`[${SOURCE_ATTRIBUTE}]`)].map(image => image.getAttribute(SOURCE_ATTRIBUTE) as DrawnBasemapSource))
-    return [...sources].map(source => BASEMAP_SOURCE_DEFINITIONS[source].attribution).join(' · ')
+    return mapAttribution({
+      basemaps: new Set([...map.querySelectorAll(`[${SOURCE_ATTRIBUTE}]`)].map(image => image.getAttribute(SOURCE_ATTRIBUTE) as DrawnBasemapSource)),
+      outlines: [...map.querySelectorAll<SVGPathElement>('.borders path')].some(path => path.style.visibility !== 'hidden'),
+    })
   }
 
   // The map, nested to stay clipped to its canvas, above the attribution on a white band, readable on any page

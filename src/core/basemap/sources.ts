@@ -1,8 +1,8 @@
 interface BasemapAttribution {
   // Complete without a link, since an exported image holds it
   attribution: string
-  // The short form of the attribution, on one line under the map, which opens to the full one
-  attributionSummary: string
+  // The names of the short form of the attribution
+  attributionSummary: readonly string[]
 }
 
 interface RasterSourceDefinition extends BasemapAttribution {
@@ -36,7 +36,7 @@ export const BASEMAP_SOURCE_DEFINITIONS = {
     tileSize: 512,
     maxZoom: 12,
     water: 'streets',
-    attributionSummary: 'Mapterhorn, OpenFreeMap ©\u00A0OpenStreetMap',
+    attributionSummary: ['Mapterhorn', 'OpenFreeMap', '©\u00A0OpenStreetMap'],
     // Copernicus asks for its notice of a modified model and for its sentence on liability (article 6 of the license of WorldDEM-30)
     attribution: 'Relief shaded and reprojected from Mapterhorn and its sources https://mapterhorn.com/attribution, produced using Copernicus WorldDEM-30 ©\u00A0DLR e.V. 2010-2014 and ©\u00A0Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. Water from OpenFreeMap ©\u00A0OpenMapTiles, ©\u00A0OpenStreetMap contributors https://www.openstreetmap.org/copyright',
   },
@@ -45,7 +45,7 @@ export const BASEMAP_SOURCE_DEFINITIONS = {
     tiles: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg',
     tileSize: 256,
     maxZoom: 13,
-    attributionSummary: 'EOxCloudless by EOX',
+    attributionSummary: ['EOxCloudless by EOX'],
     attribution: 'EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)',
   },
   streets: {
@@ -53,7 +53,7 @@ export const BASEMAP_SOURCE_DEFINITIONS = {
     tileJson: 'https://tiles.openfreemap.org/planet',
     tileSize: 512,
     maxZoom: 10,
-    attributionSummary: 'OpenFreeMap ©\u00A0OpenStreetMap',
+    attributionSummary: ['OpenFreeMap', '©\u00A0OpenStreetMap'],
     attribution: 'OpenFreeMap ©\u00A0OpenMapTiles, ©\u00A0OpenStreetMap contributors https://www.openstreetmap.org/copyright',
   },
 } as const satisfies Record<string, BasemapSourceDefinition>

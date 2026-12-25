@@ -23,8 +23,7 @@ const layers = computed(() => [
   {
     key: 'outlines',
     label: t('settings.outlines'),
-    // Without a basemap, the outlines always show
-    value: uiStore.showOutlines || uiStore.basemap === 'none',
+    value: uiStore.drawsOutlines,
     disabled: uiStore.basemap === 'none',
     update: (value: boolean) => { uiStore.showOutlines = value },
   },

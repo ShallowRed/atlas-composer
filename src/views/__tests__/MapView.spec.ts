@@ -2,12 +2,13 @@ import type { DetachedWindowAPI } from 'happy-dom'
 import type { AtlasId } from '@/types/branded'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { openCompositeWithContours, openFreeWorldWithCartographer } from '@/__tests__/composite-utils'
 import i18n from '@/i18n'
 import { useAppStore } from '@/stores/app'
 import { useCompositionStore } from '@/stores/composition'
+import { useUIStore } from '@/stores/ui'
 import MapView from '../MapView.vue'
 
 const STUBS = ['DisplayOptionsSection', 'MapRenderer', 'CompositionLossDialog', 'TerritorySetManager', 'ProposalControls', 'PresetSelector', 'GlobalProjectionControls', 'TerritoryParameterControls', 'ProjectionDropdown']
@@ -180,6 +181,26 @@ describe('steps of the editor', () => {
     expect(currentStep(wrapper)).toContain('Composition')
     expect(document.activeElement).toBe(wrapper.get('h2').element)
     expect(wrapper.get('h2').text()).toBe('Composition')
+  })
+
+  it('cites the sources of the basemap and of the outlines that the map shows', async () => {
+    await openCompositeWithContours('france' as AtlasId)
+    const wrapper = await mountView({ DisplayOptionsSection: false })
+    const uiStore = useUIStore()
+    const summary = () => wrapper.get('details summary').text()
+
+    uiStore.$patch({ basemap: 'imagery', showOutlines: true })
+    await nextTick()
+    expect(summary()).toBe('EOxCloudless by EOX, ©\u00A0OpenStreetMap, Natural Earth, USGS')
+
+    uiStore.showOutlines = false
+    await nextTick()
+    expect(summary()).toBe('EOxCloudless by EOX')
+
+    // Without a basemap, the outlines always show
+    uiStore.basemap = 'none'
+    await nextTick()
+    expect(summary()).toBe('©\u00A0OpenStreetMap, Natural Earth, USGS')
   })
 
   it('pairs basemap attribution with the compact layers trigger below lg and keeps inline toggles on desktop', async () => {
