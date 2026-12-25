@@ -11,7 +11,7 @@
   },
   "referenceScale": 750,
   "canvasDimensions": {
-    "width": 960,
+    "width": 655,
     "height": 500
   },
   "territories": [
@@ -40,14 +40,14 @@
       },
       "layout": {
         "translateOffset": [
-          -60.0,
+          -5,
           0
         ],
         "pixelClipExtent": [
           -322.5,
-          -247.5,
-          435.0,
-          247.5
+          -250,
+          332.5,
+          250
         ]
       },
       "bounds": [
@@ -77,7 +77,7 @@
       },
       "layout": {
         "translateOffset": [
-          142.5,
+          197.5,
           -206.25
         ],
         "pixelClipExtent": [
@@ -114,7 +114,7 @@
       },
       "layout": {
         "translateOffset": [
-          142.5,
+          197.5,
           -153.75
         ],
         "pixelClipExtent": [
@@ -160,7 +160,7 @@
       },
       "layout": {
         "translateOffset": [
-          142.5,
+          197.5,
           -101.25
         ],
         "pixelClipExtent": [
@@ -206,7 +206,7 @@
       },
       "layout": {
         "translateOffset": [
-          142.5,
+          197.5,
           -48.75
         ],
         "pixelClipExtent": [
@@ -252,7 +252,7 @@
       },
       "layout": {
         "translateOffset": [
-          142.5,
+          197.5,
           3.75
         ],
         "pixelClipExtent": [
@@ -289,7 +289,7 @@
       },
       "layout": {
         "translateOffset": [
-          217.5,
+          272.5,
           -206.25
         ],
         "pixelClipExtent": [
@@ -326,7 +326,7 @@
       },
       "layout": {
         "translateOffset": [
-          217.5,
+          272.5,
           -153.75
         ],
         "pixelClipExtent": [
@@ -363,7 +363,7 @@
       },
       "layout": {
         "translateOffset": [
-          217.5,
+          272.5,
           -101.25
         ],
         "pixelClipExtent": [
@@ -409,7 +409,7 @@
       },
       "layout": {
         "translateOffset": [
-          217.5,
+          272.5,
           -48.75
         ],
         "pixelClipExtent": [

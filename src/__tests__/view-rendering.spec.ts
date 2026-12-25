@@ -7,7 +7,7 @@
 // Spain, produced on the commit "fix(presets): place the conics of the composite presets on an upright globe", and the
 // composite-custom keys of each atlas added since, produced on the commit "feat(atlases): add the <atlas> atlas", and the
 // europe/composite-custom key, produced on the commit
-// "feat(atlases): open the europe and usa atlases on a composite layout", and, outside France, the points of the
+// "feat(presets): fit the frame of the europe presets", and, outside France, the points of the
 // territories that the commit "fix(atlases): cover every coast and center the prince edward islands" changes, produced on
 // that commit, the points of the territories that the commit
 // "feat(geodata): give the island territories the coast of the usgs" changes, produced on that commit, and those of FJ-CR

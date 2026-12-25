@@ -58,7 +58,7 @@ function selectFrame(frame: CompositePreviewFrame) {
 <template>
   <svg
     :viewBox="`0 0 ${scene.width} ${scene.height}`"
-    class="block w-full h-auto"
+    class="page-map"
     :role="selectableCodes ? 'group' : 'img'"
     :aria-label="label"
   >

@@ -138,7 +138,7 @@ function leave() {
       <svg
         v-if="demo"
         :viewBox="`0 0 ${demo.width} ${demo.height}`"
-        class="w-full h-auto"
+        class="page-map"
         role="img"
         :aria-label="t('examples.composition.title')"
         @mousemove="track"

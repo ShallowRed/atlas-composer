@@ -545,7 +545,8 @@
           "isDefault": true,
           "configPath": "./presets/europe/europe-adjusted-west.json",
           "revisions": [
-            { "date": "2026-12-23" }
+            { "date": "2026-12-23" },
+            { "date": "2026-12-25", "reason": { "en": "The frame fills the canvas and ends to the east of Cyprus", "fr": "Le cadre remplit le canevas et s'arrête à l'est de Chypre" } }
           ],
           "description": {
             "en": "Continental Europe as one zone, with insets for the Azores, Madeira, the Canary Islands, Malta and five French overseas departments. Without Svalbard, the Dutch Caribbean islands and the French collectivities of America and the Pacific",
@@ -562,7 +563,8 @@
           "type": "composite-custom",
           "configPath": "./presets/europe/europe-adjusted-east.json",
           "revisions": [
-            { "date": "2026-12-23" }
+            { "date": "2026-12-23" },
+            { "date": "2026-12-25", "reason": { "en": "The frame fills the canvas and ends to the east of the insets", "fr": "Le cadre remplit le canevas et s'arrête à l'est des encarts" } }
           ],
           "description": {
             "en": "Continental Europe as one zone, with the insets at their places in geoConicConformalEurope from d3-composite-projections. Without Svalbard, the Dutch Caribbean islands and the French collectivities of America and the Pacific",
