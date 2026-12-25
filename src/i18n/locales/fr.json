@@ -558,6 +558,10 @@
   },
   "zones": {
     "defaultName": "Zone {n}",
+    "borders": {
+      "summary": "Frontières : contrôle de fait",
+      "note": "Natural Earth dit tracer les frontières selon le contrôle de fait. Cette carte ne préjuge pas des statuts. Le Kosovo, le Somaliland, le nord de Chypre et le glacier de Siachen, au statut contesté, sont dessinés à part. La Crimée est dessinée avec la Russie, et le plateau du Golan avec Israël."
+    },
     "loss": {
       "title": "Remplacer la composition",
       "leaveTitle": "Quitter l'éditeur",

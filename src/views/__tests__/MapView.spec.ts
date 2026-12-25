@@ -51,6 +51,7 @@ describe('steps of the editor', () => {
     expect(shows(wrapper, 'MapRenderer')).toBe(false)
     expect(shows(wrapper, 'DisplayOptionsSection')).toBe(false)
     expect(shows(wrapper, 'CompositionLossDialog')).toBe(true)
+    expect(wrapper.get('details').text()).toContain(i18n.global.t('zones.borders.note'))
 
     await wrapper.findAll('nav button')[2]!.trigger('click')
     expect(currentStep(wrapper)).toContain('Composition')

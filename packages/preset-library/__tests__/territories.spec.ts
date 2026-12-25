@@ -240,8 +240,10 @@ describe('buildTerritories', () => {
 
     expect(new Set(codes).size).toBe(codes.length)
     expect(collection.features.every(territory => territory.properties.name !== '')).toBe(true)
-    expect(skippedFeatures.length).toBeGreaterThan(0)
+    expect(skippedFeatures).toEqual([])
+    expect(codes).toEqual(expect.arrayContaining(['WD-Kosovo', 'WD-Somaliland', 'WD-N. Cyprus']))
     if (resolution !== '110m') {
+      expect(codes).toContain('WD-Siachen Glacier')
       expect(collection.features.find(territory => territory.properties.code === 'WD-036')?.properties.name).toBe('Australia')
     }
     for (const territory of collection.features) {
@@ -255,7 +257,7 @@ describe('buildTerritories', () => {
     expect(collection.features.filter(({ properties }) => 'claimed' in properties).map(({ properties }) => [properties.code, properties.claimed])).toEqual([['JP-KUR', true]])
   })
 
-  it('leaves out of the world a feature without id and an id without name, and names them', () => {
+  it('gives a feature of the world without id its name as id, and leaves out an id without name', () => {
     const feature = (id: string | undefined, name: string, lon: number): FeatureInput => ({
       type: 'Feature',
       ...(id !== undefined && { id }),
@@ -266,8 +268,8 @@ describe('buildTerritories', () => {
 
     const { collection, skippedFeatures } = buildTerritories(atlasConfig('world'), source)
 
-    expect(collection.features.map(territory => [territory.properties.code, territory.properties.name])).toEqual([['WD-998', 'Named']])
-    expect(skippedFeatures).toEqual(['Kosovo', 'WD-999'])
+    expect(collection.features.map(territory => [territory.properties.code, territory.properties.name])).toEqual([['WD-Kosovo', 'Kosovo'], ['WD-998', 'Named']])
+    expect(skippedFeatures).toEqual(['WD-999'])
   })
 
   it('names the polygon indices out of range', () => {

@@ -86,7 +86,7 @@ Territory `extraction` rules (`configs/schemas/atlas.schema.json`):
 - `duplicateFrom` runs after extraction and copies a built territory's geometry by `id` or `code`.
 - `pnpm geodata:lookup` and `pnpm geodata:analyze` default to 50m so reported indices match `polygonIndices`.
 
-Set `claimed: true` on a territory that several states claim: the maps of the app draw it in the color `--color-claimed` of `src/styles.css`. Kosovo, on whose status positions differ, keeps the color of the other territories: the notes of each preset that draws it hold the note of the European Union on this name.
+Set `claimed: true` on a territory that several states claim: the maps of the app draw it in the color `--color-claimed` of `src/styles.css`. Kosovo and Northern Cyprus, on whose status positions differ, keep the color of the other territories: the notes of each preset that draws them hold the note of the European Union on the name of Kosovo, and say that Northern Cyprus is the part of the Republic of Cyprus outside the effective control of its Government. The note under the map of the zones (`zones.borders.note`) gives the rule of the borders of the world, which are those of Natural Earth.
 
 See [packages/preset-library/README.md](../packages/preset-library/README.md#atlases) for how `buildTerritories` maps 10m and 110m polygons onto 50m rules.
 

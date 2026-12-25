@@ -46,7 +46,7 @@ export interface SourceFeature {
   geometry: AreaGeometry | null
 }
 
-/** Features of a Natural Earth topology of world-atlas 2.0.2, identified by their ISO 3166-1 numeric id */
+/** Features of a Natural Earth topology of world-atlas 2.0.2, identified by their ISO 3166-1 numeric id, or by their name without one */
 export interface NaturalEarthSource {
   kind: 'natural-earth'
   resolution: NaturalEarthResolution
@@ -87,7 +87,7 @@ export interface LeftOutPolygon {
 
 export interface BuiltTerritories {
   collection: { type: 'FeatureCollection', features: TerritoryFeature[] }
-  /** Features that the atlas `*` leaves out: by their name when they have no id or no geometry, by their code when they have no name */
+  /** Features that the atlas `*` leaves out: by their name when they have no geometry, by their code when they have no name */
   skippedFeatures: string[]
   /** Polygons without counterpart in the 50m topology, farther than 50 km from it and outside the bounds of their territory */
   leftOutPolygons: LeftOutPolygon[]
@@ -196,18 +196,20 @@ interface NaturalEarthCountry {
 }
 
 // One entry per Natural Earth id padded to three digits: the features that share an id, such as Australia and
-// Ashmore and Cartier Islands for 036 at 10m and 50m, form one MultiPolygon with the name of the first
+// Ashmore and Cartier Islands for 036 at 10m and 50m, form one MultiPolygon with the name of the first.
+// Natural Earth gives no id to an area without an ISO 3166-1 numeric code, such as Kosovo: its name is its id
 function gatherById(features: SourceFeature[]): { countries: Map<string, NaturalEarthCountry>, skippedFeatures: string[] } {
   const countries = new Map<string, NaturalEarthCountry>()
   const skippedFeatures: string[] = []
 
   for (const feature of features) {
     const name = String(feature.properties?.name ?? '')
-    if (feature.id === undefined || feature.id === '' || !feature.geometry) {
+    const featureId = String(feature.id ?? name)
+    if (featureId === '' || !feature.geometry) {
       skippedFeatures.push(name)
       continue
     }
-    const id = String(feature.id).padStart(3, '0')
+    const id = featureId.padStart(3, '0')
     const existing = countries.get(id)
     countries.set(id, existing
       ? { name: existing.name || name, geometry: { type: 'MultiPolygon', coordinates: [...polygonsOf(existing.geometry), ...polygonsOf(feature.geometry)] } }
@@ -215,11 +217,6 @@ function gatherById(features: SourceFeature[]): { countries: Map<string, Natural
   }
 
   return { countries, skippedFeatures }
-}
-
-// Natural Earth gives no id to an area without an ISO 3166-1 numeric code, such as Kosovo: a territory names it in its own id
-function identifiedByName(features: SourceFeature[]): SourceFeature[] {
-  return features.map(feature => feature.id === undefined ? { ...feature, id: String(feature.properties?.name ?? '') } : feature)
 }
 
 function buildWorld(source: NaturalEarthSource): BuiltTerritories {
@@ -357,8 +354,8 @@ function buildFromNaturalEarth(
   }
   const attaches = source.resolution !== RULES_RESOLUTION && source.ruleFeatures !== undefined
 
-  const { countries } = gatherById(identifiedByName(source.features))
-  const ruleCountries = attaches ? gatherById(identifiedByName(source.ruleFeatures!)).countries : countries
+  const { countries } = gatherById(source.features)
+  const ruleCountries = attaches ? gatherById(source.ruleFeatures!).countries : countries
   const pad = (id: string) => id.padStart(3, '0')
   const boundsOf = (code: string) => territories.find(territory => territory.code === code)!.bounds
 
