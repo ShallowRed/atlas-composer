@@ -199,11 +199,14 @@ async function preparePortugal(): Promise<void> {
 // A thousandth of a degree, about 100 m, is below a pixel of the demo
 const roundCoordinate = (value: number) => Math.round(value * 1000) / 1000
 
+// Natural Earth has a code of its own for Kosovo, and the atlases have XKX
+const countryCode = (code: string) => code === 'KOS' ? 'XKX' : code
+
 async function preparePlaces(): Promise<void> {
   logger.section('Places of the composition demo')
 
   const places = JSON.parse((await download(SOURCES.naturalEarthPlaces)).toString()) as FeatureCollection
-  // [longitude, latitude, population, name, 1 for a capital, ISO code of the country], by decreasing population
+  // [longitude, latitude, population, name, 1 for a capital, code of the country], by decreasing population
   const rows = places.features
     .map(({ properties }) => [
       roundCoordinate(properties.longitude as number),
@@ -211,7 +214,7 @@ async function preparePlaces(): Promise<void> {
       properties.pop_max as number,
       properties.name as string,
       properties.adm0cap as number,
-      properties.adm0_a3 as string,
+      countryCode(properties.adm0_a3 as string),
     ] as const)
     .sort((a, b) => b[2] - a[2])
 

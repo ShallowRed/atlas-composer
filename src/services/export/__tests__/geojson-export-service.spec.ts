@@ -64,7 +64,7 @@ describe('exportTerritories', async () => {
   })
 
   // Without frames, an islet of the Tuamotu receives the lagoon that it fills, and d3-geo reads it as the rest of the globe. In Europe, the rounding flattens a ring
-  it.each([['france-inhabited-adjusted', 13], ['europe-adjusted-west', 45], ['fiji-adjusted', 3]])('writes the detailed outlines of %s, each ring with an area', async (presetId, count) => {
+  it.each([['france-inhabited-adjusted', 13], ['europe-adjusted-west', 46], ['fiji-adjusted', 3]])('writes the detailed outlines of %s, each ring with an area', async (presetId, count) => {
     const config = (await getPreset(presetId))!
     const outlines = siteOutlines(config.metadata.atlasId)
     const territories = config.territories.map(({ layout: { translateOffset }, ...territory }) => ({ ...territory, layout: { translateOffset } }))

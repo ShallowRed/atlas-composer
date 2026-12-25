@@ -549,8 +549,8 @@
             { "date": "2026-12-25", "reason": { "en": "The frame fills the canvas and ends to the east of Cyprus", "fr": "Le cadre remplit le canevas et s'arrête à l'est de Chypre" } }
           ],
           "description": {
-            "en": "Continental Europe as one zone, with insets for the Azores, Madeira, the Canary Islands, Malta and five French overseas departments. Without Svalbard, the Dutch Caribbean islands and the French collectivities of America and the Pacific",
-            "fr": "L'Europe continentale en une zone, avec des encarts pour les Açores, Madère, les Canaries, Malte et cinq départements français d'outre-mer. Sans le Svalbard, les îles néerlandaises des Caraïbes ni les collectivités françaises d'Amérique et du Pacifique"
+            "en": "Continental Europe as one zone, with insets for the Azores, Madeira, the Canary Islands, Malta and five French overseas departments. Without Svalbard, the Dutch Caribbean islands and the French collectivities of America and the Pacific. Kosovo: this designation is without prejudice to positions on status, and is in line with UN Security Council Resolution 1244 (1999) and the International Court of Justice Opinion on the Kosovo declaration of independence",
+            "fr": "L'Europe continentale en une zone, avec des encarts pour les Açores, Madère, les Canaries, Malte et cinq départements français d'outre-mer. Sans le Svalbard, les îles néerlandaises des Caraïbes ni les collectivités françaises d'Amérique et du Pacifique. Kosovo : cette désignation est sans préjudice des positions sur le statut et est conforme à la résolution 1244 (1999) du Conseil de sécurité des Nations unies ainsi qu'à l'avis de la Cour internationale de justice sur la déclaration d'indépendance du Kosovo"
           }
         },
         {
@@ -567,8 +567,8 @@
             { "date": "2026-12-25", "reason": { "en": "The frame fills the canvas and ends to the east of the insets", "fr": "Le cadre remplit le canevas et s'arrête à l'est des encarts" } }
           ],
           "description": {
-            "en": "Continental Europe as one zone, with the insets at their places in geoConicConformalEurope from d3-composite-projections. Without Svalbard, the Dutch Caribbean islands and the French collectivities of America and the Pacific",
-            "fr": "L'Europe continentale en une zone, avec les encarts à leur place dans geoConicConformalEurope de d3-composite-projections. Sans le Svalbard, les îles néerlandaises des Caraïbes ni les collectivités françaises d'Amérique et du Pacifique"
+            "en": "Continental Europe as one zone, with the insets at their places in geoConicConformalEurope from d3-composite-projections. Without Svalbard, the Dutch Caribbean islands and the French collectivities of America and the Pacific. Kosovo: this designation is without prejudice to positions on status, and is in line with UN Security Council Resolution 1244 (1999) and the International Court of Justice Opinion on the Kosovo declaration of independence",
+            "fr": "L'Europe continentale en une zone, avec les encarts à leur place dans geoConicConformalEurope de d3-composite-projections. Sans le Svalbard, les îles néerlandaises des Caraïbes ni les collectivités françaises d'Amérique et du Pacifique. Kosovo : cette désignation est sans préjudice des positions sur le statut et est conforme à la résolution 1244 (1999) du Conseil de sécurité des Nations unies ainsi qu'à l'avis de la Cour internationale de justice sur la déclaration d'indépendance du Kosovo"
           }
         }
       ]

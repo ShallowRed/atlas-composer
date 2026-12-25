@@ -74,6 +74,7 @@ const { collection } = buildTerritories(config, source)
 Extraction and matching rules:
 
 - Natural Earth sources run through the atlas extraction rules. `polygonIndices` index into `countries-50m.json` from `world-atlas` 2.0.2 (`RULES_RESOLUTION = '50m'`); other `world-atlas` versions assign different polygon indices. All-country atlases (like `world`) accept any resolution and assign codes `WD-<id>`.
+- `world-atlas` draws some areas without an ID, such as Kosovo: the `id` of their territory is their name in `world-atlas`. All-country atlases leave these areas out and list them in `skippedFeatures`.
 - At `10m` or `110m`, `createNaturalEarthSource(features, resolution, features50m)` also takes the `50m` features whenever the atlas has extraction rules. Each polygon matches the `50m` polygon of the same ID containing its centroid, falling back to the first territory without `polygonIndices` whose `bounds` contain the polygon, then to the nearest vertex of a `50m` polygon.
 - In that nearest-vertex fallback, any polygon farther than 50 km from its nearest `50m` polygon and outside its territory's `bounds` (for example a `10m`-only islet) is dropped and listed in `leftOutPolygons`. Territories without `polygonIndices` whose islands exist at `10m` only are omitted at `50m` and `110m` and listed in `emptyTerritories`.
 - `createNaturalEarthSource(features, resolution, features50m, coastlines)` takes finer coasts that replace the geometry of the territories whose code they hold ([Coasts of the islands](#coasts-of-the-islands)).

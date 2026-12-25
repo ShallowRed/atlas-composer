@@ -67,6 +67,14 @@ describe('preset catalog', () => {
     expect(getPresetMetadata('france-departments-equal')?.name).toBe('101 departments, one scale')
   })
 
+  it('holds the note on Kosovo in each preset of europe', () => {
+    const { presets } = registry.atlases.find(({ id }: { id: string }) => id === 'europe')
+    for (const { description } of presets) {
+      expect(description.en).toContain('Kosovo: this designation is without prejudice to positions on status')
+      expect(description.fr).toContain('Kosovo : cette désignation est sans préjudice des positions sur le statut')
+    }
+  })
+
   it('gives the rank and the date of the latest revision', () => {
     for (const { id, revisions } of registry.atlases.flatMap((atlas: { presets: { id: string, revisions: { date: string }[] }[] }) => atlas.presets)) {
       expect(getPresetMetadata(id)).toMatchObject({ revision: revisions.length, revisedOn: revisions.at(-1)!.date })

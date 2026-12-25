@@ -192,7 +192,7 @@ describe('the territories that each frame shows', () => {
     const { collection, composition } = runCompose('europe-adjusted-west', 'europe')
     const frames = new Map(collection.features.map(({ properties }) => [properties.code, properties.frame]))
 
-    expect(collection.features).toHaveLength(45)
+    expect(collection.features).toHaveLength(46)
     expect([frames.get('IT'), frames.get('PT-20')]).toEqual(['ZZ-1', 'PT-20'])
     expect(composition.skippedCodes).toEqual([])
     // No zone shows these ones
@@ -212,7 +212,7 @@ describe('the territories that each frame shows', () => {
 
     const { collection, composition } = runCompose(file, 'unchecked')
     expect(composition.skippedCodes.toSorted()).toEqual(['IT', 'PT-20'])
-    expect(collection.features).toHaveLength(43)
+    expect(collection.features).toHaveLength(44)
   })
 })
 

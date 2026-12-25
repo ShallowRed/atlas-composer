@@ -122,7 +122,7 @@ export interface JSONAtlasConfig {
 }
 export interface JSONTerritoryConfig {
   /**
-   * Natural Earth ID or compound ID (e.g., '620', '620-20')
+   * Natural Earth ID, compound ID (e.g., '620', '620-20'), or name of an area that Natural Earth draws without an ID ('Kosovo')
    */
   id: string;
   /**
@@ -132,7 +132,7 @@ export interface JSONTerritoryConfig {
   name: I18NValue;
   shortName?: I18NValue;
   /**
-   * ISO 3166-1 alpha-3 code of the territory or, without one, of the state that administers it
+   * ISO 3166-1 alpha-3 code of the territory or, without one, of the state that administers it; XKX, a code outside the standard, for Kosovo
    */
   iso: string;
   /**

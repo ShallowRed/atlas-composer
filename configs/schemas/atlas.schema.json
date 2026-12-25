@@ -170,7 +170,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Natural Earth ID or compound ID (e.g., '620', '620-20')"
+          "description": "Natural Earth ID, compound ID (e.g., '620', '620-20'), or name of an area that Natural Earth draws without an ID ('Kosovo')"
         },
         "code": {
           "type": "string",
@@ -183,7 +183,7 @@
         "iso": {
           "type": "string",
           "pattern": "^[A-Z]{3}$",
-          "description": "ISO 3166-1 alpha-3 code of the territory or, without one, of the state that administers it"
+          "description": "ISO 3166-1 alpha-3 code of the territory or, without one, of the state that administers it; XKX, a code outside the standard, for Kosovo"
         },
         "claimed": {
           "type": "boolean",

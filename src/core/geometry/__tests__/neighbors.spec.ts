@@ -29,8 +29,10 @@ describe('neighborCountries', () => {
       const source = territory.extraction?.extractFrom ?? territory.extraction?.duplicateFrom ?? territory.id
       const parent = parentCountryId(territory.id)
       expect(parent, territory.code).toBe(source.padStart(3, '0'))
-      expect(worldIds.has(parent), territory.code).toBe(true)
-      expect(neighbors.has(parent), territory.code).toBe(!territoryIds.has(parent))
+      // The atlas of the world leaves out the areas that Natural Earth draws without an id, such as Kosovo
+      const hasId = /^\d+$/.test(parent)
+      expect(worldIds.has(parent), territory.code).toBe(hasId)
+      expect(neighbors.has(parent), territory.code).toBe(hasId && !territoryIds.has(parent))
     }
   })
 

@@ -1399,6 +1399,30 @@
         ]
       ],
       "extraction": {}
+    },
+    {
+      "id": "Kosovo",
+      "code": "XK",
+      "name": {
+        "en": "Kosovo",
+        "fr": "Kosovo"
+      },
+      "iso": "XKX",
+      "center": [
+        20.9,
+        42.6
+      ],
+      "bounds": [
+        [
+          20.02,
+          41.84
+        ],
+        [
+          21.78,
+          43.27
+        ]
+      ],
+      "extraction": {}
     }
   ],
   "territoryCollections": {
@@ -1451,6 +1475,7 @@
           "BA",
           "MK",
           "ME",
+          "XK",
           "NO-21",
           "NO-22"
         ]
