@@ -59,6 +59,7 @@ const DRAWN_AT_10M_ONLY: Record<string, string[]> = {
 
 // The territories that Natural Earth leaves out at 110m, with the copy FR-PF-2 of FR-PF
 const NOT_DRAWN_AT_110M: Record<string, string[]> = {
+  'africa': ['CV', 'KM', 'MU', 'SC', 'ST'],
   'brazil': ['BR-FN', 'BR-SPP', 'BR-TMV'],
   'chile': ['CL-JF', 'CL-IP'],
   'ecuador': ['EC-W'],
