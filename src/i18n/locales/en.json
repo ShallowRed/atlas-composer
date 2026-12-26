@@ -591,6 +591,10 @@
       "east": "E",
       "west": "W"
     },
+    "inset": {
+      "add": "Add a zoomed inset",
+      "outsideMap": "This rectangle holds no part of the map to enlarge."
+    },
     "drawing": {
       "label": "Map of the world to trace a zone on. Arrows: move the map. + and -: zoom.",
       "tools": "Tool",

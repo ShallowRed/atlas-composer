@@ -28,6 +28,7 @@ import { geoArea } from 'd3-geo'
 import { quantize } from 'topojson-client'
 import { topology } from 'topojson-server'
 import { presimplify, quantile, simplify } from 'topojson-simplify'
+import { EARTH_RADIUS_KM } from '#scripts/geodata/polygons'
 import { logger } from '#scripts/utils/logger'
 
 interface Feature {
@@ -43,7 +44,6 @@ interface FeatureCollection {
 
 const OUTPUT_DIR = path.join(process.cwd(), 'src/public', 'examples')
 
-const EARTH_RADIUS_KM = 6371
 const EARTH_AREA_KM2 = 4 * Math.PI * EARTH_RADIUS_KM * EARTH_RADIUS_KM
 
 const SOURCES = {

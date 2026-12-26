@@ -1,5 +1,5 @@
 import type { AtlasId, TerritoryCode } from '@/types/branded'
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { openCompositeWithContours, openFreeWorldWithCartographer, startEditor } from '@/__tests__/composite-utils'
@@ -44,6 +44,9 @@ function mountPanel(step: 'zones' | 'composition' | 'export') {
 }
 
 describe('editor panel', () => {
+  // A panel left by a case would follow the opening of the next one
+  enableAutoUnmount(afterEach)
+
   afterEach(() => {
     clearSelection()
     document.body.innerHTML = ''

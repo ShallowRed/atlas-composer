@@ -5,6 +5,7 @@ import { rectFromCorners } from '@/core/positioning'
 
 const SELECTION_CLASS = 'map-selection'
 const HOVER_CLASS = 'map-hover'
+const DRAFT_CLASS = 'map-draft'
 
 const HANDLE_CURSORS: Record<HandleIndex, string> = {
   0: 'nwse-resize',
@@ -270,6 +271,14 @@ export class SelectionOverlayService {
 
     text.attr('x', x)
     background.attr('x', x - width / 2).attr('width', width)
+  }
+
+  // The rectangle that the person traces, above the map
+  static drawDraft(svg: SVGSVGElement, rect: CanvasRect | null, unit: number): void {
+    select(svg).selectAll(`.${DRAFT_CLASS}`).remove()
+    if (rect) {
+      select(svg).append('rect').attr('class', DRAFT_CLASS).attr('pointer-events', 'none').attr('x', rect.left).attr('y', rect.top).attr('width', rect.right - rect.left).attr('height', rect.bottom - rect.top).attr('fill', 'var(--color-primary)').attr('fill-opacity', 0.15).attr('stroke', 'var(--color-primary)').attr('stroke-width', STROKE_WIDTH * unit)
+    }
   }
 
   static drawHover(svg: SVGSVGElement, rect: CanvasRect | null, unit: number, label?: string | null): void {

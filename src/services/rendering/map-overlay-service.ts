@@ -1,7 +1,7 @@
 import type { Selection } from 'd3'
 import type { CompositeView } from '@/services/projection/composite-projection'
 import { geoPath, select } from 'd3'
-import { boxOutline, coversWorld } from '@/core/zones'
+import { boxOutline, isInsetOf } from '@/core/zones'
 
 export interface Rect {
   x: number
@@ -101,15 +101,13 @@ export class MapOverlayService {
     this.renderInsetOutlines(overlayGroup, composite)
   }
 
-  // On the main map, whose bounds are the whole world, a dotted outline shows the place of each other entry
+  // On each map, a dotted outline shows the place of the zones that enlarge a part of it
   private static renderInsetOutlines(overlayGroup: Selection<any, any, any, any>, composite: CompositeView): void {
-    const entries = composite.getAllSubProjectionData()
-    const mainMap = entries.find(({ bounds }) => coversWorld(bounds))
-    if (!mainMap) {
-      return
-    }
-    const path = geoPath(mainMap.projection)
-    const outlines = entries.flatMap(({ bounds }) => bounds && !coversWorld(bounds) ? path(boxOutline(bounds)) ?? [] : [])
+    const entries = composite.getAllSubProjectionData().map(({ territoryCode, bounds, projection }) => ({ code: territoryCode, bounds, projection }))
+    const outlines = entries.flatMap((host) => {
+      const path = geoPath(host.projection)
+      return entries.flatMap(zone => isInsetOf(zone, host) ? path(boxOutline(zone.bounds!)) ?? [] : [])
+    })
 
     overlayGroup
       .selectAll('path.inset-outline')
