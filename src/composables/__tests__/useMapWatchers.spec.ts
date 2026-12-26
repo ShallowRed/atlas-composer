@@ -4,11 +4,16 @@ import { nextTick } from 'vue'
 import { startApplication } from '@/__tests__/composite-utils'
 import { withSetup } from '@/__tests__/test-utils'
 import { useMapWatchers } from '@/composables/useMapWatchers'
+import { ok } from '@/core/types/result'
+import { loadDepartments } from '@/services/data/departments'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
+import { useDepartmentsStore } from '@/stores/departments'
 import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
 import { createTerritoryCode } from '@/types/branded'
+
+vi.mock('@/services/data/departments', () => ({ loadDepartments: vi.fn() }))
 
 function watchMap() {
   const callbacks = {
@@ -55,6 +60,20 @@ describe('useMapWatchers', () => {
     expect(callbacks.onOverlaysChange).toHaveBeenCalledTimes(4)
     expect(callbacks.onDependenciesChange).not.toHaveBeenCalled()
     expect(callbacks.onBasemapChange).not.toHaveBeenCalled()
+  })
+
+  it('redraws overlays in place when the departments show and hide', async () => {
+    await useCompositionStore().initializeAtlas()
+    vi.mocked(loadDepartments).mockResolvedValue(ok({ type: 'MultiLineString', coordinates: [[[2, 47], [3, 47]]] }))
+    const callbacks = watchMap()
+
+    await useDepartmentsStore().setShown(true)
+    await nextTick()
+    await useDepartmentsStore().setShown(false)
+    await nextTick()
+
+    expect(callbacks.onOverlaysChange).toHaveBeenCalledTimes(2)
+    expect(callbacks.onDependenciesChange).not.toHaveBeenCalled()
   })
 
   it('redraws the labels in place when a zone takes another name', async () => {
