@@ -1,10 +1,11 @@
-import type { AtlasTerritoriesInput, FeatureInput, TerritoryInput } from '../src'
+import type { AtlasTerritoriesInput, BuiltTerritories, CutInput, FeatureInput, TerritoryInput } from '../src'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { geoArea, geoBounds } from 'd3-geo'
 import { feature } from 'topojson-client'
 import { describe, expect, it } from 'vitest'
 import { buildTerritories, createNaturalEarthSource, hasArea, TerritoryBuildError } from '../src'
+import { crossingOf } from './rings'
 
 const require = createRequire(import.meta.url)
 const TOPOLOGY_PATHS = {
@@ -32,6 +33,8 @@ function naturalEarth10m() {
 
 // The polygons of Natural Earth 10m without counterpart at 50m, farther than 50 km and outside the bounds of their territory
 const LEFT_OUT_AT_10M: Record<string, Record<string, number>> = {
+  'africa': { MU: 2, SC: 8 },
+  'africa-claimed': { MU: 2, SC: 8 },
   'brazil': {},
   'chile': { 'CL-JF': 3, 'CL-IP': 1 },
   'ecuador': { 'EC-W': 5 },
@@ -60,6 +63,8 @@ const DRAWN_AT_10M_ONLY: Record<string, string[]> = {
 
 // The territories that Natural Earth leaves out at 110m, with the copy FR-PF-2 of FR-PF
 const NOT_DRAWN_AT_110M: Record<string, string[]> = {
+  'africa': ['CV', 'KM', 'MU', 'SC', 'ST'],
+  'africa-claimed': ['CV', 'KM', 'MU', 'SC', 'ST', 'XD-HAL', 'XD-ABY', 'XD-ILE'],
   'brazil': ['BR-FN', 'BR-SPP', 'BR-TMV'],
   'chile': ['CL-JF', 'CL-IP'],
   'ecuador': ['EC-W'],
@@ -293,10 +298,11 @@ describe('buildTerritories', () => {
     }
   })
 
-  it('marks the territories claimed by several states, and no other', () => {
-    const { collection } = buildTerritories(atlasConfig('japan'), naturalEarth('50m'))
+  it.each([['japan', ['JP-KUR']], ['africa-claimed', ['EH', 'SO-SL', 'XD-HAL', 'XD-ABY', 'XD-ILE']]])('marks the territories of %s claimed by several governments, and no other', (id, codes) => {
+    const { collection } = buildTerritories(atlasConfig(id), naturalEarth('50m'))
 
-    expect(collection.features.filter(({ properties }) => 'claimed' in properties).map(({ properties }) => [properties.code, properties.claimed])).toEqual([['JP-KUR', true]])
+    expect(Object.fromEntries(collection.features.filter(({ properties }) => 'claimed' in properties).map(({ properties }) => [properties.code, properties.claimed])))
+      .toEqual(Object.fromEntries(codes.map(code => [code, true])))
   })
 
   it('gives a feature of the world without id its name as id, and leaves out an id without name', () => {
@@ -341,6 +347,86 @@ describe('buildTerritories', () => {
     const source = createNaturalEarthSource([{ type: 'Feature', id: '001', properties: { name: 'Main' }, geometry: { type: 'Polygon', coordinates: [square(1, 1, false)] } }], '50m')
 
     expect(issuesOf(() => buildTerritories(config, source))).toEqual({ missingDuplicateSources: ['COPY'] })
+  })
+
+  describe('with areas cut from the countries', () => {
+    const box = (west: number, south: number, east: number, north: number) => [[west, south], [west, north], [east, north], [east, south], [west, south]]
+    const country = (id: string, ring: number[][]): FeatureInput => ({ type: 'Feature', id, properties: { name: id }, geometry: { type: 'Polygon', coordinates: [ring] } })
+    const territory = (id: string, code: string, cutFrom?: CutInput[]): TerritoryInput => ({ id, code, name: code, iso: 'AAA', bounds: [[0, 0], [8, 4]], ...(cutFrom && { extraction: { cutFrom } }) })
+    const eastOf = (longitude: number, country = '001'): CutInput => ({ country, inside: [3.5, 1], line: [[longitude, 0], [longitude, 4]], resolutions: ['50m'] })
+    const features = [country('001', box(0, 0, 4, 4)), country('002', box(4, 0, 8, 4))]
+    const build = (cutFrom: CutInput[], { id = '001-X', resolution = '50m' } = {}) =>
+      buildTerritories({ territories: [territory('1', 'AA'), ...(id === '2' ? [] : [territory('2', 'BB')]), territory(id, 'XD-A', cutFrom)] }, createNaturalEarthSource(features, resolution))
+    const boxOf = ({ collection }: BuiltTerritories, code: string) => {
+      const { geometry } = collection.features.find(({ properties }) => properties.code === code)!
+      return { polygons: geometry.type === 'MultiPolygon' ? geometry.coordinates.length : 1, bounds: geoBounds(geometry).map(point => point.map(Math.round)) }
+    }
+
+    it('gives the area to its territory, takes it from the country and leaves the source as it is', () => {
+      const before = structuredClone(features)
+      const built = build([eastOf(3)])
+
+      expect(built.collection.features.map(({ properties }) => properties.code)).toEqual(['AA', 'BB', 'XD-A'])
+      expect(boxOf(built, 'AA').bounds).toEqual([[0, 0], [3, 4]])
+      expect(boxOf(built, 'XD-A').bounds).toEqual([[3, 0], [4, 4]])
+      expect(features).toEqual(before)
+    })
+
+    it('joins the areas of several countries, and the country of the territory itself, without a border inside', () => {
+      const west = { ...eastOf(5, '002'), inside: [4.5, 1] }
+
+      expect(boxOf(build([eastOf(3), west]), 'XD-A')).toEqual({ polygons: 1, bounds: [[3, 0], [5, 4]] })
+      expect(boxOf(build([eastOf(3)], { id: '2' }), 'XD-A')).toEqual({ polygons: 1, bounds: [[3, 0], [8, 4]] })
+    })
+
+    it.each([['10m', '50m'], ['50m', '10m'], ['110m', '50m']])('leaves the area to the country at %s when the line names %s', (resolution, named) => {
+      const built = build([{ ...eastOf(3), resolutions: [named] }], { resolution })
+
+      expect(boxOf(built, 'AA').bounds).toEqual([[0, 0], [4, 4]])
+      expect(built.emptyTerritories).toEqual(['XD-A'])
+    })
+
+    it.each(['10m', '50m'] as const)('gives africa-claimed the areas claimed by several governments at %s, without a gap nor an overlap', (resolution) => {
+      const config = atlasConfig('africa-claimed')
+      const territories = config.territories as TerritoryInput[]
+      const whole = { territories: territories.filter(({ id }) => !id.includes('-')).map(({ extraction, ...territory }) => territory) }
+      const source = resolution === '10m' ? naturalEarth10m() : naturalEarth('50m')
+      const { collection, emptyTerritories } = buildTerritories(config, source)
+      const squareKilometers = (features: BuiltTerritories['collection']['features']) => features.reduce((total, territory) => total + geoArea(territory), 0) * 6371 ** 2
+      const areaOf = (code: string) => squareKilometers(collection.features.filter(({ properties }) => properties.code === code))
+      const changed = new Set(territories.flatMap(({ code, extraction }) => extraction?.cutFrom ? [code] : []).concat('EG', 'KE', 'MA', 'SD', 'SS'))
+
+      expect(emptyTerritories).toEqual([])
+      expect(Math.abs(squareKilometers(collection.features) - squareKilometers(buildTerritories(whole, source).collection.features))).toBeLessThan(1)
+      for (const [code, area] of Object.entries({ 'EH': 268700, 'XD-HAL': 18170, 'XD-ABY': 10880, 'XD-ILE': 9640 })) {
+        expect(Math.abs(areaOf(code) / area - 1), code).toBeLessThan(0.01)
+      }
+      for (const { geometry, properties: { code } } of collection.features.filter(({ properties }) => changed.has(properties.code))) {
+        const polygons = geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates]
+        expect(polygons.flat().map(crossingOf).filter(Boolean), code).toEqual([])
+        if (code === 'EH' || code === 'XD-ILE')
+          expect(polygons, code).toHaveLength(1)
+      }
+    })
+
+    it('gives each side of the line the holes that it surrounds', () => {
+      const holed: FeatureInput = { ...features[0]!, geometry: { type: 'Polygon', coordinates: [box(0, 0, 4, 4), box(1, 1, 2, 2).reverse(), box(3.2, 1, 3.4, 2).reverse()] } }
+      const { collection } = buildTerritories({ territories: [territory('1', 'AA'), territory('001-X', 'XD-A', [eastOf(3)])] }, createNaturalEarthSource([holed], '50m'))
+
+      expect(collection.features.map(({ geometry }) => (geometry.coordinates as number[][][][])[0]!.slice(1).map(ring => Math.min(...ring.map(([x]) => x!))))).toEqual([[1], [3.2]])
+    })
+
+    it('names a country that the source lacks, whose line names another resolution', () => {
+      expect(issuesOf(() => build([eastOf(3)], { id: '9', resolution: '10m' }))).toEqual({ missingCodes: ['XD-A'] })
+    })
+
+    it('names the territories whose line does not cut its country', () => {
+      const far = { ...eastOf(3), line: [[3, 1], [3, 4]] }
+
+      for (const failed of [eastOf(3, '009'), { ...eastOf(3), inside: [6, 1] }, far]) {
+        expect(issuesOf(() => build([failed]))).toEqual({ failedCuts: ['XD-A'] })
+      }
+    })
   })
 
   it('gives an atlas territory every feature of its Natural Earth id', () => {

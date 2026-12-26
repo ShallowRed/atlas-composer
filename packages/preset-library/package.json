@@ -15,6 +15,7 @@
     "url": "https://github.com/ShallowRed/atlas-composer/issues"
   },
   "keywords": [
+    "africa",
     "atlas-composer",
     "brazil",
     "cartography",
@@ -74,9 +75,12 @@
     "@atlas-composer/specification": "workspace:*",
     "@types/d3-geo": "^3.1.1",
     "@types/topojson-client": "^3.1.5",
+    "@types/topojson-server": "^3.0.4",
+    "@types/topojson-specification": "^1.0.5",
     "ajv": "^8.20.0",
     "d3-geo": "^3.1.2",
     "topojson-client": "^3.1.0",
+    "topojson-server": "^3.0.1",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
     "world-atlas": "2.0.2"
