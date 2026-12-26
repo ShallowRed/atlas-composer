@@ -37,7 +37,7 @@ export class FrameLabelService {
     if (!config.showFrameLabels || !config.customComposite) {
       return
     }
-    const projections = new Map(config.customComposite.getAllSubProjectionData().map(({ territoryCode, projection }) => [territoryCode, projection]))
+    const projections = new Map<string, GeoProjection>(config.customComposite.getAllSubProjectionData().map(({ territoryCode, projection }) => [territoryCode, projection]))
     const group = select(svg).append('g').attr('class', 'frame-labels').attr('pointer-events', 'none')
     const frames = framesOfTerritories(config.customComposite.getCompositionBorders())
     frames.forEach(({ rect, territoryCodes }, index) => {
