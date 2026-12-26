@@ -124,6 +124,20 @@ export function isInsetOf(zone: BoundedEntry, host: BoundedEntry): boolean {
     && containsBox(host.bounds, zone.bounds) && !containsBox(zone.bounds, host.bounds)
 }
 
+// The part of a traced box that an inset can enlarge on a map: inside the bounds of the map and rounded inward to the hundredth of a degree,
+// so that these bounds contain it. Null when it is under the size of a zone, or when it covers the whole map
+export function clipToBounds([[west, south], [east, north]]: GeoBounds, bounds: GeoBounds): GeoBounds | null {
+  const inward = (round: (value: number) => number, value: number) => round(Number((value * 100).toFixed(4))) / 100
+  const boxes = boxRects(bounds).flatMap(([[outerWest, outerSouth], [outerEast, outerNorth]]): GeoBounds[] => {
+    const box: GeoBounds = [
+      [inward(Math.ceil, Math.max(west, outerWest)), inward(Math.ceil, Math.max(south, outerSouth))],
+      [inward(Math.floor, Math.min(east, outerEast)), inward(Math.floor, Math.min(north, outerNorth))],
+    ]
+    return isZoneLargeEnough(box) && !containsBox(box, bounds) ? [box] : []
+  })
+  return boxes[0] ?? null
+}
+
 function overlapsBox(a: GeoBounds, b: GeoBounds): boolean {
   return boxRects(a).some(([[west, south], [east, north]]) =>
     boxRects(b).some(([[otherWest, otherSouth], [otherEast, otherNorth]]) =>

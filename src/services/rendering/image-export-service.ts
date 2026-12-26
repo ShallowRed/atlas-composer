@@ -33,7 +33,7 @@ const INLINED_STYLE_PROPERTIES = [
 // The mean width of a character of the attribution, over its font size
 const CHARACTER_WIDTH = 0.52
 
-const EDITOR_OVERLAY_SELECTOR = '.map-selection, .map-hover, .border-zone-overlays, .selection-handle, .selection-label, .border-zone-overlay'
+const EDITOR_OVERLAY_SELECTOR = '.map-selection, .map-hover, .map-draft, .border-zone-overlays, .selection-handle, .selection-label, .border-zone-overlay'
 
 export class ImageExportService {
   /**

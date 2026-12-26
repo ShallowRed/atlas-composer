@@ -8,6 +8,7 @@ import ProjectionDropdown from '@/components/ui/projections/ProjectionDropdown.v
 import { useProjectionConfig } from '@/composables/useProjectionConfig'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import { useTerritoryData } from '@/composables/useTerritoryData'
+import { useViewState } from '@/composables/useViewState'
 import { DEFAULT_TERRITORY_PROJECTION_ID, PROPOSED_PROJECTION_IDS } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
 import { isZoneCode } from '@/core/zones'
@@ -25,6 +26,8 @@ const { selectedTerritory, selectTerritory, clearSelection } = useSelectedTerrit
 
 const { getTerritoryFamily } = useProjectionConfig()
 
+const { isFreeWorldMode } = useViewState()
+
 const parameterStore = useParameterStore()
 
 const presetDefaults = usePresetDefaultsStore()
@@ -37,10 +40,29 @@ const viewStore = useViewStore()
 
 const backButton = ref<HTMLButtonElement>()
 const rowButtons = ref<HTMLButtonElement[]>([])
+const nameInput = useTemplateRef<HTMLInputElement>('nameInput')
 const listSection = useTemplateRef<InstanceType<typeof PanelSection>>('listSection')
 
 // A traced zone has a name that the person writes, and leaves the composition by its own button
 const selectedZone = computed(() => selectedTerritory.value && isZoneCode(selectedTerritory.value.code) ? selectedTerritory.value : null)
+
+// A zone traced on the map opens with its name selected
+watch([selectedZone, () => uiStore.namedZoneCode], ([zone, namedCode]) => {
+  if (zone && zone.code === namedCode) {
+    uiStore.namedZoneCode = null
+    nameInput.value?.focus()
+    nameInput.value?.select()
+  }
+}, { flush: 'post' })
+
+function toggleInsetTracing() {
+  if (uiStore.isTracingInset) {
+    uiStore.stopTracingInset()
+  }
+  else {
+    uiStore.startTracingInset()
+  }
+}
 
 // An emptied name gives back the current name
 function renameSelectedZone(event: Event) {
@@ -159,6 +181,7 @@ watch(selectedTerritory, (territory) => {
 })
 
 onUnmounted(() => {
+  uiStore.stopTracingInset()
   uiStore.clearHoveredTerritory()
   clearSelection()
 })
@@ -225,6 +248,20 @@ onUnmounted(() => {
         </button>
       </li>
     </ul>
+    <button
+      v-if="!isFreeWorldMode"
+      type="button"
+      class="btn btn-sm self-start"
+      :aria-pressed="uiStore.isTracingInset"
+      :disabled="compositionStore.zoneTracingDisabled"
+      @click="toggleInsetTracing"
+    >
+      <i
+        class="ri-zoom-in-line"
+        aria-hidden="true"
+      />
+      {{ t('zones.inset.add') }}
+    </button>
   </PanelSection>
 
   <div
@@ -304,6 +341,7 @@ onUnmounted(() => {
         <label class="flex min-w-0 flex-1 flex-col gap-1">
           <span class="text-xs font-medium text-base-content/70">{{ t('zones.detail.name') }}</span>
           <input
+            ref="nameInput"
             type="text"
             class="input input-sm w-full"
             :value="selectedZone.name"

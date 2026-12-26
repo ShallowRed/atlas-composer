@@ -1,7 +1,7 @@
 import type { GeoBounds } from '@atlas-composer/specification'
 import { geoArea, geoContains } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
-import { boxOutline, boxPolygon, boxRects, drawingOrder, formatGeoBounds, insetsShowing, isInsetOf, isZoneCode, isZoneLargeEnough, nextZoneCode, normalizeBox, proposedZone, WORLD_BOX, zoneCode, zonePrecedes } from '@/core/zones'
+import { boxOutline, boxPolygon, boxRects, clipToBounds, drawingOrder, formatGeoBounds, insetsShowing, isInsetOf, isZoneCode, isZoneLargeEnough, nextZoneCode, normalizeBox, proposedZone, WORLD_BOX, zoneCode, zonePrecedes } from '@/core/zones'
 import { createTerritoryCode } from '@/types/branded'
 
 const ALPS: GeoBounds = [[5, 43.5], [16, 48.5]]
@@ -127,6 +127,27 @@ describe('insets', () => {
     expect(insetsShowing(hokkaido.bounds, entries)).toEqual([strait])
     expect(insetsShowing(FRANCE.bounds, entries)).toEqual([])
     expect(insetsShowing(undefined, entries)).toEqual([])
+  })
+})
+
+describe('clipToBounds', () => {
+  const BOUNDS: GeoBounds = [[-6.514, 41.006], [10.337, 51.1]]
+
+  it('keeps the part of a box inside the bounds of a map, rounded inward', () => {
+    const clipped = clipToBounds([[-9, 47.123], [2.349, 60]], BOUNDS)!
+
+    expect(clipped).toEqual([[-6.51, 47.13], [2.34, 51.1]])
+    expect(isInsetOf({ code: zoneCode(1), bounds: clipped }, { code: createTerritoryCode('FR-MET'), bounds: BOUNDS })).toBe(true)
+  })
+
+  it('keeps the part on the side of the box of bounds across the antimeridian', () => {
+    expect(clipToBounds([[-180, -18], [-179, -16]], [[177, -21], [-178, -12]])).toEqual([[-180, -18], [-179, -16]])
+  })
+
+  it('gives nothing for the whole map, a box apart or a zone too small', () => {
+    expect(clipToBounds(WORLD_BOX, ALPS)).toBeNull()
+    expect(clipToBounds([[20, 45], [22, 47]], ALPS)).toBeNull()
+    expect(clipToBounds([[15.9, 45], [22, 47]], ALPS)).toBeNull()
   })
 })
 
