@@ -89,6 +89,11 @@ const TERRITORIES: Record<string, { country: string, zone: Zone, without?: strin
   'JP-OGA': { country: '392', zone: [141.9, 26.4, 142.4, 27.9] },
   'JP-RYU': { country: '392', zone: [122.8, 23.9, 131.5, 30.2], without: 'JP-SEN' },
   'JP-SEN': { country: '392', zone: [123.3, 25.5, 124.8, 26.1] },
+  'KI-BA': { country: '296', zone: [169.4, -1, 169.7, -0.7] },
+  'KI-G': { country: '296', zone: [172.6, -2.8, 177, 3.4] },
+  'KI-LN': { country: '296', zone: [-160.6, 1.6, -157, 4.9] },
+  'KI-LS': { country: '296', zone: [-156.1, -11.6, -150.1, -3.9] },
+  'KI-P': { country: '296', zone: [-174.7, -4.9, -170.5, -2.6] },
   'KM': { country: '174', zone: [43.1, -12.5, 44.7, -11.2] },
   'MT': { country: '470', zone: [14, 35.7, 14.7, 36.2] },
   'MU': { country: '480', zone: [57.1, -20.7, 58, -19.8] },
@@ -118,15 +123,24 @@ const OPENSTREETMAP_WAYS: Record<string, number[]> = {
   'JP-DOK': [456788679, 456788681, 456788710, 456788796],
 }
 
-// The islands of the USGS to replace with those of Natural Earth, by a point inside: its east half of Taveuni ends 1.4 km before the antimeridian
+// The islands of the USGS to replace with those of Natural Earth, by a point inside: its east half of Taveuni ends 1.4 km before the
+// antimeridian, and it draws only the southern islet of Onotoa
 const MISDRAWN_BY_USGS: Record<string, [number, number][]> = {
   'FJ-MAIN': [[-179.95, -16.85]],
+  'KI-G': [[175.578, -1.947]],
 }
 
 // The islands that Natural Earth lacks at 10m and whose nearest polygon belongs to another country, by a point inside: Tanfilyev
 // and Anuchina, in the Habomai Islands
 const MISSING_FROM_COUNTRY: Record<string, [number, number][]> = {
   'JP-KUR': [[145.92, 43.44], [146, 43.37]],
+}
+
+// The islands that Natural Earth lacks at 10m and that the service holds under another license, by a point inside: the islets of
+// Caroline, then McKean, Birnie and Rawaki. The coast leaves them out
+const WITHOUT_FREE_COAST: Record<string, [number, number][]> = {
+  'KI-LS': [[-150.2284, -10.0032], [-150.2024, -9.9235], [-150.2056, -9.9292], [-150.2287, -9.9882], [-150.2155, -9.9674], [-150.2116, -9.953]],
+  'KI-P': [[-174.123, -3.595], [-171.517, -3.585], [-170.712, -3.721]],
 }
 
 function areaOf(polygon: Ring[]): number {
@@ -322,7 +336,7 @@ async function readCoast(code: string, countries: CountryPolygon[]): Promise<Coa
   const found = (await readIslands(zone)).filter(({ polygon }) => !isElsewhere(polygon)).map(island => ({ ...island, country: nearestCountry(island.polygon, countries) }))
   const holdsOneOf = (polygon: Ring[], points: [number, number][] = []) => points.some(point => geoContains({ type: 'Polygon', coordinates: polygon }, point))
   const isInCountry = (island: typeof found[number]) => island.country === country || holdsOneOf(island.polygon, MISSING_FROM_COUNTRY[code])
-  const islands = found.filter(isInCountry).map(({ polygon, drawnByUsgs }) => ({
+  const islands = found.filter(island => isInCountry(island) && !holdsOneOf(island.polygon, WITHOUT_FREE_COAST[code])).map(({ polygon, drawnByUsgs }) => ({
     polygon,
     drawnByUsgs: drawnByUsgs && !holdsOneOf(polygon, MISDRAWN_BY_USGS[code]),
   }))
