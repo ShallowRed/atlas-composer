@@ -986,6 +986,84 @@
       }
     },
     {
+      "id": "pacific",
+      "name": {
+        "en": "Pacific Islands",
+        "fr": "Îles du Pacifique"
+      },
+      "group": "region",
+      "sortOrder": 130,
+      "configPath": "./atlases/pacific.json",
+      "presets": [
+        {
+          "id": "pacific-adjusted",
+          "name": {
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
+          },
+          "type": "composite-custom",
+          "isDefault": true,
+          "configPath": "./presets/pacific/pacific-adjusted.json",
+          "revisions": [
+            {
+              "date": "2026-12-26"
+            }
+          ],
+          "description": {
+            "en": "The ocean and its islands: 22 countries and territories, with insets at one scale for 17 of them",
+            "fr": "L'océan et ses îles\u00a0: 22 pays et territoires, avec des encarts à une même échelle pour dix-sept d'entre eux"
+          },
+          "notes": [
+            {
+              "en": "The insets come with a map of the whole ocean. In 1993, the Tongan writer Epeli Hau'ofa criticized the view of small, isolated islands in a far sea, and described Oceania as a sea of islands",
+              "fr": "Les encarts accompagnent une carte de l'océan entier. En 1993, l'écrivain tongien Epeli Hau'ofa a critiqué l'image de petites îles isolées dans une mer lointaine, et décrit l'Océanie comme une mer d'îles"
+            },
+            {
+              "en": "Every inset has the same scale, about 14 times that of the ocean, and shows the island of the capital. Tokelau has no capital: its inset shows the atoll of Fakaofo",
+              "fr": "Tous les encarts ont la même échelle, environ 14 fois celle de l'océan, et montrent l'île de la capitale. Les Tokelau n'ont pas de capitale\u00a0: leur encart montre l'atoll de Fakaofo"
+            },
+            {
+              "en": "Papua New Guinea, Solomon Islands, Vanuatu, New Caledonia and Fiji have no inset: their main islands are large enough on the map of the ocean",
+              "fr": "La Papouasie-Nouvelle-Guinée, les Îles Salomon, le Vanuatu, la Nouvelle-Calédonie et les Fidji n'ont pas d'encart\u00a0: leurs îles principales sont assez grandes sur la carte de l'océan"
+            },
+            {
+              "en": "Fiji, Kiribati, Nauru, Papua New Guinea, Samoa, Solomon Islands, Tonga, Tuvalu and Vanuatu are independent states. The Marshall Islands, Micronesia and Palau are in free association with the United States, the Cook Islands and Niue with New Zealand",
+              "fr": "Les Fidji, Kiribati, Nauru, la Papouasie-Nouvelle-Guinée, le Samoa, les Îles Salomon, les Tonga, les Tuvalu et le Vanuatu sont des États indépendants. Les Îles Marshall, la Micronésie et les Palaos sont en libre association avec les États-Unis, les Îles Cook et Niue avec la Nouvelle-Zélande"
+            },
+            {
+              "en": "The other territories are those of the United States (American Samoa, Guam, Northern Mariana Islands), France (French Polynesia, New Caledonia, Wallis and Futuna), New Zealand (Tokelau) and the United Kingdom (Pitcairn Islands). The United Nations lists American Samoa, French Polynesia, Guam, New Caledonia, Pitcairn and Tokelau as non-self-governing territories",
+              "fr": "Les autres territoires relèvent des États-Unis (Guam, Mariannes du Nord, Samoa américaines), de la France (Nouvelle-Calédonie, Polynésie française, Wallis-et-Futuna), de la Nouvelle-Zélande (Tokelau) et du Royaume-Uni (Pitcairn). L'ONU inscrit Guam, la Nouvelle-Calédonie, Pitcairn, la Polynésie française, les Samoa américaines et les Tokelau sur sa liste des territoires non autonomes"
+            },
+            {
+              "en": "Bougainville is drawn with Papua New Guinea. In a referendum in 2019, its voters chose independence, and the parliament of Papua New Guinea refused to ratify this result in December 2026",
+              "fr": "Bougainville est dessinée avec la Papouasie-Nouvelle-Guinée. Ses électeurs ont choisi l'indépendance par référendum en 2019, et le parlement de Papouasie-Nouvelle-Guinée a refusé de ratifier ce résultat en décembre 2026"
+            },
+            {
+              "en": "Since July 2026, the official name of Nauru is Republic of Naoero",
+              "fr": "Depuis juillet 2026, le nom officiel de Nauru est «\u00a0Republic of Naoero\u00a0»"
+            },
+            {
+              "en": "Many small islands are not drawn, some of them inhabited, such as Nukunonu (Tokelau), Nassau (Cook Islands), Niulakita (Tuvalu), Rimatara (French Polynesia), Eauripik (Micronesia) and the atoll of Ontong Java (Solomon Islands)",
+              "fr": "De nombreuses petites îles ne sont pas dessinées. Certaines sont habitées, comme Nukunonu (Tokelau), Nassau (Îles Cook), Niulakita (Tuvalu), Rimatara (Polynésie française), Eauripik (Micronésie) et l'atoll d'Ontong Java (Îles Salomon)"
+            },
+            {
+              "en": "France and Vanuatu both claim Matthew and Hunter, two uninhabited islands that are not drawn. In 2026, Vanuatu applied to the International Court of Justice, which examines the case only if France accepts its jurisdiction",
+              "fr": "La France et le Vanuatu revendiquent Matthew et Hunter, deux îles inhabitées qui ne sont pas dessinées. En 2026, le Vanuatu a déposé une requête devant la Cour internationale de Justice, qui l'examine seulement si la France accepte sa compétence"
+            },
+            {
+              "en": "Without the islands of the Pacific that are part of a larger state, such as Hawaii, Easter Island and the Galápagos, and without the west of New Guinea, administered by Indonesia",
+              "fr": "Sans les îles du Pacifique qui font partie d'un État plus grand, comme Hawaï, l'île de Pâques et les Galápagos, et sans l'ouest de la Nouvelle-Guinée, administré par l'Indonésie"
+            }
+          ]
+        }
+      ],
+      "behavior": {
+        "collectionSets": {
+          "territoryManager": "statuses"
+        }
+      }
+    },
+    {
       "id": "world",
       "name": {
         "en": "World",

@@ -1,0 +1,800 @@
+{
+  "$schema": "../../schemas/preset.schema.json",
+  "version": "1.0",
+  "metadata": {
+    "atlasId": "pacific",
+    "atlasName": "Pacific Islands",
+    "exportDate": "2026-12-26T00:00:00.000Z",
+    "createdWith": "Atlas composer"
+  },
+  "referenceScale": 690,
+  "canvasDimensions": {
+    "width": 1200,
+    "height": 950
+  },
+  "territories": [
+    {
+      "code": "ZZ-2",
+      "name": {
+        "en": "Palau, Babeldaob",
+        "fr": "Palaos, Babeldaob"
+      },
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            -134.55,
+            -7.47,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -535.0,
+          265.0
+        ],
+        "pixelClipExtent": [
+          -65.0,
+          -70.0,
+          65.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          134.17,
+          7.06
+        ],
+        [
+          134.93,
+          7.88
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-3",
+      "name": "Guam",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            -144.78,
+            -13.49,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -414.0,
+          265.0
+        ],
+        "pixelClipExtent": [
+          -56.0,
+          -70.0,
+          56.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          144.45,
+          13.08
+        ],
+        [
+          145.11,
+          13.9
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-4",
+      "name": {
+        "en": "Northern Marianas, Saipan",
+        "fr": "Mariannes du Nord, Saipan"
+      },
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            -145.7,
+            -15.15,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -280.0,
+          265.0
+        ],
+        "pixelClipExtent": [
+          -78.0,
+          -70.0,
+          78.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          145.23,
+          14.74
+        ],
+        [
+          146.17,
+          15.56
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-5",
+      "name": {
+        "en": "Micronesia, Pohnpei",
+        "fr": "Micronésie, Pohnpei"
+      },
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            -158.22,
+            -6.93,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -135.0,
+          265.0
+        ],
+        "pixelClipExtent": [
+          -67.0,
+          -70.0,
+          67.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          157.83,
+          6.52
+        ],
+        [
+          158.61,
+          7.34
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-6",
+      "name": {
+        "en": "Marshall Islands, Majuro",
+        "fr": "Îles Marshall, Majuro"
+      },
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            -171.2,
+            -7.15,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          7.0,
+          265.0
+        ],
+        "pixelClipExtent": [
+          -75.0,
+          -70.0,
+          75.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          170.76,
+          6.74
+        ],
+        [
+          171.64,
+          7.56
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-7",
+      "name": "Nauru",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            -166.93,
+            0.48,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          137.0,
+          265.0
+        ],
+        "pixelClipExtent": [
+          -55.0,
+          -70.0,
+          55.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          166.61,
+          -0.89
+        ],
+        [
+          167.25,
+          -0.07
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-8",
+      "name": "Kiribati, Tarawa",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            -173.03,
+            -1.38,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          256.0,
+          265.0
+        ],
+        "pixelClipExtent": [
+          -64.0,
+          -70.0,
+          64.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          172.66,
+          0.97
+        ],
+        [
+          173.4,
+          1.79
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-9",
+      "name": "Tuvalu, Funafuti",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            -179.13,
+            8.47,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          385.0,
+          265.0
+        ],
+        "pixelClipExtent": [
+          -65.0,
+          -70.0,
+          65.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          178.75,
+          -8.88
+        ],
+        [
+          179.51,
+          -8.06
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-10",
+      "name": "Tokelau, Fakaofo",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            171.21,
+            9.33,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          525.0,
+          265.0
+        ],
+        "pixelClipExtent": [
+          -75.0,
+          -70.0,
+          75.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          -171.65,
+          -9.74
+        ],
+        [
+          -170.77,
+          -8.92
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-11",
+      "name": {
+        "en": "Wallis and Futuna, Wallis",
+        "fr": "Wallis-et-Futuna, Wallis"
+      },
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            176.2,
+            13.24,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -524.0,
+          405.0
+        ],
+        "pixelClipExtent": [
+          -76.0,
+          -70.0,
+          76.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          -176.65,
+          -13.65
+        ],
+        [
+          -175.75,
+          -12.83
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-12",
+      "name": "Samoa, Upolu",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            171.75,
+            13.87,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -377.0,
+          405.0
+        ],
+        "pixelClipExtent": [
+          -71.0,
+          -70.0,
+          71.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          -172.17,
+          -14.28
+        ],
+        [
+          -171.33,
+          -13.46
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-13",
+      "name": {
+        "en": "American Samoa, Tutuila",
+        "fr": "Samoa américaines, Tutuila"
+      },
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            170.71,
+            14.26,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -224.0,
+          405.0
+        ],
+        "pixelClipExtent": [
+          -82.0,
+          -70.0,
+          82.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          -171.2,
+          -14.67
+        ],
+        [
+          -170.22,
+          -13.85
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-14",
+      "name": "Tonga, Tongatapu",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            175.12,
+            21.17,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -69.0,
+          405.0
+        ],
+        "pixelClipExtent": [
+          -73.0,
+          -70.0,
+          73.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          -175.57,
+          -21.58
+        ],
+        [
+          -174.67,
+          -20.76
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-15",
+      "name": "Niue",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            169.86,
+            19.0,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          62.0,
+          405.0
+        ],
+        "pixelClipExtent": [
+          -58.0,
+          -70.0,
+          58.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          -170.22,
+          -19.41
+        ],
+        [
+          -169.5,
+          -18.59
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-16",
+      "name": {
+        "en": "Cook Islands, Rarotonga",
+        "fr": "Îles Cook, Rarotonga"
+      },
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            159.78,
+            21.18,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          195.0,
+          405.0
+        ],
+        "pixelClipExtent": [
+          -75.0,
+          -70.0,
+          75.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          -160.25,
+          -21.59
+        ],
+        [
+          -159.31,
+          -20.77
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-17",
+      "name": {
+        "en": "French Polynesia, Tahiti",
+        "fr": "Polynésie française, Tahiti"
+      },
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            149.42,
+            17.63,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          363.0,
+          405.0
+        ],
+        "pixelClipExtent": [
+          -93.0,
+          -70.0,
+          93.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          -149.99,
+          -18.04
+        ],
+        [
+          -148.85,
+          -17.22
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-18",
+      "name": "Pitcairn",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            130.1,
+            25.02,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 14.3
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          528.0,
+          405.0
+        ],
+        "pixelClipExtent": [
+          -72.0,
+          -70.0,
+          72.0,
+          70.0
+        ]
+      },
+      "bounds": [
+        [
+          -130.56,
+          -25.43
+        ],
+        [
+          -129.64,
+          -24.61
+        ]
+      ]
+    },
+    {
+      "code": "ZZ-1",
+      "name": {
+        "en": "Pacific Ocean",
+        "fr": "Océan Pacifique"
+      },
+      "projection": {
+        "id": "equal-earth",
+        "family": "PSEUDOCYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            178,
+            0,
+            0
+          ],
+          "center": [
+            0,
+            -4.1
+          ],
+          "scaleMultiplier": 1
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          0.0,
+          -140.0
+        ],
+        "pixelClipExtent": [
+          -600.0,
+          -335.0,
+          600.0,
+          335.0
+        ]
+      },
+      "bounds": [
+        [
+          128,
+          -29
+        ],
+        [
+          -122,
+          21
+        ]
+      ]
+    }
+  ]
+}
