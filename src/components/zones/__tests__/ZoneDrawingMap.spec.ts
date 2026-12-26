@@ -330,13 +330,13 @@ describe('zoneDrawingMap', () => {
     expect(wrapper.emitted('draw')).toBeUndefined()
   })
 
-  it('mentions Space pan in the draw hint in English and French', async () => {
+  it('gives its shortcuts in the title of the tool that moves the map and in the name of the map', async () => {
     const wrapper = await mountMap()
-    expect(wrapper.find('p').text()).toContain('Space')
+    const [draw, pan] = wrapper.findAll('[aria-pressed]')
 
-    i18n.global.locale.value = 'fr'
-    await wrapper.vm.$nextTick()
-    expect(wrapper.find('p').text()).toContain('Espace')
+    expect(draw!.attributes('title')).toBeUndefined()
+    expect(pan!.attributes('title')).toBe('Move (hold Space)')
+    expect(wrapper.get('svg[role="application"]').attributes('aria-label')).toBe('Map of the world to trace a zone on. Arrows: move the map. + and -: zoom.')
   })
 
   it('shows live formatted bounds while dragging a draft and hides them on click, release or Escape', async () => {
