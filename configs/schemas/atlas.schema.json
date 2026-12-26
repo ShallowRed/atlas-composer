@@ -187,7 +187,7 @@
         },
         "claimed": {
           "type": "boolean",
-          "description": "True when several states claim the territory: the maps draw it in a color of its own"
+          "description": "True when several governments claim the territory: the maps draw it in a color of its own"
         },
         "region": { "$ref": "#/definitions/i18nValue" },
         "bounds": {

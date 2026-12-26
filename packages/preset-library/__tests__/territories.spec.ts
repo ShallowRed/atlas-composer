@@ -295,7 +295,7 @@ describe('buildTerritories', () => {
     }
   })
 
-  it.each([['japan', ['JP-KUR']], ['africa-claimed', ['EH', 'SO-SL', 'XD-HAL', 'XD-ABY', 'XD-ILE']]])('marks the territories of %s claimed by several states, and no other', (id, codes) => {
+  it.each([['japan', ['JP-KUR']], ['africa-claimed', ['EH', 'SO-SL', 'XD-HAL', 'XD-ABY', 'XD-ILE']]])('marks the territories of %s claimed by several governments, and no other', (id, codes) => {
     const { collection } = buildTerritories(atlasConfig(id), naturalEarth('50m'))
 
     expect(Object.fromEntries(collection.features.filter(({ properties }) => 'claimed' in properties).map(({ properties }) => [properties.code, properties.claimed])))

@@ -85,7 +85,7 @@ export interface TerritoryFeature {
     code: string
     name: string
     iso: string
-    /** Present when several states claim the territory */
+    /** Present when several governments claim the territory */
     claimed?: true
   }
   geometry: AreaGeometry
@@ -265,8 +265,8 @@ function cutsAt(territory: TerritoryInput, resolution: NaturalEarthResolution): 
 }
 
 // The territories that a resolution may draw no polygon of: at every resolution, the areas whose lines fit the borders of the
-// others and that are no country of Natural Earth; at 50m, those without polygonIndices, whose polygons the indices name, and their copies; at 110m, which leaves out
-// most islands and whole countries, such as Malta, any of them
+// others and that are no country of Natural Earth; at 50m, those without polygonIndices, whose polygons the indices name, and
+// their copies; at 110m, which leaves out most islands and whole countries, such as Malta, any of them
 function territoriesMaybeEmpty(territories: ReadonlyArray<TerritoryInput>, resolution: NaturalEarthResolution): ReadonlyArray<TerritoryInput> {
   const uncut = territories.filter(territory => territory.extraction?.cutFrom && !isCountryId(territory.id) && cutsAt(territory, resolution).length === 0)
   if (resolution === FINEST_RESOLUTION) {

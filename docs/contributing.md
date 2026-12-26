@@ -25,7 +25,7 @@ Presets are `composite-custom` JSON files in `configs/presets/<atlas>/<id>.json`
 
 The ID of a preset is `<atlas>-<territories>-<scale>`:
 
-- `<territories>` names the rule that chose the territories, when the atlas has others: `inhabited` for the territories with a permanent population, `departments` for the departments of France, `claimed` for the territories that several states claim, with those of another preset or atlas. The description or a note names a territory left out without a rule.
+- `<territories>` names the rule that chose the territories, when the atlas has others: `inhabited` for the territories with a permanent population, `departments` for the departments of France, `claimed` for the territories that several governments claim, with those of another preset or atlas. The description or a note names a territory left out without a rule.
 - `<scale>` is `equal` when the scale of each territory is between 0.9 and 1.1 times that of the largest territory of the largest frame, and `adjusted` otherwise. `src/core/frames/__tests__/frames.spec.ts` measures it on the coasts.
 - Two presets with the same territories and the same scale end with the place of their insets, as in `europe-adjusted-west`.
 
@@ -87,7 +87,7 @@ Territory `extraction` rules (`configs/schemas/atlas.schema.json`):
 - `duplicateFrom` runs after these rules and copies a built territory's geometry by `id` or `code`.
 - `pnpm geodata:lookup` and `pnpm geodata:analyze` default to 50m so reported indices match `polygonIndices`.
 
-Set `claimed: true` on a territory that several states claim: the maps of the app draw it in the color `--color-claimed` of `src/styles.css`. `africa-claimed` sets it on the areas that several governments claim and that the maps of the United Nations draw or attach otherwise than Natural Earth. It repeats the countries and the preset of `africa`, and the lines of `configs/un-borders.json`: `src/core/atlases/__tests__/atlas-files.spec.ts` checks that they agree. Kosovo and Northern Cyprus, on whose status positions differ, keep the color of the other territories: the notes of each preset that draws them hold the note of the European Union on the name of Kosovo, and say that Northern Cyprus is the part of the Republic of Cyprus outside the effective control of its Government. The note under the map of the zones (`zones.borders.notes`) says how each rule of the borders of the world draws the disputed areas.
+Set `claimed: true` on a territory that several governments claim: the maps of the app draw it in the color `--color-claimed` of `src/styles.css`. `africa-claimed` sets it on the areas that several governments claim and that the maps of the United Nations draw or attach otherwise than Natural Earth. It repeats the countries and the preset of `africa`, and the lines of `configs/un-borders.json`: `src/core/atlases/__tests__/atlas-files.spec.ts` checks that they agree. Kosovo and Northern Cyprus, on whose status positions differ, keep the color of the other territories: the notes of each preset that draws them hold the note of the European Union on the name of Kosovo, and say that Northern Cyprus is the part of the Republic of Cyprus outside the effective control of its Government. The note under the map of the zones (`zones.borders.notes`) says how each rule of the borders of the world draws the disputed areas.
 
 See [packages/preset-library/README.md](../packages/preset-library/README.md#atlases) for how `buildTerritories` maps 10m and 110m polygons onto 50m rules.
 

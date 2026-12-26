@@ -136,7 +136,7 @@ export interface JSONTerritoryConfig {
    */
   iso: string;
   /**
-   * True when several states claim the territory: the maps draw it in a color of its own
+   * True when several governments claim the territory: the maps draw it in a color of its own
    */
   claimed?: boolean;
   region?: I18NValue;

@@ -695,8 +695,8 @@
               "fr": "Natural Earth dessine la région de Las Anod et l'est du Sanaag avec le Somaliland. D'après l'Agence de l'Union européenne pour l'asile, l'administration du Somaliland ne les contrôlait pas le 31 mars 2026"
             },
             {
-              "en": "Natural Earth draws the Halaib Triangle in Egypt and Abyei in Sudan, and shares the Ilemi Triangle between Kenya and South Sudan. Several governments claim each of these three areas",
-              "fr": "Natural Earth dessine le triangle de Halaïb en Égypte et Abyei au Soudan, et partage le triangle d'Ilemi entre le Kenya et le Soudan du Sud. Plusieurs gouvernements revendiquent chacune de ces trois zones"
+              "en": "Natural Earth draws the Halaib Triangle in Egypt and Abyei in Sudan, and shares the Ilemi Triangle, at 1:10 million, between Kenya and South Sudan. Several governments claim each of these three areas",
+              "fr": "Natural Earth dessine le triangle de Halaïb en Égypte et Abyei au Soudan, et partage, au 1:10\u00a0000\u00a0000, le triangle d'Ilemi entre le Kenya et le Soudan du Sud. Plusieurs gouvernements revendiquent chacune de ces trois zones"
             },
             {
               "en": "Rodrigues and Agaléga (Mauritius) and the outer islands of Seychelles, including Aldabra, are not drawn",
@@ -747,8 +747,8 @@
               "fr": "La projection conserve les proportions des surfaces. Les cinq encarts ont la même échelle, 5 fois celle du continent"
             },
             {
-              "en": "In orange on the site: the areas that several governments claim and that the maps of the United Nations draw or attach otherwise than Natural Earth, the source of the borders. The map does not take a position on their status",
-              "fr": "En orange sur le site, les zones que plusieurs gouvernements revendiquent et que les cartes de l'ONU délimitent ou rattachent autrement que Natural Earth, la source des frontières. La carte ne prend pas position sur leur statut"
+              "en": "In orange on the site: five areas that several governments claim and that the maps of the United Nations draw or attach otherwise than Natural Earth, the source of the borders. The map does not take a position on their status",
+              "fr": "En orange sur le site, cinq zones que plusieurs gouvernements revendiquent et que les cartes de l'ONU délimitent ou rattachent autrement que Natural Earth, la source des frontières. La carte ne prend pas position sur leur statut"
             },
             {
               "en": "Western Sahara: the maps of the United Nations draw it whole, and Natural Earth gives its western part to Morocco. The African Union counts both Morocco and the Sahrawi Arab Democratic Republic among its members",
@@ -763,8 +763,8 @@
               "fr": "Natural Earth dessine la région de Las Anod et l'est du Sanaag avec le Somaliland. D'après l'Agence de l'Union européenne pour l'asile, l'administration du Somaliland ne les contrôlait pas le 31 mars 2026"
             },
             {
-              "en": "Natural Earth gives the Halaib Triangle to Egypt and Abyei to Sudan, and shares the Ilemi Triangle between Kenya and South Sudan. The maps of the United Nations attach Halaib to Sudan and Ilemi to South Sudan, and leave the status of Abyei undetermined",
-              "fr": "Natural Earth donne le triangle de Halaïb à l'Égypte et Abyei au Soudan, et partage le triangle d'Ilemi entre le Kenya et le Soudan du Sud. Les cartes de l'ONU rattachent Halaïb au Soudan et Ilemi au Soudan du Sud, et laissent indéterminé le statut d'Abyei"
+              "en": "Natural Earth gives the Halaib Triangle to Egypt and Abyei to Sudan, and shares the Ilemi Triangle, at 1:10 million, between Kenya and South Sudan. The maps of the United Nations attach Halaib to Sudan and Ilemi to South Sudan, and leave the status of Abyei undetermined",
+              "fr": "Natural Earth donne le triangle de Halaïb à l'Égypte et Abyei au Soudan, et partage, au 1:10\u00a0000\u00a0000, le triangle d'Ilemi entre le Kenya et le Soudan du Sud. Les cartes de l'ONU rattachent Halaïb au Soudan et Ilemi au Soudan du Sud, et laissent indéterminé le statut d'Abyei"
             },
             {
               "en": "Bir Tawil, between Egypt and Sudan, keeps the color of the countries: neither of them claims it",
