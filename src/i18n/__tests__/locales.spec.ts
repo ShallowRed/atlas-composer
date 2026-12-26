@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import atlasRegistry from '#configs/atlas-registry.json'
 import i18n from '../index'
 import en from '../locales/en.json'
 import fr from '../locales/fr.json'
@@ -21,6 +22,16 @@ const sourceText = readdirSync('src', { recursive: true, encoding: 'utf8' })
 const keyTemplates = [...sourceText.matchAll(/`([a-z][\w.]*\$\{[^`]*)`/gi)]
   .map(([, template]) => new RegExp(`^${template.split(/\$\{[^}]*\}/).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[^.]+')}$`))
 
+// The French texts of a file: every text of the French messages, the `fr` of each label of a configuration
+function frenchTexts(node: unknown, isFrench: boolean): string[] {
+  if (typeof node === 'string') {
+    return isFrench ? [node] : []
+  }
+  return typeof node === 'object' && node !== null
+    ? Object.entries(node).flatMap(([key, value]) => frenchTexts(value, isFrench || key === 'fr'))
+    : []
+}
+
 function isRead(key: string): boolean {
   return ['\'', '"', '`'].some(quote => sourceText.includes(`${quote}${key}${quote}`))
     || keyTemplates.some(template => template.test(key))
@@ -33,6 +44,13 @@ describe('locales', () => {
 
   it('declare only keys that the code reads', () => {
     expect(keysOf(en).filter(key => !isRead(key))).toEqual([])
+  })
+
+  it('put a no-break space before the double punctuation of French and inside its quotation marks', () => {
+    const texts = [...frenchTexts(fr, true), ...frenchTexts(atlasRegistry, false)]
+
+    // A letter, a digit or a bracket glued to the mark misses its space too, except in an address or a time
+    expect(texts.filter(text => / [:;!?»]|[\p{L}\d)}][;!?»]|[\p{L}\d)}]:(?!\/\/|\d)|«[^\u00A0]/u.test(text))).toEqual([])
   })
 
   it('compile every message in each language without syntax errors', () => {
