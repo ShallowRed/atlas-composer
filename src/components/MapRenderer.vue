@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import Alert from '@/components/ui/primitives/Alert.vue'
 import { useClipExtentEditor } from '@/composables/useClipExtentEditor'
 import { useErrorMessage } from '@/composables/useErrorMessage'
+import { useInsetTracing } from '@/composables/useInsetTracing'
 import { useMapRender } from '@/composables/useMapRender'
 import { useMapWatchers } from '@/composables/useMapWatchers'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
@@ -47,6 +48,11 @@ let renderDebounceTimer: ReturnType<typeof setTimeout> | null = null
 
 const cartographer = computed(() => geoDataStore.cartographer)
 
+const { isTracing, startTracing, drawDraft } = useInsetTracing({ container: mapContainer, composite: () => cartographer.value?.customComposite })
+
+// The frames take the pointer, except while the person traces an inset over them
+const takesFrames = computed(() => isEditable.value && !isTracing.value)
+
 const {
   isDragging: _isDragging,
   moveLabel,
@@ -56,14 +62,14 @@ const {
   territoryUnderPointer,
   moveBy,
   cleanup: cleanupTerritoryCursor,
-} = useTerritoryCursor({ container: mapContainer, editable: isEditable })
+} = useTerritoryCursor({ container: mapContainer, editable: takesFrames })
 
 const {
   renderSelection,
   isDraggingCorner,
   dragCursor,
   cleanup: cleanupClipExtentEditor,
-} = useClipExtentEditor({ container: mapContainer, size, moveLabel, editable: isEditable })
+} = useClipExtentEditor({ container: mapContainer, size, moveLabel, editable: takesFrames })
 
 const { isSliderActive } = useSliderState()
 
@@ -77,6 +83,9 @@ const hidesOutlines = computed(() => !uiStore.drawsOutlines && !basemapLoading.v
 const cursorStyle = computed(() => {
   if (!isEditable.value) {
     return undefined
+  }
+  if (isTracing.value) {
+    return 'crosshair'
   }
   if (_isDragging.value) {
     return 'grabbing'
@@ -217,7 +226,7 @@ async function renderMap() {
     applyBasemap(svg)
 
     const customComposite = cartographer.value?.customComposite
-    if (isEditable.value && customComposite) {
+    if (takesFrames.value && customComposite) {
       createBorderZoneOverlays(svg, customComposite)
     }
     else {
@@ -226,6 +235,7 @@ async function renderMap() {
 
     applyOverlays(svg)
     renderSelection(svg)
+    drawDraft(svg)
     hasRendered.value = true
   }
   catch (err) {
@@ -255,7 +265,7 @@ function redrawSelection() {
 
 watch(selectedTerritory, redrawSelection)
 
-watch(isEditable, (editable) => {
+watch(takesFrames, (editable) => {
   const svg = mapContainer.value?.querySelector('svg')
   if (!editable) {
     cleanupTerritoryCursor()
@@ -285,6 +295,10 @@ watch(moveLabel, (label) => {
 // Runs in the capture phase, before the gestures of the frames and of the handles
 function selectTerritoryUnderPointer(event: PointerEvent) {
   if (!isEditable.value) {
+    return
+  }
+  if (isTracing.value) {
+    startTracing(event)
     return
   }
   const target = event.target as Element
@@ -342,7 +356,7 @@ function handleKeydown(event: KeyboardEvent) {
       :style="{
         display: 'flex',
         cursor: cursorStyle,
-        touchAction: isEditable && selectedTerritory ? 'none' : undefined,
+        touchAction: isEditable && (selectedTerritory || isTracing) ? 'none' : undefined,
       }"
       :tabindex="isEditable ? 0 : undefined"
       :role="mapRole"

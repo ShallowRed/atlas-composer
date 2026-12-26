@@ -26,6 +26,11 @@ export const useUIStore = defineStore('ui', () => {
 
   const hoveredTerritoryCode = ref<TerritoryCode | null>(null)
 
+  // The map waits for the rectangle of an inset
+  const isTracingInset = ref(false)
+  // The zone traced on the map, whose name the person can write at once
+  const namedZoneCode = ref<TerritoryCode | null>(null)
+
   const toasts = ref<ToastMessage[]>([])
   let toastIdCounter = 0
 
@@ -37,6 +42,15 @@ export const useUIStore = defineStore('ui', () => {
     if (code === undefined || hoveredTerritoryCode.value === code) {
       hoveredTerritoryCode.value = null
     }
+  }
+
+  function startTracingInset() {
+    isTracingInset.value = true
+    namedZoneCode.value = null
+  }
+
+  function stopTracingInset() {
+    isTracingInset.value = false
   }
 
   function showToast(
@@ -81,10 +95,14 @@ export const useUIStore = defineStore('ui', () => {
     fillTerritories,
     drawsOutlines,
     hoveredTerritoryCode,
+    isTracingInset,
+    namedZoneCode,
     toasts,
 
     setHoveredTerritory,
     clearHoveredTerritory,
+    startTracingInset,
+    stopTracingInset,
     showToast,
     showErrorToast,
     dismissToast,

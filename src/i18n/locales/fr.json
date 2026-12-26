@@ -590,6 +590,10 @@
       "east": "E",
       "west": "O"
     },
+    "inset": {
+      "add": "Ajouter un encart zoomé",
+      "outsideMap": "Ce rectangle ne contient aucune partie de la carte à agrandir."
+    },
     "drawing": {
       "label": "Carte du monde où tracer une zone. Flèches\u00a0: déplacer la carte. + et -\u00a0: zoomer.",
       "tools": "Outil",
