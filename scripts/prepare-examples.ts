@@ -28,8 +28,8 @@ import { geoArea } from 'd3-geo'
 import { quantize } from 'topojson-client'
 import { topology } from 'topojson-server'
 import { presimplify, quantile, simplify } from 'topojson-simplify'
-import { EARTH_RADIUS_KM } from '#scripts/geodata/polygons'
 import { logger } from '#scripts/utils/logger'
+import { EARTH_RADIUS_KM } from '../packages/preset-library/src/polygons.js'
 
 interface Feature {
   type: 'Feature'

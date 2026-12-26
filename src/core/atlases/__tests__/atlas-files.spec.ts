@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { boundsFromArray, isPointInBounds } from '@atlas-composer/projection-core'
 import { describe, expect, it } from 'vitest'
 import atlasRegistry from '#configs/atlas-registry.json'
+import unBorders from '#configs/un-borders.json'
 import { readAtlasContours } from '@/__tests__/test-utils'
 
 const ATLAS_DIR = 'configs/atlases'
@@ -53,10 +54,29 @@ describe('atlas files', () => {
     expect(collections.flatMap(collection => collection.territories).sort()).toEqual(territories.map(({ code }) => code).sort())
   })
 
-  it('japan gathers the territories claimed by several states in one group of the editor', () => {
-    const { territories, territoryCollections } = atlases.find(atlas => atlas.id === 'japan')!
-    const group = territoryCollections!.claims!.collections.find(({ id }) => id === 'claimed')!
+  it.each([['japan', 'claims'], ['africa-claimed', 'subregions']])('%s gathers the territories claimed by several governments in one group of the editor', (id, setId) => {
+    const { territories, territoryCollections } = atlases.find(atlas => atlas.id === id)!
+    const group = territoryCollections![setId]!.collections.find(({ id }) => id === 'claimed')!
 
-    expect(territories.filter(({ claimed }) => claimed).map(({ code }) => code)).toEqual(group.territories)
+    expect(territories.filter(({ claimed }) => claimed).map(({ code }) => code).sort()).toEqual([...group.territories].sort())
+  })
+
+  it('africa-claimed has the countries and the layout of africa, and the lines of the maps of the United Nations', () => {
+    const [africa, claimed] = ['africa', 'africa-claimed'].map(id => atlases.find(atlas => atlas.id === id)!) as [typeof atlases[number], typeof atlases[number]]
+    const countries = claimed.territories.filter(({ id }) => !id.includes('-')).map(({ claimed, extraction, ...country }) => country)
+    const preset = (id: string) => JSON.parse(readFileSync(`configs/presets/${id}/${id}-adjusted.json`, 'utf8'))
+    // The notes on the projection, on the area of Las Anod and on the islands and territories left out
+    const sharedNotes = (id: string) => (atlasRegistry as AtlasRegistry).atlases.find(atlas => atlas.id === id)!.presets![0]!.notes!.filter(({ en }) => /^(?:The projection|Natural Earth draws the area of Las Anod|Rodrigues|Without the territories)/.test(en))
+    const unLines = new Map(unBorders.features.map(({ properties: { country, inside }, geometry }) => [JSON.stringify([country, inside]), geometry.coordinates]))
+    const cuts = claimed.territories.flatMap(({ code, extraction }) => (extraction?.cutFrom ?? []).map(cut => ({ code, ...cut })))
+    const onUnLine = cuts.filter(({ country, inside, resolutions }) => unLines.has(JSON.stringify([country, inside])) && resolutions.includes('50m'))
+
+    expect(countries).toEqual(africa.territories)
+    expect(sharedNotes('africa-claimed')).toEqual(sharedNotes('africa'))
+    expect({ ...preset('africa-claimed'), metadata: undefined }).toEqual({ ...preset('africa'), metadata: undefined })
+    expect(onUnLine.map(({ code }) => code).sort()).toEqual(['EH', 'XD-ABY', 'XD-HAL', 'XD-ILE'])
+    for (const { country, inside, line } of onUnLine) {
+      expect(line).toEqual(unLines.get(JSON.stringify([country, inside])))
+    }
   })
 })

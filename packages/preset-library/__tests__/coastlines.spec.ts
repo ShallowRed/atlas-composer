@@ -1,4 +1,4 @@
-import type { AreaGeometry, AtlasTerritoriesInput, FeatureInput, MultiPolygonGeometry, Position, Ring } from '../src'
+import type { AreaGeometry, AtlasTerritoriesInput, FeatureInput, MultiPolygonGeometry, Ring } from '../src'
 import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { geoContains } from 'd3-geo'
@@ -6,6 +6,7 @@ import { feature } from 'topojson-client'
 import { describe, expect, it } from 'vitest'
 import { buildTerritories, createNaturalEarthSource } from '../src'
 import { hasArea, rewindToD3 } from '../src/rewind'
+import { crossingOf } from './rings'
 
 interface Coast extends FeatureInput {
   properties: { code: string, sources: string[] }
@@ -94,26 +95,6 @@ describe('configs/coastlines.json', () => {
     }
   // Each case builds its atlas twice at 10m, which takes 2.5 s in the CI for the United States
   }, 20_000)
-
-  // The ends of two segments of the ring that cross or touch, except those along the antimeridian, where d3-geo joins the halves of an island
-  function crossingOf(ring: Ring): Position[] | undefined {
-    const side = ([ax, ay]: Position, [bx, by]: Position, [cx, cy]: Position) => Math.sign((bx! - ax!) * (cy! - ay!) - (by! - ay!) * (cx! - ax!))
-    const last = ring.length - 2
-    const segments = ring.slice(1)
-      .map((end, index) => ({ index, a: ring[index]!, b: end }))
-      .filter(({ a, b }) => Math.abs(a[0]!) !== 180 || a[0] !== b[0])
-    for (const [position, { index, a, b }] of segments.entries()) {
-      const crossed = segments.slice(position + 1).find(({ index: other, a: c, b: d }) =>
-        other > index + 1 && !(index === 0 && other === last)
-        && Math.max(a[0]!, b[0]!) >= Math.min(c[0]!, d[0]!) && Math.max(c[0]!, d[0]!) >= Math.min(a[0]!, b[0]!)
-        && Math.max(a[1]!, b[1]!) >= Math.min(c[1]!, d[1]!) && Math.max(c[1]!, d[1]!) >= Math.min(a[1]!, b[1]!)
-        && side(a, b, c) * side(a, b, d) <= 0 && side(c, d, a) * side(c, d, b) <= 0)
-      if (crossed) {
-        return [a, b, crossed.a, crossed.b]
-      }
-    }
-    return undefined
-  }
 
   // Natural Earth draws the atoll of Vanavana as a sliver, which the grid of its topology crosses
   const crossedRings: Record<string, number> = { 'FR-PF': 1 }

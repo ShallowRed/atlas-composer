@@ -1,5 +1,17 @@
 # @atlas-composer/preset-library
 
+## 4.5.0
+
+### Minor Changes
+
+- [#269](https://github.com/ShallowRed/atlas-composer/pull/269) [`070436a`](https://github.com/ShallowRed/atlas-composer/commit/070436aaa0e902c4edd72cb385718ae1892aab76) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Add the `africa` atlas: the 54 member states of the United Nations in Africa, Western Sahara (`EH`) and Somaliland (`SO-SL`), drawn with the borders of Natural Earth, with its preset `africa-adjusted`, whose five insets show Cabo Verde, São Tomé and Príncipe, Seychelles, the Comoros and Mauritius at 5 times the scale of the continent. São Tomé and Príncipe (`ST`) has the coast of the USGS in the coastlines file.
+
+- [#269](https://github.com/ShallowRed/atlas-composer/pull/269) [`070436a`](https://github.com/ShallowRed/atlas-composer/commit/070436aaa0e902c4edd72cb385718ae1892aab76) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Add the `africa-claimed` atlas: the countries of `africa`, and five areas that several governments claim, each with `claimed` set to `true`: Western Sahara as the maps of the United Nations draw it (`EH`), Somaliland (`SO-SL`), the Halaib Triangle (`XD-HAL`), Abyei (`XD-ABY`) and the Ilemi Triangle (`XD-ILE`). Its preset `africa-claimed-adjusted` has the layout of `africa-adjusted`. At `110m`, the countries keep the areas that a line separates.
+
+- [#269](https://github.com/ShallowRed/atlas-composer/pull/269) [`070436a`](https://github.com/ShallowRed/atlas-composer/commit/070436aaa0e902c4edd72cb385718ae1892aab76) Thanks [@ShallowRed](https://github.com/ShallowRed)! - `buildTerritories` gives a territory the areas that a line separates from countries of the atlas, with the optional `extraction.cutFrom` of the atlas configurations. `TerritoryBuildError` names in `issues.failedCuts` the territories whose line does not cut its country.
+
+- [#262](https://github.com/ShallowRed/atlas-composer/pull/262) [`45565c4`](https://github.com/ShallowRed/atlas-composer/commit/45565c418339b8f2678bfa2171fca9a1278994c6) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Add the `equatorial-guinea` atlas: the mainland (`GQ-MAIN`), Bioko (`GQ-BI`) and Annobón (`GQ-AN`, which Natural Earth draws at 10m only), with its presets `equatorial-guinea-adjusted`, in the layout of `geoMercatorEquatorialGuinea` from d3-composite-projections, and `equatorial-guinea-equal`, at one scale. Bioko (`GQ-BI`) and Annobón (`GQ-AN`) have the coast of the USGS in the coastlines file.
+
 ## 4.4.1
 
 ### Patch Changes

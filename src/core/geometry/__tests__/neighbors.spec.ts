@@ -6,7 +6,7 @@ import { islandsOfNeighbors, neighborCountries, parentCountryId, withoutIslands 
 interface AtlasTerritory {
   id: string
   code: string
-  extraction?: { extractFrom?: string, duplicateFrom?: string }
+  extraction?: { extractFrom?: string, duplicateFrom?: string, cutFrom?: { country: string }[] }
 }
 
 const ATLAS_IDS = atlasRegistry.atlases.map(atlas => atlas.id).filter(id => id !== 'world')
@@ -26,7 +26,9 @@ describe('neighborCountries', () => {
     const neighbors = new Set(neighborIds(atlasId))
 
     for (const territory of territories) {
-      const source = territory.extraction?.extractFrom ?? territory.extraction?.duplicateFrom ?? territory.id
+      const { extractFrom, duplicateFrom, cutFrom } = territory.extraction ?? {}
+      const cutCountry = territory.id.includes('-') ? cutFrom?.[0]?.country : undefined
+      const source = extractFrom ?? duplicateFrom ?? cutCountry ?? territory.id
       const parent = parentCountryId(territory.id)
       expect(parent, territory.code).toBe(source.padStart(3, '0'))
       expect(worldIds.has(parent), territory.code).toBe(true)

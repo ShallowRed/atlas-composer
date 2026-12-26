@@ -13,6 +13,7 @@ export type {
   AtlasTerritoriesInput,
   BuiltTerritories,
   ByCodeSource,
+  CutInput,
   FeatureInput,
   FeaturesInput,
   I18NInput,
