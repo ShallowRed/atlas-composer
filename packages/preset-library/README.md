@@ -80,11 +80,12 @@ Extraction and matching rules:
 - In that nearest-vertex fallback, any polygon farther than 50 km from its nearest `50m` polygon and outside its territory's `bounds` (for example a `10m`-only islet) is dropped and listed in `leftOutPolygons`. Territories without polygon at the chosen resolution are omitted and listed in `emptyTerritories`: at `50m`, those without `polygonIndices` whose islands exist at `10m` only; at `110m`, most islands.
 - `createNaturalEarthSource(features, resolution, features50m, coastlines)` takes finer coasts that replace the geometry of the territories whose code they hold ([Coasts of the islands](#coasts-of-the-islands)).
 - When `extractFrom` names a country that is not a territory of the atlas, the collection takes only the polygons that the rules extract from it.
+- An area that a line separates from countries of the atlas (`extraction.cutFrom`) is a territory at the resolutions that its lines name. At the others, the countries keep it, and `emptyTerritories` lists it when Natural Earth draws nothing else for it.
 - A territory that several states claim has `properties.claimed` set to `true`.
 - An atlas can hold territories that a preset does not place. Before drawing a preset, keep the features whose `properties.code` is one of its territories.
 - A `{ kind: 'by-code', features }` source groups features by their `properties.code` (for example `FR-GF`).
 - Output rings use d3-geo winding (clockwise exterior rings); `rewindToRfc7946` converts planar geometries to RFC 7946 winding, and `hasArea` tells whether the exterior ring of a polygon has an area, which a ring of aligned points lacks.
-- `buildTerritories` throws `TerritoryBuildError` with `issues` covering missing or unknown codes, out-of-range indices, duplicated territories without source, antimeridian-crossing rings, `by-code` sources on all-country atlases and unsupported resolutions.
+- `buildTerritories` throws `TerritoryBuildError` with `issues` covering missing or unknown codes, out-of-range indices, duplicated territories without source, lines that do not cut their country, antimeridian-crossing rings, `by-code` sources on all-country atlases and unsupported resolutions.
 
 ### Coasts of the islands
 

@@ -226,6 +226,48 @@
             "duplicateFrom": {
               "type": "string",
               "description": "Id or code of the feature whose geometry this territory copies"
+            },
+            "cutFrom": {
+              "type": "array",
+              "description": "Areas that this territory takes from countries of the atlas, each separated by a line. A territory whose ID is also a country of Natural Earth adds them to it",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["country", "inside", "line", "resolutions"],
+                "properties": {
+                  "country": {
+                    "type": "string",
+                    "description": "Natural Earth ID of the country that the line cuts, which is a territory of the atlas"
+                  },
+                  "inside": {
+                    "type": "array",
+                    "description": "[longitude, latitude] of a place of the area, which tells its side of the line",
+                    "items": { "type": "number", "minimum": -180, "maximum": 180 },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "line": {
+                    "type": "array",
+                    "description": "Line inside the country, whose ends are less than 3 km away from its border",
+                    "items": {
+                      "type": "array",
+                      "description": "[longitude, latitude]",
+                      "items": { "type": "number", "minimum": -180, "maximum": 180 },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "minItems": 2
+                  },
+                  "resolutions": {
+                    "type": "array",
+                    "description": "Resolutions of Natural Earth whose borders the line fits. At another one, the country keeps the area",
+                    "items": { "enum": ["10m", "50m"] },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                },
+                "additionalProperties": false
+              }
             }
           }
         }

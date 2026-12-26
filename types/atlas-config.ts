@@ -172,5 +172,62 @@ export interface JSONTerritoryConfig {
      * Id or code of the feature whose geometry this territory copies
      */
     duplicateFrom?: string;
+    /**
+     * Areas that this territory takes from countries of the atlas, each separated by a line. A territory whose ID is also a country of Natural Earth adds them to it
+     *
+     * @minItems 1
+     */
+    cutFrom?: [
+      {
+        /**
+         * Natural Earth ID of the country that the line cuts, which is a territory of the atlas
+         */
+        country: string;
+        /**
+         * [longitude, latitude] of a place of the area, which tells its side of the line
+         *
+         * @minItems 2
+         * @maxItems 2
+         */
+        inside: [number, number];
+        /**
+         * Line inside the country, whose ends are less than 3 km away from its border
+         *
+         * @minItems 2
+         */
+        line: [[number, number], [number, number], ...[number, number][]];
+        /**
+         * Resolutions of Natural Earth whose borders the line fits. At another one, the country keeps the area
+         *
+         * @minItems 1
+         */
+        resolutions: ["10m" | "50m", ...("10m" | "50m")[]];
+      },
+      ...{
+        /**
+         * Natural Earth ID of the country that the line cuts, which is a territory of the atlas
+         */
+        country: string;
+        /**
+         * [longitude, latitude] of a place of the area, which tells its side of the line
+         *
+         * @minItems 2
+         * @maxItems 2
+         */
+        inside: [number, number];
+        /**
+         * Line inside the country, whose ends are less than 3 km away from its border
+         *
+         * @minItems 2
+         */
+        line: [[number, number], [number, number], ...[number, number][]];
+        /**
+         * Resolutions of Natural Earth whose borders the line fits. At another one, the country keeps the area
+         *
+         * @minItems 1
+         */
+        resolutions: ["10m" | "50m", ...("10m" | "50m")[]];
+      }[]
+    ];
   };
 }
