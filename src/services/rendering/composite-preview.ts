@@ -65,6 +65,8 @@ export function renderCompositePreview(
       graticuleByLevel.set(level.level, graticuleGeometry)
     }
 
+    // A preset can place the edge of a frame outside the canvas, and the svg of a map shows its overflow
+    group.projection.clipExtent?.(group.extent)
     const path = geoPath(group.projection)
     const graticulePath = path(graticuleGeometry) ?? ''
     const contours = group.codes.flatMap(code => featuresByFrame.get(code) ?? [])

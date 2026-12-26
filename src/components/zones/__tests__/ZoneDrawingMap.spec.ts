@@ -83,6 +83,22 @@ describe('zoneDrawingMap', () => {
     expect(wrapper.emitted('draw')).toHaveLength(1)
   })
 
+  it('shows the rectangle and the bounds of a drag from 4 px, the distance that creates a zone', async () => {
+    await openAtlas()
+    const wrapper = await mountMap()
+    const svg = wrapper.find('svg').element
+    const isShown = () => ['rect[stroke-dasharray]', '[data-draft-bounds]'].map(selector => wrapper.find(selector).exists())
+
+    svg.dispatchEvent(pointer('pointerdown', 400, 200))
+    svg.dispatchEvent(pointer('pointermove', 402, 203))
+    await nextTick()
+    expect(isShown()).toEqual([false, false])
+
+    svg.dispatchEvent(pointer('pointermove', 403, 203))
+    await nextTick()
+    expect(isShown()).toEqual([true, true])
+  })
+
   it('draws two rectangles for an entry whose box crosses the antimeridian', async () => {
     const code = 'FJ' as TerritoryCode
     useCompositionEntriesStore().setEntries([{ code, name: 'Fiji', bounds: [[177, -21], [-178, -12]] }])

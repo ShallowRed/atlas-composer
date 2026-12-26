@@ -167,11 +167,20 @@
   max-width: var(--breakpoint-2xl);
 }
 
-/* A short text laid over the lower left of a map. In portrait below lg, its width leaves room for a small button and its margins, because MapView puts the history buttons in the lower right corner */
 @utility page-map {
   @apply block h-auto max-h-[80svh] w-full;
 }
 
+/* The border of a frame on the maps of the pages, drawn above the backgrounds. Its svg shows its overflow, so that a line on the edge of the canvas keeps its full width */
+@utility map-frame {
+  fill: none;
+  stroke: color-mix(in oklch, var(--color-base-content) 22%, var(--color-base-100));
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* A short text laid over the lower left of a map. In portrait below lg, its width leaves room for a small button and its margins, because MapView puts the history buttons in the lower right corner */
 @utility map-note {
   @apply pointer-events-none absolute rounded-field bg-base-100/80 px-1.5 text-xs max-lg:portrait:max-w-[calc(100%-(--spacing(13)))];
 }

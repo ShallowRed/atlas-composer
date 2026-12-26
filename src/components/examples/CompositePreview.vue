@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CompositePreviewFrame, CompositePreviewScene } from '@/core/frames'
-import { useId } from 'vue'
+import { computed, shallowRef, useId } from 'vue'
 
 const props = defineProps<{
   scene: CompositePreviewScene
@@ -13,6 +13,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   select: [code: string]
 }>()
+
+const BORDER_STATES = ['', 'is-hovered', 'is-selected', 'is-focused'] as const
 
 const clipPrefix = useId()
 
@@ -42,6 +44,25 @@ function isSelected(frame: CompositePreviewFrame): boolean {
   return Boolean(props.selectedCode && frame.codes.includes(props.selectedCode))
 }
 
+const hovered = shallowRef<CompositePreviewFrame | null>(null)
+const focused = shallowRef<CompositePreviewFrame | null>(null)
+
+function borderState(frame: CompositePreviewFrame): typeof BORDER_STATES[number] {
+  if (focused.value === frame) {
+    return 'is-focused'
+  }
+  return isSelected(frame) ? 'is-selected' : hovered.value === frame ? 'is-hovered' : ''
+}
+
+// Neighbors share an edge: their borders go above the background of every frame, and the active ones last
+const borders = computed(() => props.scene.frames
+  .map(frame => ({ frame, state: borderState(frame) }))
+  .sort((a, b) => BORDER_STATES.indexOf(a.state) - BORDER_STATES.indexOf(b.state)))
+
+function focusFrame(event: Event, frame: CompositePreviewFrame) {
+  focused.value = (event.currentTarget as Element).matches(':focus-visible') ? frame : null
+}
+
 function selectFrame(frame: CompositePreviewFrame) {
   const codes = selectableIn(frame)
   if (codes.length === 0) {
@@ -58,7 +79,7 @@ function selectFrame(frame: CompositePreviewFrame) {
 <template>
   <svg
     :viewBox="`0 0 ${scene.width} ${scene.height}`"
-    class="page-map"
+    class="page-map overflow-visible"
     :role="selectableCodes ? 'group' : 'img'"
     :aria-label="label"
   >
@@ -88,6 +109,11 @@ function selectFrame(frame: CompositePreviewFrame) {
       :role="isInteractive(frame) ? 'button' : undefined"
       :aria-pressed="isInteractive(frame) ? isSelected(frame) : undefined"
       :aria-label="isInteractive(frame) ? frame.title : undefined"
+      @pointerenter="hovered = isInteractive(frame) ? frame : null"
+      @pointerleave="hovered = null"
+      @focus="focusFrame($event, frame)"
+      @keyup="focusFrame($event, frame)"
+      @blur="focused = null"
       @click="isInteractive(frame) && selectFrame(frame)"
       @keydown.enter.prevent="isInteractive(frame) && selectFrame(frame)"
       @keydown.space.prevent="isInteractive(frame) && selectFrame(frame)"
@@ -120,13 +146,6 @@ function selectFrame(frame: CompositePreviewFrame) {
         :d="frame.antimeridianPath"
         class="antimeridian"
       />
-      <rect
-        :x="frame.x"
-        :y="frame.y"
-        :width="frame.width"
-        :height="frame.height"
-        class="frame-border"
-      />
       <g
         v-if="showTitle(frame)"
         :clip-path="`url(#${clipPrefix}-${index})`"
@@ -147,6 +166,17 @@ function selectFrame(frame: CompositePreviewFrame) {
         </text>
       </g>
     </g>
+
+    <rect
+      v-for="{ frame, state } in borders"
+      :key="frame.codes.join(',')"
+      :x="frame.x"
+      :y="frame.y"
+      :width="frame.width"
+      :height="frame.height"
+      class="map-frame"
+      :class="state"
+    />
 
     <g
       v-if="sampleMarker"
@@ -182,26 +212,27 @@ function selectFrame(frame: CompositePreviewFrame) {
   fill: color-mix(in srgb, var(--color-primary) 5%, var(--color-base-100));
 }
 
-.frame-interactive:not(.frame-selected):hover .frame-border {
-  stroke: color-mix(in srgb, var(--color-primary) 55%, var(--color-base-100));
-}
-
-.frame-interactive:focus-visible {
+/* Chromium outlines a focused element of an svg after a click too: the border shows the focus */
+.frame-interactive:focus {
   outline: none;
-}
-
-.frame-interactive:focus-visible .frame-border {
-  stroke: var(--color-primary);
-  stroke-width: 2;
 }
 
 .frame-selected .frame-bg {
   fill: color-mix(in srgb, var(--color-primary) 7%, var(--color-base-100));
 }
 
-.frame-selected .frame-border {
+.map-frame.is-hovered {
+  stroke: color-mix(in srgb, var(--color-primary) 55%, var(--color-base-100));
+}
+
+.map-frame.is-selected {
   stroke: var(--color-primary);
   stroke-width: 1.75;
+}
+
+.map-frame.is-focused {
+  stroke: var(--color-primary);
+  stroke-width: 3;
 }
 
 .graticule {
@@ -230,13 +261,6 @@ function selectFrame(frame: CompositePreviewFrame) {
   stroke-dasharray: 4 3;
   stroke-width: 1;
   opacity: 0.65;
-  vector-effect: non-scaling-stroke;
-}
-
-.frame-border {
-  fill: none;
-  stroke: color-mix(in oklch, var(--color-base-content) 22%, var(--color-base-100));
-  stroke-width: 0.85;
   vector-effect: non-scaling-stroke;
 }
 
