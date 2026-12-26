@@ -1,4 +1,4 @@
-import type { Position, Ring } from '../../packages/preset-library/src/rewind.js'
+import type { Position, Ring } from './rewind.js'
 import { geoContains, geoDistance } from 'd3-geo'
 
 export const EARTH_RADIUS_KM = 6371

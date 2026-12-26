@@ -1,7 +1,7 @@
 {
   "name": "@atlas-composer/projection-loader",
   "type": "module",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "description": "Runtime loader for Atlas Composer composite map projections, with schema validation and PROJ pipeline export",
   "author": "Lucas Poulain (ShallowRed)",
   "license": "MIT",

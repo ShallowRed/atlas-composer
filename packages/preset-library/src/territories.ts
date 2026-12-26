@@ -1,6 +1,7 @@
 import type { AreaGeometry, Ring } from './rewind.js'
 import { boundsFromArray, isPointInBounds } from '@atlas-composer/projection-core'
 import { geoCentroid, geoContains, geoDistance } from 'd3-geo'
+import { cut, CutError, geometriesByOwner, partsOf } from './cut-lines.js'
 import { crossesAntimeridian, hasArea, polygonsOf, rewindToD3, withoutFlatPolygons } from './rewind.js'
 
 export type { AreaGeometry, MultiPolygonGeometry, PolygonGeometry, Position, Ring } from './rewind.js'
@@ -20,6 +21,16 @@ export type FeaturesInput = { features: ReadonlyArray<FeatureInput> } | FeatureI
 
 export type I18NInput = string | { readonly en: string, readonly [locale: string]: string | undefined }
 
+/** An area that a line separates from a country, at the resolutions of Natural Earth whose borders the line fits */
+export interface CutInput {
+  /** Natural Earth id of the country, which is a territory of the atlas */
+  country: string
+  /** A place of the area, which tells its side of the line */
+  inside: ReadonlyArray<number>
+  line: ReadonlyArray<ReadonlyArray<number>>
+  resolutions: ReadonlyArray<string>
+}
+
 /** The territories of an atlas configuration, such as `@atlas-composer/preset-library/atlases/france` */
 export interface TerritoryInput {
   id: string
@@ -32,6 +43,7 @@ export interface TerritoryInput {
     extractFrom?: string
     polygonIndices?: ReadonlyArray<number>
     duplicateFrom?: string
+    cutFrom?: ReadonlyArray<CutInput>
   }
 }
 
@@ -73,7 +85,7 @@ export interface TerritoryFeature {
     code: string
     name: string
     iso: string
-    /** Present when several states claim the territory */
+    /** Present when several governments claim the territory */
     claimed?: true
   }
   geometry: AreaGeometry
@@ -91,7 +103,10 @@ export interface BuiltTerritories {
   skippedFeatures: string[]
   /** Polygons without counterpart in the 50m topology, farther than 50 km from it and outside the bounds of their territory */
   leftOutPolygons: LeftOutPolygon[]
-  /** Codes of the territories without polygon at 50m, such as islands that Natural Earth draws at 10m only, and at 110m, which leaves out most islands */
+  /**
+   * Codes of the territories without polygon: at 50m, such as islands that Natural Earth draws at 10m only, at 110m, which
+   * leaves out most islands, and at a resolution that no line of the territory names
+   */
   emptyTerritories: string[]
 }
 
@@ -101,6 +116,8 @@ export interface TerritoryBuildIssues {
   outOfRangeIndices?: Array<{ code: string, index: number }>
   antimeridianRings?: string[]
   missingDuplicateSources?: string[]
+  /** Codes of the territories with a line that does not cut its country */
+  failedCuts?: string[]
   byCodeOnWildcard?: true
   unsupportedResolution?: string
 }
@@ -238,18 +255,29 @@ interface AssignedPolygon {
   code: string | undefined
 }
 
-// The territories that a resolution may draw no polygon of: none at 10m, those without polygonIndices and their copies at
-// 50m, whose polygons the indices name, and any of them at 110m, which leaves out most islands and whole countries, such as Malta
+// An area without a country of its own has a composed id, such as 404-ILE
+function isCountryId(id: string): boolean {
+  return /^\d+$/.test(id)
+}
+
+function cutsAt(territory: TerritoryInput, resolution: NaturalEarthResolution): CutInput[] {
+  return (territory.extraction?.cutFrom ?? []).filter(({ resolutions }) => resolutions.includes(resolution))
+}
+
+// The territories that a resolution may draw no polygon of: at every resolution, the areas whose lines fit the borders of the
+// others and that are no country of Natural Earth; at 50m, those without polygonIndices, whose polygons the indices name, and
+// their copies; at 110m, which leaves out most islands and whole countries, such as Malta, any of them
 function territoriesMaybeEmpty(territories: ReadonlyArray<TerritoryInput>, resolution: NaturalEarthResolution): ReadonlyArray<TerritoryInput> {
+  const uncut = territories.filter(territory => territory.extraction?.cutFrom && !isCountryId(territory.id) && cutsAt(territory, resolution).length === 0)
   if (resolution === FINEST_RESOLUTION) {
-    return []
+    return uncut
   }
   if (resolution !== RULES_RESOLUTION) {
     return territories
   }
   const extracted = withoutPolygonIndices(territories)
   const copies = territories.filter(({ extraction }) => extracted.some(({ id, code }) => id === extraction?.duplicateFrom || code === extraction?.duplicateFrom))
-  return [...extracted, ...copies]
+  return [...uncut, ...extracted, ...copies]
 }
 
 function withoutPolygonIndices(rules: ReadonlyArray<TerritoryInput>): TerritoryInput[] {
@@ -347,6 +375,40 @@ function polygonsByCode(features: SourceFeature[]): Map<string, Ring[][]> {
   return polygons
 }
 
+// Gives the territories the areas that their lines separate from the countries, without a border between the polygons of a same territory
+function applyCuts(territories: ReadonlyArray<TerritoryInput>, resolution: NaturalEarthResolution, built: Map<string, TerritoryFeature>, locale: string): void {
+  const cuts = territories.flatMap(territory => cutsAt(territory, resolution).map(input => ({ code: territory.code, ...input })))
+  if (cuts.length === 0) {
+    return
+  }
+  const pad = (id: string) => id.padStart(3, '0')
+  const parts = [...built].flatMap(([code, { geometry }]) => partsOf(code, rewindToD3(withoutFlatPolygons(geometry))))
+  const changed = new Set<string>()
+  const failures: Array<{ code: string, message: string }> = []
+
+  for (const { code, country, inside, line } of cuts) {
+    const host = territories.find(({ id }) => pad(id) === pad(country))?.code ?? country
+    try {
+      cut(parts, { id: code, country: host, inside: [...inside], line: line.map(point => [...point]) }, code)
+    }
+    catch (error) {
+      if (!(error instanceof CutError)) {
+        throw error
+      }
+      failures.push({ code, message: error.message })
+    }
+    changed.add(host).add(code)
+  }
+  if (failures.length > 0) {
+    throw new TerritoryBuildError(failures.map(({ message }) => message).join('. '), { failedCuts: [...new Set(failures.map(({ code }) => code))] })
+  }
+
+  const byCode = new Map(territories.map(territory => [territory.code, territory]))
+  for (const [code, geometry] of geometriesByOwner(parts, changed)) {
+    built.set(code, territoryFeature(byCode.get(code)!, geometry, locale))
+  }
+}
+
 function buildFromNaturalEarth(
   territories: ReadonlyArray<TerritoryInput>,
   source: NaturalEarthSource,
@@ -419,6 +481,8 @@ function buildFromNaturalEarth(
       result.set(territory.code, territoryFeature(territory, { type: 'MultiPolygon', coordinates }, locale))
     }
   }
+
+  applyCuts(territories, source.resolution, result, locale)
 
   const missingDuplicateSources: string[] = []
   for (const territory of territories) {
