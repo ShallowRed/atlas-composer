@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import DistanceMap from '@/components/atlases/DistanceMap.vue'
 import { useMeasureFormat } from '@/composables/useMeasureFormat'
 import { distanceKm } from '@/core/measures'
-import { canvasBearing, compassPoint, initialBearing } from '@/core/measures/directions'
+import { canvasBearing, compassPoint, drawnPlaces, initialBearing } from '@/core/measures/directions'
 
 const props = defineProps<{
   territories: readonly TerritoryMeasure[]
@@ -23,8 +23,8 @@ const rows = computed(() => props.territories
   .map((territory) => {
     const km = distanceKm(props.reference.centroid, territory.centroid)
     const real = initialBearing(props.reference.centroid, territory.centroid)
-    const [from, to] = [props.reference.frames[0]?.anchor, territory.frames[0]?.anchor]
-    const drawn = from && to ? canvasBearing(from, to) : null
+    const places = drawnPlaces(props.reference, territory)
+    const drawn = places && canvasBearing(...places)
     return {
       code: territory.code,
       name: props.nameOf(territory.code),

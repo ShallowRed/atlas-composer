@@ -43,6 +43,7 @@ The app uses daisyUI 5 components first, then Tailwind utilities with daisyUI co
 - Inside a surface, blocks have no border or shadow except drop zones (`card card-dash`): field groups use `fieldset` with `fieldset-legend`, rows use `list` with `list-row`, and asides use `bg-base-200 rounded-box`. Overlays use `modal-box`, or `dropdown-content` with `shadow-sm`.
 - Editor steps use `tabs tabs-lift`; compact choices inside a surface use `tabs tabs-box tabs-sm`. Active navigation or list items are `menu` items with `aria-current` (styled in `src/styles.css`).
 - On/off settings use `toggle`, multi-select inputs use `checkbox`, default actions use `btn`, primary screen or dialog actions use `btn-primary`, stateful buttons use `btn` with `aria-pressed`, and cancellations or row actions use `btn-ghost`.
+- A title stays close to its text: `gap-1` between the title of a card and its description, `gap-2` between that title and a list or controls, `gap-3` under the title of a page, and the `description` prop of `PanelSection` in the editor panel.
 - State colors (`info`, `success`, `warning`, `error`) go on a background or an icon. Text on a light background keeps `text-base-content`, because these colors have a contrast below 3 there.
 
 ### Pages and addresses

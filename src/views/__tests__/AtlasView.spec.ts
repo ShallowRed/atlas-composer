@@ -112,6 +112,33 @@ describe('atlasView', () => {
     expect(compared()).not.toContain('Italy')
   })
 
+  it('lists and compares the territories of a zone that insets enlarge, each chosen by its inset or by its outline', async () => {
+    const wrapper = await mountAtlasPage('/atlas/pacific')
+    const row = (name: string) => wrapper.findAll('tbody tr').find(({ element }) => element.textContent!.trim().startsWith(name))!
+
+    expect(wrapper.find('details').exists()).toBe(false)
+    expect(wrapper.findAll('h3').map(title => title.text())).toContain('States in free association')
+    const names = wrapper.findAll('tbody th').map(name => name.text())
+    expect(names).toEqual(expect.arrayContaining(['Vanuatu', 'Guam', 'French Polynesia']))
+    expect(new Set(names).size).toBe(names.length)
+    expect(wrapper.findAll('section li button').map(button => button.text()).find(text => text.startsWith('×'))).toBe('×14.3 and ×1Palau')
+    expect(row('Guam').text()).toMatch(/north.*above/s)
+
+    // The outline is the one of the islands that the inset enlarges
+    const { territories } = measureTerritories(readCompositeSources().find(({ presetId }) => presetId === 'pacific-adjusted')!.config, readAtlasContours('pacific'))
+    await chooseInList(wrapper, 'French Polynesia')
+    expect(wrapper.get('.true-outline').attributes('d')!.match(/M/g)).toHaveLength(territories.find(({ code }) => code === 'FR-PF')!.frames[0]!.part!.length)
+
+    await wrapper.findAll('svg [role=button]').find(frame => frame.text().includes('Guam'))!.trigger('click')
+    expect(factsOf(wrapper)).toMatch(/^Guam.*Scale×14\.3 and ×1/)
+    expect(wrapper.get('.gathered.is-selected').text()).toBe('Guam')
+    expect(wrapper.findAll('.frame-selected')).toHaveLength(1)
+
+    await wrapper.findAll('.gathered').find(path => path.text() === 'Vanuatu')!.trigger('click')
+    expect(factsOf(wrapper)).toMatch(/^Vanuatu.*Scale×1Distance/)
+    expect(wrapper.find('.frame-selected').exists()).toBe(false)
+  })
+
   it('compares the territories with the chosen reference, which gives way on a map that leaves it out', async () => {
     const wrapper = await mountAtlasPage('/atlas/france?preset=france-inhabited-adjusted')
     const reference = wrapper.get('select')

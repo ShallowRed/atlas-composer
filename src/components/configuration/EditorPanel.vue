@@ -79,10 +79,10 @@ defineExpose({ focusTitle: () => card.value?.focusTitle() })
       </template>
 
       <template v-else>
-        <PanelSection :title="t('steps.export.file')">
-          <p class="text-xs text-base-content/70">
-            {{ t('steps.export.fileHint') }}
-          </p>
+        <PanelSection
+          :title="t('steps.export.file')"
+          :description="t('steps.export.fileHint')"
+        >
           <button
             type="button"
             class="btn btn-primary btn-sm self-start"
@@ -96,22 +96,22 @@ defineExpose({ focusTitle: () => card.value?.focusTitle() })
           </button>
           <CompositeExportDialog v-model="showExport" />
         </PanelSection>
-        <PanelSection :title="t('steps.export.outlines')">
-          <p class="text-xs text-base-content/70">
-            {{ t('steps.export.outlinesHint') }}
-          </p>
+        <PanelSection
+          :title="t('steps.export.outlines')"
+          :description="t('steps.export.outlinesHint')"
+        >
           <GeoJsonExportButton />
         </PanelSection>
-        <PanelSection :title="t('steps.export.image')">
-          <p class="text-xs text-base-content/70">
-            {{ t('steps.export.imageHint') }}
-          </p>
+        <PanelSection
+          :title="t('steps.export.image')"
+          :description="t('steps.export.imageHint')"
+        >
           <ImageExportButtons />
         </PanelSection>
-        <PanelSection :title="t('steps.export.link')">
-          <p class="text-xs text-base-content/70">
-            {{ t('steps.export.linkHint') }}
-          </p>
+        <PanelSection
+          :title="t('steps.export.link')"
+          :description="t('steps.export.linkHint')"
+        >
           <ShareButton class="self-start" />
         </PanelSection>
       </template>

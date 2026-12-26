@@ -4,7 +4,8 @@ export function useMeasureFormat() {
   const { t, locale } = useI18n()
   const format = (value: number, options: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale.value, options).format(value)
 
-  const formatScale = (scale: number) => t('atlasPage.measures.scaleValue', { value: format(scale, { maximumFractionDigits: scale < 2 ? 2 : 1 }) })
+  const roundScale = (scale: number) => Number(scale.toFixed(scale < 2 ? 2 : 1))
+  const formatScale = (scale: number) => t('atlasPage.measures.scaleValue', { value: format(roundScale(scale), { maximumFractionDigits: 2 }) })
 
   function formatScales(scales: readonly number[]): string {
     const texts = [...new Set(scales.map(formatScale))]
@@ -17,5 +18,5 @@ export function useMeasureFormat() {
   const formatShare = (share: number) => format(share, { style: 'percent', maximumFractionDigits: 0 })
   const formatDistance = (km: number) => t('atlasPage.measures.distanceValue', { value: format(km, { maximumSignificantDigits: 2 }) })
 
-  return { formatScale, formatScales, formatArea, formatFactor, formatShare, formatDistance }
+  return { roundScale, formatScale, formatScales, formatArea, formatFactor, formatShare, formatDistance }
 }

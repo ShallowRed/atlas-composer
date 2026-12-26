@@ -78,6 +78,7 @@ onUnmounted(() => {
   <PanelSection
     ref="section"
     :title="t('zones.list.title')"
+    :description="zones.length === 0 ? t('zones.list.empty') : undefined"
   >
     <ul
       v-if="zones.length > 0"
@@ -121,12 +122,6 @@ onUnmounted(() => {
         </button>
       </li>
     </ul>
-    <p
-      v-else
-      class="text-xs text-base-content/70"
-    >
-      {{ t('zones.list.empty') }}
-    </p>
     <slot />
   </PanelSection>
 </template>

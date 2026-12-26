@@ -71,3 +71,9 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+---
+
+## Figtree
+
+The website serves this font, copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree), from the `@fontsource-variable/figtree` package, under the [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/).

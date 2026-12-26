@@ -187,42 +187,41 @@
   },
   "about": {
     "title": "About Atlas Composer",
-    "intro": "An interactive editor and five npm packages for designing, sharing and reusing JSON composite map projections.",
+    "intro": "A composite map shows distant territories together, each with its own projection, scale and position. Atlas Composer is a tool to compose these maps, then reuse them with your data.",
     "why": {
       "title": "Why this tool?",
-      "description": "Showing dispersed territories on one map (overseas departments, archipelagos, outermost regions or zoomed insets) often requires hand-placing insets or writing custom projection code. Atlas Composer separates layout from rendering: the editor exports a portable JSON configuration describing each territory's projection, scale and frame, which then feeds D3, Observable Plot, PROJ, QGIS or MapLibre."
+      "description": "Without a dedicated tool, each inset is placed by hand or by code written for a single map. The editor saves the composition in a JSON file that describes the projection, scale and frame of each territory. This file is then used to draw maps with D3 or Observable Plot, and to prepare data for QGIS or MapLibre."
     },
     "features": {
       "title": "Capabilities",
       "editor": {
         "title": "Step-by-step editor",
-        "description": "Start from a built-in atlas or trace custom zones in the free world, then adjust each territory's projection, scale, frame and basemap (relief, imagery or street map)."
+        "description": "Start from an atlas or trace your zones in the free world, then adjust the projection, scale and frame of each territory, and the basemap (relief, imagery or street map)."
       },
       "export": {
         "title": "JSON, GeoJSON, image and link export",
-        "description": "Export a validated, re-importable JSON v1.1 configuration, the placed outlines as GeoJSON, a shareable link, or a ready-to-use SVG or PNG map."
+        "description": "Save the composition as JSON to reopen it later, share it with a link, or download the outlines as GeoJSON and the map as SVG or PNG."
       },
       "libraries": {
         "title": "D3 and Observable Plot",
-        "description": "Load any preset or exported JSON into an interactive browser map with {'@'}atlas-composer/projection-loader and {'@'}atlas-composer/preset-library."
+        "description": "Draw a composition in a web page with {'@'}atlas-composer/projection-loader. Those of the editor are in {'@'}atlas-composer/preset-library."
       },
       "gis": {
         "title": "PROJ pipelines and GIS tools",
-        "description": "Generate per-territory PROJ pipelines with {'@'}atlas-composer/projection-loader (describeComposite) and composed Web Mercator GeoJSON with {'@'}atlas-composer/cli (compose) for QGIS, GDAL, tippecanoe and MapLibre."
+        "description": "With {'@'}atlas-composer/cli, write the placed territories as GeoJSON for QGIS or MapLibre, and one PROJ pipeline per territory."
       }
     },
     "packages": {
       "title": "npm packages",
-      "description": "The presets, JSON format, D3/PROJ loader and command-line tool are published individually on npm.",
-      "projectionLoader": "Loads a JSON configuration into a D3 projection or per-territory PROJ pipelines (describeComposite).",
-      "presetLibrary": "Publishes the editor's composite presets, atlas definitions and buildTerritories.",
-      "specification": "Defines the v1.1 JSON Schemas, TypeScript types and validateConfig.",
-      "cli": "Outputs atlas GeoJSON, composed EPSG:3857 maps and PROJ pipelines from the command line.",
-      "projectionCore": "Zero-dependency D3 projection composition and stream multiplexing primitives."
+      "projectionLoader": "Turns a JSON composition into a D3 projection or PROJ pipelines.",
+      "presetLibrary": "Contains the atlases of the editor and their compositions.",
+      "specification": "Describes the JSON format: schemas, TypeScript types and validation.",
+      "cli": "Writes the territories of an atlas, a composed map or PROJ pipelines from a terminal.",
+      "projectionCore": "Functions that compose D3 projections, without dependencies."
     },
     "atlases": {
       "title": "Atlases and free world",
-      "description": "{count} built-in atlases for dispersed countries and regions, plus the free world to trace custom zones anywhere on the globe."
+      "description": "{count} atlases of dispersed countries and regions, with a page that describes the map of each one. The free world is for tracing your own zones."
     }
   },
   "projections": {

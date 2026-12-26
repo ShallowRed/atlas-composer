@@ -23,11 +23,15 @@ const { formatScales, formatArea, formatShare, formatDistance } = useMeasureForm
 
 const isReference = computed(() => props.selected.code === props.reference.code)
 
-// A territory alone in its frames is chosen by its frame, the others by their own path
-const gatheredCodes = computed(() => new Set(props.measures.gathered.map(({ code }) => code)))
-const framesAlone = (territory: TerritoryMeasure) => gatheredCodes.value.has(territory.code) ? [] : territory.frames.map(({ code }) => code)
-const selectableCodes = computed(() => new Set(props.measures.territories.flatMap(framesAlone)))
-const selectedFrames = computed(() => framesAlone(props.selected))
+// A territory alone in a frame is chosen by this frame, the others by their own path
+const territoryAlone = computed(() => {
+  const gatheringFrames = new Set(props.measures.gathered.map(({ frameCode }) => frameCode))
+  return new Map(props.measures.territories.flatMap(territory => territory.frames
+    .filter(({ code }) => !gatheringFrames.has(code))
+    .map(({ code }) => [code, territory] as const)))
+})
+const selectableCodes = computed(() => new Set(territoryAlone.value.keys()))
+const selectedFrames = computed(() => [...territoryAlone.value].flatMap(([code, territory]) => territory.code === props.selected.code ? [code] : []))
 
 // A territory drawn at about the scale of the reference would have its outline twice
 const SAME_SCALE = 0.05
@@ -67,7 +71,7 @@ const facts = computed(() => {
         :label="label"
         :selectable-codes="selectableCodes"
         :selected-codes="selectedFrames"
-        @select="emit('select', $event)"
+        @select="emit('select', territoryAlone.get($event)!.code)"
       >
         <template #frame="{ frame }">
           <path

@@ -11,6 +11,8 @@ export interface MeasuredFrame {
   code: string
   pixelsPerKm: number
   anchor: Point
+  // The indices of the polygons that an inset enlarges, when it leaves out some of them
+  part?: number[]
 }
 
 export interface TerritoryMeasure {
