@@ -1,5 +1,13 @@
 # @atlas-composer/preset-library
 
+## 4.6.0
+
+### Minor Changes
+
+- [#279](https://github.com/ShallowRed/atlas-composer/pull/279) [`66860ec`](https://github.com/ShallowRed/atlas-composer/commit/66860ec77fbfe867abbb47fa1c9f459aa473af5f) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Add the `kiribati` atlas: the Gilbert Islands (`KI-G`), Banaba (`KI-BA`), the Phoenix Islands (`KI-P`), the northern Line Islands (`KI-LN`) and the central and southern Line Islands (`KI-LS`), with its preset `kiribati-adjusted`. The coastlines file holds their coasts.
+
+- [#283](https://github.com/ShallowRed/atlas-composer/pull/283) [`26c137a`](https://github.com/ShallowRed/atlas-composer/commit/26c137a63466fb9996cabc29cb59eafa7cc5c5c6) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Add the `pacific` atlas: the 22 island countries and territories that are members of the Pacific Community, with its preset `pacific-adjusted`, a map of the ocean and 17 insets. The coastlines file holds the coasts of 10 more territories.
+
 ## 4.5.0
 
 ### Minor Changes
