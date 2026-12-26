@@ -59,6 +59,10 @@ describe('boxesMeet', () => {
     expect(boxesMeet(crossing, [[175, -18], [179, -12]])).toBe(true)
     expect(boxesMeet(crossing, [[-179, -18], [-175, -12]])).toBe(true)
     expect(boxesMeet(crossing, [[0, -18], [10, -12]])).toBe(false)
+    expect(boxesMeet([[175, -18], [179, -12]], crossing)).toBe(true)
+    expect(boxesMeet([[-179, -18], [-175, -12]], crossing)).toBe(true)
+    expect(boxesMeet([[0, -18], [10, -12]], crossing)).toBe(false)
+    expect(boxesMeet(crossing, crossing)).toBe(true)
   })
 })
 

@@ -1,4 +1,4 @@
-import type { CompositeProjectionConfig } from '@atlas-composer/specification'
+import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/specification'
 import { describe, expect, it } from 'vitest'
 import { readAtlasContours, readCompositeSources, withEmptyFrame } from '@/__tests__/test-utils'
 import { renderCompositePreview } from '@/services/rendering/composite-preview'
@@ -64,6 +64,16 @@ describe('renderCompositePreview', () => {
 
     expect(points.length).toBeGreaterThan(0)
     expect(points.filter(([x, y]) => x < 0 || y < 0 || x > width || y > height)).toEqual([])
+  })
+
+  it('draws a territory in the frame of a zone and in the inset that enlarges a part of it', () => {
+    const europe = presetConfig('europe-adjusted-west')
+    const [zone] = europe.territories.filter(({ code }) => code === 'ZZ-1')
+    const inset = { ...zone!, code: 'ZZ-2', bounds: [[-5, 47], [0, 49]] as GeoBounds, layout: { ...zone!.layout, pixelClipExtent: [-100, 0, 0, 100] as [number, number, number, number] } }
+    const france = readAtlasContours('europe').features.filter(({ properties }) => properties.code === 'FR')
+    const scene = renderCompositePreview({ ...europe, territories: [zone!, inset] }, { type: 'FeatureCollection', features: france }, new Map(), new Map())
+
+    expect(scene.frames.map(({ codes, contoursPath }) => [codes, contoursPath !== ''])).toEqual([[['ZZ-1'], true], [['ZZ-2'], true]])
   })
 
   it('draws the territories claimed by several states apart from the others', () => {
