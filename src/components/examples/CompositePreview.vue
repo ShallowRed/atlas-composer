@@ -5,7 +5,7 @@ import { computed, shallowRef, useId } from 'vue'
 const props = defineProps<{
   scene: CompositePreviewScene
   label: string
-  selectedCode?: string
+  selectedCodes?: readonly string[]
   selectableCodes?: ReadonlySet<string>
   sampleMarker?: [number, number] | null
 }>()
@@ -41,7 +41,7 @@ function isInteractive(frame: CompositePreviewFrame): boolean {
 }
 
 function isSelected(frame: CompositePreviewFrame): boolean {
-  return Boolean(props.selectedCode && frame.codes.includes(props.selectedCode))
+  return frame.codes.some(code => props.selectedCodes?.includes(code))
 }
 
 const hovered = shallowRef<CompositePreviewFrame | null>(null)
@@ -68,7 +68,7 @@ function selectFrame(frame: CompositePreviewFrame) {
   if (codes.length === 0) {
     return
   }
-  const currentIndex = props.selectedCode ? codes.indexOf(props.selectedCode) : -1
+  const currentIndex = codes.findIndex(code => props.selectedCodes?.includes(code))
   const next = currentIndex >= 0 && codes.length > 1
     ? codes[(currentIndex + 1) % codes.length]!
     : codes[0]!
@@ -118,7 +118,7 @@ function selectFrame(frame: CompositePreviewFrame) {
       @keydown.enter.prevent="isInteractive(frame) && selectFrame(frame)"
       @keydown.space.prevent="isInteractive(frame) && selectFrame(frame)"
     >
-      <title>{{ frame.title }} · {{ frame.subtitle }}</title>
+      <title>{{ [frame.title, frame.subtitle].filter(Boolean).join(' · ') }}</title>
       <rect
         :x="frame.x"
         :y="frame.y"
@@ -140,6 +140,10 @@ function selectFrame(frame: CompositePreviewFrame) {
         v-if="frame.claimedPath"
         :d="frame.claimedPath"
         class="land claimed"
+      />
+      <slot
+        name="frame"
+        :frame="frame"
       />
       <path
         v-if="frame.antimeridianPath"
@@ -177,6 +181,8 @@ function selectFrame(frame: CompositePreviewFrame) {
       class="map-frame"
       :class="state"
     />
+
+    <slot name="overlay" />
 
     <g
       v-if="sampleMarker"

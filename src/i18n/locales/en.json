@@ -458,6 +458,25 @@
   "atlasPage": {
     "back": "All atlases",
     "openInEditor": "Open in the editor",
+    "measures": {
+      "area": "Area",
+      "areaValue": "{value} km²",
+      "scale": "Scale",
+      "scaleValue": "×{value}",
+      "shown": "Part shown",
+      "distance": "Distance",
+      "distanceValue": "{value} km",
+      "reference": "Reference",
+      "missing": "not on the map",
+      "onMap": "On this map",
+      "atReferenceScale": "At the scale of the reference"
+    },
+    "territories": {
+      "title": "Territories",
+      "partial": "{share} of the land",
+      "missing": "missing",
+      "zone": "{name}, {count} territories"
+    },
     "origin": {
       "title": "Origin",
       "layout": "Layout",
