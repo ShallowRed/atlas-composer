@@ -167,6 +167,7 @@ const TABLE: Record<string, StoreEntry> = {
     class: 'outside',
     modifies: {},
     unchanged: {
+      loadExplanations: call(() => useExamplesStore().loadExplanations(JAPAN)),
       loadPresetPreview: call(() => useExamplesStore().loadPresetPreview(createPresetId('japan-adjusted'))),
       loadExampleMap: call(() => useExamplesStore().loadExampleMap(EXAMPLES[0]!)),
       loadCompositionDemo: call(() => useExamplesStore().loadCompositionDemo(createPresetId('japan-adjusted'))),

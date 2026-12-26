@@ -469,6 +469,10 @@
       "onMap": "Sur cette carte",
       "atReferenceScale": "À l'échelle du repère"
     },
+    "explanations": {
+      "title": "Statut",
+      "readOn": "lu le {date}"
+    },
     "comparison": {
       "title": "Tailles et distances",
       "inversion": "{larger} et {smaller}\u00a0: le premier territoire est {onGround} fois plus étendu que le second. Sur cette carte, le second paraît {onMap} fois plus grand.",

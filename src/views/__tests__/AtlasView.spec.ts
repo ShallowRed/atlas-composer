@@ -4,17 +4,19 @@ import { createPinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { readAtlasContours, readCompositeSources, stubAtlasPreviewFetch } from '@/__tests__/test-utils'
+import { err } from '@/core/types/result'
 import i18n from '@/i18n'
 import siteRouter from '@/router'
 import { measureTerritories } from '@/services/rendering/territory-measures'
+import { useExamplesStore } from '@/stores/examples'
 import AtlasView from '@/views/AtlasView.vue'
 
-async function mountAtlasPage(path: string, shouldFail?: (url: string) => boolean) {
+async function mountAtlasPage(path: string, shouldFail?: (url: string) => boolean, pinia = createPinia()) {
   stubAtlasPreviewFetch(shouldFail)
   const router = createRouter({ history: createMemoryHistory(), routes: siteRouter.options.routes })
   await router.push(path)
   const { atlasId } = router.currentRoute.value.matched[0]!.props.default as { atlasId: AtlasId }
-  const wrapper = mount(AtlasView, { props: { atlasId }, global: { plugins: [createPinia(), i18n, router] } })
+  const wrapper = mount(AtlasView, { props: { atlasId }, global: { plugins: [pinia, i18n, router] } })
   await flushPromises()
   await vi.waitFor(() => expect(wrapper.find('svg').exists()).toBe(true))
   return wrapper
@@ -150,6 +152,30 @@ describe('atlasView', () => {
     const calls = vi.mocked(fetch).mock.calls.length
     await wrapper.findAll('button').find(button => button.text() === 'Try again')!.trigger('click')
     expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(calls)
+  })
+
+  it('shows the sourced statements of an atlas that has some', async () => {
+    const statuses = (wrapper: AtlasPage) => wrapper.findAll('section').find(section => section.find('h2').exists() && section.get('h2').text() === 'Status')
+    const france = await mountAtlasPage('/atlas/france')
+    await vi.waitFor(() => expect(statuses(france)).toBeDefined())
+
+    const mayotte = statuses(france)!.findAll('dl > div').find(({ element }) => element.querySelector('dt')!.textContent!.trim() === 'Mayotte')!
+    expect(mayotte.text()).toMatch(/claimed by the Comoros.*read on Dec 26, 2026/s)
+    expect(mayotte.findAll('a').map(link => link.attributes('href'))).toContain('https://hrlibrary.umn.edu/resolutions/49/18GA1994.html')
+    const names = statuses(france)!.findAll('dt').map(name => name.text())
+    expect(names).toContain('New Caledonia and French Polynesia')
+    expect(names.filter(name => name === 'French Southern and Antarctic Lands')).toHaveLength(1)
+    expect(statuses(france)!.text()).toMatch(/Tromelin is claimed by Mauritius.*Adélie Land/s)
+
+    expect(statuses(await mountAtlasPage('/atlas/portugal'))).toBeUndefined()
+  })
+
+  it('says that the statements did not load', async () => {
+    const pinia = createPinia()
+    useExamplesStore(pinia).loadExplanations = async () => err({ code: 'JSON_FILE_UNREACHABLE', path: 'france.json' })
+    const wrapper = await mountAtlasPage('/atlas/france', undefined, pinia)
+
+    expect(wrapper.get('[role=alert]').text()).toContain('france.json')
   })
 
   it('opens a preset by its former identifier, and the default preset for one of another atlas or an unknown one', async () => {

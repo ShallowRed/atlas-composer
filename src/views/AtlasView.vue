@@ -7,11 +7,14 @@ import AtlasMap from '@/components/atlases/AtlasMap.vue'
 import DistanceComparison from '@/components/atlases/DistanceComparison.vue'
 import PresetMenu from '@/components/atlases/PresetMenu.vue'
 import ScaleComparison from '@/components/atlases/ScaleComparison.vue'
+import TerritoryExplanations from '@/components/atlases/TerritoryExplanations.vue'
 import TerritoryPresence from '@/components/atlases/TerritoryPresence.vue'
 import ExampleFigure from '@/components/examples/ExampleFigure.vue'
+import Alert from '@/components/ui/primitives/Alert.vue'
 import { useAtlasList } from '@/composables/useAtlasList'
 import { useAtlasPage } from '@/composables/useAtlasPage'
 import { useErrorMessage } from '@/composables/useErrorMessage'
+import { useExplanations } from '@/composables/useExplanations'
 import { useLocalizedName } from '@/composables/useLocalizedName'
 import { usePresetChoice } from '@/composables/usePresetChoice'
 import { OUTLINE_ATTRIBUTION } from '@/core/view'
@@ -27,6 +30,8 @@ const { atlasList } = useAtlasList()
 const atlas = computed(() => atlasList.value.flatMap(group => group.options).find(({ value }) => value === props.atlasId))
 const { preset, presetId, presetQuery, editorTo } = usePresetChoice(atlas)
 const { scene, measures, reference, references, selectReference, selected, select, compared, outlineOf, groups, zones, nameOf, layoutSource, isLoading, error } = useAtlasPage(toRef(props, 'atlasId'), presetId)
+
+const { explanations, error: explanationsError } = useExplanations(() => props.atlasId)
 
 const mapCard = useTemplateRef('mapCard')
 
@@ -143,6 +148,30 @@ const layoutSourceUrl = computed(() => layoutSource.value?.replace(/^d3-composit
           :selected="selected"
           :name-of="nameOf"
           @select="selectOnMap"
+        />
+      </div>
+    </section>
+
+    <section
+      v-if="measures && (explanations.length > 0 || explanationsError)"
+      class="card card-border bg-base-100"
+    >
+      <div class="card-body gap-5">
+        <h2 class="card-title text-xl">
+          {{ t('atlasPage.explanations.title') }}
+        </h2>
+        <Alert
+          v-if="explanationsError"
+          type="error"
+          size="sm"
+          role="alert"
+        >
+          {{ errorMessage(explanationsError) }}
+        </Alert>
+        <TerritoryExplanations
+          v-else
+          :explanations="explanations"
+          :name-of="nameOf"
         />
       </div>
     </section>
