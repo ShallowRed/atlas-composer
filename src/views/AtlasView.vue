@@ -4,7 +4,9 @@ import { computed, toRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import AtlasMap from '@/components/atlases/AtlasMap.vue'
+import DistanceComparison from '@/components/atlases/DistanceComparison.vue'
 import PresetMenu from '@/components/atlases/PresetMenu.vue'
+import ScaleComparison from '@/components/atlases/ScaleComparison.vue'
 import TerritoryPresence from '@/components/atlases/TerritoryPresence.vue'
 import ExampleFigure from '@/components/examples/ExampleFigure.vue'
 import { useAtlasList } from '@/composables/useAtlasList'
@@ -24,7 +26,7 @@ const { atlasList } = useAtlasList()
 
 const atlas = computed(() => atlasList.value.flatMap(group => group.options).find(({ value }) => value === props.atlasId))
 const { preset, presetId, presetQuery, editorTo } = usePresetChoice(atlas)
-const { scene, measures, reference, selected, selectedOutline, select, groups, zones, nameOf, layoutSource, isLoading, error } = useAtlasPage(toRef(props, 'atlasId'), presetId)
+const { scene, measures, reference, references, selectReference, selected, select, compared, outlineOf, groups, zones, nameOf, layoutSource, isLoading, error } = useAtlasPage(toRef(props, 'atlasId'), presetId)
 
 const mapCard = useTemplateRef('mapCard')
 
@@ -95,12 +97,12 @@ const layoutSourceUrl = computed(() => layoutSource.value?.replace(/^d3-composit
         >
           <template #map>
             <AtlasMap
-              v-if="scene && measures && reference && selected && selectedOutline"
+              v-if="scene && measures && reference && selected"
               :scene="scene"
               :measures="measures"
               :label="t('atlases.preview.compositeLabel', { atlas: atlas.label, layout: preset.name })"
               :selected="selected"
-              :outline="selectedOutline"
+              :outline-of="outlineOf"
               :reference="reference"
               :name-of="nameOf"
               @select="select"
@@ -141,6 +143,48 @@ const layoutSourceUrl = computed(() => layoutSource.value?.replace(/^d3-composit
           :selected="selected"
           :name-of="nameOf"
           @select="selectOnMap"
+        />
+      </div>
+    </section>
+
+    <section
+      v-if="reference && compared.length > 0"
+      class="card card-border bg-base-100"
+    >
+      <div class="card-body gap-6">
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <h2 class="card-title text-xl">
+            {{ t('atlasPage.comparison.title') }}
+          </h2>
+          <label class="flex max-w-full items-center gap-2 text-sm">
+            {{ t('atlasPage.measures.reference') }}
+            <select
+              class="select select-sm w-auto min-w-0 shrink"
+              :value="reference.code"
+              @change="selectReference(($event.target as HTMLSelectElement).value)"
+            >
+              <option
+                v-for="territory in references"
+                :key="territory.code"
+                :value="territory.code"
+              >{{ nameOf(territory.code) }}</option>
+            </select>
+          </label>
+        </div>
+        <ScaleComparison
+          :territories="compared"
+          :outline-of="outlineOf"
+          :reference="reference"
+          :selected="selected"
+          :name-of="nameOf"
+          @select="select"
+        />
+        <DistanceComparison
+          :territories="compared"
+          :reference="reference"
+          :selected="selected"
+          :name-of="nameOf"
+          @select="select"
         />
       </div>
     </section>

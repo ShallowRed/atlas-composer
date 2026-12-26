@@ -1,19 +1,18 @@
 import type { ComputedRef, Ref } from 'vue'
 import type { PresetPreviewError } from '@/composables/usePresetPreviewSource'
 import type { GlobeFootprintScene } from '@/core/frames'
-import type { AtlasConfigError, GeoDataError, JsonFileError } from '@/core/types/errors'
+import type { JsonFileError } from '@/core/types/errors'
 import type { PresetId } from '@/types/branded'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { usePresetPreviewSource } from '@/composables/usePresetPreviewSource'
+import { useWorldCountries } from '@/composables/useWorldCountries'
 import { renderGlobeFootprint } from '@/services/rendering/globe-footprint'
-import { useGeoDataStore } from '@/stores/geoData'
 
 export type AtlasPreviewMode = 'composite' | 'footprint'
 
 type PreviewError = PresetPreviewError | JsonFileError
 
 export function useAtlasPreview(presetId: Ref<PresetId | undefined>, mode: Ref<AtlasPreviewMode>) {
-  const geoDataStore = useGeoDataStore()
   const {
     source: previewSource,
     scene: compositeScene,
@@ -22,34 +21,16 @@ export function useAtlasPreview(presetId: Ref<PresetId | undefined>, mode: Ref<A
     error: compositeError,
   } = usePresetPreviewSource(presetId)
 
-  const worldCountries = shallowRef<GeoJSON.FeatureCollection | null>(null)
-  const footprintLoading = ref(false)
-  const footprintError = ref<AtlasConfigError | JsonFileError | GeoDataError | null>(null)
-
-  async function ensureWorldCountries() {
-    if (worldCountries.value || footprintLoading.value) {
-      return
-    }
-    footprintLoading.value = true
-    footprintError.value = null
-    const result = await geoDataStore.worldCountries()
-    footprintLoading.value = false
-    if (result.ok) {
-      worldCountries.value = result.value
-    }
-    else {
-      footprintError.value = result.error
-    }
-  }
+  const { world: worldCountries, isLoading: footprintLoading, error: footprintError, load: loadWorldCountries } = useWorldCountries()
 
   watch(mode, (currentMode) => {
-    if (currentMode === 'footprint' && !worldCountries.value) {
-      void ensureWorldCountries()
+    if (currentMode === 'footprint') {
+      void loadWorldCountries()
     }
   }, { immediate: true })
 
   function retryFootprint() {
-    void ensureWorldCountries()
+    void loadWorldCountries()
   }
 
   const footprintScene: ComputedRef<GlobeFootprintScene | null> = computed(() =>

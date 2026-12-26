@@ -471,6 +471,34 @@
       "onMap": "On this map",
       "atReferenceScale": "At the scale of the reference"
     },
+    "comparison": {
+      "title": "Sizes and distances",
+      "inversion": "{larger} and {smaller}: the first territory is {onGround} times the size of the second. On this map, the second looks {onMap} times larger.",
+      "mapLabel": "Map centered on {name}, with real distances and directions",
+      "territory": "Territory",
+      "realDirection": "Real direction",
+      "drawnDirection": "On this map",
+      "compass": {
+        "n": "north",
+        "ne": "northeast",
+        "e": "east",
+        "se": "southeast",
+        "s": "south",
+        "sw": "southwest",
+        "w": "west",
+        "nw": "northwest"
+      },
+      "side": {
+        "n": "above",
+        "ne": "upper right",
+        "e": "right",
+        "se": "lower right",
+        "s": "below",
+        "sw": "lower left",
+        "w": "left",
+        "nw": "upper left"
+      }
+    },
     "territories": {
       "title": "Territories",
       "partial": "{share} of the land",
