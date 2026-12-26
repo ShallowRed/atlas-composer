@@ -3,12 +3,13 @@ import type { GeoProjection } from 'd3-geo'
 import type { TerritoryCode } from '@/types/branded'
 import { geoAzimuthalEqualArea, geoMercator } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
+import { createProjectionId } from '@/types/branded'
 import { boxUnderRect } from '../inset-tracing'
 
 function compositeOf(...frames: { projection: GeoProjection, bounds?: GeoBounds }[]) {
   return {
     getCompositionBorders: () => [],
-    getAllSubProjectionData: () => frames.map((frame, index) => ({ territoryCode: `T-${index}` as TerritoryCode, scale: 1, ...frame })),
+    getAllSubProjectionData: () => frames.map((frame, index) => ({ territoryCode: `T-${index}` as TerritoryCode, projectionId: createProjectionId('mercator'), scale: 1, ...frame })),
   }
 }
 function rectAround(projection: GeoProjection, [[west, south], [east, north]]: GeoBounds) {

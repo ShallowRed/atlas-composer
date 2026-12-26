@@ -215,6 +215,8 @@ export default antfu({
   ignores: [
     'src/public/data',
     'src/public/examples',
+    // Written by pnpm geodata:departments
+    'src/public/france-departments.json',
     // Written by pnpm geodata:coastlines, one territory per line
     'configs/coastlines.json',
     // Written by pnpm geodata:un-borders, one line per area
