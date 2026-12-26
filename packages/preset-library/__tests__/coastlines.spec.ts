@@ -92,7 +92,8 @@ describe('configs/coastlines.json', () => {
       const drawnCode = extraction?.duplicateFrom ? codeById.get(extraction.duplicateFrom)! : code
       expect(withCoasts[code], code).toEqual(coastByCode.get(drawnCode) ?? without[code])
     }
-  })
+  // Each case builds its atlas twice at 10m, which takes 2.5 s in the CI for the United States
+  }, 20_000)
 
   // The ends of two segments of the ring that cross or touch, except those along the antimeridian, where d3-geo joins the halves of an island
   function crossingOf(ring: Ring): Position[] | undefined {
