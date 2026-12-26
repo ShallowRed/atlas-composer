@@ -71,6 +71,11 @@ const EQUATORIAL_LATITUDE = 25
 const INSET_MAX_SIZE = 150
 const ZONE_GAP = 8
 
+// Beyond this width, the offset of a frame at the edge of the canvas would leave the range of its control
+const WIDENED_CANVAS_MAX = 4000
+// Beyond the right edge, over the width of the canvas: the share from which a map counts as cut by the canvas
+const OPEN_MAP_SHARE = 0.1
+
 // Columns of insets on the right beyond this count, rows of insets at the bottom beyond this count
 const ONE_COLUMN_MAX = 6
 const ONE_ROW_MAX = 8
@@ -234,6 +239,21 @@ export function freeCell(occupied: CanvasRect[], composedCount: number, { arrang
     }
   }
   return cells.find(cell => !occupied.some(rect => rectsOverlap(cell, rect))) ?? cells[0]!
+}
+
+// The cell of an inset that enlarges a part of the composition: half of the height of the canvas against its right edge, at the top then at the bottom.
+// When both are taken, the canvas widens on the right until the cell clears the frames. The added width is even, so that the shift of the frames, half of it, is a whole number.
+// A map that goes far beyond the right edge has no side to clear: the inset goes over it
+export function insetCell(occupied: CanvasRect[], { width, height }: CanvasDimensions): { cell: CanvasRect, addedWidth: number } {
+  const size = height / 2
+  const cellAt = (right: number, top: number) => cellZone(right - size, top, size, 'insets-right')
+  const cells = [cellAt(width, 0), cellAt(width, size)]
+  const frames = occupied.filter(({ right }) => right <= width * (1 + OPEN_MAP_SHARE))
+  const free = cells.find(cell => !frames.some(rect => rectsOverlap(cell, rect)))
+  const addedWidth = 2 * Math.ceil((Math.max(0, ...frames.map(({ right }) => right)) + ZONE_GAP + size - width) / 2)
+  return free || width + addedWidth > WIDENED_CANVAS_MAX
+    ? { cell: free ?? cells[0]!, addedWidth: 0 }
+    : { cell: cellAt(width + addedWidth, 0), addedWidth }
 }
 
 // The proposed projection of a territory checked after a proposal, fitted to a cell at a reference scale

@@ -19,6 +19,13 @@ describe('atlas files', () => {
     }
   })
 
+  it.each(atlases.map(atlas => [atlas.id, atlas] as const))('%s gives each collection of a set its own id', (_id, { territoryCollections = {} }) => {
+    for (const [setId, { collections }] of Object.entries(territoryCollections)) {
+      const ids = collections.map(({ id }) => id)
+      expect(ids, setId).toEqual([...new Set(ids)])
+    }
+  })
+
   // The entry FR of the South-West Indian Ocean holds metropolitan France, the Antilles and French Guiana, and its bounds are those of metropolitan France
   const uncoveredByAtlas: Record<string, string[]> = { 'south-west-indian-ocean': ['FR'] }
 

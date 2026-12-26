@@ -3,8 +3,8 @@ import type { AreaGeometry, Position, Ring } from '../../packages/preset-library
 import type { TerritoryFeature } from '../../packages/preset-library/src/territories.js'
 import { merge } from 'topojson-client'
 import { topology } from 'topojson-server'
-import { holds, kilometers, nearestOnEdge, polygonsOf } from '#scripts/geodata/polygons'
-import { rewindToD3 } from '../../packages/preset-library/src/rewind.js'
+import { holds, kilometers, nearestOnEdge } from '#scripts/geodata/polygons'
+import { polygonsOf, rewindToD3 } from '../../packages/preset-library/src/rewind.js'
 
 /** A line of configs/un-borders.json, which separates an area from the country of Natural Earth that holds it */
 export interface CutLine {

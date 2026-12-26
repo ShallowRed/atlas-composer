@@ -20,6 +20,7 @@ import { geoArea, geoCentroid, geoContains, geoDistance } from 'd3-geo'
 import { feature } from 'topojson-client'
 import { topology } from 'topojson-server'
 import { presimplify, simplify, sphericalTriangleArea } from 'topojson-simplify'
+import { EARTH_RADIUS_KM } from '#scripts/geodata/polygons'
 import { logger } from '#scripts/utils/logger'
 import { readWorldData } from '#scripts/utils/ne-data'
 import { hasArea, rewindToD3 } from '../../packages/preset-library/src/rewind.js'
@@ -28,7 +29,6 @@ const OUTPUT = 'configs/coastlines.json'
 const SERVICE = 'https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Global_Islands/FeatureServer'
 const OPENSTREETMAP = 'https://api.openstreetmap.org/api/0.6/way'
 
-const EARTH_RADIUS_KM = 6371
 const SMALLEST_ISLAND_KM2 = 0.2
 // The area of the largest triangle that the simplification removes: this area, and at most this share of the island
 const SIMPLIFICATION_KM2 = 0.04

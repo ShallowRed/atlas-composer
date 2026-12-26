@@ -23,7 +23,7 @@
   "territory": {
     "reset": "Réinitialiser tout",
     "territories": "Territoires",
-    "empty": "Aucun territoire dans la composition. À l'étape Zones, ajoutez un territoire dans « Territoires à inclure » ou tracez une zone.",
+    "empty": "Aucun territoire dans la composition. À l'étape Zones, ajoutez un territoire dans «\u00a0Territoires à inclure\u00a0» ou tracez une zone.",
     "parameters": {
       "groupsLabel": "Catégories de paramètres",
       "position": "Position",
@@ -32,8 +32,8 @@
       "noRelevantParametersMessage": "Cette famille de projections ({family}) n'a pas de paramètres ajustables pour les territoires individuels.",
       "projectionShort": "Projection",
       "advancedShort": "Avancés",
-      "reset": "Réinitialiser : {parameter}",
-      "shortcutsHint": "Flèches : déplacer · Maj : axe ou ×10 · Alt : centrer ou ×0,1"
+      "reset": "Réinitialiser\u00a0: {parameter}",
+      "shortcutsHint": "Flèches\u00a0: déplacer · Maj\u00a0: axe ou ×10 · Alt\u00a0: centrer ou ×0,1"
     },
     "setManager": {
       "noCollections": "Aucune collection de territoires disponible",
@@ -187,8 +187,8 @@
     "title": "À propos d'Atlas composer",
     "intro": "Un éditeur interactif et cinq paquets npm pour concevoir, partager et réutiliser des projections cartographiques composites au format JSON.",
     "why": {
-      "title": "Pourquoi cet outil ?",
-      "description": "Représenter des territoires dispersés sur une même carte (outre-mer, archipels, régions ultrapériphériques ou encarts zoomés) oblige souvent à placer chaque encart à la main ou à écrire du code spécifique. Atlas composer sépare la mise en page du rendu : l'éditeur exporte une configuration JSON portable qui décrit chaque territoire, sa projection, son échelle et son cadre. Ce même fichier alimente ensuite D3, Observable Plot, PROJ, QGIS ou MapLibre."
+      "title": "Pourquoi cet outil\u00a0?",
+      "description": "Représenter des territoires dispersés sur une même carte (outre-mer, archipels, régions ultrapériphériques ou encarts zoomés) oblige souvent à placer chaque encart à la main ou à écrire du code spécifique. Atlas composer sépare la mise en page du rendu\u00a0: l'éditeur exporte une configuration JSON portable qui décrit chaque territoire, sa projection, son échelle et son cadre. Ce même fichier alimente ensuite D3, Observable Plot, PROJ, QGIS ou MapLibre."
     },
     "features": {
       "title": "Fonctionnalités",
@@ -305,40 +305,40 @@
     }
   },
   "errors": {
-    "initializationFailed": "Impossible de charger l'atlas : {reason}",
+    "initializationFailed": "Impossible de charger l'atlas\u00a0: {reason}",
     "jsonFile": {
-      "notFound": "Fichier introuvable : {path}",
+      "notFound": "Fichier introuvable\u00a0: {path}",
       "malformed": "Le fichier {path} n'est pas un JSON valide",
-      "unreachable": "Le serveur est injoignable : impossible de charger {path}",
+      "unreachable": "Le serveur est injoignable\u00a0: impossible de charger {path}",
       "networkError": "Le chargement de {path} a échoué (statut HTTP {status})"
     },
     "geoData": {
-      "missingObject": "Les données géographiques ne contiennent aucun objet « {objectName} »",
+      "missingObject": "Les données géographiques ne contiennent aucun objet «\u00a0{objectName}\u00a0»",
       "invalidStructure": "La structure du fichier de données géographiques {path} est invalide"
     },
     "atlas": {
       "unknown": "L'atlas {atlasId} est absent du registre",
       "configInvalid": "La configuration de l'atlas {atlasId} est invalide",
       "noDefaultPreset": "L'atlas {atlasId} n'a pas de mise en page par défaut",
-      "switchFailed": "Impossible de passer à l'atlas {atlasId} : {cause}"
+      "switchFailed": "Impossible de passer à l'atlas {atlasId}\u00a0: {cause}"
     },
     "preset": {
-      "unknown": "Mise en page inconnue : {presetId}",
-      "invalid": "La mise en page {presetId} est invalide : {issues}",
-      "applicationFailed": "Impossible d'appliquer la mise en page {presetId} : {reason}"
+      "unknown": "Mise en page inconnue\u00a0: {presetId}",
+      "invalid": "La mise en page {presetId} est invalide\u00a0: {issues}",
+      "applicationFailed": "Impossible d'appliquer la mise en page {presetId}\u00a0: {reason}"
     },
     "import": {
       "notJsonFile": "{fileName} n'est pas un fichier .json",
       "fileTooLarge": "{fileName} dépasse {maxSizeInMb} Mo",
       "fileUnreadable": "Impossible de lire {fileName}",
       "malformedJson": "Le fichier n'est pas un JSON valide",
-      "invalid": "La configuration est invalide : {issues}",
+      "invalid": "La configuration est invalide\u00a0: {issues}",
       "atlasNotLoaded": "La configuration de l'atlas n'est pas chargée",
       "atlasMismatch": "Cette configuration concerne l'atlas {importedAtlasId} et l'atlas courant est {currentAtlasId}",
-      "applicationFailed": "Impossible d'appliquer la configuration : {reason}"
+      "applicationFailed": "Impossible d'appliquer la configuration\u00a0: {reason}"
     },
     "presetIssue": {
-      "inTerritory": "Territoire {territory} : {message}",
+      "inTerritory": "Territoire {territory}\u00a0: {message}",
       "schemaInvalidType": "{path} a un type incorrect",
       "schemaMissingField": "{path} est absent",
       "schemaInvalidValue": "{path} a une valeur invalide",
@@ -346,7 +346,7 @@
       "parameterRequired": "Le paramètre {parameter} est requis",
       "positioningRequired": "Le paramètre rotate ou center est requis",
       "projectionIdInvalid": "L'identifiant de la projection est invalide",
-      "projectionUnknown": "Projection inconnue : {projectionId}",
+      "projectionUnknown": "Projection inconnue\u00a0: {projectionId}",
       "parameterNotAbove": "Le paramètre {parameter} doit valoir plus de {min}",
       "parameterTooLarge": "Le paramètre {parameter} doit valoir au plus {max}"
     },
@@ -365,11 +365,11 @@
       "noTerritory": "Aucun territoire coché à exporter"
     },
     "basemap": {
-      "tilesFailed": "Aucune tuile du fond de carte n'a pu être chargée (tuiles demandées : {missingTiles})",
-      "sourceUnreachable": "Le service du fond de carte ne répond pas : {url}"
+      "tilesFailed": "Aucune tuile du fond de carte n'a pu être chargée (tuiles demandées\u00a0: {missingTiles})",
+      "sourceUnreachable": "Le service du fond de carte ne répond pas\u00a0: {url}"
     },
     "link": {
-      "unreadable": "Ce lien est incomplet ou abîmé : sa carte n'a pas pu être lue. Copiez de nouveau le lien entier."
+      "unreadable": "Ce lien est incomplet ou abîmé\u00a0: sa carte n'a pas pu être lue. Copiez de nouveau le lien entier."
     },
     "storage": {
       "readFailed": "La composition gardée dans ce navigateur n'a pas pu être lue.",
@@ -448,8 +448,8 @@
       "modeLabel": "Mode d'aperçu",
       "composite": "Composite",
       "footprint": "Emprise sur le globe",
-      "compositeLabel": "Aperçu composite : {atlas} ({layout})",
-      "footprintLabel": "Emprise sur le globe : {atlas}",
+      "compositeLabel": "Aperçu composite\u00a0: {atlas} ({layout})",
+      "footprintLabel": "Emprise sur le globe\u00a0: {atlas}",
       "retry": "Réessayer"
     }
   },
@@ -485,22 +485,22 @@
   },
   "examples": {
     "title": "Exemples",
-    "intro": "Des cartes thématiques dessinées avec un preset de l'éditeur et des statistiques publiques. Le preset place les territoires ; les données restent en longitude et latitude, et le loader dessine chaque entité dans le cadre de son territoire.",
-    "sources": "Sources :",
+    "intro": "Des cartes thématiques dessinées avec un preset de l'éditeur et des statistiques publiques. Le preset place les territoires\u00a0; les données restent en longitude et latitude, et le loader dessine chaque entité dans le cadre de son territoire.",
+    "sources": "Sources\u00a0:",
     "france-density": {
-      "title": "France : densité de population, outre-mer compris",
+      "title": "France\u00a0: densité de population, outre-mer compris",
       "description": "Habitants par km² et par département, avec la population INSEE rapportée à la surface des contours. La Guyane est le département le moins dense de France, et Mayotte est plus dense que presque tous les départements de métropole."
     },
     "portugal-density": {
-      "title": "Portugal : le continent, les Açores et Madère",
-      "description": "Habitants par km² et par région NUTS 3, selon Eurostat. Les Açores sont à 1 500 km de Lisbonne et Madère à 1 000 km ; le preset les place à côté du continent, à une échelle lisible."
+      "title": "Portugal\u00a0: le continent, les Açores et Madère",
+      "description": "Habitants par km² et par région NUTS 3, selon Eurostat. Les Açores sont à 1 500 km de Lisbonne et Madère à 1 000 km\u00a0; le preset les place à côté du continent, à une échelle lisible."
     },
     "code": {
       "title": "Le même preset dans votre code",
       "description": "Une configuration exportée ou un preset de {'@'}atlas-composer/preset-library se réutilise dans D3, Observable Plot, PROJ ou depuis la ligne de commande.",
       "tablistLabel": "Environnement d'utilisation",
       "copy": "Copier",
-      "copied": "Copié !",
+      "copied": "Copié\u00a0!",
       "copyError": "Échec de la copie",
       "tabs": {
         "d3": "D3",
@@ -544,10 +544,10 @@
       "preset": "Mise en page",
       "territory": "Territoire",
       "previewLabel": "Cadres composites interactifs pour {preset}",
-      "sample": "Échantillon :",
-      "clip": "Cadre :",
-      "omittedEmpty": "Écartés (cadre vide) : {list}",
-      "unsupported": "Non pris en charge par PROJ : {list}",
+      "sample": "Échantillon\u00a0:",
+      "clip": "Cadre\u00a0:",
+      "omittedEmpty": "Écartés (cadre vide)\u00a0: {list}",
+      "unsupported": "Non pris en charge par PROJ\u00a0: {list}",
       "commandTabsLabel": "Format de commande PROJ",
       "tabs": {
         "pipeline": "Pipeline PROJ",
@@ -569,13 +569,13 @@
     }
   },
   "mapEditor": {
-    "label": "Carte de la composition. Flèches : déplacer le territoire sélectionné, de 10 px avec Maj. Échap : désélectionner."
+    "label": "Carte de la composition. Flèches\u00a0: déplacer le territoire sélectionné, de 10 px avec Maj. Échap\u00a0: désélectionner."
   },
   "savedComposition": {
     "unreadable": {
       "title": "Composition impossible à rouvrir",
-      "message": "La composition gardée le {date} ne s'ouvre pas avec cette version du site. Téléchargez-la avant de modifier la carte : la prochaine modification la remplace.",
-      "messageWithoutDate": "La composition gardée dans ce navigateur ne s'ouvre pas avec cette version du site. Téléchargez-la avant de modifier la carte : la prochaine modification la remplace."
+      "message": "La composition gardée le {date} ne s'ouvre pas avec cette version du site. Téléchargez-la avant de modifier la carte\u00a0: la prochaine modification la remplace.",
+      "messageWithoutDate": "La composition gardée dans ce navigateur ne s'ouvre pas avec cette version du site. Téléchargez-la avant de modifier la carte\u00a0: la prochaine modification la remplace."
     },
     "replacement": {
       "title": "Remplacer la composition gardée",
@@ -592,7 +592,7 @@
         "de-facto": "Contrôle de fait",
         "un-maps": "Cartes de l'ONU"
       },
-      "summary": "Frontières : contrôle de fait",
+      "summary": "Frontières\u00a0: contrôle de fait",
       "source": "Contours\u00a0: Natural Earth",
       "notes": {
         "de-facto": "Natural Earth dit tracer les frontières selon le contrôle de fait. Cette carte ne préjuge pas des statuts. Le Kosovo, le Somaliland, le nord de Chypre et le glacier de Siachen, au statut contesté, sont dessinés à part. La Crimée est dessinée avec la Russie, et le plateau du Golan avec Israël.",
@@ -620,8 +620,12 @@
       "east": "E",
       "west": "O"
     },
+    "inset": {
+      "add": "Ajouter un encart zoomé",
+      "outsideMap": "Ce rectangle ne contient aucune partie de la carte à agrandir."
+    },
     "drawing": {
-      "label": "Carte du monde où tracer une zone. Flèches : déplacer la carte. + et - : zoomer.",
+      "label": "Carte du monde où tracer une zone. Flèches\u00a0: déplacer la carte. + et -\u00a0: zoomer.",
       "tools": "Outil",
       "draw": "Tracer",
       "pan": "Déplacer",

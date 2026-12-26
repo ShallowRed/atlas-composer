@@ -7,10 +7,6 @@ export const kilometers = (a: Position, b: Position) => geoDistance(a as [number
 
 export const holds = (polygon: Ring[], point: Position) => geoContains({ type: 'Polygon', coordinates: polygon }, point as [number, number])
 
-export function polygonsOf(geometry: { type: string, coordinates: unknown }): Ring[][] {
-  return geometry.type === 'MultiPolygon' ? geometry.coordinates as Ring[][] : [geometry.coordinates as Ring[]]
-}
-
 // The nearest point of an edge, in degrees scaled to the latitude of the point
 export function nearestOnEdge(point: Position, from: Position, to: Position): Position {
   const scale = Math.cos(point[1]! * Math.PI / 180)
