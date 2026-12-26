@@ -1,0 +1,143 @@
+{
+  "$schema": "../schemas/atlas.schema.json",
+  "id": "equatorial-guinea",
+  "name": {
+    "en": "Equatorial Guinea",
+    "fr": "Guinée équatoriale"
+  },
+  "description": {
+    "en": "Mainland Equatorial Guinea, Bioko and Annobón",
+    "fr": "Guinée équatoriale continentale, Bioko et Annobón"
+  },
+  "category": "country",
+  "dataSources": {
+    "territories": "equatorial-guinea-territories-10m.json",
+    "metadata": "equatorial-guinea-metadata-10m.json"
+  },
+  "metadata": {
+    "naturalEarthIds": [
+      226
+    ],
+    "iso3": "GNQ",
+    "region": "Africa"
+  },
+  "territories": [
+    {
+      "id": "226",
+      "code": "GQ-MAIN",
+      "name": {
+        "en": "Mainland Equatorial Guinea",
+        "fr": "Guinée équatoriale continentale"
+      },
+      "iso": "GNQ",
+      "bounds": [
+        [
+          9.25,
+          0.85
+        ],
+        [
+          11.4,
+          2.4
+        ]
+      ],
+      "center": [
+        10.35,
+        1.65
+      ]
+    },
+    {
+      "id": "226-BI",
+      "code": "GQ-BI",
+      "name": {
+        "en": "Bioko",
+        "fr": "Bioko"
+      },
+      "iso": "GNQ",
+      "region": "Atlantic",
+      "bounds": [
+        [
+          8.35,
+          3.15
+        ],
+        [
+          9,
+          3.85
+        ]
+      ],
+      "center": [
+        8.7,
+        3.5
+      ],
+      "extraction": {
+        "extractFrom": "226",
+        "polygonIndices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "226-AN",
+      "code": "GQ-AN",
+      "name": {
+        "en": "Annobón",
+        "fr": "Annobón"
+      },
+      "iso": "GNQ",
+      "region": "Atlantic",
+      "bounds": [
+        [
+          5.55,
+          -1.5
+        ],
+        [
+          5.7,
+          -1.38
+        ]
+      ],
+      "center": [
+        5.63,
+        -1.44
+      ],
+      "extraction": {
+        "extractFrom": "226"
+      }
+    }
+  ],
+  "territoryCollections": {
+    "administrative": {
+      "label": {
+        "en": "Administrative Selection",
+        "fr": "Sélection administrative"
+      },
+      "selectionType": "incremental",
+      "description": {
+        "en": "Territory groupings based on administrative status",
+        "fr": "Groupes de territoires selon le statut administratif"
+      },
+      "collections": [
+        {
+          "id": "mainland-only",
+          "label": {
+            "en": "Mainland Equatorial Guinea only",
+            "fr": "Guinée équatoriale continentale uniquement"
+          },
+          "territories": [
+            "GQ-MAIN"
+          ]
+        },
+        {
+          "id": "all-territories",
+          "label": {
+            "en": "All territories",
+            "fr": "Tous les territoires"
+          },
+          "territories": [
+            "GQ-MAIN",
+            "GQ-BI",
+            "GQ-AN"
+          ]
+        }
+      ]
+    }
+  }
+}
