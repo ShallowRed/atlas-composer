@@ -148,6 +148,14 @@ describe('imageExportService', () => {
     mapOverlays.appendChild(limitRect)
     svg.appendChild(mapOverlays)
 
+    const frameLabels = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    frameLabels.setAttribute('class', 'frame-labels')
+    const frameLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+    frameLabel.setAttribute('paint-order', 'stroke')
+    frameLabel.textContent = 'Guadeloupe'
+    frameLabels.appendChild(frameLabel)
+    svg.appendChild(frameLabels)
+
     const hover = document.createElementNS('http://www.w3.org/2000/svg', 'g')
     hover.setAttribute('class', 'map-hover')
     hover.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'rect'))
@@ -174,6 +182,7 @@ describe('imageExportService', () => {
     expect(result).not.toContain('border-zone-overlay')
     expect(result).toContain('map-overlays')
     expect(result).toContain('map-limits')
+    expect(result).toMatch(/<g[^>]*class="frame-labels"[^>]*><text[^>]*paint-order="stroke"[^>]*>Guadeloupe</)
     expect(result).toMatch(/<path[^>]*class="territory"[^>]*style="[^"]*fill: rgb\(12, 34, 56\)/)
 
     // Source SVG keeps its interactive editor overlays intact

@@ -49,23 +49,23 @@ describe('display options section', () => {
     expect(useUIStore().basemap).toBe('streets')
   })
 
-  it('switches the borders, the limits and the graticule inline on desktop', async () => {
+  it('switches the borders, the limits, the labels and the graticule inline on desktop', async () => {
     const uiStore = useUIStore()
     const wrapper = mountSection()
     expect(wrapper.find('button[aria-haspopup="true"]').exists()).toBe(false)
 
     const toggles = wrapper.findAll<HTMLInputElement>('input[type="checkbox"]')
-    expect(toggles).toHaveLength(4)
-    const [, borders, limits, graticule] = toggles
+    expect(toggles).toHaveLength(5)
+    const [, borders, limits, labels, graticule] = toggles
 
-    expect([borders?.element.checked, limits?.element.checked, graticule?.element.checked])
-      .toEqual([uiStore.showCompositionBorders, uiStore.showMapLimits, uiStore.showGraticule])
+    expect([borders?.element.checked, limits?.element.checked, labels?.element.checked, graticule?.element.checked]).toEqual([true, true, false, false])
 
     await borders?.setValue(false)
     await limits?.setValue(false)
+    await labels?.setValue(true)
     await graticule?.setValue(true)
 
-    expect([uiStore.showCompositionBorders, uiStore.showMapLimits, uiStore.showGraticule]).toEqual([false, false, true])
+    expect([uiStore.showCompositionBorders, uiStore.showMapLimits, uiStore.showFrameLabels, uiStore.showGraticule]).toEqual([false, false, true, true])
   })
 
   it('switches the outlines over a basemap, and shows them as on without one', async () => {
@@ -91,7 +91,7 @@ describe('display options section', () => {
     expect(wrapper.findAll('[role="radiogroup"] label.tab').every(tab => tab.classes().includes('flex-nowrap') && tab.classes().includes('whitespace-nowrap') && tab.classes().includes('max-sm:px-2'))).toBe(true)
 
     const toggles = wrapper.findAll('input[type="checkbox"]')
-    expect(toggles).toHaveLength(4)
+    expect(toggles).toHaveLength(5)
     expect(toggles.every(toggle => toggle.classes().includes('toggle-sm'))).toBe(true)
     expect(toggles.every(toggle => toggle.element.parentElement?.classList.contains('text-base-content'))).toBe(true)
   })
@@ -110,7 +110,7 @@ describe('display options section', () => {
     expect(panelId).toBeTruthy()
     expect(trigger.find('i.ri-stack-line').exists()).toBe(true)
     expect(trigger.text()).toContain('Calques')
-    expect(trigger.get('.tabular-nums').text()).toBe('3/4')
+    expect(trigger.get('.tabular-nums').text()).toBe('3/5')
 
     i18n.global.locale.value = 'en'
     await nextTick()
@@ -123,11 +123,11 @@ describe('display options section', () => {
     expect(panel.attributes('aria-label')).toBe('Layers')
 
     const checkboxes = wrapper.findAll('input[type="checkbox"]')
-    expect(checkboxes).toHaveLength(4)
-    expect(panel.findAll('input[type="checkbox"]')).toHaveLength(4)
+    expect(checkboxes).toHaveLength(5)
+    expect(panel.findAll('input[type="checkbox"]')).toHaveLength(5)
 
     const labels = panel.findAll('label span').map(span => span.text())
-    expect(new Set(labels).size).toBe(4)
+    expect(new Set(labels).size).toBe(5)
 
     await trigger.trigger('click')
     expect(trigger.attributes('aria-expanded')).toBe('false')
@@ -141,33 +141,33 @@ describe('display options section', () => {
     const wrapper = mountSection()
     const counter = () => wrapper.get('button[aria-haspopup="true"] .tabular-nums').text()
 
-    expect(counter()).toBe('3/4')
+    expect(counter()).toBe('3/5')
 
     await wrapper.get('button[aria-haspopup="true"]').trigger('click')
     const toggles = () => wrapper.findAll<HTMLInputElement>('input[type="checkbox"]')
 
     await toggles()[0]?.setValue(false)
     expect(uiStore.showOutlines).toBe(false)
-    expect(counter()).toBe('2/4')
+    expect(counter()).toBe('2/5')
 
     await toggles()[1]?.setValue(false)
-    expect(counter()).toBe('1/4')
+    expect(counter()).toBe('1/5')
 
     await toggles()[3]?.setValue(true)
-    expect(counter()).toBe('2/4')
+    expect(counter()).toBe('2/5')
 
     uiStore.basemap = 'none'
     await nextTick()
     expect(toggles()[0]?.element.checked).toBe(true)
     expect(toggles()[0]?.element.disabled).toBe(true)
     expect(uiStore.showOutlines).toBe(false)
-    expect(counter()).toBe('3/4')
+    expect(counter()).toBe('3/5')
 
     uiStore.basemap = 'relief'
     await nextTick()
     expect(toggles()[0]?.element.checked).toBe(false)
     expect(toggles()[0]?.element.disabled).toBe(false)
-    expect(counter()).toBe('2/4')
+    expect(counter()).toBe('2/5')
   })
 
   it('closes the layers popover on Escape and returns focus to the trigger button', async () => {
@@ -196,7 +196,7 @@ describe('display options section', () => {
     await trigger.trigger('click')
     expect(trigger.attributes('aria-expanded')).toBe('true')
 
-    const graticuleToggle = wrapper.findAll<HTMLInputElement>('input[type="checkbox"]')[3]
+    const graticuleToggle = wrapper.findAll<HTMLInputElement>('input[type="checkbox"]')[4]
     await graticuleToggle?.setValue(true)
     expect(useUIStore().showGraticule).toBe(true)
     expect(trigger.attributes('aria-expanded')).toBe('true')
@@ -216,19 +216,19 @@ describe('display options section', () => {
     const wrapper = mountSection({ slots: { default: '<span data-test="attribution">OSM</span>' } })
 
     expect(wrapper.find('button[aria-haspopup="true"]').exists()).toBe(false)
-    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(4)
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(5)
     expect(wrapper.findAll('[data-test="attribution"]')).toHaveLength(1)
 
     setViewport({ width: 390, height: 844 })
     await nextTick()
     expect(wrapper.findAll('[data-test="attribution"]')).toHaveLength(1)
     await wrapper.get('button[aria-haspopup="true"]').trigger('click')
-    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(4)
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(5)
 
     setViewport({ width: 1440, height: 900 })
     await nextTick()
     expect(wrapper.find('button[aria-haspopup="true"]').exists()).toBe(false)
-    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(4)
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(5)
     expect(wrapper.findAll('[data-test="attribution"]')).toHaveLength(1)
 
     setViewport({ width: 390, height: 844 })

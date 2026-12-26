@@ -1,7 +1,7 @@
 {
   "name": "@atlas-composer/preset-library",
   "type": "module",
-  "version": "4.4.0",
+  "version": "4.4.1",
   "description": "Curated collection of composite map projection presets for Atlas Composer",
   "author": "Lucas Poulain (ShallowRed)",
   "license": "MIT",
@@ -22,6 +22,7 @@
     "composite-projection",
     "d3-geo",
     "ecuador",
+    "equatorial-guinea",
     "europe",
     "fiji",
     "france",
