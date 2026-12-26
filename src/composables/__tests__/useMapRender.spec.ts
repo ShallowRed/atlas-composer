@@ -8,12 +8,15 @@ import { withSetup } from '@/__tests__/test-utils'
 import { useMapRender } from '@/composables/useMapRender'
 import { err, ok } from '@/core/types/result'
 import i18n from '@/i18n'
+import { loadDepartments } from '@/services/data/departments'
 import { cachedBasemap, renderBasemap } from '@/services/rendering/basemap-renderer'
 import { MapRenderCoordinator } from '@/services/rendering/map-render-coordinator'
+import { useDepartmentsStore } from '@/stores/departments'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useUIStore } from '@/stores/ui'
 
+vi.mock('@/services/data/departments', () => ({ loadDepartments: vi.fn() }))
 vi.mock('@/services/rendering/basemap-renderer', () => ({ renderBasemap: vi.fn(), cachedBasemap: vi.fn() }))
 
 let urls = 0
@@ -475,6 +478,26 @@ describe('in-place overlay redraw', () => {
     uiStore.showFrameLabels = false
     map.applyOverlays(element)
     expect(texts()).toEqual([])
+  })
+
+  it('redraws the departments in the entry that they divide, under the selection', async () => {
+    await openAtlasWithCartographer('france' as AtlasId)
+    useGeoDataStore().cartographer!.customComposite!.build(960, 500)
+    vi.mocked(loadDepartments).mockResolvedValue(ok({ type: 'MultiLineString', coordinates: [[[2, 47], [3, 47]]] }))
+    const departmentsStore = useDepartmentsStore()
+    const map = withSetup(() => useMapRender())
+    const element = svg()
+    element.innerHTML = '<g class="entry"><path data-territory="FR-MET" data-entry="FR-MET" d="M0,0H9V9Z"/><g class="borders"/></g><g class="map-selection"/>'
+    const layers = () => [...element.querySelector('.entry')!.children].map(layer => layer.getAttribute('class') ?? layer.tagName)
+
+    await departmentsStore.setShown(true)
+    map.applyOverlays(element)
+    map.applyOverlays(element)
+    expect(layers()).toEqual(['path', 'departments', 'borders'])
+
+    await departmentsStore.setShown(false)
+    map.applyOverlays(element)
+    expect(layers()).toEqual(['path', 'borders'])
   })
 
   it('replaces and clears map and graticule overlays while keeping selection overlays on top', () => {

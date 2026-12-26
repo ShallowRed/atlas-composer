@@ -2,6 +2,7 @@ import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useTerritoryData } from '@/composables/useTerritoryData'
+import { useDepartmentsStore } from '@/stores/departments'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
 import { useProjectionStore } from '@/stores/projection'
@@ -20,6 +21,7 @@ interface MapWatcherCallbacks {
 }
 
 export function useMapWatchers(callbacks: MapWatcherCallbacks) {
+  const departmentsStore = useDepartmentsStore()
   const geoDataStore = useGeoDataStore()
   const parameterStore = useParameterStore()
   const projectionStore = useProjectionStore()
@@ -75,9 +77,9 @@ export function useMapWatchers(callbacks: MapWatcherCallbacks) {
     { deep: true, flush: 'post' },
   )
 
-  // Borders, limits, labels and graticule redraw in place without re-rendering territories or basemap tiles
+  // Borders, limits, departments, labels and graticule redraw in place without re-rendering territories or basemap tiles
   const stopWatchingOverlays = watch(
-    () => [uiStore.showGraticule, uiStore.showCompositionBorders, uiStore.showMapLimits, labelNames.value] as const,
+    () => [uiStore.showGraticule, uiStore.showCompositionBorders, uiStore.showMapLimits, departmentsStore.drawn, labelNames.value] as const,
     () => {
       callbacks.onOverlaysChange()
     },
