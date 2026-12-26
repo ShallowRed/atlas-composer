@@ -72,6 +72,17 @@ describe('zoneDrawingMap', () => {
     expect(wrapper.emitted('draw')).toBeUndefined()
   })
 
+  it('emits nothing for a drag under 4 px, even when its box is large enough for a zone', async () => {
+    await openAtlas()
+    const wrapper = await mountMap()
+
+    drag(wrapper, [400, 200], [402, 203])
+    expect(wrapper.emitted('draw')).toBeUndefined()
+
+    drag(wrapper, [400, 200], [403, 203])
+    expect(wrapper.emitted('draw')).toHaveLength(1)
+  })
+
   it('draws two rectangles for an entry whose box crosses the antimeridian', async () => {
     const code = 'FJ' as TerritoryCode
     useCompositionEntriesStore().setEntries([{ code, name: 'Fiji', bounds: [[177, -21], [-178, -12]] }])
