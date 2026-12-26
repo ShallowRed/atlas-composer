@@ -1,0 +1,1888 @@
+{
+  "$schema": "../schemas/atlas.schema.json",
+  "id": "africa-claimed",
+  "name": {
+    "en": "Africa, claimed areas",
+    "fr": "Afrique, zones revendiquées"
+  },
+  "description": {
+    "en": "The member states of the United Nations in Africa, and five areas that several governments claim, each a territory of its own",
+    "fr": "Les États d'Afrique membres de l'ONU, et cinq zones que plusieurs gouvernements revendiquent, chacune à part"
+  },
+  "category": "region",
+  "dataSources": {
+    "territories": "africa-claimed-territories-10m.json",
+    "metadata": "africa-claimed-metadata-10m.json"
+  },
+  "metadata": {
+    "naturalEarthIds": [
+      12,
+      24,
+      72,
+      108,
+      120,
+      132,
+      140,
+      148,
+      174,
+      178,
+      180,
+      204,
+      226,
+      231,
+      232,
+      262,
+      266,
+      270,
+      288,
+      324,
+      384,
+      404,
+      426,
+      430,
+      434,
+      450,
+      454,
+      466,
+      478,
+      480,
+      504,
+      508,
+      516,
+      562,
+      566,
+      624,
+      646,
+      678,
+      686,
+      690,
+      694,
+      706,
+      710,
+      716,
+      728,
+      729,
+      732,
+      748,
+      768,
+      788,
+      800,
+      818,
+      834,
+      854,
+      894
+    ],
+    "region": "Africa"
+  },
+  "territories": [
+    {
+      "id": "012",
+      "code": "DZ",
+      "name": {
+        "en": "Algeria",
+        "fr": "Algérie"
+      },
+      "iso": "DZA",
+      "bounds": [
+        [
+          -8.8,
+          18.9
+        ],
+        [
+          12.1,
+          37.2
+        ]
+      ],
+      "center": [
+        2.7,
+        28.0
+      ]
+    },
+    {
+      "id": "024",
+      "code": "AO",
+      "name": {
+        "en": "Angola",
+        "fr": "Angola"
+      },
+      "iso": "AGO",
+      "bounds": [
+        [
+          11.6,
+          -18.1
+        ],
+        [
+          24.2,
+          -4.3
+        ]
+      ],
+      "center": [
+        17.5,
+        -12.3
+      ]
+    },
+    {
+      "id": "204",
+      "code": "BJ",
+      "name": {
+        "en": "Benin",
+        "fr": "Bénin"
+      },
+      "iso": "BEN",
+      "bounds": [
+        [
+          0.7,
+          6.1
+        ],
+        [
+          3.9,
+          12.5
+        ]
+      ],
+      "center": [
+        2.3,
+        9.6
+      ]
+    },
+    {
+      "id": "072",
+      "code": "BW",
+      "name": {
+        "en": "Botswana",
+        "fr": "Botswana"
+      },
+      "iso": "BWA",
+      "bounds": [
+        [
+          19.9,
+          -27.0
+        ],
+        [
+          29.4,
+          -17.7
+        ]
+      ],
+      "center": [
+        23.8,
+        -22.2
+      ]
+    },
+    {
+      "id": "854",
+      "code": "BF",
+      "name": {
+        "en": "Burkina Faso",
+        "fr": "Burkina Faso"
+      },
+      "iso": "BFA",
+      "bounds": [
+        [
+          -5.6,
+          9.3
+        ],
+        [
+          2.5,
+          15.2
+        ]
+      ],
+      "center": [
+        -1.8,
+        12.3
+      ]
+    },
+    {
+      "id": "108",
+      "code": "BI",
+      "name": {
+        "en": "Burundi",
+        "fr": "Burundi"
+      },
+      "iso": "BDI",
+      "bounds": [
+        [
+          28.9,
+          -4.6
+        ],
+        [
+          30.9,
+          -2.2
+        ]
+      ],
+      "center": [
+        29.9,
+        -3.4
+      ]
+    },
+    {
+      "id": "120",
+      "code": "CM",
+      "name": {
+        "en": "Cameroon",
+        "fr": "Cameroun"
+      },
+      "iso": "CMR",
+      "bounds": [
+        [
+          8.4,
+          1.6
+        ],
+        [
+          16.3,
+          13.2
+        ]
+      ],
+      "center": [
+        12.7,
+        5.7
+      ]
+    },
+    {
+      "id": "132",
+      "code": "CV",
+      "name": {
+        "en": "Cabo Verde",
+        "fr": "Cap-Vert"
+      },
+      "iso": "CPV",
+      "bounds": [
+        [
+          -25.4,
+          14.7
+        ],
+        [
+          -22.6,
+          17.3
+        ]
+      ],
+      "center": [
+        -24,
+        16
+      ]
+    },
+    {
+      "id": "140",
+      "code": "CF",
+      "name": {
+        "en": "Central African Republic",
+        "fr": "République centrafricaine"
+      },
+      "iso": "CAF",
+      "bounds": [
+        [
+          14.3,
+          2.1
+        ],
+        [
+          27.5,
+          11.1
+        ]
+      ],
+      "center": [
+        20.5,
+        6.6
+      ]
+    },
+    {
+      "id": "148",
+      "code": "TD",
+      "name": {
+        "en": "Chad",
+        "fr": "Tchad"
+      },
+      "iso": "TCD",
+      "bounds": [
+        [
+          13.3,
+          7.4
+        ],
+        [
+          24.1,
+          23.5
+        ]
+      ],
+      "center": [
+        18.6,
+        15.3
+      ]
+    },
+    {
+      "id": "174",
+      "code": "KM",
+      "name": {
+        "en": "Comoros",
+        "fr": "Comores"
+      },
+      "iso": "COM",
+      "bounds": [
+        [
+          43.2,
+          -12.43
+        ],
+        [
+          44.6,
+          -11.3
+        ]
+      ],
+      "center": [
+        43.9,
+        -11.85
+      ]
+    },
+    {
+      "id": "178",
+      "code": "CG",
+      "name": {
+        "en": "Republic of the Congo",
+        "fr": "République du Congo"
+      },
+      "iso": "COG",
+      "bounds": [
+        [
+          11.0,
+          -5.1
+        ],
+        [
+          18.7,
+          3.8
+        ]
+      ],
+      "center": [
+        15.2,
+        -0.8
+      ]
+    },
+    {
+      "id": "180",
+      "code": "CD",
+      "name": {
+        "en": "Democratic Republic of the Congo",
+        "fr": "République démocratique du Congo"
+      },
+      "iso": "COD",
+      "bounds": [
+        [
+          12.1,
+          -13.6
+        ],
+        [
+          31.4,
+          5.5
+        ]
+      ],
+      "center": [
+        23.6,
+        -2.9
+      ]
+    },
+    {
+      "id": "384",
+      "code": "CI",
+      "name": {
+        "en": "Côte d'Ivoire",
+        "fr": "Côte d'Ivoire"
+      },
+      "iso": "CIV",
+      "bounds": [
+        [
+          -8.7,
+          4.2
+        ],
+        [
+          -2.4,
+          10.8
+        ]
+      ],
+      "center": [
+        -5.6,
+        7.6
+      ]
+    },
+    {
+      "id": "262",
+      "code": "DJ",
+      "name": {
+        "en": "Djibouti",
+        "fr": "Djibouti"
+      },
+      "iso": "DJI",
+      "bounds": [
+        [
+          41.6,
+          10.8
+        ],
+        [
+          43.5,
+          12.8
+        ]
+      ],
+      "center": [
+        42.6,
+        11.7
+      ]
+    },
+    {
+      "id": "818",
+      "code": "EG",
+      "name": {
+        "en": "Egypt",
+        "fr": "Égypte"
+      },
+      "iso": "EGY",
+      "bounds": [
+        [
+          24.6,
+          21.9
+        ],
+        [
+          37.0,
+          31.8
+        ]
+      ],
+      "center": [
+        29.9,
+        26.5
+      ]
+    },
+    {
+      "id": "226",
+      "code": "GQ",
+      "name": {
+        "en": "Equatorial Guinea",
+        "fr": "Guinée équatoriale"
+      },
+      "iso": "GNQ",
+      "bounds": [
+        [
+          5.5,
+          -1.6
+        ],
+        [
+          11.4,
+          3.9
+        ]
+      ],
+      "center": [
+        10.3,
+        1.7
+      ]
+    },
+    {
+      "id": "232",
+      "code": "ER",
+      "name": {
+        "en": "Eritrea",
+        "fr": "Érythrée"
+      },
+      "iso": "ERI",
+      "bounds": [
+        [
+          36.3,
+          12.3
+        ],
+        [
+          43.2,
+          18.1
+        ]
+      ],
+      "center": [
+        38.9,
+        15.4
+      ]
+    },
+    {
+      "id": "748",
+      "code": "SZ",
+      "name": {
+        "en": "Eswatini",
+        "fr": "Eswatini"
+      },
+      "iso": "SWZ",
+      "bounds": [
+        [
+          30.7,
+          -27.4
+        ],
+        [
+          32.2,
+          -25.6
+        ]
+      ],
+      "center": [
+        31.5,
+        -26.6
+      ]
+    },
+    {
+      "id": "231",
+      "code": "ET",
+      "name": {
+        "en": "Ethiopia",
+        "fr": "Éthiopie"
+      },
+      "iso": "ETH",
+      "bounds": [
+        [
+          32.9,
+          3.3
+        ],
+        [
+          48.1,
+          15.0
+        ]
+      ],
+      "center": [
+        39.6,
+        8.6
+      ]
+    },
+    {
+      "id": "266",
+      "code": "GA",
+      "name": {
+        "en": "Gabon",
+        "fr": "Gabon"
+      },
+      "iso": "GAB",
+      "bounds": [
+        [
+          8.6,
+          -4.0
+        ],
+        [
+          14.6,
+          2.4
+        ]
+      ],
+      "center": [
+        11.8,
+        -0.6
+      ]
+    },
+    {
+      "id": "270",
+      "code": "GM",
+      "name": {
+        "en": "Gambia",
+        "fr": "Gambie"
+      },
+      "iso": "GMB",
+      "bounds": [
+        [
+          -16.9,
+          13.0
+        ],
+        [
+          -13.7,
+          13.9
+        ]
+      ],
+      "center": [
+        -15.4,
+        13.5
+      ]
+    },
+    {
+      "id": "288",
+      "code": "GH",
+      "name": {
+        "en": "Ghana",
+        "fr": "Ghana"
+      },
+      "iso": "GHA",
+      "bounds": [
+        [
+          -3.4,
+          4.6
+        ],
+        [
+          1.3,
+          11.3
+        ]
+      ],
+      "center": [
+        -1.2,
+        7.9
+      ]
+    },
+    {
+      "id": "324",
+      "code": "GN",
+      "name": {
+        "en": "Guinea",
+        "fr": "Guinée"
+      },
+      "iso": "GIN",
+      "bounds": [
+        [
+          -15.2,
+          7.1
+        ],
+        [
+          -7.6,
+          12.8
+        ]
+      ],
+      "center": [
+        -10.9,
+        10.4
+      ]
+    },
+    {
+      "id": "624",
+      "code": "GW",
+      "name": {
+        "en": "Guinea-Bissau",
+        "fr": "Guinée-Bissau"
+      },
+      "iso": "GNB",
+      "bounds": [
+        [
+          -16.8,
+          10.8
+        ],
+        [
+          -13.6,
+          12.8
+        ]
+      ],
+      "center": [
+        -15.0,
+        12.0
+      ]
+    },
+    {
+      "id": "404",
+      "code": "KE",
+      "name": {
+        "en": "Kenya",
+        "fr": "Kenya"
+      },
+      "iso": "KEN",
+      "bounds": [
+        [
+          33.8,
+          -4.8
+        ],
+        [
+          42.0,
+          5.1
+        ]
+      ],
+      "center": [
+        37.8,
+        0.6
+      ]
+    },
+    {
+      "id": "426",
+      "code": "LS",
+      "name": {
+        "en": "Lesotho",
+        "fr": "Lesotho"
+      },
+      "iso": "LSO",
+      "bounds": [
+        [
+          26.9,
+          -30.8
+        ],
+        [
+          29.5,
+          -28.5
+        ]
+      ],
+      "center": [
+        28.2,
+        -29.6
+      ]
+    },
+    {
+      "id": "430",
+      "code": "LR",
+      "name": {
+        "en": "Liberia",
+        "fr": "Liberia"
+      },
+      "iso": "LBR",
+      "bounds": [
+        [
+          -11.6,
+          4.2
+        ],
+        [
+          -7.3,
+          8.7
+        ]
+      ],
+      "center": [
+        -9.3,
+        6.5
+      ]
+    },
+    {
+      "id": "434",
+      "code": "LY",
+      "name": {
+        "en": "Libya",
+        "fr": "Libye"
+      },
+      "iso": "LBY",
+      "bounds": [
+        [
+          9.2,
+          19.4
+        ],
+        [
+          25.3,
+          33.3
+        ]
+      ],
+      "center": [
+        18.1,
+        27.0
+      ]
+    },
+    {
+      "id": "450",
+      "code": "MG",
+      "name": {
+        "en": "Madagascar",
+        "fr": "Madagascar"
+      },
+      "iso": "MDG",
+      "bounds": [
+        [
+          43.2,
+          -25.7
+        ],
+        [
+          50.6,
+          -11.9
+        ]
+      ],
+      "center": [
+        46.9,
+        -18.8
+      ]
+    },
+    {
+      "id": "454",
+      "code": "MW",
+      "name": {
+        "en": "Malawi",
+        "fr": "Malawi"
+      },
+      "iso": "MWI",
+      "bounds": [
+        [
+          32.6,
+          -17.2
+        ],
+        [
+          36.0,
+          -9.3
+        ]
+      ],
+      "center": [
+        34.3,
+        -13.2
+      ]
+    },
+    {
+      "id": "466",
+      "code": "ML",
+      "name": {
+        "en": "Mali",
+        "fr": "Mali"
+      },
+      "iso": "MLI",
+      "bounds": [
+        [
+          -12.4,
+          10.0
+        ],
+        [
+          4.3,
+          25.1
+        ]
+      ],
+      "center": [
+        -3.6,
+        17.3
+      ]
+    },
+    {
+      "id": "478",
+      "code": "MR",
+      "name": {
+        "en": "Mauritania",
+        "fr": "Mauritanie"
+      },
+      "iso": "MRT",
+      "bounds": [
+        [
+          -17.2,
+          14.6
+        ],
+        [
+          -4.7,
+          27.4
+        ]
+      ],
+      "center": [
+        -10.4,
+        20.2
+      ]
+    },
+    {
+      "id": "480",
+      "code": "MU",
+      "name": {
+        "en": "Mauritius",
+        "fr": "Maurice"
+      },
+      "iso": "MUS",
+      "bounds": [
+        [
+          57.2,
+          -20.6
+        ],
+        [
+          57.9,
+          -19.81
+        ]
+      ],
+      "center": [
+        57.55,
+        -20.25
+      ]
+    },
+    {
+      "id": "504",
+      "code": "MA",
+      "name": {
+        "en": "Morocco",
+        "fr": "Maroc"
+      },
+      "iso": "MAR",
+      "bounds": [
+        [
+          -17.1,
+          21.3
+        ],
+        [
+          -0.9,
+          36.0
+        ]
+      ],
+      "center": [
+        -8.7,
+        29.8
+      ]
+    },
+    {
+      "id": "508",
+      "code": "MZ",
+      "name": {
+        "en": "Mozambique",
+        "fr": "Mozambique"
+      },
+      "iso": "MOZ",
+      "bounds": [
+        [
+          30.1,
+          -27.0
+        ],
+        [
+          40.9,
+          -10.4
+        ]
+      ],
+      "center": [
+        35.6,
+        -17.2
+      ]
+    },
+    {
+      "id": "516",
+      "code": "NA",
+      "name": {
+        "en": "Namibia",
+        "fr": "Namibie"
+      },
+      "iso": "NAM",
+      "bounds": [
+        [
+          11.6,
+          -29.1
+        ],
+        [
+          25.4,
+          -16.9
+        ]
+      ],
+      "center": [
+        17.2,
+        -22.1
+      ]
+    },
+    {
+      "id": "562",
+      "code": "NE",
+      "name": {
+        "en": "Niger",
+        "fr": "Niger"
+      },
+      "iso": "NER",
+      "bounds": [
+        [
+          0.1,
+          11.6
+        ],
+        [
+          16.1,
+          23.6
+        ]
+      ],
+      "center": [
+        9.3,
+        17.4
+      ]
+    },
+    {
+      "id": "566",
+      "code": "NG",
+      "name": {
+        "en": "Nigeria",
+        "fr": "Nigeria"
+      },
+      "iso": "NGA",
+      "bounds": [
+        [
+          2.6,
+          4.2
+        ],
+        [
+          14.8,
+          14.0
+        ]
+      ],
+      "center": [
+        8.1,
+        9.6
+      ]
+    },
+    {
+      "id": "646",
+      "code": "RW",
+      "name": {
+        "en": "Rwanda",
+        "fr": "Rwanda"
+      },
+      "iso": "RWA",
+      "bounds": [
+        [
+          28.8,
+          -2.9
+        ],
+        [
+          31.0,
+          -1.0
+        ]
+      ],
+      "center": [
+        29.9,
+        -2.0
+      ]
+    },
+    {
+      "id": "686",
+      "code": "SN",
+      "name": {
+        "en": "Senegal",
+        "fr": "Sénégal"
+      },
+      "iso": "SEN",
+      "bounds": [
+        [
+          -17.6,
+          12.2
+        ],
+        [
+          -11.3,
+          16.8
+        ]
+      ],
+      "center": [
+        -14.5,
+        14.4
+      ]
+    },
+    {
+      "id": "690",
+      "code": "SC",
+      "name": {
+        "en": "Seychelles",
+        "fr": "Seychelles"
+      },
+      "iso": "SYC",
+      "bounds": [
+        [
+          55.2,
+          -4.9
+        ],
+        [
+          56,
+          -4.2
+        ]
+      ],
+      "center": [
+        55.6,
+        -4.55
+      ]
+    },
+    {
+      "id": "694",
+      "code": "SL",
+      "name": {
+        "en": "Sierra Leone",
+        "fr": "Sierra Leone"
+      },
+      "iso": "SLE",
+      "bounds": [
+        [
+          -13.4,
+          6.8
+        ],
+        [
+          -10.2,
+          10.1
+        ]
+      ],
+      "center": [
+        -11.8,
+        8.6
+      ]
+    },
+    {
+      "id": "706",
+      "code": "SO",
+      "name": {
+        "en": "Somalia",
+        "fr": "Somalie"
+      },
+      "iso": "SOM",
+      "bounds": [
+        [
+          40.9,
+          -1.8
+        ],
+        [
+          51.5,
+          12.1
+        ]
+      ],
+      "center": [
+        45.7,
+        4.7
+      ]
+    },
+    {
+      "id": "Somaliland",
+      "code": "SO-SL",
+      "name": {
+        "en": "Somaliland",
+        "fr": "Somaliland"
+      },
+      "iso": "SOM",
+      "claimed": true,
+      "bounds": [
+        [
+          42.5,
+          7.9
+        ],
+        [
+          49.0,
+          11.6
+        ]
+      ],
+      "center": [
+        46.3,
+        9.7
+      ]
+    },
+    {
+      "id": "710",
+      "code": "ZA",
+      "name": {
+        "en": "South Africa",
+        "fr": "Afrique du Sud"
+      },
+      "iso": "ZAF",
+      "bounds": [
+        [
+          16.4,
+          -47.1
+        ],
+        [
+          38.1,
+          -22.0
+        ]
+      ],
+      "center": [
+        25.2,
+        -29.0
+      ]
+    },
+    {
+      "id": "728",
+      "code": "SS",
+      "name": {
+        "en": "South Sudan",
+        "fr": "Soudan du Sud"
+      },
+      "iso": "SSD",
+      "bounds": [
+        [
+          24.0,
+          3.4
+        ],
+        [
+          36.0,
+          12.3
+        ]
+      ],
+      "center": [
+        30.3,
+        7.3
+      ]
+    },
+    {
+      "id": "729",
+      "code": "SD",
+      "name": {
+        "en": "Sudan",
+        "fr": "Soudan"
+      },
+      "iso": "SDN",
+      "bounds": [
+        [
+          21.7,
+          8.6
+        ],
+        [
+          38.7,
+          22.3
+        ]
+      ],
+      "center": [
+        29.9,
+        16.0
+      ]
+    },
+    {
+      "id": "678",
+      "code": "ST",
+      "name": {
+        "en": "São Tomé and Príncipe",
+        "fr": "São Tomé-et-Principe"
+      },
+      "iso": "STP",
+      "bounds": [
+        [
+          6.4,
+          -0.1
+        ],
+        [
+          7.6,
+          1.8
+        ]
+      ],
+      "center": [
+        6.7,
+        0.4
+      ]
+    },
+    {
+      "id": "834",
+      "code": "TZ",
+      "name": {
+        "en": "Tanzania",
+        "fr": "Tanzanie"
+      },
+      "iso": "TZA",
+      "bounds": [
+        [
+          29.2,
+          -11.8
+        ],
+        [
+          40.5,
+          -0.9
+        ]
+      ],
+      "center": [
+        34.8,
+        -6.3
+      ]
+    },
+    {
+      "id": "768",
+      "code": "TG",
+      "name": {
+        "en": "Togo",
+        "fr": "Togo"
+      },
+      "iso": "TGO",
+      "bounds": [
+        [
+          -0.3,
+          6.0
+        ],
+        [
+          1.9,
+          11.2
+        ]
+      ],
+      "center": [
+        1.0,
+        8.5
+      ]
+    },
+    {
+      "id": "788",
+      "code": "TN",
+      "name": {
+        "en": "Tunisia",
+        "fr": "Tunisie"
+      },
+      "iso": "TUN",
+      "bounds": [
+        [
+          7.4,
+          30.1
+        ],
+        [
+          11.7,
+          37.4
+        ]
+      ],
+      "center": [
+        9.6,
+        34.1
+      ]
+    },
+    {
+      "id": "800",
+      "code": "UG",
+      "name": {
+        "en": "Uganda",
+        "fr": "Ouganda"
+      },
+      "iso": "UGA",
+      "bounds": [
+        [
+          29.4,
+          -1.6
+        ],
+        [
+          35.1,
+          4.3
+        ]
+      ],
+      "center": [
+        32.4,
+        1.3
+      ]
+    },
+    {
+      "id": "732",
+      "code": "EH",
+      "name": {
+        "en": "Western Sahara",
+        "fr": "Sahara occidental"
+      },
+      "iso": "ESH",
+      "claimed": true,
+      "bounds": [
+        [
+          -17.2,
+          20.7
+        ],
+        [
+          -8.6,
+          27.8
+        ]
+      ],
+      "center": [
+        -12.3,
+        24.2
+      ],
+      "extraction": {
+        "cutFrom": [
+          {
+            "country": "504",
+            "inside": [
+              -13,
+              25
+            ],
+            "line": [
+              [
+                -13.17599,
+                27.65573
+              ],
+              [
+                -12.8952,
+                27.65578
+              ],
+              [
+                -12.61439,
+                27.65583
+              ],
+              [
+                -12.33363,
+                27.65588
+              ],
+              [
+                -12.05283,
+                27.65591
+              ],
+              [
+                -11.77204,
+                27.65593
+              ],
+              [
+                -11.49126,
+                27.65599
+              ],
+              [
+                -11.21047,
+                27.65604
+              ],
+              [
+                -10.92969,
+                27.65609
+              ],
+              [
+                -10.6489,
+                27.65614
+              ],
+              [
+                -10.36812,
+                27.65619
+              ],
+              [
+                -10.08731,
+                27.65624
+              ],
+              [
+                -9.80653,
+                27.65627
+              ],
+              [
+                -9.52574,
+                27.6563
+              ],
+              [
+                -9.24493,
+                27.65635
+              ],
+              [
+                -8.96418,
+                27.6564
+              ],
+              [
+                -8.68337,
+                27.65645
+              ]
+            ],
+            "resolutions": [
+              "10m",
+              "50m"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "894",
+      "code": "ZM",
+      "name": {
+        "en": "Zambia",
+        "fr": "Zambie"
+      },
+      "iso": "ZMB",
+      "bounds": [
+        [
+          21.9,
+          -18.2
+        ],
+        [
+          33.8,
+          -8.1
+        ]
+      ],
+      "center": [
+        27.8,
+        -13.5
+      ]
+    },
+    {
+      "id": "716",
+      "code": "ZW",
+      "name": {
+        "en": "Zimbabwe",
+        "fr": "Zimbabwe"
+      },
+      "iso": "ZWE",
+      "bounds": [
+        [
+          25.1,
+          -22.5
+        ],
+        [
+          33.1,
+          -15.5
+        ]
+      ],
+      "center": [
+        29.9,
+        -19.0
+      ]
+    },
+    {
+      "id": "818-HAL",
+      "code": "XD-HAL",
+      "name": {
+        "en": "Halaib Triangle",
+        "fr": "Triangle de Halaïb"
+      },
+      "iso": "EGY",
+      "claimed": true,
+      "bounds": [
+        [
+          34.0,
+          21.9
+        ],
+        [
+          37.0,
+          23.3
+        ]
+      ],
+      "center": [
+        35.6,
+        22.4
+      ],
+      "extraction": {
+        "cutFrom": [
+          {
+            "country": "818",
+            "inside": [
+              35.6,
+              22.35
+            ],
+            "line": [
+              [
+                34.08418,
+                21.99545
+              ],
+              [
+                34.14748,
+                22.19186
+              ],
+              [
+                34.32108,
+                22.22629
+              ],
+              [
+                34.50168,
+                22.26212
+              ],
+              [
+                34.68209,
+                22.29791
+              ],
+              [
+                34.77756,
+                22.49977
+              ],
+              [
+                34.82823,
+                22.60689
+              ],
+              [
+                34.86195,
+                22.68018
+              ],
+              [
+                34.94374,
+                22.85791
+              ],
+              [
+                35.21209,
+                22.78626
+              ],
+              [
+                35.34576,
+                22.90164
+              ],
+              [
+                35.48667,
+                23.02327
+              ],
+              [
+                35.62109,
+                23.13929
+              ]
+            ],
+            "resolutions": [
+              "10m",
+              "50m"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "729-ABY",
+      "code": "XD-ABY",
+      "name": {
+        "en": "Abyei",
+        "fr": "Abyei"
+      },
+      "iso": "SDN",
+      "claimed": true,
+      "bounds": [
+        [
+          27.8,
+          9.2
+        ],
+        [
+          29.1,
+          10.3
+        ]
+      ],
+      "center": [
+        28.4,
+        9.8
+      ],
+      "extraction": {
+        "cutFrom": [
+          {
+            "country": "729",
+            "inside": [
+              28.4,
+              9.77
+            ],
+            "line": [
+              [
+                27.88583,
+                9.59964
+              ],
+              [
+                27.82346,
+                9.74561
+              ],
+              [
+                27.82346,
+                10.15916
+              ],
+              [
+                28.97948,
+                10.15916
+              ],
+              [
+                28.97955,
+                9.59401
+              ]
+            ],
+            "resolutions": [
+              "10m",
+              "50m"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "404-ILE",
+      "code": "XD-ILE",
+      "name": {
+        "en": "Ilemi Triangle",
+        "fr": "Triangle d'Ilemi"
+      },
+      "iso": "KEN",
+      "claimed": true,
+      "bounds": [
+        [
+          34.3,
+          4.5
+        ],
+        [
+          36.0,
+          5.6
+        ]
+      ],
+      "center": [
+        35.3,
+        5.0
+      ],
+      "extraction": {
+        "cutFrom": [
+          {
+            "country": "404",
+            "inside": [
+              35.4,
+              5
+            ],
+            "line": [
+              [
+                35.91985,
+                4.61985
+              ],
+              [
+                35.72751,
+                4.61995
+              ],
+              [
+                35.53487,
+                4.62005
+              ],
+              [
+                35.34242,
+                4.62016
+              ],
+              [
+                35.15008,
+                4.62026
+              ],
+              [
+                34.95754,
+                4.62036
+              ],
+              [
+                34.76509,
+                4.62047
+              ],
+              [
+                34.57265,
+                4.62057
+              ],
+              [
+                34.38021,
+                4.62067
+              ]
+            ],
+            "resolutions": [
+              "50m"
+            ]
+          },
+          {
+            "country": "404",
+            "inside": [
+              35.4,
+              5
+            ],
+            "line": [
+              [
+                34.38021,
+                4.62067
+              ],
+              [
+                34.57265,
+                4.62057
+              ],
+              [
+                34.76509,
+                4.62047
+              ],
+              [
+                34.95754,
+                4.62036
+              ],
+              [
+                35.15008,
+                4.62026
+              ],
+              [
+                35.34242,
+                4.62016
+              ],
+              [
+                35.53487,
+                4.62005
+              ],
+              [
+                35.60978,
+                4.62049
+              ]
+            ],
+            "resolutions": [
+              "10m"
+            ]
+          },
+          {
+            "country": "728",
+            "inside": [
+              34.75,
+              4.9
+            ],
+            "line": [
+              [
+                34.37854,
+                4.62013
+              ],
+              [
+                34.64135,
+                4.87532
+              ],
+              [
+                34.87895,
+                5.10969
+              ],
+              [
+                35.08415,
+                5.31106
+              ],
+              [
+                35.26775,
+                5.49161
+              ]
+            ],
+            "resolutions": [
+              "10m"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "territoryCollections": {
+    "subregions": {
+      "label": {
+        "en": "Subregions",
+        "fr": "Sous-régions"
+      },
+      "selectionType": "mutually-exclusive",
+      "description": {
+        "en": "Subregions of the statistical standard M49 of the United Nations, and the claimed areas",
+        "fr": "Sous-régions de la norme statistique M49 de l'ONU, et zones revendiquées"
+      },
+      "collections": [
+        {
+          "id": "northern-africa",
+          "label": {
+            "en": "Northern Africa",
+            "fr": "Afrique septentrionale"
+          },
+          "territories": [
+            "DZ",
+            "EG",
+            "LY",
+            "MA",
+            "SD",
+            "TN"
+          ]
+        },
+        {
+          "id": "western-africa",
+          "label": {
+            "en": "Western Africa",
+            "fr": "Afrique occidentale"
+          },
+          "territories": [
+            "BJ",
+            "BF",
+            "CV",
+            "CI",
+            "GM",
+            "GH",
+            "GN",
+            "GW",
+            "LR",
+            "ML",
+            "MR",
+            "NE",
+            "NG",
+            "SN",
+            "SL",
+            "TG"
+          ]
+        },
+        {
+          "id": "middle-africa",
+          "label": {
+            "en": "Middle Africa",
+            "fr": "Afrique centrale"
+          },
+          "territories": [
+            "AO",
+            "CM",
+            "CF",
+            "TD",
+            "CG",
+            "CD",
+            "GQ",
+            "GA",
+            "ST"
+          ]
+        },
+        {
+          "id": "eastern-africa",
+          "label": {
+            "en": "Eastern Africa",
+            "fr": "Afrique orientale"
+          },
+          "territories": [
+            "BI",
+            "KM",
+            "DJ",
+            "ER",
+            "ET",
+            "KE",
+            "MG",
+            "MW",
+            "MU",
+            "MZ",
+            "RW",
+            "SC",
+            "SO",
+            "SS",
+            "TZ",
+            "UG",
+            "ZM",
+            "ZW"
+          ]
+        },
+        {
+          "id": "southern-africa",
+          "label": {
+            "en": "Southern Africa",
+            "fr": "Afrique australe"
+          },
+          "territories": [
+            "BW",
+            "SZ",
+            "LS",
+            "NA",
+            "ZA"
+          ]
+        },
+        {
+          "id": "claimed",
+          "label": {
+            "en": "Areas claimed by several governments",
+            "fr": "Zones revendiquées par plusieurs gouvernements"
+          },
+          "territories": [
+            "EH",
+            "SO-SL",
+            "XD-HAL",
+            "XD-ABY",
+            "XD-ILE"
+          ]
+        }
+      ]
+    }
+  }
+}

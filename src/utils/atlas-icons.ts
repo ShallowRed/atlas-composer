@@ -6,6 +6,7 @@ const ATLAS_FLAGS: Record<string, string> = {
   'spain': '🇪🇸',
   'europe': '🇪🇺',
   'africa': '🌍',
+  'africa-claimed': '🌍',
   'macaronesia': '🏝️',
   'usa': '🇺🇸',
   'netherlands': '🇳🇱',

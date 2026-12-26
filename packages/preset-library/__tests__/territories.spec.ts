@@ -5,6 +5,7 @@ import { geoArea, geoBounds } from 'd3-geo'
 import { feature } from 'topojson-client'
 import { describe, expect, it } from 'vitest'
 import { buildTerritories, createNaturalEarthSource, hasArea, TerritoryBuildError } from '../src'
+import { crossingOf } from './rings'
 
 const require = createRequire(import.meta.url)
 const TOPOLOGY_PATHS = {
@@ -33,6 +34,7 @@ function naturalEarth10m() {
 // The polygons of Natural Earth 10m without counterpart at 50m, farther than 50 km and outside the bounds of their territory
 const LEFT_OUT_AT_10M: Record<string, Record<string, number>> = {
   'africa': { MU: 2, SC: 8 },
+  'africa-claimed': { MU: 2, SC: 8 },
   'brazil': {},
   'chile': { 'CL-JF': 3, 'CL-IP': 1 },
   'ecuador': { 'EC-W': 5 },
@@ -60,6 +62,7 @@ const DRAWN_AT_10M_ONLY: Record<string, string[]> = {
 // The territories that Natural Earth leaves out at 110m, with the copy FR-PF-2 of FR-PF
 const NOT_DRAWN_AT_110M: Record<string, string[]> = {
   'africa': ['CV', 'KM', 'MU', 'SC', 'ST'],
+  'africa-claimed': ['CV', 'KM', 'MU', 'SC', 'ST', 'XD-HAL', 'XD-ABY', 'XD-ILE'],
   'brazil': ['BR-FN', 'BR-SPP', 'BR-TMV'],
   'chile': ['CL-JF', 'CL-IP'],
   'ecuador': ['EC-W'],
@@ -292,10 +295,11 @@ describe('buildTerritories', () => {
     }
   })
 
-  it('marks the territories claimed by several states, and no other', () => {
-    const { collection } = buildTerritories(atlasConfig('japan'), naturalEarth('50m'))
+  it.each([['japan', ['JP-KUR']], ['africa-claimed', ['EH', 'SO-SL', 'XD-HAL', 'XD-ABY', 'XD-ILE']]])('marks the territories of %s claimed by several states, and no other', (id, codes) => {
+    const { collection } = buildTerritories(atlasConfig(id), naturalEarth('50m'))
 
-    expect(collection.features.filter(({ properties }) => 'claimed' in properties).map(({ properties }) => [properties.code, properties.claimed])).toEqual([['JP-KUR', true]])
+    expect(Object.fromEntries(collection.features.filter(({ properties }) => 'claimed' in properties).map(({ properties }) => [properties.code, properties.claimed])))
+      .toEqual(Object.fromEntries(codes.map(code => [code, true])))
   })
 
   it('gives a feature of the world without id its name as id, and leaves out an id without name', () => {
@@ -377,6 +381,29 @@ describe('buildTerritories', () => {
 
       expect(boxOf(built, 'AA').bounds).toEqual([[0, 0], [4, 4]])
       expect(built.emptyTerritories).toEqual(['XD-A'])
+    })
+
+    it.each(['10m', '50m'] as const)('gives africa-claimed the areas claimed by several governments at %s, without a gap nor an overlap', (resolution) => {
+      const config = atlasConfig('africa-claimed')
+      const territories = config.territories as TerritoryInput[]
+      const whole = { territories: territories.filter(({ id }) => !id.includes('-')).map(({ extraction, ...territory }) => territory) }
+      const source = resolution === '10m' ? naturalEarth10m() : naturalEarth('50m')
+      const { collection, emptyTerritories } = buildTerritories(config, source)
+      const squareKilometers = (features: BuiltTerritories['collection']['features']) => features.reduce((total, territory) => total + geoArea(territory), 0) * 6371 ** 2
+      const areaOf = (code: string) => squareKilometers(collection.features.filter(({ properties }) => properties.code === code))
+      const changed = new Set(territories.flatMap(({ code, extraction }) => extraction?.cutFrom ? [code] : []).concat('EG', 'KE', 'MA', 'SD', 'SS'))
+
+      expect(emptyTerritories).toEqual([])
+      expect(Math.abs(squareKilometers(collection.features) - squareKilometers(buildTerritories(whole, source).collection.features))).toBeLessThan(1)
+      for (const [code, area] of Object.entries({ 'EH': 268700, 'XD-HAL': 18170, 'XD-ABY': 10880, 'XD-ILE': 9640 })) {
+        expect(Math.abs(areaOf(code) / area - 1), code).toBeLessThan(0.01)
+      }
+      for (const { geometry, properties: { code } } of collection.features.filter(({ properties }) => changed.has(properties.code))) {
+        const polygons = geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates]
+        expect(polygons.flat().map(crossingOf).filter(Boolean), code).toEqual([])
+        if (code === 'EH' || code === 'XD-ILE')
+          expect(polygons, code).toHaveLength(1)
+      }
     })
 
     it('names a country that the source lacks, whose line names another resolution', () => {

@@ -695,8 +695,84 @@
               "fr": "Natural Earth dessine la région de Las Anod et l'est du Sanaag avec le Somaliland. D'après l'Agence de l'Union européenne pour l'asile, l'administration du Somaliland ne les contrôlait pas le 31 mars 2026"
             },
             {
-              "en": "Natural Earth draws three disputed areas inside a state: the Halaib Triangle in Egypt, Abyei in Sudan and the Ilemi Triangle in Kenya",
-              "fr": "Natural Earth dessine trois zones disputées à l'intérieur d'un État\u00a0: le triangle de Halaïb en Égypte, Abyei au Soudan et le triangle d'Ilemi au Kenya"
+              "en": "Natural Earth draws the Halaib Triangle in Egypt and Abyei in Sudan, and shares the Ilemi Triangle between Kenya and South Sudan. Several governments claim each of these three areas",
+              "fr": "Natural Earth dessine le triangle de Halaïb en Égypte et Abyei au Soudan, et partage le triangle d'Ilemi entre le Kenya et le Soudan du Sud. Plusieurs gouvernements revendiquent chacune de ces trois zones"
+            },
+            {
+              "en": "Rodrigues and Agaléga (Mauritius) and the outer islands of Seychelles, including Aldabra, are not drawn",
+              "fr": "Rodrigues et Agaléga (Maurice) et les îles extérieures des Seychelles, dont Aldabra, ne sont pas dessinées"
+            },
+            {
+              "en": "Without the territories administered by Spain, Portugal, France and the United Kingdom, such as Ceuta, Melilla, the Canary Islands, Madeira, Réunion, Mayotte and Saint Helena",
+              "fr": "Sans les territoires administrés par l'Espagne, le Portugal, la France et le Royaume-Uni, comme Ceuta, Melilla, les Canaries, Madère, La Réunion, Mayotte et Sainte-Hélène"
+            }
+          ]
+        }
+      ],
+      "behavior": {
+        "collectionSets": {
+          "territoryManager": "subregions"
+        }
+      }
+    },
+    {
+      "id": "africa-claimed",
+      "name": {
+        "en": "Africa, claimed areas",
+        "fr": "Afrique, zones revendiquées"
+      },
+      "group": "region",
+      "sortOrder": 106,
+      "configPath": "./atlases/africa-claimed.json",
+      "presets": [
+        {
+          "id": "africa-claimed-adjusted",
+          "name": {
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
+          },
+          "type": "composite-custom",
+          "isDefault": true,
+          "configPath": "./presets/africa-claimed/africa-claimed-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-26" }
+          ],
+          "description": {
+            "en": "The continent, Madagascar and five insets of islands, with five areas that several governments claim, in orange on the site",
+            "fr": "Le continent, Madagascar et cinq archipels en encart, avec cinq zones que plusieurs gouvernements revendiquent, en orange sur le site"
+          },
+          "notes": [
+            {
+              "en": "The projection keeps areas in proportion. The five insets share one scale, 5 times that of the continent",
+              "fr": "La projection conserve les proportions des surfaces. Les cinq encarts ont la même échelle, 5 fois celle du continent"
+            },
+            {
+              "en": "In orange on the site: the areas that several governments claim and that the maps of the United Nations draw or attach otherwise than Natural Earth, the source of the borders. The map does not take a position on their status",
+              "fr": "En orange sur le site, les zones que plusieurs gouvernements revendiquent et que les cartes de l'ONU délimitent ou rattachent autrement que Natural Earth, la source des frontières. La carte ne prend pas position sur leur statut"
+            },
+            {
+              "en": "Western Sahara: the maps of the United Nations draw it whole, and Natural Earth gives its western part to Morocco. The African Union counts both Morocco and the Sahrawi Arab Democratic Republic among its members",
+              "fr": "Sahara occidental\u00a0: les cartes de l'ONU le dessinent entier, et Natural Earth en donne l'ouest au Maroc. L'Union africaine compte parmi ses membres le Maroc et la République arabe sahraouie démocratique"
+            },
+            {
+              "en": "Somaliland: the maps of the United Nations draw it with Somalia. Israel recognized it in December 2025, and the African Union does not recognize it",
+              "fr": "Somaliland\u00a0: les cartes de l'ONU le dessinent avec la Somalie. Israël l'a reconnu en décembre 2025, et l'Union africaine ne le reconnaît pas"
+            },
+            {
+              "en": "Natural Earth draws the area of Las Anod and the east of Sanaag with Somaliland. According to the European Union Agency for Asylum, the administration of Somaliland did not control them on 31 March 2026",
+              "fr": "Natural Earth dessine la région de Las Anod et l'est du Sanaag avec le Somaliland. D'après l'Agence de l'Union européenne pour l'asile, l'administration du Somaliland ne les contrôlait pas le 31 mars 2026"
+            },
+            {
+              "en": "Natural Earth gives the Halaib Triangle to Egypt and Abyei to Sudan, and shares the Ilemi Triangle between Kenya and South Sudan. The maps of the United Nations attach Halaib to Sudan and Ilemi to South Sudan, and leave the status of Abyei undetermined",
+              "fr": "Natural Earth donne le triangle de Halaïb à l'Égypte et Abyei au Soudan, et partage le triangle d'Ilemi entre le Kenya et le Soudan du Sud. Les cartes de l'ONU rattachent Halaïb au Soudan et Ilemi au Soudan du Sud, et laissent indéterminé le statut d'Abyei"
+            },
+            {
+              "en": "Bir Tawil, between Egypt and Sudan, keeps the color of the countries: neither of them claims it",
+              "fr": "Bir Tawil, entre l'Égypte et le Soudan, garde la couleur des pays\u00a0: aucun des deux ne le revendique"
+            },
+            {
+              "en": "The Chagos Archipelago, which Mauritius claims and the United Kingdom administers, is not drawn",
+              "fr": "Les Chagos, que Maurice revendique et que le Royaume-Uni administre, ne sont pas dessinés"
             },
             {
               "en": "Rodrigues and Agaléga (Mauritius) and the outer islands of Seychelles, including Aldabra, are not drawn",
