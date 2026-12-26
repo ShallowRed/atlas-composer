@@ -115,7 +115,7 @@ function territoryName(code: string): string {
       >
         <svg
           :viewBox="`0 0 ${map.width} ${map.height}`"
-          class="page-map"
+          class="page-map overflow-visible"
           role="group"
           :aria-label="t(`examples.${example.id}.title`)"
         >
@@ -126,7 +126,7 @@ function territoryName(code: string): string {
             :y="frame.y"
             :width="frame.width"
             :height="frame.height"
-            class="frame"
+            class="map-frame"
           />
           <path
             v-for="territory in map.neutralTerritories"
@@ -250,12 +250,5 @@ function territoryName(code: string): string {
 .highlight {
   stroke: var(--color-base-content);
   stroke-width: 1.5;
-}
-
-.frame {
-  fill: none;
-  stroke: color-mix(in oklch, var(--color-base-content) 15%, var(--color-base-100));
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
 }
 </style>

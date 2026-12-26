@@ -122,19 +122,15 @@ function formatCodeList(items: ReadonlyArray<{ code: string, label: string }>): 
     </template>
 
     <template #map>
-      <div
+      <CompositePreview
         v-if="inspection"
-        class="overflow-hidden rounded-box bg-base-200/40"
-      >
-        <CompositePreview
-          :scene="inspection.scene"
-          :label="t('examples.proj.previewLabel', { preset: selectedPresetLabel })"
-          :selected-code="selectedCode"
-          :selectable-codes="selectableCodes"
-          :sample-marker="selectedTerritory?.pixel ?? null"
-          @select="selectTerritory"
-        />
-      </div>
+        :scene="inspection.scene"
+        :label="t('examples.proj.previewLabel', { preset: selectedPresetLabel })"
+        :selected-code="selectedCode"
+        :selectable-codes="selectableCodes"
+        :sample-marker="selectedTerritory?.pixel ?? null"
+        @select="selectTerritory"
+      />
     </template>
 
     <div

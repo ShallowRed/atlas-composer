@@ -209,7 +209,6 @@ function layoutQuery(layoutId: string) {
                 :id="panelId(mode)"
                 role="tabpanel"
                 :aria-labelledby="tabId(mode)"
-                class="overflow-hidden rounded-box"
               >
                 <CompositePreview
                   v-if="mode === 'composite' && compositeScene"
