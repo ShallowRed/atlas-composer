@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { BASEMAP_SOURCE_DEFINITIONS, sourceAddresses } from '../src/core/basemap/sources.js'
 import { EARTHQUAKE_FEED } from '../src/core/examples/earthquake-feed.js'
 import { ERROR_TRACKING_DSN, UMAMI_ORIGIN } from '../src/core/telemetry/endpoints.js'
-import { PAGE_PATHS } from '../src/router/page-paths.js'
+import { ATLAS_PAGES, PAGE_PATHS } from '../src/router/page-paths.js'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const configsDir = path.resolve(rootDir, 'configs')
@@ -100,11 +100,12 @@ export function pageFilesPlugin(): Plugin {
       const homeUrl = home.match(/<link rel="canonical" href="([^"]+)"/)![1]!
 
       write('404', home)
-      for (const pagePath of Object.values(PAGE_PATHS)) {
+      fs.mkdirSync(path.join(options.dir!, PAGE_PATHS.atlases), { recursive: true })
+      for (const pagePath of [...Object.values(PAGE_PATHS), ...ATLAS_PAGES.map(page => page.path)]) {
         // The canonical address, a strong signal for a search engine, and those of the social previews: https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls
         const page = home.replaceAll(`"${homeUrl}"`, `"${new URL(pagePath.slice(1), homeUrl)}"`)
         write(pagePath, page)
-        // GitHub Pages looks for index.html at the address of a folder, such as /examples/, which holds the data of the examples
+        // GitHub Pages looks for index.html at the address of a folder, such as /examples/, which holds the data of the examples, or /atlas/, which holds the pages of the atlases
         if (fs.existsSync(path.join(options.dir!, pagePath))) {
           write(`${pagePath}/index`, page)
         }

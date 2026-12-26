@@ -6,6 +6,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLocalizedName } from '@/composables/useLocalizedName'
 import { projectionRegistry } from '@/core/projections/registry'
+import { renderCompositePreview } from '@/services/rendering/composite-preview'
 import { useExamplesStore } from '@/stores/examples'
 
 export type PresetPreviewError = PresetError | AtlasConfigError | GeoDataError
@@ -65,8 +66,13 @@ export function usePresetPreviewSource(presetId: Ref<PresetId | undefined>) {
     return map
   })
 
+  const scene = computed(() => source.value
+    ? renderCompositePreview(source.value.config, source.value.territories, localizedLabels.value, projectionLabels.value)
+    : null)
+
   return {
     source,
+    scene,
     localizedLabels,
     projectionLabels,
     isLoading,

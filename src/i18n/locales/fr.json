@@ -443,7 +443,7 @@
     "intro": "{count} atlas intégrés pour des pays et régions dispersés, plus le Monde libre pour composer vos propres zones.",
     "open": "Ouvrir l'atlas",
     "layouts": "Mises en page",
-    "notes": "Notes sur la carte",
+    "explain": "Comprendre cette carte",
     "preview": {
       "modeLabel": "Mode d'aperçu",
       "composite": "Composite",
@@ -451,6 +451,17 @@
       "compositeLabel": "Aperçu composite : {atlas} ({layout})",
       "footprintLabel": "Emprise sur le globe : {atlas}",
       "retry": "Réessayer"
+    }
+  },
+  "atlasPage": {
+    "back": "Tous les atlas",
+    "openInEditor": "Ouvrir dans l'éditeur",
+    "origin": {
+      "title": "Origine",
+      "layout": "Disposition",
+      "revision": "Révision",
+      "outlines": "Contours",
+      "file": "Fichier"
     }
   },
   "examples": {

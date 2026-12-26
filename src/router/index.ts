@@ -1,22 +1,28 @@
+import type { I18nValue } from '#types'
 import { createRouter, createWebHistory } from 'vue-router'
 import AboutView from '@/views/AboutView.vue'
 import AtlasesView from '@/views/AtlasesView.vue'
+import AtlasView from '@/views/AtlasView.vue'
 import ExamplesView from '@/views/ExamplesView.vue'
 import MapView from '@/views/MapView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import PrivacyView from '@/views/PrivacyView.vue'
-import { PAGE_PATHS } from './page-paths'
+import { ATLAS_PAGES, PAGE_PATHS } from './page-paths'
 
 declare module 'vue-router' {
   interface RouteMeta {
     /** Translation key of the page name shown before the application name in the document title */
     titleKey?: string
+    /** Page name of an atlas, in place of a translation key */
+    title?: I18nValue
     nav?: { labelKey: string, icon: string }
     fillViewport?: boolean
   }
 }
 
 const router = createRouter({
+  // A choice in the address of the same page keeps the place of the reader
+  scrollBehavior: (to, from, savedPosition) => savedPosition ?? (to.path !== from.path && { top: 0 }),
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
@@ -37,6 +43,13 @@ const router = createRouter({
         nav: { labelKey: 'nav.atlases', icon: 'ri-earth-line' },
       },
     },
+    ...ATLAS_PAGES.map(({ atlasId, name, path }) => ({
+      path,
+      name: `atlas-${atlasId}`,
+      component: AtlasView,
+      props: { atlasId },
+      meta: { title: name },
+    })),
     {
       path: PAGE_PATHS.examples,
       name: 'examples',

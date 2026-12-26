@@ -60,9 +60,12 @@ describe('pageFilesPlugin', () => {
     ;(pageFilesPlugin().writeBundle as (options: { dir: string }) => void)({ dir })
 
     const addressesOf = (file: string) => [...fs.readFileSync(path.join(dir, file), 'utf-8').matchAll(/(?:canonical" href|:url" content)="([^"]+)"/g)].map(([, url]) => url)
-    expect(fs.readdirSync(dir).sort()).toEqual(['404.html', 'about.html', 'atlas.html', 'examples', 'examples.html', 'index.html', 'privacy.html'])
+    expect(fs.readdirSync(dir).sort()).toEqual(['404.html', 'about.html', 'atlas', 'atlas.html', 'examples', 'examples.html', 'index.html', 'privacy.html'])
     expect(addressesOf('about.html')).toEqual([`${home}about`, `${home}about`, `${home}about`])
     expect(addressesOf('examples/index.html')).toEqual([`${home}examples`, `${home}examples`, `${home}examples`])
+    expect(fs.readdirSync(path.join(dir, 'atlas'))).toEqual(expect.arrayContaining(['france.html', 'europe.html', 'index.html']))
+    expect(addressesOf('atlas/france.html')).toEqual([`${home}atlas/france`, `${home}atlas/france`, `${home}atlas/france`])
+    expect(addressesOf('atlas/index.html')).toEqual([`${home}atlas`, `${home}atlas`, `${home}atlas`])
     expect(addressesOf('index.html')).toEqual([home, home, home])
   })
 })

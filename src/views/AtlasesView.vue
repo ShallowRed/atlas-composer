@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import type { AtlasPreviewMode } from '@/composables/useAtlasPreview'
-import type { PresetId } from '@/types/branded'
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import GlobeFootprintMap from '@/components/atlases/GlobeFootprintMap.vue'
+import PresetMenu from '@/components/atlases/PresetMenu.vue'
 import FreeWorldEntry from '@/components/configuration/FreeWorldEntry.vue'
 import CompositePreview from '@/components/examples/CompositePreview.vue'
 import ExampleFigure from '@/components/examples/ExampleFigure.vue'
 import { useAtlasList } from '@/composables/useAtlasList'
 import { useAtlasPreview } from '@/composables/useAtlasPreview'
 import { useErrorMessage } from '@/composables/useErrorMessage'
+import { usePresetChoice } from '@/composables/usePresetChoice'
 import { useTabList } from '@/composables/useTabList'
-import { DEFAULT_ATLAS, findPresetById, getDefaultPreset } from '@/core/atlases/registry'
+import { DEFAULT_ATLAS } from '@/core/atlases/registry'
 
 const PREVIEW_MODES: readonly AtlasPreviewMode[] = ['composite', 'footprint']
 
@@ -28,21 +29,7 @@ const chosenAtlas = computed(() =>
   ?? atlases.value[0],
 )
 
-const defaultLayoutId = computed(() =>
-  chosenAtlas.value ? getDefaultPreset(chosenAtlas.value.value)?.id as PresetId | undefined : undefined,
-)
-
-const selectedLayout = computed(() => {
-  const layouts = chosenAtlas.value?.layouts ?? []
-  const requested = typeof route.query.preset === 'string' ? findPresetById(route.query.preset as PresetId)?.preset.id : undefined
-  return layouts.find(layout => layout.id === requested)
-    ?? layouts.find(layout => layout.id === defaultLayoutId.value)
-    ?? layouts[0]
-})
-
-const selectedPresetId = computed(() => selectedLayout.value?.id as PresetId | undefined)
-
-const hasMultipleLayouts = computed(() => (chosenAtlas.value?.layouts.length ?? 0) > 1)
+const { preset: selectedPreset, presetId: selectedPresetId, presetQuery, editorTo, pageTo } = usePresetChoice(chosenAtlas)
 
 const mode = ref<AtlasPreviewMode>('composite')
 const { tabId, panelId, onTabKeydown } = useTabList(
@@ -64,25 +51,6 @@ const {
 const previewLoading = computed(() =>
   isLoading.value && (mode.value === 'composite' ? !compositeScene.value : !footprintScene.value),
 )
-
-const openAtlasTo = computed(() => {
-  if (!chosenAtlas.value) {
-    return { path: '/' }
-  }
-  const isDefault = selectedPresetId.value === defaultLayoutId.value
-  return {
-    path: '/',
-    query: !selectedPresetId.value || isDefault
-      ? { atlas: chosenAtlas.value.value }
-      : { atlas: chosenAtlas.value.value, preset: selectedPresetId.value },
-  }
-})
-
-function layoutQuery(layoutId: string) {
-  return layoutId === defaultLayoutId.value
-    ? { atlas: chosenAtlas.value?.value }
-    : { atlas: chosenAtlas.value?.value, preset: layoutId }
-}
 </script>
 
 <template>
@@ -142,7 +110,7 @@ function layoutQuery(layoutId: string) {
               {{ chosenAtlas.label }}
             </h2>
             <RouterLink
-              :to="openAtlasTo"
+              :to="editorTo"
               class="btn btn-primary"
             >
               {{ t('atlases.open') }}
@@ -153,25 +121,12 @@ function layoutQuery(layoutId: string) {
             </RouterLink>
           </div>
 
-          <nav
-            v-if="hasMultipleLayouts"
-            :aria-label="t('atlases.layouts')"
-          >
-            <ul class="menu w-full gap-1 p-0 sm:menu-horizontal">
-              <li
-                v-for="layout in chosenAtlas.layouts"
-                :key="layout.id"
-              >
-                <RouterLink
-                  :to="{ query: layoutQuery(layout.id) }"
-                  replace
-                  :aria-current="selectedLayout?.id === layout.id ? 'true' : undefined"
-                >
-                  {{ layout.name }}
-                </RouterLink>
-              </li>
-            </ul>
-          </nav>
+          <PresetMenu
+            v-if="chosenAtlas.layouts.length > 1"
+            :presets="chosenAtlas.layouts"
+            :selected-id="selectedPresetId"
+            :query-of="id => ({ atlas: chosenAtlas?.value, ...presetQuery(id) })"
+          />
 
           <ExampleFigure
             :error-message="error ? errorMessage(error) : null"
@@ -213,7 +168,7 @@ function layoutQuery(layoutId: string) {
                 <CompositePreview
                   v-if="mode === 'composite' && compositeScene"
                   :scene="compositeScene"
-                  :label="t('atlases.preview.compositeLabel', { atlas: chosenAtlas.label, layout: selectedLayout?.name ?? '' })"
+                  :label="t('atlases.preview.compositeLabel', { atlas: chosenAtlas.label, layout: selectedPreset?.name ?? '' })"
                 />
                 <GlobeFootprintMap
                   v-else-if="mode === 'footprint' && footprintScene"
@@ -234,29 +189,22 @@ function layoutQuery(layoutId: string) {
             </div>
 
             <figcaption
-              v-if="selectedLayout"
+              v-if="selectedPreset"
               class="flex max-w-prose flex-col items-start gap-2 text-sm text-base-content/70"
             >
               <div class="flex flex-wrap items-center gap-2">
-                <span class="font-medium text-base-content">{{ selectedLayout.name }}</span>
-                <code class="badge badge-sm badge-ghost font-mono">{{ selectedLayout.id }}</code>
+                <span class="font-medium text-base-content">{{ selectedPreset.name }}</span>
+                <code class="badge badge-sm badge-ghost font-mono">{{ selectedPreset.id }}</code>
               </div>
-              <p v-if="selectedLayout.description">
-                {{ selectedLayout.description }}
+              <p v-if="selectedPreset.description">
+                {{ selectedPreset.description }}
               </p>
-              <details v-if="selectedLayout.notes.length > 0">
-                <summary class="w-fit cursor-pointer rounded-field hover:text-base-content">
-                  {{ t('atlases.notes') }}
-                </summary>
-                <ul class="mt-2 flex list-disc flex-col gap-1 pl-5">
-                  <li
-                    v-for="note in selectedLayout.notes"
-                    :key="note"
-                  >
-                    {{ note }}
-                  </li>
-                </ul>
-              </details>
+              <RouterLink
+                :to="pageTo"
+                class="link"
+              >
+                {{ t('atlases.explain') }}
+              </RouterLink>
             </figcaption>
           </ExampleFigure>
         </div>
