@@ -42,7 +42,7 @@ function sameNeighborPathsKey(a: NeighborPathsKey, b: NeighborPathsKey): boolean
 }
 
 // The parameters that d3 applies, each absent value written as null
-function appliedParameters(projection: GeoProjection): string {
+export function appliedParameters(projection: GeoProjection): string {
   const parallels = isConicProjection(projection) ? projection.parallels() : null
   return JSON.stringify([
     projection.center(),
