@@ -18,6 +18,7 @@ import { useAtlasStore } from '@/stores/atlas'
 import { useBordersStore } from '@/stores/borders'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
+import { useDepartmentsStore } from '@/stores/departments'
 import { useExamplesStore } from '@/stores/examples'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useHistoryStore } from '@/stores/history'
@@ -161,6 +162,13 @@ const TABLE: Record<string, StoreEntry> = {
         const exported = useGeoDataStore().exportConfiguration()
         return useCompositionStore().readConfigurationFile(new File([JSON.stringify(exported.ok ? exported.value : null)], 'composition.json'))
       }),
+    },
+  },
+  useDepartmentsStore: {
+    class: 'outside',
+    modifies: {},
+    unchanged: {
+      setShown: call(() => useDepartmentsStore().setShown(true)),
     },
   },
   useExamplesStore: {

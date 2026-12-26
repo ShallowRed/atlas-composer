@@ -8,15 +8,18 @@ import { useI18n } from 'vue-i18n'
 import { useProjectionConfig } from '@/composables/useProjectionConfig'
 import { useTerritoryData } from '@/composables/useTerritoryData'
 import { useTerritoryNames } from '@/composables/useTerritoryNames'
+import { DEPARTMENTS } from '@/core/atlases/departments'
 import { BASEMAP_SOURCE_DEFINITIONS, basemapFingerprint, CACHED_PIXEL_RATIOS, VECTOR_PALETTE } from '@/core/basemap'
 import { provisionalPlacements } from '@/core/frames'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { ok } from '@/core/types/result'
 import { cachedBasemap, renderBasemap } from '@/services/rendering/basemap-renderer'
+import { DepartmentOverlayService } from '@/services/rendering/department-overlay-service'
 import { FrameLabelService } from '@/services/rendering/frame-label-service'
 import { GraticuleOverlayService } from '@/services/rendering/graticule-overlay-service'
 import { MapOverlayService } from '@/services/rendering/map-overlay-service'
 import { MapRenderCoordinator } from '@/services/rendering/map-render-coordinator'
+import { useDepartmentsStore } from '@/stores/departments'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useProjectionStore } from '@/stores/projection'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -27,11 +30,14 @@ const debug = logger.vue.composable
 
 // Delay between the last render of a map and the render of its basemap
 const BASEMAP_DELAY = 200
+const DEPARTMENTS_SELECTOR = '.entry > .departments'
 const OVERLAY_SELECTOR = ':scope > .map-overlays, :scope > .graticule-overlays, :scope > .frame-labels'
 const MAX_CACHED_PIXEL_RATIO = Math.max(...CACHED_PIXEL_RATIOS)
 
 export function useMapRender() {
   const projectionStore = useProjectionStore()
+  const departmentsStore = useDepartmentsStore()
+  const departmentOverlay = new DepartmentOverlayService()
   const geoDataStore = useGeoDataStore()
   const uiStore = useUIStore()
   const telemetryStore = useTelemetryStore()
@@ -64,7 +70,7 @@ export function useMapRender() {
   }
 
   function applyOverlays(svg: SVGSVGElement) {
-    for (const element of svg.querySelectorAll(OVERLAY_SELECTOR)) {
+    for (const element of svg.querySelectorAll(`${OVERLAY_SELECTOR}, ${DEPARTMENTS_SELECTOR}`)) {
       element.remove()
     }
 
@@ -83,6 +89,15 @@ export function useMapRender() {
       showGraticule: uiStore.showGraticule,
       customComposite: cartographer?.customComposite,
     })
+
+    if (departmentsStore.drawn && cartographer?.customComposite) {
+      departmentOverlay.applyDepartments(svg, {
+        boundaries: departmentsStore.drawn,
+        territoryCode: DEPARTMENTS.territoryCode,
+        customComposite: cartographer.customComposite,
+        onBasemap: uiStore.basemap !== 'none',
+      })
+    }
 
     const kilometers = new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'kilometer' })
     FrameLabelService.applyFrameLabels(svg, {

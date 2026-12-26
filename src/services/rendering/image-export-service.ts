@@ -80,6 +80,7 @@ export class ImageExportService {
     return mapAttribution({
       basemaps: new Set([...map.querySelectorAll(`[${SOURCE_ATTRIBUTE}]`)].map(image => image.getAttribute(SOURCE_ATTRIBUTE) as DrawnBasemapSource)),
       outlines: [...map.querySelectorAll<SVGPathElement>('.borders path')].some(path => path.style.visibility !== 'hidden'),
+      departments: map.querySelector('.departments') !== null,
     })
   }
 

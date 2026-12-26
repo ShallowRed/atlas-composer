@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { BASEMAP_SOURCES } from '@/core/basemap'
 import i18n from '@/i18n'
+import { useAtlasStore } from '@/stores/atlas'
 import { useUIStore } from '@/stores/ui'
+import { createAtlasId } from '@/types/branded'
 import DisplayOptionsSection from '../DisplayOptionsSection.vue'
 
 type HappyDomWindow = Window & { happyDOM?: DetachedWindowAPI }
@@ -28,6 +30,7 @@ enableAutoUnmount(afterEach)
 describe('display options section', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    useAtlasStore().selectedAtlasId = createAtlasId('portugal')
     i18n.global.locale.value = 'fr'
     setViewport({ width: 1440, height: 900 })
   })
@@ -81,6 +84,19 @@ describe('display options section', () => {
     await nextTick()
     expect([outlines.element.checked, outlines.element.disabled]).toEqual([true, true])
     expect(uiStore.showOutlines).toBe(false)
+  })
+
+  it('offers the departments in the atlas that has them, off at first', async () => {
+    const wrapper = mountSection()
+    const departments = () => wrapper.findAll('label').find(label => label.text() === 'Départements')
+
+    useAtlasStore().selectedAtlasId = createAtlasId('france')
+    await nextTick()
+    expect(departments()?.get<HTMLInputElement>('input').element.checked).toBe(false)
+
+    useAtlasStore().selectedAtlasId = createAtlasId('portugal')
+    await nextTick()
+    expect(departments()).toBeUndefined()
   })
 
   it('renders toggles without unnamed fieldsets at full contrast and compact mobile basemap tabs', () => {

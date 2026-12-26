@@ -27,6 +27,7 @@ import { mapAttribution, mapAttributionSummary } from '@/core/view'
 import { useAppStore } from '@/stores/app'
 import { useAtlasStore } from '@/stores/atlas'
 import { useCompositionStore } from '@/stores/composition'
+import { useDepartmentsStore } from '@/stores/departments'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useUIStore } from '@/stores/ui'
 
@@ -35,8 +36,9 @@ const appStore = useAppStore()
 const atlasStore = useAtlasStore()
 const geoDataStore = useGeoDataStore()
 const uiStore = useUIStore()
+const departmentsStore = useDepartmentsStore()
 
-const drawnLayers = computed(() => ({ basemaps: uiStore.basemap === 'none' ? [] : [uiStore.basemap], outlines: uiStore.drawsOutlines }))
+const drawnLayers = computed(() => ({ basemaps: uiStore.basemap === 'none' ? [] : [uiStore.basemap], outlines: uiStore.drawsOutlines, departments: departmentsStore.drawn !== null }))
 const compositionStore = useCompositionStore()
 
 const route = useRoute()
