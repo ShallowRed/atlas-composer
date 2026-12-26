@@ -1,4 +1,5 @@
 export { colorOf, legendEntries, NO_DATA_COLOR } from './choropleth'
+export { SNIPPETS } from './code-snippets'
 export type { CompositionDemoInput, CompositionMark, Earthquake, Place, PointerLocation, TerritoryContours } from './composition'
 export { COMPOSITION_PRESETS, COMPOSITION_SOURCES, interpolate, locate, territoryOf } from './composition'
 export type { ExampleDefinition, ExampleSource } from './definitions'

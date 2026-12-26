@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { geoArea, geoBounds } from 'd3-geo'
 import { feature } from 'topojson-client'
 import { describe, expect, it } from 'vitest'
-import { buildTerritories, createNaturalEarthSource, TerritoryBuildError } from '../src'
+import { buildTerritories, createNaturalEarthSource, hasArea, TerritoryBuildError } from '../src'
 
 const require = createRequire(import.meta.url)
 const TOPOLOGY_PATHS = {
@@ -56,6 +56,26 @@ const DRAWN_AT_10M_ONLY: Record<string, string[]> = {
   japan: ['JP-SEN', 'JP-DOK'],
 }
 
+// The territories that Natural Earth leaves out at 110m, with the copy FR-PF-2 of FR-PF
+const NOT_DRAWN_AT_110M: Record<string, string[]> = {
+  'brazil': ['BR-FN', 'BR-SPP', 'BR-TMV'],
+  'chile': ['CL-JF', 'CL-IP'],
+  'ecuador': ['EC-W'],
+  'europe': ['MT', 'FR-GP', 'FR-MQ', 'FR-RE', 'FR-YT', 'FR-MF', 'FR-PM', 'FR-WF', 'FR-PF', 'PT-30', 'PT-20', 'ES-CN', 'NL-BQ1', 'NL-BQ2', 'NL-BQ3', 'NO-22'],
+  'fiji': ['FJ-R', 'FJ-CR'],
+  'france': ['FR-GP', 'FR-MQ', 'FR-RE', 'FR-YT', 'FR-BL', 'FR-MF', 'FR-PM', 'FR-WF', 'FR-PF', 'FR-PF-2'],
+  'japan': ['JP-SEN', 'JP-RYU', 'JP-OGA', 'JP-KUR', 'JP-DOK'],
+  'macaronesia': ['PT-20', 'PT-30', 'ES-CN', 'CV'],
+  'malaysia': [],
+  'new-zealand': ['NZ-CIT', 'NZ-SUB', 'TK'],
+  'norway': ['NO-22'],
+  'portugal': ['PT-30', 'PT-20'],
+  'south-africa': ['ZA-PE'],
+  'south-west-indian-ocean': ['KM', 'FR-YT', 'MU', 'FR-RE', 'SC'],
+  'spain': ['ES-CN'],
+  'usa': ['US-VI', 'US-GU', 'US-AS', 'US-MP'],
+}
+
 const registry = JSON.parse(readFileSync('configs/atlas-registry.json', 'utf8')) as { atlases: Array<{ id: string, configPath: string }> }
 function atlasConfig(id: string): AtlasTerritoriesInput {
   const entry = registry.atlases.find(atlas => atlas.id === id)!
@@ -92,6 +112,14 @@ describe('buildTerritories', () => {
     for (const territory of collection.features) {
       expect(geoArea(territory)).toBeLessThanOrEqual(2 * Math.PI)
     }
+  })
+
+  it.each(registry.atlases.map(atlas => atlas.id).filter(id => id !== 'world'))('names the territories of %s without polygon at 110m', (id) => {
+    const config = atlasConfig(id)
+    const { collection, emptyTerritories } = buildTerritories(config, createNaturalEarthSource(naturalEarthFeaturesOf('110m'), '110m', naturalEarthFeaturesOf('50m')))
+
+    expect(emptyTerritories).toEqual(NOT_DRAWN_AT_110M[id])
+    expect(collection.features).toHaveLength(config.territories.length - emptyTerritories.length)
   })
 
   it('refuses another resolution than 50m for an atlas with extraction rules, without the features of 50m', () => {
@@ -168,6 +196,9 @@ describe('buildTerritories', () => {
       expect(emptyTerritories).toEqual([])
       expect(at50m.collection.features.map(territory => territory.properties.code)).toEqual(['MAIN'])
       expect(at50m.emptyTerritories).toEqual(['ISLAND'])
+
+      const copy = { id: '1-C', code: 'COPY', name: 'Copy', iso: 'MAI', bounds: [[30, 30], [31, 31]], extraction: { duplicateFrom: 'ISLAND' } }
+      expect(buildTerritories({ territories: [...config.territories, copy] }, createNaturalEarthSource(features50m, '50m')).emptyTerritories).toEqual(['ISLAND', 'COPY'])
     })
 
     it('attaches an islet without counterpart at 50m to the territory of the nearest polygon', () => {
@@ -232,6 +263,14 @@ describe('buildTerritories', () => {
         }
       })
     })
+  })
+
+  it('reads aligned points far from the origin as a ring without area', () => {
+    expect(hasArea([[[-179, 80], [-178.7, 80.3], [-178.4, 80.6], [-179, 80]]])).toBe(false)
+  })
+
+  it('reads a ring round a pole along one latitude as a ring with an area', () => {
+    expect(hasArea([[[-180, -89.999], [90, -89.999], [0, -89.999], [-90, -89.999], [-180, -89.999]]])).toBe(true)
   })
 
   it.each(['10m', '50m', '110m'] as const)('gives the world a territory per id at %s', (resolution) => {

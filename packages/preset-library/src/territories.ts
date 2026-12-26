@@ -1,7 +1,7 @@
 import type { AreaGeometry, Ring } from './rewind.js'
 import { boundsFromArray, isPointInBounds } from '@atlas-composer/projection-core'
 import { geoCentroid, geoContains, geoDistance } from 'd3-geo'
-import { hasArea, longitudeSpan, rewindToD3, withoutFlatPolygons } from './rewind.js'
+import { crossesAntimeridian, hasArea, polygonsOf, rewindToD3, withoutFlatPolygons } from './rewind.js'
 
 export type { AreaGeometry, MultiPolygonGeometry, PolygonGeometry, Position, Ring } from './rewind.js'
 
@@ -91,7 +91,7 @@ export interface BuiltTerritories {
   skippedFeatures: string[]
   /** Polygons without counterpart in the 50m topology, farther than 50 km from it and outside the bounds of their territory */
   leftOutPolygons: LeftOutPolygon[]
-  /** Codes of the territories without `polygonIndices` that have no polygon at 50m or 110m, such as islands that Natural Earth draws at 10m only */
+  /** Codes of the territories without polygon at 50m, such as islands that Natural Earth draws at 10m only, and at 110m, which leaves out most islands */
   emptyTerritories: string[]
 }
 
@@ -157,13 +157,6 @@ export function createNaturalEarthSource(features: FeaturesInput, resolution: st
 
 function localizedName(name: I18NInput, locale: string): string {
   return typeof name === 'string' ? name : (name[locale] ?? name.en)
-}
-
-function polygonsOf(geometry: AreaGeometry | null): Ring[][] {
-  if (!geometry) {
-    return []
-  }
-  return geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates]
 }
 
 function territoryFeature(territory: TerritoryInput, geometry: AreaGeometry, locale: string): TerritoryFeature {
@@ -243,6 +236,20 @@ interface AssignedPolygon {
   polygon: Ring[]
   // Without a code, the polygon belongs to a country that the atlas has no territory for
   code: string | undefined
+}
+
+// The territories that a resolution may draw no polygon of: none at 10m, those without polygonIndices and their copies at
+// 50m, whose polygons the indices name, and any of them at 110m, which leaves out most islands and whole countries, such as Malta
+function territoriesMaybeEmpty(territories: ReadonlyArray<TerritoryInput>, resolution: NaturalEarthResolution): ReadonlyArray<TerritoryInput> {
+  if (resolution === FINEST_RESOLUTION) {
+    return []
+  }
+  if (resolution !== RULES_RESOLUTION) {
+    return territories
+  }
+  const extracted = withoutPolygonIndices(territories)
+  const copies = territories.filter(({ extraction }) => extracted.some(({ id, code }) => id === extraction?.duplicateFrom || code === extraction?.duplicateFrom))
+  return [...extracted, ...copies]
 }
 
 function withoutPolygonIndices(rules: ReadonlyArray<TerritoryInput>): TerritoryInput[] {
@@ -423,7 +430,8 @@ function buildFromNaturalEarth(
     if (duplicated) {
       result.set(territory.code, territoryFeature(territory, duplicated.geometry, locale))
     }
-    else {
+    // The copy of a known territory without polygon has none either
+    else if (!territories.some(({ id, code }) => id === sourceId || code === sourceId)) {
       missingDuplicateSources.push(territory.code)
     }
   }
@@ -452,7 +460,7 @@ function buildFromCodes(territories: ReadonlyArray<TerritoryInput>, source: ByCo
     if (!byCode.has(code)) {
       unknownCodes.add(code)
     }
-    else if (polygonsOf(feature.geometry).some(polygon => polygon.some(ring => longitudeSpan(ring) > 180))) {
+    else if (polygonsOf(feature.geometry).some(polygon => polygon.some(crossesAntimeridian))) {
       antimeridianRings.add(code)
     }
   }
@@ -498,10 +506,7 @@ export function buildTerritories(
     : { features: buildFromCodes(territories, source, locale), leftOutPolygons: [] }
 
   const built = new Set(features.map(feature => feature.properties.code))
-  // Natural Earth draws some islands at 10m only, so a territory without polygonIndices can be empty at a coarser resolution
-  const mayBeEmpty = source.kind === 'natural-earth' && source.resolution !== FINEST_RESOLUTION
-    ? new Set(withoutPolygonIndices(territories).map(territory => territory.code))
-    : new Set<string>()
+  const mayBeEmpty = new Set(source.kind === 'natural-earth' ? territoriesMaybeEmpty(territories, source.resolution).map(({ code }) => code) : [])
   const emptyTerritories = territories.map(territory => territory.code).filter(code => !built.has(code) && mayBeEmpty.has(code))
   const missingCodes = territories.map(territory => territory.code).filter(code => !built.has(code) && !mayBeEmpty.has(code))
   if (missingCodes.length > 0) {
