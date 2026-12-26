@@ -631,6 +631,62 @@
       }
     },
     {
+      "id": "kiribati",
+      "name": {
+        "en": "Kiribati",
+        "fr": "Kiribati"
+      },
+      "group": "country",
+      "sortOrder": 39,
+      "configPath": "./atlases/kiribati.json",
+      "presets": [
+        {
+          "id": "kiribati-adjusted",
+          "name": {
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
+          },
+          "type": "composite-custom",
+          "isDefault": true,
+          "configPath": "./presets/kiribati/kiribati-adjusted.json",
+          "revisions": [
+            {
+              "date": "2026-12-26"
+            }
+          ],
+          "description": {
+            "en": "The Gilbert Islands, Banaba, the Phoenix Islands and the Line Islands, on both sides of the antimeridian",
+            "fr": "Les îles Gilbert, Banaba, les îles Phoenix et les îles de la Ligne, de part et d'autre de l'antiméridien"
+          },
+          "notes": [
+            {
+              "en": "Banaba is drawn at 10 times the scale of the Gilbert Islands, and the central and southern Line Islands at about half",
+              "fr": "Banaba est dessinée à 10 fois l'échelle des îles Gilbert, et le centre et le sud des îles de la Ligne à environ la moitié"
+            },
+            {
+              "en": "McKean, Birnie, Rawaki, Vostok and most of Caroline, which are uninhabited, are not drawn",
+              "fr": "McKean, Birnie, Rawaki, Vostok et la plus grande partie de Caroline, inhabitées, ne sont pas dessinées"
+            },
+            {
+              "en": "Flint is drawn at about ten times its area",
+              "fr": "Flint est dessinée à environ dix fois sa surface"
+            },
+            {
+              "en": "After the Second World War, the British authorities resettled most Banabans on Rabi, in Fiji. The constitution of Kiribati gives Banabans the right to enter Banaba and live there, and a seat in parliament to a representative nominated by the Rabi Council",
+              "fr": "Après la Seconde Guerre mondiale, les autorités britanniques ont installé la plupart des Banabans à Rabi, aux Fidji. La constitution de Kiribati donne aux Banabans le droit d'entrer à Banaba et d'y vivre, et un siège au parlement à un représentant désigné par le conseil de Rabi"
+            },
+            {
+              "en": "In November 2026, the government moved the 40 to 50 inhabitants of Kanton, the only inhabited island of the Phoenix Islands, to Tarawa. It calls this move temporary",
+              "fr": "En novembre 2026, le gouvernement a déplacé à Tarawa les 40 à 50 habitants de Kanton, la seule île habitée des îles Phoenix. Il présente ce déplacement comme temporaire"
+            }
+          ]
+        }
+      ],
+      "behavior": {
+        "collectionSets": {}
+      }
+    },
+    {
       "id": "europe",
       "name": {
         "en": "Europe",

@@ -96,8 +96,8 @@ describe('configs/coastlines.json', () => {
   // Each case builds its atlas twice at 10m, which takes 2.5 s in the CI for the United States
   }, 20_000)
 
-  // Natural Earth draws the atoll of Vanavana as a sliver, which the grid of its topology crosses
-  const crossedRings: Record<string, number> = { 'FR-PF': 1 }
+  // Natural Earth draws the atoll of Vanavana and a side of that of Nikumaroro as slivers, which the grid of its topology crosses
+  const crossedRings: Record<string, number> = { 'FR-PF': 1, 'KI-P': 1 }
 
   it.each(coasts.map(coast => [coast.properties.code, coast.geometry] as const))('draws %s with closed rings that have an area, turn as d3-geo reads them and do not cross themselves', (code, geometry) => {
     expect(rewindToD3(geometry)).toEqual(geometry)
@@ -119,6 +119,8 @@ describe('configs/coastlines.json', () => {
     ['Tubuai', 'FR-PF', [-149.48, -23.38]],
     ['Vanavana', 'FR-PF', [-139.144, -20.804]],
     ['Tenararo', 'FR-PF', [-136.742, -21.3184]],
+    ['Onotoa', 'KI-G', [175.59, -1.9]],
+    ['Kuria', 'KI-G', [173.43, 0.22]],
   ])('holds %s', (_place, code, point) => {
     expect(geoContains(coasts.find(({ properties }) => properties.code === code)!.geometry, point)).toBe(true)
   })
