@@ -1,0 +1,144 @@
+{
+  "$schema": "../schemas/explanations.schema.json",
+  "explanations": [
+    {
+      "territories": [
+        "FR-YT"
+      ],
+      "text": {
+        "en": "Administered by France, claimed by the Comoros, whose sovereignty the United Nations General Assembly reaffirmed in 1994.",
+        "fr": "Administrée par la France, revendiquée par les Comores, dont l'Assemblée générale des Nations unies a réaffirmé la souveraineté en 1994."
+      },
+      "sources": [
+        {
+          "title": "Contribution de Jean-Christophe Gay au cycle «\u00a0Les Outre-mer français\u00a0», 19 février 2026",
+          "publisher": "Académie des sciences d'outre-mer",
+          "url": "https://www.academieoutremer.fr/wp-content/uploads/2026/03/Article-Site_Jean-Christophe-GAY.pdf",
+          "readOn": "2026-12-26"
+        },
+        {
+          "title": "Question of the Comorian island of Mayotte, resolution 49/18",
+          "publisher": "University of Minnesota Human Rights Library",
+          "url": "https://hrlibrary.umn.edu/resolutions/49/18GA1994.html",
+          "readOn": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "territories": [
+        "FR-NC",
+        "FR-PF"
+      ],
+      "text": {
+        "en": "On the United Nations list of non-self-governing territories, where French Polynesia was placed in 2013.",
+        "fr": "Sur la liste des territoires non autonomes des Nations unies, où la Polynésie française a été placée en 2013."
+      },
+      "sources": [
+        {
+          "title": "L'Assemblée générale place la Polynésie française sur la liste des territoires à décoloniser, 17 mai 2013",
+          "publisher": "ONU Info",
+          "url": "https://news.un.org/fr/story/2013/05/266892",
+          "readOn": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "territories": [
+        "FR-NC"
+      ],
+      "text": {
+        "en": "The islands of Matthew and Hunter are claimed by Vanuatu.",
+        "fr": "Les îles Matthew et Hunter sont revendiquées par le Vanuatu."
+      },
+      "sources": [
+        {
+          "title": "Contribution de Jean-Christophe Gay au cycle «\u00a0Les Outre-mer français\u00a0», 19 février 2026",
+          "publisher": "Académie des sciences d'outre-mer",
+          "url": "https://www.academieoutremer.fr/wp-content/uploads/2026/03/Article-Site_Jean-Christophe-GAY.pdf",
+          "readOn": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "territories": [
+        "FR-MF"
+      ],
+      "text": {
+        "en": "French overseas collectivity since 2007, in the north of the island. The south, Sint Maarten, is a country of the Kingdom of the Netherlands.",
+        "fr": "Collectivité d'outre-mer depuis 2007, au nord de l'île. Le sud, Sint Maarten, est un pays du Royaume des Pays-Bas."
+      },
+      "sources": [
+        {
+          "title": "Rapport n° 2996 de la commission des affaires étrangères, 1er juillet 2026",
+          "publisher": "Assemblée nationale",
+          "url": "https://www.assemblee-nationale.fr/dyn/17/rapports/cion_afetr/l17b2996_rapport-fond.pdf",
+          "readOn": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "territories": [
+        "FR-TF"
+      ],
+      "text": {
+        "en": "Among its five districts, the Scattered Islands: Tromelin is claimed by Mauritius, and the islands of the Mozambique Channel by Madagascar.",
+        "fr": "Parmi leurs cinq districts, les îles Éparses\u00a0: Tromelin est revendiquée par Maurice, et les îles du canal de Mozambique par Madagascar."
+      },
+      "sources": [
+        {
+          "title": "Les Terres australes et antarctiques françaises",
+          "publisher": "TAAF",
+          "url": "https://taaf.fr/",
+          "readOn": "2026-12-26"
+        },
+        {
+          "title": "Contribution de Jean-Christophe Gay au cycle «\u00a0Les Outre-mer français\u00a0», 19 février 2026",
+          "publisher": "Académie des sciences d'outre-mer",
+          "url": "https://www.academieoutremer.fr/wp-content/uploads/2026/03/Article-Site_Jean-Christophe-GAY.pdf",
+          "readOn": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "territories": [
+        "FR-TF"
+      ],
+      "text": {
+        "en": "Adélie Land, another district, is claimed by France in Antarctica, where the treaty preserves the status quo on claims.",
+        "fr": "La terre Adélie, un autre district, est revendiquée par la France en Antarctique, où le traité maintient le statu quo sur les revendications."
+      },
+      "sources": [
+        {
+          "title": "Les Terres australes et antarctiques françaises",
+          "publisher": "TAAF",
+          "url": "https://taaf.fr/",
+          "readOn": "2026-12-26"
+        },
+        {
+          "title": "The Antarctic Treaty",
+          "publisher": "Secretariat of the Antarctic Treaty",
+          "url": "https://www.ats.aq/e/antarctictreaty.html",
+          "readOn": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "place": {
+        "en": "Clipperton",
+        "fr": "Clipperton"
+      },
+      "text": {
+        "en": "Uninhabited island in the Pacific, under the direct authority of the French Government.",
+        "fr": "Île inhabitée du Pacifique, sous l'autorité directe du Gouvernement français."
+      },
+      "sources": [
+        {
+          "title": "Rapport n° 4219, 16 novembre 2016",
+          "publisher": "Assemblée nationale",
+          "url": "https://www.assemblee-nationale.fr/14/pdf/rapports/r4219.pdf",
+          "readOn": "2026-12-26"
+        }
+      ]
+    }
+  ]
+}

@@ -471,6 +471,10 @@
       "onMap": "On this map",
       "atReferenceScale": "At the scale of the reference"
     },
+    "explanations": {
+      "title": "Status",
+      "readOn": "read on {date}"
+    },
     "comparison": {
       "title": "Sizes and distances",
       "inversion": "{larger} and {smaller}: the first territory is {onGround} times the size of the second. On this map, the second looks {onMap} times larger.",

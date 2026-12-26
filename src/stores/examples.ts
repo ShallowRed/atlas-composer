@@ -10,6 +10,7 @@ import { markRaw, ref } from 'vue'
 import { EARTHQUAKE_FEED } from '@/core/examples'
 import { err, ok } from '@/core/types/result'
 import { loadAtlasConfiguration } from '@/services/atlas/atlas-config-loader'
+import { loadExplanations } from '@/services/atlas/explanations-loader'
 import { territoryFeatures } from '@/services/data/geo-data-service'
 import { JsonFileLoader } from '@/services/data/json-file-loader'
 import { PresetLoader } from '@/services/presets/preset-loader'
@@ -215,5 +216,5 @@ export const useExamplesStore = defineStore('examples', () => {
     return earthquakes
   }
 
-  return { earthquakesUnavailable, loadPresetPreview, loadExampleMap, loadCompositionDemo, loadEarthquakes }
+  return { earthquakesUnavailable, loadExplanations, loadPresetPreview, loadExampleMap, loadCompositionDemo, loadEarthquakes }
 })
