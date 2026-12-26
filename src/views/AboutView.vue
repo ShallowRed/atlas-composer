@@ -2,13 +2,23 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { useAtlasGroups } from '@/composables/useAtlasGroups'
+import CompositePreview from '@/components/examples/CompositePreview.vue'
+import ExampleFigure from '@/components/examples/ExampleFigure.vue'
+import { useAtlasList } from '@/composables/useAtlasList'
+import { useErrorMessage } from '@/composables/useErrorMessage'
+import { usePresetChoice } from '@/composables/usePresetChoice'
+import { usePresetPreviewSource } from '@/composables/usePresetPreviewSource'
+import { DEFAULT_ATLAS } from '@/core/atlases/registry'
 import { FREE_WORLD_ATLAS_ID } from '@/core/atlases/utils'
 
 const { t } = useI18n()
-const { atlasGroups } = useAtlasGroups()
+const { atlasList } = useAtlasList()
+const { errorMessage } = useErrorMessage()
 
-const atlasCount = computed(() => atlasGroups.value.reduce((total, group) => total + group.options.length, 0))
+const atlases = computed(() => atlasList.value.flatMap(group => group.options))
+const shownAtlas = computed(() => atlases.value.find(atlas => atlas.value === DEFAULT_ATLAS))
+const { preset, presetId, pageTo } = usePresetChoice(shownAtlas)
+const { scene, isLoading, error } = usePresetPreviewSource(presetId)
 
 const FEATURES = [
   { id: 'editor', icon: 'ri-layout-line' },
@@ -28,49 +38,72 @@ const PACKAGES = [
 
 <template>
   <div class="flex flex-col gap-8">
-    <header class="flex max-w-2xl flex-col gap-4">
-      <div class="flex flex-col gap-3">
-        <h1 class="text-3xl font-bold">
-          {{ t('about.title') }}
-        </h1>
-        <p class="text-lg text-base-content/80">
-          {{ t('about.intro') }}
-        </p>
+    <header class="grid items-start gap-8 lg:grid-cols-2">
+      <div class="flex max-w-2xl flex-col gap-4">
+        <div class="flex flex-col gap-3">
+          <h1 class="text-3xl font-bold">
+            {{ t('about.title') }}
+          </h1>
+          <p class="text-lg text-base-content/80">
+            {{ t('about.intro') }}
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <RouterLink
+            to="/"
+            class="btn btn-primary"
+          >
+            {{ t('nav.openApp') }}
+            <i
+              class="ri-arrow-right-line"
+              aria-hidden="true"
+            />
+          </RouterLink>
+          <RouterLink
+            to="/examples"
+            class="btn"
+          >
+            <i
+              class="ri-gallery-line"
+              aria-hidden="true"
+            />
+            {{ t('nav.examples') }}
+          </RouterLink>
+          <a
+            href="https://github.com/ShallowRed/atlas-composer"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn"
+          >
+            <i
+              class="ri-github-line"
+              aria-hidden="true"
+            />
+            GitHub
+          </a>
+        </div>
       </div>
-      <div class="flex flex-wrap gap-3">
-        <RouterLink
-          to="/"
-          class="btn btn-primary"
-        >
-          {{ t('nav.openApp') }}
-          <i
-            class="ri-arrow-right-line"
-            aria-hidden="true"
+      <ExampleFigure
+        v-if="shownAtlas && preset"
+        :error-message="error ? errorMessage(error) : null"
+        :loading="isLoading && !scene"
+      >
+        <template #map>
+          <CompositePreview
+            v-if="scene"
+            :scene="scene"
+            :label="t('atlases.preview.compositeLabel', { atlas: shownAtlas.label, layout: preset.name })"
           />
-        </RouterLink>
-        <RouterLink
-          to="/examples"
-          class="btn"
-        >
-          <i
-            class="ri-gallery-line"
-            aria-hidden="true"
-          />
-          {{ t('nav.examples') }}
-        </RouterLink>
-        <a
-          href="https://github.com/ShallowRed/atlas-composer"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn"
-        >
-          <i
-            class="ri-github-line"
-            aria-hidden="true"
-          />
-          GitHub
-        </a>
-      </div>
+        </template>
+        <figcaption class="text-center text-sm">
+          <RouterLink
+            :to="pageTo"
+            class="link"
+          >
+            {{ t('atlases.explain') }}
+          </RouterLink>
+        </figcaption>
+      </ExampleFigure>
     </header>
 
     <section class="card card-border bg-base-100">
@@ -103,7 +136,7 @@ const PACKAGES = [
     </section>
 
     <section class="card card-border bg-base-100">
-      <div class="card-body gap-4">
+      <div class="card-body gap-2">
         <h2 class="card-title text-xl">
           {{ t('about.features.title') }}
         </h2>
@@ -132,15 +165,12 @@ const PACKAGES = [
     </section>
 
     <section class="card card-border bg-base-100">
-      <div class="card-body gap-1 pb-2">
+      <div class="card-body pb-0">
         <h2 class="card-title text-xl">
           {{ t('about.packages.title') }}
         </h2>
-        <p class="max-w-2xl text-sm text-base-content/80">
-          {{ t('about.packages.description') }}
-        </p>
       </div>
-      <ul class="list px-2 pb-2">
+      <ul class="list -mt-2 px-2 pb-2">
         <li
           v-for="pkg in PACKAGES"
           :key="pkg.id"
@@ -176,7 +206,7 @@ const PACKAGES = [
             {{ t('about.atlases.title') }}
           </h2>
           <p class="text-sm text-base-content/80">
-            {{ t('about.atlases.description', { count: atlasCount }) }}
+            {{ t('about.atlases.description', { count: atlases.length }) }}
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
