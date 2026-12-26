@@ -1,0 +1,215 @@
+{
+  "$schema": "../schemas/atlas.schema.json",
+  "id": "kiribati",
+  "name": {
+    "en": "Kiribati",
+    "fr": "Kiribati"
+  },
+  "description": {
+    "en": "The Gilbert Islands, Banaba, the Phoenix Islands and the Line Islands",
+    "fr": "Les îles Gilbert, Banaba, les îles Phoenix et les îles de la Ligne"
+  },
+  "category": "country",
+  "dataSources": {
+    "territories": "kiribati-territories-10m.json",
+    "metadata": "kiribati-metadata-10m.json"
+  },
+  "metadata": {
+    "naturalEarthIds": [
+      296
+    ],
+    "iso3": "KIR",
+    "region": "Oceania"
+  },
+  "territories": [
+    {
+      "id": "296",
+      "code": "KI-G",
+      "name": {
+        "en": "Gilbert Islands",
+        "fr": "Îles Gilbert"
+      },
+      "iso": "KIR",
+      "bounds": [
+        [
+          172.6,
+          -2.72
+        ],
+        [
+          176.9,
+          3.45
+        ]
+      ],
+      "center": [
+        174.8,
+        0.3
+      ]
+    },
+    {
+      "id": "296-BA",
+      "code": "KI-BA",
+      "name": {
+        "en": "Banaba",
+        "fr": "Banaba"
+      },
+      "iso": "KIR",
+      "region": "Pacific",
+      "bounds": [
+        [
+          169.5,
+          -0.92
+        ],
+        [
+          169.6,
+          -0.82
+        ]
+      ],
+      "center": [
+        169.54,
+        -0.87
+      ],
+      "extraction": {
+        "extractFrom": "296",
+        "polygonIndices": [
+          8
+        ]
+      }
+    },
+    {
+      "id": "296-P",
+      "code": "KI-P",
+      "name": {
+        "en": "Phoenix Islands",
+        "fr": "Îles Phoenix"
+      },
+      "iso": "KIR",
+      "region": "Pacific",
+      "bounds": [
+        [
+          -174.65,
+          -4.8
+        ],
+        [
+          -170.6,
+          -2.7
+        ]
+      ],
+      "center": [
+        -172.8,
+        -3.75
+      ],
+      "extraction": {
+        "extractFrom": "296",
+        "polygonIndices": [
+          9,
+          10,
+          11,
+          12,
+          18
+        ]
+      }
+    },
+    {
+      "id": "296-LN",
+      "code": "KI-LN",
+      "name": {
+        "en": "Northern Line Islands",
+        "fr": "Îles de la Ligne, nord"
+      },
+      "iso": "KIR",
+      "region": "Pacific",
+      "bounds": [
+        [
+          -160.5,
+          1.65
+        ],
+        [
+          -157.1,
+          4.8
+        ]
+      ],
+      "center": [
+        -158.8,
+        3.2
+      ],
+      "extraction": {
+        "extractFrom": "296",
+        "polygonIndices": [
+          16,
+          17
+        ]
+      }
+    },
+    {
+      "id": "296-LS",
+      "code": "KI-LS",
+      "name": {
+        "en": "Central and Southern Line Islands",
+        "fr": "Îles de la Ligne, centre et sud"
+      },
+      "iso": "KIR",
+      "region": "Pacific",
+      "bounds": [
+        [
+          -156.0,
+          -11.55
+        ],
+        [
+          -150.1,
+          -3.95
+        ]
+      ],
+      "center": [
+        -153.1,
+        -7.75
+      ],
+      "extraction": {
+        "extractFrom": "296",
+        "polygonIndices": [
+          13,
+          14,
+          15
+        ]
+      }
+    }
+  ],
+  "territoryCollections": {
+    "administrative": {
+      "label": {
+        "en": "Administrative Selection",
+        "fr": "Sélection administrative"
+      },
+      "selectionType": "incremental",
+      "description": {
+        "en": "Territory groupings based on administrative status",
+        "fr": "Groupes de territoires selon le statut administratif"
+      },
+      "collections": [
+        {
+          "id": "gilbert-only",
+          "label": {
+            "en": "Gilbert Islands only",
+            "fr": "Îles Gilbert uniquement"
+          },
+          "territories": [
+            "KI-G"
+          ]
+        },
+        {
+          "id": "all-territories",
+          "label": {
+            "en": "All territories",
+            "fr": "Tous les territoires"
+          },
+          "territories": [
+            "KI-G",
+            "KI-BA",
+            "KI-P",
+            "KI-LN",
+            "KI-LS"
+          ]
+        }
+      ]
+    }
+  }
+}
