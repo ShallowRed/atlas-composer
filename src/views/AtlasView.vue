@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import type { AtlasId } from '@/types/branded'
+import { computed, toRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
+import AtlasMap from '@/components/atlases/AtlasMap.vue'
 import PresetMenu from '@/components/atlases/PresetMenu.vue'
-import CompositePreview from '@/components/examples/CompositePreview.vue'
+import TerritoryPresence from '@/components/atlases/TerritoryPresence.vue'
 import ExampleFigure from '@/components/examples/ExampleFigure.vue'
 import { useAtlasList } from '@/composables/useAtlasList'
 import { useAtlasPage } from '@/composables/useAtlasPage'
@@ -13,7 +15,7 @@ import { usePresetChoice } from '@/composables/usePresetChoice'
 import { OUTLINE_ATTRIBUTION } from '@/core/view'
 import { PAGE_PATHS } from '@/router/page-paths'
 
-const props = defineProps<{ atlasId: string }>()
+const props = defineProps<{ atlasId: AtlasId }>()
 
 const { t, locale } = useI18n()
 const { localize } = useLocalizedName()
@@ -22,7 +24,15 @@ const { atlasList } = useAtlasList()
 
 const atlas = computed(() => atlasList.value.flatMap(group => group.options).find(({ value }) => value === props.atlasId))
 const { preset, presetId, presetQuery, editorTo } = usePresetChoice(atlas)
-const { scene, layoutSource, isLoading, error } = useAtlasPage(presetId)
+const { scene, measures, reference, selected, selectedOutline, select, groups, zones, nameOf, layoutSource, isLoading, error } = useAtlasPage(toRef(props, 'atlasId'), presetId)
+
+const mapCard = useTemplateRef('mapCard')
+
+// The map shows the choice: it comes back into view
+function selectOnMap(code: string) {
+  select(code)
+  mapCard.value?.scrollIntoView()
+}
 
 const revisionDate = computed(() => preset.value?.revision && new Intl.DateTimeFormat(locale.value, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(preset.value.revision.date)))
 
@@ -68,6 +78,7 @@ const layoutSourceUrl = computed(() => layoutSource.value?.replace(/^d3-composit
 
     <section
       v-if="preset"
+      ref="mapCard"
       class="card card-border bg-base-100"
     >
       <div class="card-body gap-6">
@@ -83,10 +94,16 @@ const layoutSourceUrl = computed(() => layoutSource.value?.replace(/^d3-composit
           :loading="isLoading && !scene"
         >
           <template #map>
-            <CompositePreview
-              v-if="scene"
+            <AtlasMap
+              v-if="scene && measures && reference && selected && selectedOutline"
               :scene="scene"
+              :measures="measures"
               :label="t('atlases.preview.compositeLabel', { atlas: atlas.label, layout: preset.name })"
+              :selected="selected"
+              :outline="selectedOutline"
+              :reference="reference"
+              :name-of="nameOf"
+              @select="select"
             />
           </template>
 
@@ -107,6 +124,24 @@ const layoutSourceUrl = computed(() => layoutSource.value?.replace(/^d3-composit
             </ul>
           </figcaption>
         </ExampleFigure>
+      </div>
+    </section>
+
+    <section
+      v-if="measures"
+      class="card card-border bg-base-100"
+    >
+      <div class="card-body gap-5">
+        <h2 class="card-title text-xl">
+          {{ t('atlasPage.territories.title') }}
+        </h2>
+        <TerritoryPresence
+          :groups="groups"
+          :zones="zones"
+          :selected="selected"
+          :name-of="nameOf"
+          @select="selectOnMap"
+        />
       </div>
     </section>
 

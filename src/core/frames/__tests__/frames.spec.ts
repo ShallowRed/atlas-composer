@@ -1,7 +1,7 @@
 import type { CompositeProjectionConfig, GeoBounds } from '@atlas-composer/specification'
 import type { GeoProjection } from 'd3-geo'
 import type { FrameGroup, LongitudeSpan, ProjectionFrame } from '@/core/frames'
-import { geoArea, geoConicConformal, geoNaturalEarth1, geoOrthographic, geoPath } from 'd3-geo'
+import { geoConicConformal, geoNaturalEarth1, geoOrthographic, geoPath } from 'd3-geo'
 import { describe, expect, it, vi } from 'vitest'
 import { distance } from '@/__tests__/composite-utils'
 import { readAtlasContours, readCompositeSources, withEmptyFrame } from '@/__tests__/test-utils'
@@ -22,6 +22,7 @@ import {
   withClipExtent,
   withPrecision,
 } from '@/core/frames'
+import { mainTerritoryCode } from '@/core/measures'
 import { isZoneCode } from '@/core/zones'
 import { presetFrames, projectionLoader, unclippedPresetProjections } from '@/services/rendering/preset-frames'
 
@@ -265,11 +266,8 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     const assigned = assignContoursToFrames(contours.features, config)
     const frameProjections = unclippedPresetProjections(config)
     const projections = new Map(assigned.map(({ feature, frameCode }) => [feature.properties.code, frameProjections.get(frameCode)!]))
-    const [largestFrame] = groupSharedFrames(config, presetFrames(config))
-    const [main] = assigned
-      .filter(({ frameCode }) => largestFrame!.codes.includes(frameCode))
-      .sort((a, b) => geoArea(b.feature) - geoArea(a.feature))
-    const scales = computeScaleRatios(projections, contours, main!.feature.properties.code).map(({ ratio }) => Math.sqrt(ratio))
+    const main = mainTerritoryCode(assigned, groupSharedFrames(config, presetFrames(config)))
+    const scales = computeScaleRatios(projections, contours, main!).map(({ ratio }) => Math.sqrt(ratio))
 
     expect(scales).toHaveLength(assigned.length)
     expect(presetId).toMatch(scales.every(scale => scale >= 0.9 && scale <= 1.1) ? /-equal(?:-|$)/ : /-adjusted(?:-|$)/)

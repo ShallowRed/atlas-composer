@@ -76,7 +76,7 @@ describe('compositePreview borders', () => {
     const scene = renderCompositePreview(source.config, source.territories, new Map(), new Map())
     const wrapper = mount(CompositePreview, {
       attachTo: document.body,
-      props: { scene, label: 'France preview', selectedCode: 'FR-GP', selectableCodes: new Set(scene.frames.flatMap(({ codes }) => codes)) },
+      props: { scene, label: 'France preview', selectedCodes: ['FR-GP'], selectableCodes: new Set(scene.frames.flatMap(({ codes }) => codes)) },
     })
     const rects = () => wrapper.findAll('svg > g > rect.frame-bg, svg > rect.map-frame').map(rect => rect.classes().join(' '))
     const { length } = scene.frames
