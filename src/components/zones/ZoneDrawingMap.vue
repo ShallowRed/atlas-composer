@@ -49,6 +49,16 @@ const view = ref({ k: 1, x: 0, y: 0 })
 const draft = ref<DraftBox | null>(null)
 const tooSmallFeedback = ref(false)
 
+// The draft once its drag is longer than a click: the map shows it, and its release creates a zone
+const drawnDraft = computed(() => {
+  if (!draft.value) {
+    return null
+  }
+  const { startClient, currentClient } = draft.value
+  const distance = Math.hypot(currentClient[0] - startClient[0], currentClient[1] - startClient[1])
+  return distance < DRAG_THRESHOLD_PX ? null : draft.value
+})
+
 const effectiveTool = computed<'draw' | 'pan'>(() => (tool.value === 'pan' || spacePanning.value || middlePanning.value) ? 'pan' : 'draw')
 
 const cardinals = computed(() => ({
@@ -315,18 +325,11 @@ function onPointerUp() {
   panStart = null
   isPanning.value = false
   middlePanning.value = false
-  const current = draft.value
+  const current = drawnDraft.value
   const drawing = map.value
   draft.value = null
   if (current && drawing && !disabled.value) {
     const box = normalizeBox([drawing.invert(current.from), drawing.invert(current.to)])
-    const dragDistance = Math.hypot(
-      current.currentClient[0] - current.startClient[0],
-      current.currentClient[1] - current.startClient[1],
-    )
-    if (dragDistance < DRAG_THRESHOLD_PX) {
-      return
-    }
     if (isZoneLargeEnough(box)) {
       emit('draw', box)
     }
@@ -368,20 +371,17 @@ onUnmounted(() => {
 })
 
 const draftRect = computed(() => {
-  if (!draft.value) {
+  if (!drawnDraft.value) {
     return null
   }
-  const [[x0, y0], [x1, y1]] = [draft.value.from, draft.value.to]
+  const [[x0, y0], [x1, y1]] = [drawnDraft.value.from, drawnDraft.value.to]
   return { x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) }
 })
 
 const draftBox = computed<GeoBounds | null>(() => {
-  const current = draft.value
+  const current = drawnDraft.value
   const drawing = map.value
   if (!current || !drawing) {
-    return null
-  }
-  if (current.from[0] === current.to[0] && current.from[1] === current.to[1]) {
     return null
   }
   return normalizeBox([drawing.invert(current.from), drawing.invert(current.to)])
