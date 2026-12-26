@@ -1,7 +1,7 @@
 import type { AreaGeometry, Ring } from './rewind.js'
 import { boundsFromArray, isPointInBounds } from '@atlas-composer/projection-core'
 import { geoCentroid, geoContains, geoDistance } from 'd3-geo'
-import { hasArea, longitudeSpan, polygonsOf, rewindToD3, withoutFlatPolygons } from './rewind.js'
+import { crossesAntimeridian, hasArea, polygonsOf, rewindToD3, withoutFlatPolygons } from './rewind.js'
 
 export type { AreaGeometry, MultiPolygonGeometry, PolygonGeometry, Position, Ring } from './rewind.js'
 
@@ -445,7 +445,7 @@ function buildFromCodes(territories: ReadonlyArray<TerritoryInput>, source: ByCo
     if (!byCode.has(code)) {
       unknownCodes.add(code)
     }
-    else if (polygonsOf(feature.geometry).some(polygon => polygon.some(ring => longitudeSpan(ring) > 180))) {
+    else if (polygonsOf(feature.geometry).some(polygon => polygon.some(crossesAntimeridian))) {
       antimeridianRings.add(code)
     }
   }

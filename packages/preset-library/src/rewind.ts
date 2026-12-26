@@ -16,13 +16,15 @@ export type AreaGeometry = PolygonGeometry | MultiPolygonGeometry
 // In square degrees: below it, a ring of Natural Earth is a line of aligned points
 const FLAT_AREA = 1e-12
 
-// Twice the signed area of a ring in a plane with the y axis up: positive for a counterclockwise ring
+// Twice the signed area of a ring in a plane with the y axis up: positive for a counterclockwise ring.
+// Measured from the first point of the ring: products of large coordinates would lose the area of a small ring
 function signedArea(ring: Ring): number {
   let area = 0
+  const [originX, originY] = ring[0] ?? []
   for (let index = 0; index < ring.length - 1; index++) {
     const [x0, y0] = ring[index]!
     const [x1, y1] = ring[index + 1]!
-    area += x0! * y1! - x1! * y0!
+    area += (x0! - originX!) * (y1! - originY!) - (x1! - originX!) * (y0! - originY!)
   }
   return area
 }
@@ -34,7 +36,7 @@ export function polygonsOf(geometry: AreaGeometry | null): Ring[][] {
   return geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates]
 }
 
-export function longitudeSpan(ring: Ring): number {
+function longitudeSpan(ring: Ring): number {
   let min = Infinity
   let max = -Infinity
   for (const [longitude] of ring) {
@@ -42,6 +44,11 @@ export function longitudeSpan(ring: Ring): number {
     max = Math.max(max, longitude!)
   }
   return max - min
+}
+
+// A ring that spans more than 180° of longitude crosses the antimeridian: its area and its orientation in a plane say nothing of those on the sphere
+export function crossesAntimeridian(ring: Ring): boolean {
+  return longitudeSpan(ring) > 180
 }
 
 function orient(geometry: AreaGeometry, exteriorCounterclockwise: boolean, keep: (ring: Ring) => boolean): AreaGeometry {
@@ -60,16 +67,19 @@ function orient(geometry: AreaGeometry, exteriorCounterclockwise: boolean, keep:
 
 /**
  * Orients the rings of a geometry in longitude and latitude as d3-geo reads them: exterior rings clockwise.
- * A ring that spans more than 180° of longitude crosses the antimeridian and keeps its orientation,
- * since its planar orientation says nothing of its spherical one.
+ * A ring that spans more than 180° of longitude keeps its orientation.
  */
 export function rewindToD3(geometry: AreaGeometry): AreaGeometry {
-  return orient(geometry, false, ring => longitudeSpan(ring) > 180)
+  return orient(geometry, false, crossesAntimeridian)
 }
 
-/** Whether the exterior ring of a polygon has an area, which a ring of aligned points of Natural Earth lacks */
+/**
+ * Whether the exterior ring of a polygon has an area, which a ring of aligned points of Natural Earth lacks. A ring that
+ * spans more than 180° of longitude has one, such as the ring of Antarctica at 50m, which follows the latitude -89.999.
+ */
 export function hasArea(polygon: Ring[]): boolean {
-  return polygon[0] !== undefined && Math.abs(signedArea(polygon[0])) / 2 >= FLAT_AREA
+  const exterior = polygon[0]
+  return exterior !== undefined && (crossesAntimeridian(exterior) || Math.abs(signedArea(exterior)) / 2 >= FLAT_AREA)
 }
 
 /**

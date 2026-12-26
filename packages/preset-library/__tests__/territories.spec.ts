@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { geoArea, geoBounds } from 'd3-geo'
 import { feature } from 'topojson-client'
 import { describe, expect, it } from 'vitest'
-import { buildTerritories, createNaturalEarthSource, TerritoryBuildError } from '../src'
+import { buildTerritories, createNaturalEarthSource, hasArea, TerritoryBuildError } from '../src'
 
 const require = createRequire(import.meta.url)
 const TOPOLOGY_PATHS = {
@@ -232,6 +232,14 @@ describe('buildTerritories', () => {
         }
       })
     })
+  })
+
+  it('reads aligned points far from the origin as a ring without area', () => {
+    expect(hasArea([[[-179, 80], [-178.7, 80.3], [-178.4, 80.6], [-179, 80]]])).toBe(false)
+  })
+
+  it('reads a ring round a pole along one latitude as a ring with an area', () => {
+    expect(hasArea([[[-180, -89.999], [90, -89.999], [0, -89.999], [-90, -89.999], [-180, -89.999]]])).toBe(true)
   })
 
   it.each(['10m', '50m', '110m'] as const)('gives the world a territory per id at %s', (resolution) => {
