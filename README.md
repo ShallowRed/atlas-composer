@@ -1,22 +1,18 @@
 # Atlas Composer
 
-> Interactive editor and npm packages for composite map projections.
+A composite map shows distant territories together, each with its own projection, scale and position. Atlas Composer is an editor for these maps, with npm packages to draw them with your own data in D3, Observable Plot and GIS tools.
+
+[Open the editor](https://shallowred.github.io/atlas-composer/) · [Atlases](https://shallowred.github.io/atlas-composer/atlas) · [Examples](https://shallowred.github.io/atlas-composer/examples)
 
 <p align="center">
-  <img src="src/public/og-img.png" alt="Atlas Composer - Composite map projection editor" width="800" />
+  <img src="src/public/og-img.png" alt="Map of France with its five overseas departments in frames beside the mainland" width="800" />
 </p>
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Vue.js](https://img.shields.io/badge/Vue.js-3-4FC08D?logo=vue.js&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![D3.js](https://img.shields.io/badge/D3.js-7-F9A03C?logo=d3.js&logoColor=white)
-
-A composite map displays distant territories together on one canvas, each with its own projection, scale and position.
 
 ## Editor
 
-Open the [browser editor](https://shallowred.github.io/atlas-composer) to:
-
-- start from a built-in atlas (for example France, USA or Europe) or trace custom zones on the world map;
-- tune each territory's projection, scale and frame on the canvas;
-- export the layout as JSON for `@atlas-composer/projection-loader`, or download the outlines as GeoJSON and the map as SVG or PNG.
+- Start from a built-in atlas (for example France, Japan or Africa) or trace your own zones on the world map.
+- Set the projection, scale and frame of each territory.
+- Save the composition as JSON for `@atlas-composer/projection-loader`, share it with a link, or download the outlines as GeoJSON and the map as SVG or PNG.
 
 ## Local setup
 
