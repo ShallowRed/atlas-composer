@@ -9,7 +9,7 @@ import { PROJECTION_PARAMETER_KEYS, SPECIFICATION_VERSION } from '@atlas-compose
 import packageJson from '#package'
 import { projectionRegistry } from '@/core/projections/registry'
 
-const APP_VERSION = `Atlas composer v${packageJson.version === '0.0.0' ? '1.0' : packageJson.version}`
+const APP_VERSION = `Atlas Composer v${packageJson.version === '0.0.0' ? '1.0' : packageJson.version}`
 
 function roundNumber(n: number | undefined, decimals = 6): number {
   if (n === undefined)

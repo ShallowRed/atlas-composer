@@ -1,7 +1,7 @@
 {
   "app": {
-    "title": "Atlas composer",
-    "subtitle": "Projections composites basées sur JSON"
+    "title": "Atlas Composer",
+    "subtitle": "Composer une carte et ses encarts"
   },
   "nav": {
     "map": "Éditeur",
@@ -184,11 +184,11 @@
     "apply": "Appliquer la configuration"
   },
   "about": {
-    "title": "À propos d'Atlas composer",
+    "title": "À propos d'Atlas Composer",
     "intro": "Un éditeur interactif et cinq paquets npm pour concevoir, partager et réutiliser des projections cartographiques composites au format JSON.",
     "why": {
       "title": "Pourquoi cet outil\u00a0?",
-      "description": "Représenter des territoires dispersés sur une même carte (outre-mer, archipels, régions ultrapériphériques ou encarts zoomés) oblige souvent à placer chaque encart à la main ou à écrire du code spécifique. Atlas composer sépare la mise en page du rendu\u00a0: l'éditeur exporte une configuration JSON portable qui décrit chaque territoire, sa projection, son échelle et son cadre. Ce même fichier alimente ensuite D3, Observable Plot, PROJ, QGIS ou MapLibre."
+      "description": "Représenter des territoires dispersés sur une même carte (outre-mer, archipels, régions ultrapériphériques ou encarts zoomés) oblige souvent à placer chaque encart à la main ou à écrire du code spécifique. Atlas Composer sépare la mise en page du rendu\u00a0: l'éditeur exporte une configuration JSON portable qui décrit chaque territoire, sa projection, son échelle et son cadre. Ce même fichier alimente ensuite D3, Observable Plot, PROJ, QGIS ou MapLibre."
     },
     "features": {
       "title": "Fonctionnalités",
@@ -378,7 +378,7 @@
   },
   "notFound": {
     "title": "Page introuvable",
-    "description": "Cette adresse ne correspond à aucune page d'Atlas composer."
+    "description": "Cette adresse ne correspond à aucune page d'Atlas Composer."
   },
   "footer": {
     "builtWith": "Construit avec Vue 3, D3.js et daisyUI",
@@ -388,7 +388,7 @@
   },
   "privacy": {
     "title": "Confidentialité",
-    "intro": "Atlas composer compte ses visites et l'usage de l'éditeur, pour savoir quels atlas et quelles cartes sont utiles. Il signale aussi ses erreurs à son auteur, pour qu'il les corrige. Il ne dépose aucun cookie\u00a0: votre langue, votre dernière composition et votre choix d'être compté sont gardés dans votre navigateur.",
+    "intro": "Atlas Composer compte ses visites et l'usage de l'éditeur, pour savoir quels atlas et quelles cartes sont utiles. Il signale aussi ses erreurs à son auteur, pour qu'il les corrige. Il ne dépose aucun cookie\u00a0: votre langue, votre dernière composition et votre choix d'être compté sont gardés dans votre navigateur.",
     "audience": {
       "title": "Mesure d'audience",
       "tool": "Les statistiques sont produites par Umami, un logiciel libre installé sur le serveur de l'auteur du site. Elles ne sont transmises à personne d'autre.",
