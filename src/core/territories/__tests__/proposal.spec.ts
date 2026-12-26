@@ -8,7 +8,7 @@ import { PROPOSED_PROJECTION_IDS } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
 import { proposedZone } from '@/core/zones'
 import { createTerritoryCode } from '@/types/branded'
-import { arrangeZones, freeCell, proposeAddition, proposeComposition, suggestProjection } from '../proposal'
+import { arrangeZones, freeCell, insetCell, proposeAddition, proposeComposition, suggestProjection } from '../proposal'
 
 const canvas = { width: 960, height: 500 }
 
@@ -33,6 +33,37 @@ const ISLAND = territory('ISLAND', -61.8, 15.8, -61, 16.5)
 const SOUTH = territory('SOUTH', 55.2, -21.4, 55.9, -20.8)
 // An order of the catalogue that differs from the order by area
 const CATALOGUE = [SOUTH.code, MAIN.code, ISLAND.code]
+
+describe('insetCell', () => {
+  const TOP = { left: 710, top: 0, right: 952, bottom: 242 }
+  const BOTTOM = { left: 710, top: 250, right: 952, bottom: 492 }
+
+  it('takes the top of the right edge, then its bottom, then a cell that clears the frames on a wider canvas', () => {
+    expect(insetCell([], canvas)).toEqual({ cell: TOP, addedWidth: 0 })
+    expect(insetCell([TOP], canvas)).toEqual({ cell: BOTTOM, addedWidth: 0 })
+    expect(insetCell([TOP, BOTTOM], canvas)).toEqual({ cell: { left: 960, top: 0, right: 1202, bottom: 242 }, addedWidth: 250 })
+    expect(insetCell([{ left: 100, top: 0, right: 859.5, bottom: 500 }], canvas)).toEqual({ cell: { left: 868, top: 0, right: 1110, bottom: 242 }, addedWidth: 158 })
+  })
+
+  it('adds an even width to a canvas of any height', () => {
+    expect(insetCell([{ left: 0, top: 0, right: 960, bottom: 505 }], { width: 960, height: 505 }).addedWidth).toBe(262)
+  })
+
+  it('goes over a map cut by the right edge, and clears a frame that goes a few pixels beyond it', () => {
+    const cut = { left: 200, top: -20, right: 1364, bottom: 520 }
+
+    expect(insetCell([cut], canvas)).toEqual({ cell: TOP, addedWidth: 0 })
+    expect(insetCell([cut, TOP], canvas)).toEqual({ cell: BOTTOM, addedWidth: 0 })
+    expect(insetCell([cut, TOP, BOTTOM], canvas)).toEqual({ cell: { left: 960, top: 0, right: 1202, bottom: 242 }, addedWidth: 250 })
+    expect(insetCell([{ left: -7, top: 0, right: 967, bottom: 500 }], canvas)).toEqual({ cell: { left: 976, top: 0, right: 1218, bottom: 242 }, addedWidth: 266 })
+  })
+
+  it('stays in the canvas that cannot widen', () => {
+    const full = { left: 0, top: 0, right: 3900, bottom: 500 }
+
+    expect(insetCell([full], { width: 3900, height: 500 })).toEqual({ cell: { left: 3650, top: 0, right: 3892, bottom: 242 }, addedWidth: 0 })
+  })
+})
 
 describe('suggestProjection', () => {
   it.each([

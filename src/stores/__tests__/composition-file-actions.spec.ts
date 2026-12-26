@@ -37,6 +37,8 @@ const HOKKAIDO = 'JP-01' as TerritoryCode
 const RYUKYU = 'JP-RYU' as TerritoryCode
 const DOKDO = 'JP-DOK' as TerritoryCode
 const BOX: GeoBounds = [[-10, 35], [30, 60]]
+// An inset of the main map of Japan, for which the canvas widens
+const INSET: GeoBounds = [[139, 35], [141, 37]]
 const OPTIONS = { arrangement: 'insets-right', scaleMode: 'readable' } as const
 
 // The atlas japan on its preset, with the contours of its territories, or the free world with one traced zone, which starts a proposal
@@ -134,7 +136,7 @@ const TABLE: Record<string, StoreEntry> = {
       resetTerritoryToDefaults: call(() => useCompositionStore().resetTerritoryToDefaults(MAIN), { arrange: changeMainScale }),
       addTerritoryToComposite: call(() => useCompositionStore().addTerritoryToComposite(DOKDO)),
       removeTerritoryFromComposite: call(() => useCompositionStore().removeTerritoryFromComposite(RYUKYU)),
-      addZone: call(() => useCompositionStore().addZone(BOX)),
+      addZone: call(() => useCompositionStore().addZone(INSET)),
       removeZone: call(() => useCompositionStore().removeZone(zone()), { opening: 'free-world' }),
       renameZone: call(() => useCompositionStore().renameZone(zone(), 'Renamed'), { opening: 'free-world' }),
       setBorderRule: call(() => useCompositionStore().setBorderRule('un-maps'), { opening: 'free-world' }),
@@ -200,6 +202,7 @@ const TABLE: Record<string, StoreEntry> = {
     class: 'outside',
     modifies: {},
     unchanged: {
+      currentState: call(() => useHistoryStore().currentState()),
       start: call(() => useHistoryStore().start()),
       stop: call(() => useHistoryStore().stop()),
       record: call(() => useHistoryStore().record(), { arrange: changeMainScale }),
@@ -291,6 +294,8 @@ const TABLE: Record<string, StoreEntry> = {
       showToast: call(() => useUIStore().showToast('Message')),
       showErrorToast: call(() => useUIStore().showErrorToast({ code: 'EXPORT_NOT_AVAILABLE' }, 0)),
       dismissToast: call(() => useUIStore().dismissToast('toast-0')),
+      startTracingInset: call(() => useUIStore().startTracingInset()),
+      stopTracingInset: call(() => useUIStore().stopTracingInset()),
     },
   },
   useViewStore: {

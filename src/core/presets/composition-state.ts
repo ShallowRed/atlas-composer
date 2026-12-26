@@ -123,6 +123,20 @@ export function emptyCompositionState(): CompositionState {
   }
 }
 
+// The same composition on a canvas wider on the right. The offset of a frame starts from the center of the canvas, so each one,
+// active, unchecked or of the reference, moves by half of the added width to keep its place
+export function widenCanvas(state: CompositionState & { canvas: Canvas }, addedWidth: number): CompositionState {
+  const widened = ({ referenceScale, dimensions }: Canvas): Canvas => ({ referenceScale, dimensions: { ...dimensions, width: dimensions.width + addedWidth } })
+  const shifted = (parameters: CompositionState['territoryParameters']): CompositionState['territoryParameters'] =>
+    Object.fromEntries(Object.entries(parameters).map(([code, { translateOffset: [x, y] = [0, 0], ...kept }]) => [code, { ...kept, translateOffset: [x - addedWidth / 2, y] }]))
+  return {
+    ...state,
+    territoryParameters: shifted(state.territoryParameters),
+    canvas: widened(state.canvas),
+    ...(state.reference && { reference: { territoryParameters: shifted(state.reference.territoryParameters), canvas: widened(state.reference.canvas) } }),
+  }
+}
+
 // The translated name of the catalogue for a code that it declares, else the fallback name
 export function entryName(code: string, fallback: I18nValue, catalogue: readonly Pick<TerritoryConfig, 'code' | 'name'>[]): I18nValue {
   return catalogue.find(territory => territory.code === code)?.name ?? fallback
