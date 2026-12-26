@@ -63,6 +63,7 @@ const NOT_DRAWN_AT_110M: Record<string, string[]> = {
   'brazil': ['BR-FN', 'BR-SPP', 'BR-TMV'],
   'chile': ['CL-JF', 'CL-IP'],
   'ecuador': ['EC-W'],
+  'equatorial-guinea': ['GQ-BI', 'GQ-AN'],
   'europe': ['MT', 'FR-GP', 'FR-MQ', 'FR-RE', 'FR-YT', 'FR-MF', 'FR-PM', 'FR-WF', 'FR-PF', 'PT-30', 'PT-20', 'ES-CN', 'NL-BQ1', 'NL-BQ2', 'NL-BQ3', 'NO-22'],
   'fiji': ['FJ-R', 'FJ-CR'],
   'france': ['FR-GP', 'FR-MQ', 'FR-RE', 'FR-YT', 'FR-BL', 'FR-MF', 'FR-PM', 'FR-WF', 'FR-PF', 'FR-PF-2'],
