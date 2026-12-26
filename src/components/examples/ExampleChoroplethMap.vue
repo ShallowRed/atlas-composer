@@ -129,8 +129,8 @@ function territoryName(code: string): string {
             class="map-frame"
           />
           <path
-            v-for="territory in map.neutralTerritories"
-            :key="territory.code"
+            v-for="(territory, index) in map.neutralTerritories"
+            :key="index"
             :d="territory.path"
             class="neutral"
           >

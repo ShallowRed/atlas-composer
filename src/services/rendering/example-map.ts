@@ -4,7 +4,7 @@ import type { ExampleDefinition, ExampleMap, TerritoryContours } from '@/core/ex
 import { geoPath } from 'd3-geo'
 import { feature, mesh } from 'topojson-client'
 import { computeScaleRatios } from '@/core/examples'
-import { assignContoursToFrames, groupSharedFrames } from '@/core/frames'
+import { contoursByFrame, groupSharedFrames } from '@/core/frames'
 import { presetFrames, projectionLoader, unclippedPresetProjections } from '@/services/rendering/preset-frames'
 
 // Properties that scripts/prepare-examples.ts writes on each entity
@@ -53,17 +53,7 @@ export function renderExampleMap(
     return { width, height, features, borders, frames }
   }
 
-  const contoursByFrame = new Map<string, TerritoryContours['features']>()
-  for (const { feature: contour, frameCode } of assignContoursToFrames(territories.features, config)) {
-    const bucket = contoursByFrame.get(frameCode)
-    if (bucket) {
-      bucket.push(contour)
-    }
-    else {
-      contoursByFrame.set(frameCode, [contour])
-    }
-  }
-
+  const drawnContours = contoursByFrame(territories.features, config)
   const neutralTerritories: Array<{ code: string, path: string }> = []
   for (const group of groups) {
     const subPath = geoPath(group.projection)
@@ -71,7 +61,7 @@ export function renderExampleMap(
       continue
     }
     for (const code of group.codes) {
-      for (const contour of contoursByFrame.get(code) ?? []) {
+      for (const contour of drawnContours.get(code) ?? []) {
         const d = subPath(contour)
         if (d) {
           neutralTerritories.push({ code: contour.properties.code, path: d })

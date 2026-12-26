@@ -2,7 +2,7 @@ import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { CompositePreviewFrame, CompositePreviewScene, Extent } from '@/core/frames'
 import type { CanvasRect } from '@/core/positioning'
 import { geoPath } from 'd3-geo'
-import { ANTIMERIDIAN_LINE, assignContoursToFrames, groupSharedFrames } from '@/core/frames'
+import { ANTIMERIDIAN_LINE, contoursByFrame, groupSharedFrames } from '@/core/frames'
 import { parameterRegistry } from '@/core/parameters'
 import { rectFromCorners, rectsOverlap } from '@/core/positioning'
 import { GraticuleService } from '@/services/rendering/graticule-service'
@@ -39,16 +39,7 @@ export function renderCompositePreview(
   const { width, height } = config.canvasDimensions
   const groups = groupSharedFrames(config, presetFrames(config))
 
-  const featuresByFrame = new Map<string, ContourFeature[]>()
-  for (const { feature, frameCode } of assignContoursToFrames(territories.features, config)) {
-    const bucket = featuresByFrame.get(frameCode)
-    if (bucket) {
-      bucket.push(feature)
-    }
-    else {
-      featuresByFrame.set(frameCode, [feature])
-    }
-  }
+  const drawnContours = contoursByFrame(territories.features, config)
 
   const defaultScaleMultiplier = parameterRegistry.getDefaultValue('scaleMultiplier')
   const graticuleByLevel = new Map<number, GeoJSON.MultiLineString>()
@@ -69,7 +60,7 @@ export function renderCompositePreview(
     group.projection.clipExtent?.(group.extent)
     const path = geoPath(group.projection)
     const graticulePath = path(graticuleGeometry) ?? ''
-    const contours = group.codes.flatMap(code => featuresByFrame.get(code) ?? [])
+    const contours = group.codes.flatMap(code => drawnContours.get(code) ?? [])
     const pathOf = (features: readonly ContourFeature[]) => features.map(feature => path(feature) ?? '').join('')
     const contoursPath = pathOf(contours.filter(({ properties }) => !properties.claimed))
     const claimedPath = pathOf(contours.filter(({ properties }) => properties.claimed))

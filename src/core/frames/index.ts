@@ -3,7 +3,7 @@ import type { GeoStreamWrapper } from 'd3-geo'
 
 import { inExtent } from '@atlas-composer/projection-core'
 import { geoBounds } from 'd3-geo'
-import { isZoneCode } from '@/core/zones'
+import { boxRects, insetsShowing, isZoneCode } from '@/core/zones'
 
 export type {
   CompositePreviewFrame,
@@ -148,31 +148,42 @@ export function groupSharedFrames(config: CompositeProjectionConfig, frames: rea
   return [...grouped.values()].sort((a, b) => area(b.extent) - area(a.extent))
 }
 
-// Assigns each contour to its named inset frame or to the first zone frame whose bounds meet it
+// The codes of the entries that show a contour, its own frame first, then in the order of the entries: a territory with its own frame is drawn there and in the insets that show a part of it; a territory without one is drawn in every zone that it meets
+function codesShowing(feature: GeoJSON.Feature<GeoJSON.Geometry, { code: string }>, { territories }: CompositeProjectionConfig): string[] {
+  const own = territories.find(({ code }) => code === feature.properties.code)
+  if (own) {
+    return [own.code, ...insetsShowing(own.bounds, territories).map(({ code }) => code)]
+  }
+  const zones = territories.filter(({ code }) => isZoneCode(code))
+  if (zones.length === 0) {
+    return []
+  }
+  const box = geoBounds(feature) as GeoBounds
+  return zones.flatMap(({ code, bounds }) => bounds !== undefined && boxesMeet(box, bounds) ? [code] : [])
+}
+
+// Assigns each contour to the first entry that shows it
 export function assignContoursToFrames<T extends GeoJSON.Feature<GeoJSON.Geometry, { code: string }>>(
   features: readonly T[],
   config: CompositeProjectionConfig,
 ): Array<{ feature: T, frameCode: string }> {
-  const namedCodes = new Set(config.territories.map(({ code }) => code).filter(code => !isZoneCode(code)))
-  const zones = config.territories.filter((territory): territory is TerritoryConfig & { bounds: GeoBounds } =>
-    isZoneCode(territory.code) && territory.bounds !== undefined)
+  return features.flatMap((feature) => {
+    const [frameCode] = codesShowing(feature, config)
+    return frameCode === undefined ? [] : [{ feature, frameCode }]
+  })
+}
 
-  const assigned: Array<{ feature: T, frameCode: string }> = []
+export function contoursByFrame<T extends GeoJSON.Feature<GeoJSON.Geometry, { code: string }>>(
+  features: readonly T[],
+  config: CompositeProjectionConfig,
+): Map<string, T[]> {
+  const contours = new Map<string, T[]>()
   for (const feature of features) {
-    if (namedCodes.has(feature.properties.code)) {
-      assigned.push({ feature, frameCode: feature.properties.code })
-      continue
-    }
-    if (zones.length === 0) {
-      continue
-    }
-    const featureBounds = geoBounds(feature) as GeoBounds
-    const zone = zones.find(({ bounds }) => boxesMeet(featureBounds, bounds))
-    if (zone) {
-      assigned.push({ feature, frameCode: zone.code })
+    for (const code of codesShowing(feature, config)) {
+      contours.set(code, [...contours.get(code) ?? [], feature])
     }
   }
-  return assigned
+  return contours
 }
 
 export interface LongitudeSpan {
@@ -281,12 +292,10 @@ export function frameBox(projection: InvertibleProjection & { clipExtent?: () =>
 }
 
 // A box meets the box of a frame; as with geoBounds of d3-geo, the west of a box that crosses the meridian 180 exceeds its east, and the box counts as its two parts on each side of the meridian
-export function boxesMeet([[west, south], [east, north]]: GeoBounds, [[frameWest, frameSouth], [frameEast, frameNorth]]: GeoBounds): boolean {
-  if (north < frameSouth || south > frameNorth) {
-    return false
-  }
-  const spans: Point[] = west > east ? [[west, 180], [-180, east]] : [[west, east]]
-  return spans.some(([spanWest, spanEast]) => spanEast >= frameWest && spanWest <= frameEast)
+export function boxesMeet(box: GeoBounds, frame: GeoBounds): boolean {
+  return boxRects(box).some(([[west, south], [east, north]]) =>
+    boxRects(frame).some(([[frameWest, frameSouth], [frameEast, frameNorth]]) =>
+      west <= frameEast && frameWest <= east && south <= frameNorth && frameSouth <= north))
 }
 
 // A geometry with its box, and the box of each polygon of a multipolygon
