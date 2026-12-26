@@ -150,10 +150,6 @@ function downloadSuccess() {
         </div>
       </div>
 
-      <p class="text-sm text-base-content/70">
-        {{ t('export.jsonDescription') }}
-      </p>
-
       <Alert
         v-if="!exported.ok"
         type="error"

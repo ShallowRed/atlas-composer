@@ -140,10 +140,6 @@ function clearFile() {
     @update:model-value="handleClose"
   >
     <div class="flex flex-col gap-4">
-      <p class="text-sm text-base-content/70">
-        {{ t('import.description') }}
-      </p>
-
       <div
         v-if="!selectedFile"
         class="card card-dash rounded-field transition-colors"

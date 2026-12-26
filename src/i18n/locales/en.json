@@ -126,7 +126,7 @@
   "proposal": {
     "newComposition": "New composition",
     "title": "New composition",
-    "description": "Check the territories to show. The largest one fills the main area, the others are placed as insets.",
+    "description": "The largest territory fills the main area, the others are placed as insets.",
     "checkAll": "Check all",
     "uncheckAll": "Uncheck all",
     "checkedCount": "No territory checked | 1 territory checked | {count} territories checked",
@@ -153,7 +153,6 @@
   },
   "export": {
     "title": "Export composite projection",
-    "jsonDescription": "JSON configuration containing all projection parameters for your custom composite.",
     "showPreview": "Show preview",
     "hidePreview": "Hide preview",
     "previewLines": "{count} line | {count} lines",
@@ -170,7 +169,6 @@
   },
   "import": {
     "title": "Import a composite projection",
-    "description": "Import a composite projection configuration exported from Atlas composer.",
     "dropHint": "Drop a JSON file here",
     "or": "or",
     "chooseFile": "Choose a file",
@@ -593,16 +591,15 @@
       "west": "W"
     },
     "drawing": {
-      "label": "Map of the world to trace a zone on",
+      "label": "Map of the world to trace a zone on. Arrows: move the map. + and -: zoom.",
       "tools": "Tool",
       "draw": "Trace",
       "pan": "Move",
+      "panTitle": "Move (hold Space)",
       "zoomControls": "Zoom controls",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "reset": "See the whole world",
-      "hint": "Drag to trace a zone. Hold Space to pan; wheel, + and - to zoom.",
-      "panHint": "Drag to move the map. The wheel, + and - change the zoom, the arrows move the map.",
       "loading": "Loading the world"
     },
     "form": {

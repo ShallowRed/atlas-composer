@@ -126,7 +126,7 @@
   "proposal": {
     "newComposition": "Nouvelle composition",
     "title": "Nouvelle composition",
-    "description": "Cochez les territoires à représenter. Le plus étendu occupe la zone principale, les autres sont placés en encarts.",
+    "description": "Le territoire le plus étendu occupe la zone principale, les autres sont placés en encarts.",
     "checkAll": "Tout cocher",
     "uncheckAll": "Tout décocher",
     "checkedCount": "Aucun territoire coché | 1 territoire coché | {count} territoires cochés",
@@ -153,7 +153,6 @@
   },
   "export": {
     "title": "Exporter la projection composite",
-    "jsonDescription": "Configuration JSON contenant tous les paramètres de la projection composite actuelle.",
     "showPreview": "Afficher l'aperçu",
     "hidePreview": "Masquer l'aperçu",
     "previewLines": "{count} ligne | {count} lignes",
@@ -170,7 +169,6 @@
   },
   "import": {
     "title": "Importer une projection composite",
-    "description": "Importez une configuration de projection composite exportée depuis Atlas composer.",
     "dropHint": "Déposez un fichier JSON ici",
     "or": "ou",
     "chooseFile": "Choisir un fichier",
@@ -593,16 +591,15 @@
       "west": "O"
     },
     "drawing": {
-      "label": "Carte du monde où tracer une zone",
+      "label": "Carte du monde où tracer une zone. Flèches : déplacer la carte. + et - : zoomer.",
       "tools": "Outil",
       "draw": "Tracer",
       "pan": "Déplacer",
+      "panTitle": "Déplacer (maintenir Espace)",
       "zoomControls": "Contrôles de zoom",
       "zoomIn": "Zoomer",
       "zoomOut": "Dézoomer",
       "reset": "Voir le monde entier",
-      "hint": "Faites glisser pour tracer une zone. Maintenez Espace pour déplacer ; molette, + et - pour zoomer.",
-      "panHint": "Faites glisser pour déplacer la carte. La molette, + et - changent le zoom, les flèches déplacent la carte.",
       "loading": "Chargement du monde"
     },
     "form": {

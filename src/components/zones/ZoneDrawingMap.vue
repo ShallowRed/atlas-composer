@@ -3,7 +3,7 @@ import type { GeoBounds } from '@atlas-composer/specification'
 import type { DrawingOnScreen } from '@/composables/useZoneDrawing'
 import type { TerritoryCode } from '@/types/branded'
 import { useElementBounding, useEventListener } from '@vueuse/core'
-import { computed, onUnmounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useZoneDrawing } from '@/composables/useZoneDrawing'
@@ -30,7 +30,6 @@ const uiStore = useUIStore()
 const svg = useTemplateRef<SVGSVGElement>('svg')
 const svgBox = useElementBounding(svg)
 const controlBoxes = [useTemplateRef<HTMLElement>('tools'), useTemplateRef<HTMLElement>('zoomControls'), useTemplateRef<HTMLElement>('corner')].map(control => useElementBounding(control))
-const hintId = useId()
 
 const MIN_ZOOM = 1
 const MAX_ZOOM = 200
@@ -407,188 +406,180 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col gap-2">
-    <div class="relative min-h-0 flex-1 overflow-hidden">
-      <!-- The tools and the zoom come before the map in the order of the tab key -->
-      <div
-        v-if="map"
-        ref="tools"
-        class="tabs tabs-box tabs-sm absolute left-2 top-2 z-10 border-(length:--border) border-base-300 p-[calc(0.1875rem-var(--border))]"
-        role="group"
-        :aria-label="t('zones.drawing.tools')"
-      >
-        <button
-          v-for="option in (['draw', 'pan'] as const)"
-          :key="option"
-          type="button"
-          class="tab flex-nowrap whitespace-nowrap"
-          :class="{ 'tab-active': tool === option }"
-          :aria-pressed="tool === option"
-          @click="tool = option"
-        >
-          <i
-            :class="option === 'draw' ? 'ri-shape-line' : 'ri-hand'"
-            aria-hidden="true"
-          />
-          {{ t(`zones.drawing.${option}`) }}
-        </button>
-      </div>
-
-      <div
-        v-if="map"
-        ref="zoomControls"
-        role="group"
-        :aria-label="t('zones.drawing.zoomControls')"
-        class="join join-vertical absolute right-2 top-2 z-10 rounded-field bg-base-100"
-      >
-        <button
-          v-for="control in zoomControlItems"
-          :key="control.label"
-          type="button"
-          class="btn btn-sm btn-square join-item"
-          :aria-label="t(`zones.drawing.${control.label}`)"
-          :title="t(`zones.drawing.${control.label}`)"
-          :disabled="control.disabled"
-          @click="control.action"
-        >
-          <i
-            class="text-base"
-            :class="control.icon"
-            aria-hidden="true"
-          />
-        </button>
-      </div>
-      <div
-        v-if="map && $slots.corner"
-        ref="corner"
-        class="absolute bottom-2 right-2 z-10 flex"
-      >
-        <slot name="corner" />
-      </div>
-      <p
-        v-if="draftBoundsLabel"
-        class="map-note bottom-2 left-2 right-2 z-10 w-fit py-0.5 text-base-content tabular-nums"
-        data-draft-bounds
-      >
-        {{ draftBoundsLabel }}
-      </p>
-      <p
-        v-else-if="tooSmallFeedback"
-        class="map-note bottom-2 left-2 right-2 z-10 w-fit py-0.5"
-        role="status"
+  <div class="relative h-full min-h-0 overflow-hidden">
+    <!-- The tools and the zoom come before the map in the order of the tab key -->
+    <div
+      v-if="map"
+      ref="tools"
+      class="tabs tabs-box tabs-sm absolute left-2 top-2 z-10 border-(length:--border) border-base-300 p-[calc(0.1875rem-var(--border))]"
+      role="group"
+      :aria-label="t('zones.drawing.tools')"
+    >
+      <button
+        v-for="option in (['draw', 'pan'] as const)"
+        :key="option"
+        type="button"
+        class="tab flex-nowrap whitespace-nowrap"
+        :class="{ 'tab-active': tool === option }"
+        :aria-pressed="tool === option"
+        :title="option === 'pan' ? t('zones.drawing.panTitle') : undefined"
+        @click="tool = option"
       >
         <i
-          class="ri-error-warning-line text-error"
+          :class="option === 'draw' ? 'ri-shape-line' : 'ri-hand'"
           aria-hidden="true"
         />
-        {{ t('zones.form.tooSmallError') }}
-      </p>
-      <div
-        v-if="isLoading"
-        class="skeleton absolute inset-0 rounded-none opacity-50"
-        role="status"
-        :aria-label="t('zones.drawing.loading')"
-      />
-      <div
-        v-else-if="error"
-        class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center"
-        role="alert"
+        {{ t(`zones.drawing.${option}`) }}
+      </button>
+    </div>
+
+    <div
+      v-if="map"
+      ref="zoomControls"
+      role="group"
+      :aria-label="t('zones.drawing.zoomControls')"
+      class="join join-vertical absolute right-2 top-2 z-10 rounded-field bg-base-100"
+    >
+      <button
+        v-for="control in zoomControlItems"
+        :key="control.label"
+        type="button"
+        class="btn btn-sm btn-square join-item"
+        :aria-label="t(`zones.drawing.${control.label}`)"
+        :title="t(`zones.drawing.${control.label}`)"
+        :disabled="control.disabled"
+        @click="control.action"
       >
-        <p class="text-sm">
-          {{ errorMessage(error) }}
-        </p>
-        <button
-          type="button"
-          class="btn btn-sm"
-          @click="retry"
-        >
-          {{ t('actions.retry') }}
-        </button>
-      </div>
-      <svg
-        v-else-if="map"
-        ref="svg"
-        class="block h-full w-full touch-none select-none focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-        :class="svgCursorClass"
-        :viewBox="`0 0 ${map.width} ${map.height}`"
-        preserveAspectRatio="xMidYMid meet"
-        role="application"
-        tabindex="0"
-        :aria-label="t('zones.drawing.label')"
-        :aria-describedby="hintId"
-        @wheel="onWheel"
-        @keydown="onKeydown"
-        @mousedown="onMouseDown"
-        @pointerdown="onPointerDown"
-        @pointermove="onPointerMove"
-        @pointerup="onPointerUp"
-        @pointercancel="onPointerCancel"
-      >
-        <g :transform="transform">
-          <path
-            :d="map.outline"
-            fill="none"
-            class="stroke-base-300"
-            vector-effect="non-scaling-stroke"
-          />
-          <path
-            :d="map.graticule"
-            fill="none"
-            class="stroke-base-content/10"
-            vector-effect="non-scaling-stroke"
-          />
-          <path
-            :d="map.land"
-            :fill="landFill"
-            :stroke="landStroke"
-            stroke-width="0.5"
-            vector-effect="non-scaling-stroke"
-          />
-          <g
-            v-for="{ key, code, name, rect, namePlace } in entryRects"
-            :key="key"
-            data-entry-rect
-            :data-entry-code="code"
-            :data-hovered="isHovered(code) || undefined"
-            @pointerenter="onEntryPointerEnter(code)"
-            @pointerleave="onEntryPointerLeave(code)"
-          >
-            <title>{{ name }}</title>
-            <rect
-              v-bind="rect"
-              class="transition-colors"
-              :class="isHovered(code) ? 'fill-primary/15 stroke-primary' : 'fill-base-content/5 stroke-base-content'"
-              :stroke-width="isHovered(code) ? 2.5 : 1.5"
-              vector-effect="non-scaling-stroke"
-            />
-            <text
-              v-if="namePlace"
-              :x="namePlace[0]"
-              :y="namePlace[1]"
-              :font-size="nameFontSize"
-              :stroke-width="nameStrokeWidth"
-              paint-order="stroke"
-              stroke-linejoin="round"
-              class="stroke-base-100 transition-colors"
-              :class="isHovered(code) ? 'fill-primary font-semibold' : 'fill-base-content font-medium'"
-            >{{ name }}</text>
-          </g>
-          <rect
-            v-if="draftRect"
-            v-bind="draftRect"
-            class="pointer-events-none fill-base-content/10 stroke-base-content"
-            stroke-dasharray="4 3"
-            stroke-width="1.5"
-            vector-effect="non-scaling-stroke"
-          />
-        </g>
-      </svg>
+        <i
+          class="text-base"
+          :class="control.icon"
+          aria-hidden="true"
+        />
+      </button>
+    </div>
+    <div
+      v-if="map && $slots.corner"
+      ref="corner"
+      class="absolute bottom-2 right-2 z-10 flex"
+    >
+      <slot name="corner" />
     </div>
     <p
-      :id="hintId"
-      class="flex-none text-xs text-base-content/70"
+      v-if="draftBoundsLabel"
+      class="map-note bottom-2 left-2 right-2 z-10 w-fit py-0.5 text-base-content tabular-nums"
+      data-draft-bounds
     >
-      {{ tool === 'draw' ? t('zones.drawing.hint') : t('zones.drawing.panHint') }}
+      {{ draftBoundsLabel }}
     </p>
+    <p
+      v-else-if="tooSmallFeedback"
+      class="map-note bottom-2 left-2 right-2 z-10 w-fit py-0.5"
+      role="status"
+    >
+      <i
+        class="ri-error-warning-line text-error"
+        aria-hidden="true"
+      />
+      {{ t('zones.form.tooSmallError') }}
+    </p>
+    <div
+      v-if="isLoading"
+      class="skeleton absolute inset-0 rounded-none opacity-50"
+      role="status"
+      :aria-label="t('zones.drawing.loading')"
+    />
+    <div
+      v-else-if="error"
+      class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center"
+      role="alert"
+    >
+      <p class="text-sm">
+        {{ errorMessage(error) }}
+      </p>
+      <button
+        type="button"
+        class="btn btn-sm"
+        @click="retry"
+      >
+        {{ t('actions.retry') }}
+      </button>
+    </div>
+    <svg
+      v-else-if="map"
+      ref="svg"
+      class="block h-full w-full touch-none select-none focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      :class="svgCursorClass"
+      :viewBox="`0 0 ${map.width} ${map.height}`"
+      preserveAspectRatio="xMidYMid meet"
+      role="application"
+      tabindex="0"
+      :aria-label="t('zones.drawing.label')"
+      @wheel="onWheel"
+      @keydown="onKeydown"
+      @mousedown="onMouseDown"
+      @pointerdown="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerUp"
+      @pointercancel="onPointerCancel"
+    >
+      <g :transform="transform">
+        <path
+          :d="map.outline"
+          fill="none"
+          class="stroke-base-300"
+          vector-effect="non-scaling-stroke"
+        />
+        <path
+          :d="map.graticule"
+          fill="none"
+          class="stroke-base-content/10"
+          vector-effect="non-scaling-stroke"
+        />
+        <path
+          :d="map.land"
+          :fill="landFill"
+          :stroke="landStroke"
+          stroke-width="0.5"
+          vector-effect="non-scaling-stroke"
+        />
+        <g
+          v-for="{ key, code, name, rect, namePlace } in entryRects"
+          :key="key"
+          data-entry-rect
+          :data-entry-code="code"
+          :data-hovered="isHovered(code) || undefined"
+          @pointerenter="onEntryPointerEnter(code)"
+          @pointerleave="onEntryPointerLeave(code)"
+        >
+          <title>{{ name }}</title>
+          <rect
+            v-bind="rect"
+            class="transition-colors"
+            :class="isHovered(code) ? 'fill-primary/15 stroke-primary' : 'fill-base-content/5 stroke-base-content'"
+            :stroke-width="isHovered(code) ? 2.5 : 1.5"
+            vector-effect="non-scaling-stroke"
+          />
+          <text
+            v-if="namePlace"
+            :x="namePlace[0]"
+            :y="namePlace[1]"
+            :font-size="nameFontSize"
+            :stroke-width="nameStrokeWidth"
+            paint-order="stroke"
+            stroke-linejoin="round"
+            class="stroke-base-100 transition-colors"
+            :class="isHovered(code) ? 'fill-primary font-semibold' : 'fill-base-content font-medium'"
+          >{{ name }}</text>
+        </g>
+        <rect
+          v-if="draftRect"
+          v-bind="draftRect"
+          class="pointer-events-none fill-base-content/10 stroke-base-content"
+          stroke-dasharray="4 3"
+          stroke-width="1.5"
+          vector-effect="non-scaling-stroke"
+        />
+      </g>
+    </svg>
   </div>
 </template>
