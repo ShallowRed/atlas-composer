@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import type { TerritoryMeasure } from '@/core/measures'
+import type { TerritoryMeasure, TerritoryOutline } from '@/core/measures'
 import type { AtlasId, PresetId } from '@/types/branded'
 import { computed, shallowRef } from 'vue'
 import { useLocalizedName } from '@/composables/useLocalizedName'
@@ -27,21 +27,44 @@ export function useAtlasPage(atlasId: Ref<AtlasId>, presetId: Ref<PresetId | und
 
   const measures = computed(() => source.value && measureTerritories(source.value.config, source.value.territories))
   const territories = computed(() => measures.value?.territories ?? [])
-  const reference = computed(() => territories.value.find(({ code }) => code === measures.value?.referenceCode))
 
   const isInZone = (territory: TerritoryMeasure) => territory.frames.some(({ code }) => isZoneCode(code))
+
+  // A chosen reference that another map leaves out gives way to the one of this map
+  const chosenReferenceCode = shallowRef<string>()
+  const defaultReference = computed(() => territories.value.find(({ code }) => code === measures.value?.referenceCode))
+  const references = computed(() => territories.value
+    .filter(territory => territory === defaultReference.value || (territory.frames.length > 0 && !isInZone(territory))))
+  const reference = computed(() => references.value.find(({ code }) => code === chosenReferenceCode.value) ?? defaultReference.value)
 
   const chosenCode = shallowRef<string>()
   const selected = computed(() => territories.value.find(({ codes }) => chosenCode.value !== undefined && codes.includes(chosenCode.value))
     ?? mostRescaled(territories.value.filter(territory => !isInZone(territory)), reference.value))
 
-  const selectedOutline = computed(() => {
-    const contour = source.value?.territories.features.find(({ properties }) => properties.code === selected.value?.code)
-    return contour && territoryOutline(contour)
+  // The territories to set against the reference: those of a zone would be too many
+  const compared = computed(() => territories.value
+    .filter(territory => territory !== reference.value && (territory === selected.value || !isInZone(territory))))
+
+  // Each outline is drawn once per map, when it first shows
+  const outlinesByCode = computed(() => {
+    const contours = new Map(source.value?.territories.features.map(feature => [feature.properties.code, feature]))
+    const drawn = new Map<string, TerritoryOutline>()
+    return (code: string) => {
+      const contour = contours.get(code)
+      if (contour && !drawn.has(code)) {
+        drawn.set(code, territoryOutline(contour))
+      }
+      return drawn.get(code)
+    }
   })
+  const outlineOf = (code: string) => outlinesByCode.value(code)
 
   function select(code: string) {
     chosenCode.value = code
+  }
+
+  function selectReference(code: string) {
+    chosenReferenceCode.value = code
   }
 
   // Each frame carries the measured scale of its largest territory
@@ -95,5 +118,5 @@ export function useAtlasPage(atlasId: Ref<AtlasId>, presetId: Ref<PresetId | und
     return typeof layout === 'string' ? layout : undefined
   })
 
-  return { scene, measures, reference, selected, selectedOutline, select, groups, zones, nameOf, layoutSource, isLoading, error }
+  return { scene, measures, reference, references, selectReference, selected, select, compared, outlineOf, groups, zones, nameOf, layoutSource, isLoading, error }
 }

@@ -13,8 +13,9 @@ export function useMeasureFormat() {
 
   // Three significant digits: the area comes from generalized outlines
   const formatArea = (areaKm2: number) => t('atlasPage.measures.areaValue', { value: format(areaKm2, { maximumSignificantDigits: 3 }) })
+  const formatFactor = (factor: number) => format(factor, { maximumSignificantDigits: 2 })
   const formatShare = (share: number) => format(share, { style: 'percent', maximumFractionDigits: 0 })
   const formatDistance = (km: number) => t('atlasPage.measures.distanceValue', { value: format(km, { maximumSignificantDigits: 2 }) })
 
-  return { formatScale, formatScales, formatArea, formatShare, formatDistance }
+  return { formatScale, formatScales, formatArea, formatFactor, formatShare, formatDistance }
 }

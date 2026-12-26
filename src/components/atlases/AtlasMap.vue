@@ -12,7 +12,7 @@ const props = defineProps<{
   measures: MapMeasures
   label: string
   selected: TerritoryMeasure
-  outline: TerritoryOutline
+  outlineOf: (code: string) => TerritoryOutline | undefined
   reference: TerritoryMeasure
   nameOf: (code: string) => string
 }>()
@@ -33,13 +33,14 @@ const selectedFrames = computed(() => framesAlone(props.selected))
 const SAME_SCALE = 0.05
 
 // The outline at the scale of the reference, over the frame of the territory, moved inside the map when it is larger than the frame
+const outline = computed(() => props.outlineOf(props.selected.code))
 const outlineTransform = computed(() => {
   const unit = props.reference.frames[0]?.pixelsPerKm
   const frame = props.selected.frames[0]
-  if (!unit || !frame || Math.abs(frame.pixelsPerKm / unit - 1) < SAME_SCALE) {
+  if (!unit || !frame || !outline.value || Math.abs(frame.pixelsPerKm / unit - 1) < SAME_SCALE) {
     return null
   }
-  const [[x0, y0], [x1, y1]] = props.outline.extent
+  const [[x0, y0], [x1, y1]] = outline.value.extent
   const place = (anchor: number, low: number, high: number, size: number) => (high - low) * unit >= size
     ? size / 2 - (low + high) / 2 * unit
     : Math.max(-low * unit, Math.min(size - high * unit, anchor))
@@ -82,7 +83,7 @@ const facts = computed(() => {
         </template>
         <template #overlay>
           <svg
-            v-if="outlineTransform"
+            v-if="outline && outlineTransform"
             :width="measures.width"
             :height="measures.height"
           >

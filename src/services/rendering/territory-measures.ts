@@ -118,6 +118,9 @@ export function measureTerritories(config: CompositeProjectionConfig, contours: 
 
 export function territoryOutline(contour: Contour): TerritoryOutline {
   const [longitude, latitude] = geoCentroid(contour)
-  const path = geoPath(geoAzimuthalEqualArea().rotate([-longitude, -latitude]).scale(EARTH_RADIUS_KM).translate([0, 0])).digits(1)
-  return { path: path(contour) ?? '', extent: path.bounds(contour) }
+  const path = geoPath(geoAzimuthalEqualArea().rotate([-longitude, -latitude]).scale(EARTH_RADIUS_KM).translate([0, 0]))
+  const extent = path.bounds(contour)
+  // A thousandth of its size, so that the smallest islands keep their shape
+  const digits = Math.max(1, 3 - Math.floor(Math.log10(extent[1][0] - extent[0][0])))
+  return { path: path.digits(digits)(contour) ?? '', extent }
 }

@@ -85,4 +85,12 @@ describe('territoryOutline', () => {
     expect(y1 - y0).toBeGreaterThan(900)
     expect(y1 - y0).toBeLessThan(1200)
   })
+
+  it('keeps the shape of the smallest islands', () => {
+    const dokdo = readAtlasContours('japan', '10m').features.find(({ properties }) => properties.code === 'JP-DOK')!
+    const { path, extent: [[x0], [x1]] } = territoryOutline(dokdo)
+
+    expect(x1 - x0).toBeLessThan(1)
+    expect(new Set(path.match(/-?[\d.]+/g)).size).toBeGreaterThan(20)
+  })
 })
