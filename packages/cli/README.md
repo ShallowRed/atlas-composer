@@ -42,7 +42,7 @@ This output targets GIS and tile tools (QGIS, GDAL, tippecanoe, MapLibre). For d
 
 ### Territory matching
 
-`compose` projects each territory through its own sub-projection, rejoining Natural Earth antimeridian splits before clipping to the territory frame and canvas. A territory with a frame of its own appears once, in this frame (`FR-MF` and `FR-BL` in `france-inhabited-equal`). In a composition with zones, each zone shows the part of the other territories that it covers: `europe-adjusted-west` draws 38 of its 47 territories in the frame of its zone, and a territory that two zones cover is written once for each. Territories without a frame are omitted when no zone covers them (`US-ALEU`, `US-VI` and `US-MP` in `usa-adjusted`), and so are those that an exported file lists in `editor.uncheckedTerritories`.
+`compose` projects each territory through its own sub-projection, rejoining Natural Earth antimeridian splits before clipping to the territory frame and canvas. A territory with a frame of its own appears in this frame (`FR-MF` and `FR-BL` in `france-inhabited-equal`), and once more in each inset that shows a part of it: a zone whose bounds lie within those of another entry. The `frame` property gives the code of the frame, so that `frame = code` keeps one feature for each of these territories. In a composition with zones, each zone shows the part of the other territories that it covers: `europe-adjusted-west` draws 38 of its 47 territories in the frame of its zone, and a territory that two zones cover is written once for each. Territories without a frame are omitted when no zone covers them (`US-ALEU`, `US-VI` and `US-MP` in `usa-adjusted`), and so are those that an exported file lists in `editor.uncheckedTerritories`.
 
 `compose` draws the countries of the free world by de facto control. It says so on the standard error for a file whose `editor.borders` is `un-maps`, which the editor draws as the maps of the United Nations do.
 
@@ -76,7 +76,7 @@ const { collection, skippedCodes, emptyCodes } = composeTerritories(loader, conf
 
 `naturalEarthSource(resolution)` loads `world-atlas` countries as a `buildTerritories` source. `composeTerritories(loader, config, territories, options)` returns the composed collection along with `coordinateSpace`, `canvasDimensions`, `referenceScale`, `skippedCodes` and `emptyCodes`. In a browser, import it from `@atlas-composer/cli/compose`, which reads no file.
 
-With `{ coordinateSpace: 'main-frame' }`, the territories of the largest frame keep their own longitudes and latitudes, and the insets get those of their place around it: other data in longitude and latitude overlays the main frame, whose code is `mainFrame`. The projection of this frame draws the file as the composition. When an inset has no place there, as beside a map of the whole world, the whole collection has the coordinates of the canvas, and `coordinateSpace` is `canvas`.
+With `{ coordinateSpace: 'main-frame' }`, the territories of the largest frame keep their own longitudes and latitudes, and the other frames get those of their place around it: other data in longitude and latitude overlays the main frame, whose code is `mainFrame`. The projection of this frame draws the file as the composition. When a frame has no place there, as beside a map of the whole world, the whole collection has the coordinates of the canvas, and `coordinateSpace` is `canvas`.
 
 ## License
 
