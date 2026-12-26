@@ -10,6 +10,7 @@ import {
   ANTIMERIDIAN_LINE,
   assignContoursToFrames,
   clampExtent,
+  contoursByFrame,
   extentKey,
   frameMapping,
   groupSharedFrames,
@@ -335,6 +336,26 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     }
     expect(codes.has('MT')).toBe(true)
     expect(codes.has('FR')).toBe(true)
+  })
+
+  it('gives a contour to every zone that it meets, across the antimeridian, and to the insets of its own frame', () => {
+    const square = (code: string, west: number, south: number) => ({
+      type: 'Feature' as const,
+      properties: { code },
+      geometry: { type: 'Polygon' as const, coordinates: [[[west, south], [west, south + 1], [west + 1, south + 1], [west + 1, south], [west, south]]] },
+    })
+    const base = presetConfig('fiji-adjusted')
+    const entry = (code: string, bounds: GeoBounds) => ({ ...base.territories[0]!, code, bounds })
+    const territories: CompositeProjectionConfig['territories'] = [
+      entry('ZZ-1', [[130, -30], [-120, 20]]),
+      entry('ZZ-2', [[-150, -18], [-148, -16]]),
+      entry('FR', [[-5, 41], [10, 51]]),
+      entry('ZZ-3', [[1, 48], [4, 50]]),
+    ]
+    const frames = contoursByFrame([square('PG', 145, -6), square('PF', -149.5, -17.5), square('FR', 2, 48.5), square('BR', -50, -10)], { ...base, territories })
+
+    expect([...frames].map(([code, contours]) => [code, contours.map(({ properties }) => properties.code)]))
+      .toEqual([['ZZ-1', ['PG', 'PF']], ['ZZ-2', ['PF']], ['FR', ['FR']], ['ZZ-3', ['FR']]])
   })
 
   it('keeps labels of shared frames visible while still hiding labels covered by a distinct inset', () => {
