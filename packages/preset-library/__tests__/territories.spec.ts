@@ -35,6 +35,7 @@ const LEFT_OUT_AT_10M: Record<string, Record<string, number>> = {
   'brazil': {},
   'chile': { 'CL-JF': 3, 'CL-IP': 1 },
   'ecuador': { 'EC-W': 5 },
+  'equatorial-guinea': {},
   'europe': { 'IT': 2, 'PT-30': 2, 'ES': 3, 'FR-PF': 1, 'FR-NC': 1, 'NO': 1, 'GB': 2 },
   'fiji': {},
   'france': { 'FR-PF': 1, 'FR-NC': 1, 'FR-TF': 7 },
@@ -52,8 +53,9 @@ const LEFT_OUT_AT_10M: Record<string, Record<string, number>> = {
 
 // The territories whose islands Natural Earth draws at 10m only
 const DRAWN_AT_10M_ONLY: Record<string, string[]> = {
-  brazil: ['BR-FN', 'BR-SPP', 'BR-TMV'],
-  japan: ['JP-SEN', 'JP-DOK'],
+  'brazil': ['BR-FN', 'BR-SPP', 'BR-TMV'],
+  'equatorial-guinea': ['GQ-AN'],
+  'japan': ['JP-SEN', 'JP-DOK'],
 }
 
 const registry = JSON.parse(readFileSync('configs/atlas-registry.json', 'utf8')) as { atlases: Array<{ id: string, configPath: string }> }

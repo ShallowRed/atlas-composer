@@ -559,6 +559,78 @@
       }
     },
     {
+      "id": "equatorial-guinea",
+      "name": {
+        "en": "Equatorial Guinea",
+        "fr": "Guinée équatoriale"
+      },
+      "group": "country",
+      "sortOrder": 38,
+      "configPath": "./atlases/equatorial-guinea.json",
+      "presets": [
+        {
+          "id": "equatorial-guinea-adjusted",
+          "name": {
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
+          },
+          "type": "composite-custom",
+          "isDefault": true,
+          "configPath": "./presets/equatorial-guinea/equatorial-guinea-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-26" }
+          ],
+          "description": {
+            "en": "The mainland, Bioko and Annobón, in the layout of geoMercatorEquatorialGuinea from d3-composite-projections",
+            "fr": "Le continent, Bioko et Annobón, dans la disposition de geoMercatorEquatorialGuinea de d3-composite-projections"
+          },
+          "notes": [
+            {
+              "en": "Bioko is drawn at 1.5 times the scale of the mainland, and Annobón at 4 times",
+              "fr": "Bioko est dessinée à 1,5 fois l'échelle du continent, et Annobón à 4 fois"
+            },
+            {
+              "en": "Corisco, the two Elobey islands, Mbanié, Cocotiers and Conga, in Corisco Bay, are not drawn",
+              "fr": "Corisco, les deux îles Elobey, Mbanié, Cocotiers et Conga, dans la baie de Corisco, ne sont pas dessinées"
+            },
+            {
+              "en": "Gabon and Equatorial Guinea both claimed Mbanié, Cocotiers and Conga. On 19 May 2025, the International Court of Justice upheld the title that Equatorial Guinea inherited from Spain",
+              "fr": "Le Gabon et la Guinée équatoriale revendiquaient tous deux Mbanié, Cocotiers et Conga. Le 19 mai 2025, la Cour internationale de Justice a retenu le titre que la Guinée équatoriale a hérité de l'Espagne"
+            }
+          ]
+        },
+        {
+          "id": "equatorial-guinea-equal",
+          "name": {
+            "en": "One scale",
+            "fr": "Même échelle"
+          },
+          "type": "composite-custom",
+          "configPath": "./presets/equatorial-guinea/equatorial-guinea-equal.json",
+          "revisions": [
+            { "date": "2026-12-26" }
+          ],
+          "description": {
+            "en": "The mainland and Bioko at their places, and Annobón, about 500 km from the country's mainland, in an inset",
+            "fr": "Le continent et Bioko à leur place, et Annobón, à environ 500 km de la partie continentale du pays, dans un encart"
+          },
+          "notes": [
+            {
+              "en": "Corisco, the two Elobey islands, Mbanié, Cocotiers and Conga, in Corisco Bay, are not drawn",
+              "fr": "Corisco, les deux îles Elobey, Mbanié, Cocotiers et Conga, dans la baie de Corisco, ne sont pas dessinées"
+            },
+            {
+              "en": "Gabon and Equatorial Guinea both claimed Mbanié, Cocotiers and Conga. On 19 May 2025, the International Court of Justice upheld the title that Equatorial Guinea inherited from Spain",
+              "fr": "Le Gabon et la Guinée équatoriale revendiquaient tous deux Mbanié, Cocotiers et Conga. Le 19 mai 2025, la Cour internationale de Justice a retenu le titre que la Guinée équatoriale a hérité de l'Espagne"
+            }
+          ]
+        }
+      ],
+      "behavior": {
+        "collectionSets": {}
+      }
+    },
+    {
       "id": "europe",
       "name": {
         "en": "Europe",
