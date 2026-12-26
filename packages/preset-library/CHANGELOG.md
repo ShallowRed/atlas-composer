@@ -1,5 +1,17 @@
 # @atlas-composer/preset-library
 
+## 4.4.1
+
+### Patch Changes
+
+- [#266](https://github.com/ShallowRed/atlas-composer/pull/266) [`b22194c`](https://github.com/ShallowRed/atlas-composer/commit/b22194cca85bb805025500ac3c0b875b114d8fe0) Thanks [@ShallowRed](https://github.com/ShallowRed)! - At `110m`, `buildTerritories` leaves out the territories that Natural Earth does not draw, such as Malta or Réunion, and lists them in `emptyTerritories`. It threw an error for the atlases that hold such territories, and `atlas-composer territories <atlas> --resolution 110m` failed.
+
+- [#266](https://github.com/ShallowRed/atlas-composer/pull/266) [`b22194c`](https://github.com/ShallowRed/atlas-composer/commit/b22194cca85bb805025500ac3c0b875b114d8fe0) Thanks [@ShallowRed](https://github.com/ShallowRed)! - In the atlas `europe`, the collection of the 27 members of the European Union has the id `continental-eu`: it shared `continental-europe` with the collection of the countries of the continent.
+
+- [#266](https://github.com/ShallowRed/atlas-composer/pull/266) [`b22194c`](https://github.com/ShallowRed/atlas-composer/commit/b22194cca85bb805025500ac3c0b875b114d8fe0) Thanks [@ShallowRed](https://github.com/ShallowRed)! - `hasArea` and the orientation of the rings measure a ring from its first point: aligned points far from the origin have no area, and a ring that spans more than 180° of longitude always has one. The territories of every atlas keep the same geometry.
+
+- [#265](https://github.com/ShallowRed/atlas-composer/pull/265) [`412e9e7`](https://github.com/ShallowRed/atlas-composer/commit/412e9e7f31a35fcb91487338e0406b27f8da4e83) Thanks [@ShallowRed](https://github.com/ShallowRed)! - The French descriptions and notes of the atlas registry have no-break spaces before double punctuation. The catalog, which holds the English texts, is unchanged.
+
 ## 4.4.0
 
 ### Minor Changes

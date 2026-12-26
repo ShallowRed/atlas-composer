@@ -16,6 +16,7 @@ export const useUIStore = defineStore('ui', () => {
   const showGraticule = ref(false)
   const showCompositionBorders = ref(true)
   const showMapLimits = ref(true)
+  const showFrameLabels = ref(false)
   const showOutlines = ref(true)
   // A display preference, outside the shared link and the exported configuration
   const basemap = ref<BasemapSource>('relief')
@@ -90,6 +91,7 @@ export const useUIStore = defineStore('ui', () => {
     showGraticule,
     showCompositionBorders,
     showMapLimits,
+    showFrameLabels,
     showOutlines,
     basemap,
     fillTerritories,

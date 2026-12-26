@@ -1,0 +1,143 @@
+{
+  "$schema": "../../schemas/preset.schema.json",
+  "version": "1.0",
+  "metadata": {
+    "atlasId": "equatorial-guinea",
+    "atlasName": "Equatorial Guinea",
+    "exportDate": "2026-12-26T00:00:00.000Z",
+    "createdWith": "Atlas composer"
+  },
+  "referenceScale": 8800,
+  "canvasDimensions": {
+    "width": 960,
+    "height": 500
+  },
+  "territories": [
+    {
+      "code": "GQ-MAIN",
+      "name": "Mainland Equatorial Guinea",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            -9.88,
+            -2.345,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 1
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          130,
+          0
+        ],
+        "pixelClipExtent": [
+          -400,
+          -240,
+          250,
+          240
+        ]
+      },
+      "bounds": [
+        [
+          9.25,
+          0.85
+        ],
+        [
+          11.4,
+          2.4
+        ]
+      ]
+    },
+    {
+      "code": "GQ-BI",
+      "name": "Bioko",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            -9.88,
+            -2.345,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 1
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          130,
+          0
+        ],
+        "pixelClipExtent": [
+          -400,
+          -240,
+          250,
+          240
+        ]
+      },
+      "bounds": [
+        [
+          8.35,
+          3.15
+        ],
+        [
+          9,
+          3.85
+        ]
+      ]
+    },
+    {
+      "code": "GQ-AN",
+      "name": "Annobón",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            -5.63,
+            1.445,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 1
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -345,
+          190
+        ],
+        "pixelClipExtent": [
+          -60,
+          -50,
+          60,
+          50
+        ]
+      },
+      "bounds": [
+        [
+          5.55,
+          -1.5
+        ],
+        [
+          5.7,
+          -1.38
+        ]
+      ]
+    }
+  ]
+}

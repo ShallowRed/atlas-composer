@@ -42,6 +42,13 @@ const layers = computed(() => [
     update: (value: boolean) => { uiStore.showMapLimits = value },
   },
   {
+    key: 'frameLabels',
+    label: t('settings.frameLabels'),
+    value: uiStore.showFrameLabels,
+    disabled: false,
+    update: (value: boolean) => { uiStore.showFrameLabels = value },
+  },
+  {
     key: 'graticule',
     label: t('settings.graticule'),
     value: uiStore.showGraticule,
