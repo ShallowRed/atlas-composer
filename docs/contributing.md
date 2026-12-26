@@ -31,7 +31,7 @@ The ID of a preset is `<atlas>-<territories>-<scale>`:
 
 The ID holds no status, origin, count or version.
 
-The `description` says what the map shows, in 160 characters at most, and the Atlas page writes it under the map. The `notes` complete it, one subject per note, such as the statuses of the territories.
+The `description` says what the map shows, in 160 characters at most, and the site writes it under the map. The `notes` complete it on the page of the atlas (`/atlas/<atlas>`), one subject per note, such as the statuses of the territories.
 
 ### Revising a preset
 

@@ -1,11 +1,10 @@
 import type { ComputedRef, Ref } from 'vue'
 import type { PresetPreviewError } from '@/composables/usePresetPreviewSource'
-import type { CompositePreviewScene, GlobeFootprintScene } from '@/core/frames'
+import type { GlobeFootprintScene } from '@/core/frames'
 import type { AtlasConfigError, GeoDataError, JsonFileError } from '@/core/types/errors'
 import type { PresetId } from '@/types/branded'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { usePresetPreviewSource } from '@/composables/usePresetPreviewSource'
-import { renderCompositePreview } from '@/services/rendering/composite-preview'
 import { renderGlobeFootprint } from '@/services/rendering/globe-footprint'
 import { useGeoDataStore } from '@/stores/geoData'
 
@@ -17,8 +16,8 @@ export function useAtlasPreview(presetId: Ref<PresetId | undefined>, mode: Ref<A
   const geoDataStore = useGeoDataStore()
   const {
     source: previewSource,
+    scene: compositeScene,
     localizedLabels,
-    projectionLabels,
     isLoading: compositeLoading,
     error: compositeError,
   } = usePresetPreviewSource(presetId)
@@ -52,12 +51,6 @@ export function useAtlasPreview(presetId: Ref<PresetId | undefined>, mode: Ref<A
   function retryFootprint() {
     void ensureWorldCountries()
   }
-
-  const compositeScene: ComputedRef<CompositePreviewScene | null> = computed(() =>
-    previewSource.value
-      ? renderCompositePreview(previewSource.value.config, previewSource.value.territories, localizedLabels.value, projectionLabels.value)
-      : null,
-  )
 
   const footprintScene: ComputedRef<GlobeFootprintScene | null> = computed(() =>
     previewSource.value && worldCountries.value

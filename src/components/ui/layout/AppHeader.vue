@@ -45,6 +45,7 @@ const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
                 v-if="route.path !== link.path"
                 :to="link.path"
                 :title="t(link.labelKey)"
+                :aria-current="route.path.startsWith(`${link.path}/`) ? 'true' : undefined"
                 class="flex items-center justify-center gap-2"
               >
                 <i

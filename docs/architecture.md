@@ -45,6 +45,10 @@ The app uses daisyUI 5 components first, then Tailwind utilities with daisyUI co
 - On/off settings use `toggle`, multi-select inputs use `checkbox`, default actions use `btn`, primary screen or dialog actions use `btn-primary`, stateful buttons use `btn` with `aria-pressed`, and cancellations or row actions use `btn-ghost`.
 - State colors (`info`, `success`, `warning`, `error`) go on a background or an icon. Text on a light background keeps `text-base-content`, because these colors have a contrast below 3 there.
 
+### Pages and addresses
+
+`src/router/page-paths.ts` holds the address of each page of the site, with one per atlas of the registry that has a preset. The router and `pageFilesPlugin` (`scripts/vite-plugins.ts`) read this list: GitHub Pages serves an address only when the build has written its HTML file.
+
 ## Workspace packages
 
 The app depends at runtime on `@atlas-composer/specification` (schema, types, `validateConfig`), `@atlas-composer/projection-core` (sub-projection composition) and `@atlas-composer/projection-loader` (examples page and GeoJSON export; its bundle includes the first two). It loads `@atlas-composer/cli/compose` at a GeoJSON export. `@atlas-composer/preset-library` publishes a catalog built from `configs/atlas-registry.json`, the atlas configs and schema, the presets, the coasts of the islands and `buildTerritories`. `@atlas-composer/cli` writes GeoJSON and PROJ pipelines from them.

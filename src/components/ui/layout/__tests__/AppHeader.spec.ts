@@ -18,5 +18,8 @@ describe('appHeader', () => {
     const links = wrapper.findAll('nav a[href^="/"]').map(link => [link.attributes('href'), link.text()])
     expect(links).toEqual([['/', 'Editor'], ['/atlas', 'Atlases'], ['/examples', 'Examples']])
     expect(wrapper.find('nav span[aria-current="page"]').text()).toBe('About')
+
+    await router.push('/atlas/france')
+    expect(wrapper.findAll('nav a[aria-current]').map(link => link.attributes('href'))).toEqual(['/atlas'])
   })
 })

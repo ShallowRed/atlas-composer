@@ -1,29 +1,11 @@
-import { readFileSync } from 'node:fs'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
-import { topology } from 'topojson-server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { readAtlasContours, WORLD_TOPOLOGY_FILE } from '@/__tests__/test-utils'
+import { stubAtlasPreviewFetch, WORLD_TOPOLOGY_FILE } from '@/__tests__/test-utils'
 import i18n from '@/i18n'
 import AtlasesView from '@/views/AtlasesView.vue'
-
-function stubAtlasPreviewFetch(shouldFail?: (url: string) => boolean) {
-  const fetchSpy = vi.fn(async (url: string) => {
-    if (shouldFail?.(url)) {
-      return new Response('', { status: 500 })
-    }
-    const match = /\/([a-z-]+)-territories-(?:10m|50m)\.json$/.exec(url)
-    if (match) {
-      const atlasId = match[1]!
-      return new Response(JSON.stringify(topology({ territories: readAtlasContours(atlasId) })))
-    }
-    return new Response(readFileSync(`.${url}`, 'utf8'))
-  })
-  vi.stubGlobal('fetch', fetchSpy)
-  return fetchSpy
-}
 
 async function mountAtlasesPage(path: string) {
   const router = createRouter({
@@ -81,7 +63,7 @@ describe('atlasesView', () => {
     })
   })
 
-  it('writes the caption of the chosen layout only, with its notes folded', async () => {
+  it('writes the caption of the chosen layout only, and a link to the page of the atlas that keeps it', async () => {
     stubAtlasPreviewFetch()
     const { wrapper } = await mountAtlasesPage('/atlas?atlas=europe&preset=europe-adjusted-east')
     await vi.waitFor(() => expect(wrapper.find('svg').exists()).toBe(true))
@@ -89,8 +71,7 @@ describe('atlasesView', () => {
     const caption = wrapper.get('figcaption')
     expect(caption.text()).toContain('europe-adjusted-east')
     expect(wrapper.text()).not.toContain('europe-adjusted-west')
-    expect(caption.get('details').attributes('open')).toBeUndefined()
-    expect(caption.findAll('details li').map(note => note.text())).toContainEqual(expect.stringMatching(/^Kosovo: this designation is without prejudice/))
+    expect(caption.get('a').attributes('href')).toBe('/atlas/europe?preset=europe-adjusted-east')
   })
 
   it('loads world countries lazily when switching to globe footprint mode', async () => {

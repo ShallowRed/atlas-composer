@@ -8,6 +8,7 @@ import ToastNotification from '@/components/ui/export/ToastNotification.vue'
 import AppFooter from '@/components/ui/layout/AppFooter.vue'
 import AppHeader from '@/components/ui/layout/AppHeader.vue'
 import { useErrorMessage } from '@/composables/useErrorMessage'
+import { useLocalizedName } from '@/composables/useLocalizedName'
 import { useUrlState } from '@/composables/useUrlState'
 import { useCompositionStore } from '@/stores/composition'
 import { useGeoDataStore } from '@/stores/geoData'
@@ -19,11 +20,13 @@ const geoDataStore = useGeoDataStore()
 const uiStore = useUIStore()
 const { errorMessage } = useErrorMessage()
 const { t } = useI18n()
+const { localize } = useLocalizedName()
 const { openFromAddress } = useUrlState()
 
 useTitle(computed(() => {
-  const { titleKey } = route.meta
-  return titleKey ? `${t(titleKey)} - ${t('app.title')}` : t('app.title')
+  const { title, titleKey } = route.meta
+  const pageName = title ? localize(title) : titleKey && t(titleKey)
+  return pageName ? `${pageName} - ${t('app.title')}` : t('app.title')
 }))
 
 const fillsViewport = computed(() => route.meta.fillViewport === true)

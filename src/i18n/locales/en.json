@@ -445,7 +445,7 @@
     "intro": "{count} built-in atlases for dispersed countries and regions, plus the free world to compose your own zones.",
     "open": "Open the atlas",
     "layouts": "Layouts",
-    "notes": "Notes on the map",
+    "explain": "Understand this map",
     "preview": {
       "modeLabel": "Preview mode",
       "composite": "Composite",
@@ -453,6 +453,17 @@
       "compositeLabel": "{atlas} composite preview ({layout})",
       "footprintLabel": "Globe footprint: {atlas}",
       "retry": "Try again"
+    }
+  },
+  "atlasPage": {
+    "back": "All atlases",
+    "openInEditor": "Open in the editor",
+    "origin": {
+      "title": "Origin",
+      "layout": "Layout",
+      "revision": "Revision",
+      "outlines": "Outlines",
+      "file": "File"
     }
   },
   "examples": {

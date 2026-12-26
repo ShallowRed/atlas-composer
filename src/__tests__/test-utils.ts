@@ -154,6 +154,22 @@ export function stubWorldTopology(answer: (world: string) => Response | Promise<
   vi.stubGlobal('fetch', async (url: string) => url.endsWith(WORLD_TOPOLOGY_FILE) ? answer(world) : serveSiteFile(url))
 }
 
+// Serves the files of the site to the pages of the atlases, and the outlines of an atlas built from the 50m data
+export function stubAtlasPreviewFetch(shouldFail?: (url: string) => boolean) {
+  const fetchSpy = vi.fn(async (url: string) => {
+    if (shouldFail?.(url)) {
+      return new Response('', { status: 500 })
+    }
+    const match = /\/([a-z-]+)-territories-(?:10m|50m)\.json$/.exec(url)
+    if (match) {
+      return new Response(JSON.stringify(topology({ territories: readAtlasContours(match[1]!) })))
+    }
+    return new Response(readFileSync(`.${url}`, 'utf8'))
+  })
+  vi.stubGlobal('fetch', fetchSpy)
+  return fetchSpy
+}
+
 // The entry of the composition demo for a preset, as loadCompositionDemo reads it
 export function readCompositionDemoInput(presetId: string): CompositionDemoInput {
   const source = readCompositeSources().find(candidate => candidate.presetId === presetId)!
