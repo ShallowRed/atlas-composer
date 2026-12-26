@@ -648,6 +648,74 @@
       ]
     },
     {
+      "id": "africa",
+      "name": {
+        "en": "Africa",
+        "fr": "Afrique"
+      },
+      "group": "region",
+      "sortOrder": 105,
+      "configPath": "./atlases/africa.json",
+      "presets": [
+        {
+          "id": "africa-adjusted",
+          "name": {
+            "en": "Adjusted scales",
+            "fr": "Échelles ajustées"
+          },
+          "type": "composite-custom",
+          "isDefault": true,
+          "configPath": "./presets/africa/africa-adjusted.json",
+          "revisions": [
+            { "date": "2026-12-26" }
+          ],
+          "description": {
+            "en": "The continent and Madagascar, with insets for Cabo Verde, São Tomé and Príncipe, Seychelles, the Comoros and Mauritius",
+            "fr": "Le continent et Madagascar, avec des encarts pour le Cap-Vert, São Tomé-et-Principe, les Seychelles, les Comores et Maurice"
+          },
+          "notes": [
+            {
+              "en": "The projection keeps areas in proportion. The five insets share one scale, 5 times that of the continent",
+              "fr": "La projection conserve les proportions des surfaces. Les cinq encarts ont la même échelle, 5 fois celle du continent"
+            },
+            {
+              "en": "The borders are those of Natural Earth, which states that it draws them by de facto control. The map does not take a position on the status of a territory",
+              "fr": "Les frontières sont celles de Natural Earth, qui dit les tracer selon le contrôle de fait. La carte ne prend pas position sur le statut d'un territoire"
+            },
+            {
+              "en": "Western Sahara: the part that Morocco controls is drawn with Morocco. The African Union counts both Morocco and the Sahrawi Arab Democratic Republic among its members",
+              "fr": "Sahara occidental : la partie que le Maroc contrôle est dessinée avec le Maroc. L'Union africaine compte parmi ses membres le Maroc et la République arabe sahraouie démocratique"
+            },
+            {
+              "en": "Somaliland is drawn apart from Somalia. Israel recognized it in December 2025, and the African Union does not recognize it",
+              "fr": "Le Somaliland est dessiné à part de la Somalie. Israël l'a reconnu en décembre 2025, et l'Union africaine ne le reconnaît pas"
+            },
+            {
+              "en": "Natural Earth draws the area of Las Anod and the east of Sanaag with Somaliland. According to the European Union Agency for Asylum, the administration of Somaliland did not control them on 31 March 2026",
+              "fr": "Natural Earth dessine la région de Las Anod et l'est du Sanaag avec le Somaliland. D'après l'Agence de l'Union européenne pour l'asile, l'administration du Somaliland ne les contrôlait pas le 31 mars 2026"
+            },
+            {
+              "en": "Natural Earth draws three disputed areas inside a state: the Halaib Triangle in Egypt, Abyei in Sudan and the Ilemi Triangle in Kenya",
+              "fr": "Natural Earth dessine trois zones disputées à l'intérieur d'un État : le triangle de Halaïb en Égypte, Abyei au Soudan et le triangle d'Ilemi au Kenya"
+            },
+            {
+              "en": "Rodrigues and Agaléga (Mauritius) and the outer islands of Seychelles, including Aldabra, are not drawn",
+              "fr": "Rodrigues et Agaléga (Maurice) et les îles extérieures des Seychelles, dont Aldabra, ne sont pas dessinées"
+            },
+            {
+              "en": "Without the territories administered by Spain, Portugal, France and the United Kingdom, such as Ceuta, Melilla, the Canary Islands, Madeira, Réunion, Mayotte and Saint Helena",
+              "fr": "Sans les territoires administrés par l'Espagne, le Portugal, la France et le Royaume-Uni, comme Ceuta, Melilla, les Canaries, Madère, La Réunion, Mayotte et Sainte-Hélène"
+            }
+          ]
+        }
+      ],
+      "behavior": {
+        "collectionSets": {
+          "territoryManager": "subregions"
+        }
+      }
+    },
+    {
       "id": "macaronesia",
       "name": {
         "en": "Macaronesia",

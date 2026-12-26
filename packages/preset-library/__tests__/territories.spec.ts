@@ -32,6 +32,7 @@ function naturalEarth10m() {
 
 // The polygons of Natural Earth 10m without counterpart at 50m, farther than 50 km and outside the bounds of their territory
 const LEFT_OUT_AT_10M: Record<string, Record<string, number>> = {
+  'africa': { MU: 2, SC: 8 },
   'brazil': {},
   'chile': { 'CL-JF': 3, 'CL-IP': 1 },
   'ecuador': { 'EC-W': 5 },
