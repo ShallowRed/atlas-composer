@@ -88,7 +88,7 @@ Extraction and matching rules:
 
 ### Coasts of the islands
 
-`@atlas-composer/preset-library/coastlines` is a GeoJSON `FeatureCollection` with the coasts of 44 territories made of islands, such as `FR-PF` or `US-HI`, alongside its JSON Schema at `@atlas-composer/preset-library/schemas/coastlines.schema`. Natural Earth draws some of these islands several kilometers away from their place.
+`@atlas-composer/preset-library/coastlines` is a GeoJSON `FeatureCollection` with the coasts of 45 territories made of islands, such as `FR-PF` or `US-HI`, alongside its JSON Schema at `@atlas-composer/preset-library/schemas/coastlines.schema`. Natural Earth draws some of these islands several kilometers away from their place.
 
 ```typescript
 import coastlines from '@atlas-composer/preset-library/coastlines' with { type: 'json' }
