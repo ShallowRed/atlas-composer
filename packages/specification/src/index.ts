@@ -36,4 +36,4 @@ export {
   type ValidationResult,
 } from './validation.js'
 
-export { isZoneCode, zoneNumber } from './zone.js'
+export { boxRects, containsBox, insetsShowing, isInsetOf, isZoneCode, zoneNumber } from './zone.js'

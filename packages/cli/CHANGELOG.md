@@ -1,5 +1,13 @@
 # @atlas-composer/cli
 
+## 0.5.5
+
+### Patch Changes
+
+- [#266](https://github.com/ShallowRed/atlas-composer/pull/266) [`b22194c`](https://github.com/ShallowRed/atlas-composer/commit/b22194cca85bb805025500ac3c0b875b114d8fe0) Thanks [@ShallowRed](https://github.com/ShallowRed)! - At `110m`, `buildTerritories` leaves out the territories that Natural Earth does not draw, such as Malta or Réunion, and lists them in `emptyTerritories`. It threw an error for the atlases that hold such territories, and `atlas-composer territories <atlas> --resolution 110m` failed.
+- Updated dependencies [[`b22194c`](https://github.com/ShallowRed/atlas-composer/commit/b22194cca85bb805025500ac3c0b875b114d8fe0), [`b22194c`](https://github.com/ShallowRed/atlas-composer/commit/b22194cca85bb805025500ac3c0b875b114d8fe0), [`b22194c`](https://github.com/ShallowRed/atlas-composer/commit/b22194cca85bb805025500ac3c0b875b114d8fe0), [`412e9e7`](https://github.com/ShallowRed/atlas-composer/commit/412e9e7f31a35fcb91487338e0406b27f8da4e83)]:
+  - @atlas-composer/preset-library@4.4.1
+
 ## 0.5.4
 
 ### Patch Changes

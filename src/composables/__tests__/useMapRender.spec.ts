@@ -3,10 +3,11 @@ import type { Cartographer } from '@/services/rendering/cartographer-service'
 import type { AtlasId } from '@/types/branded'
 import { geoConicConformal, geoMercator } from 'd3-geo'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { startApplication } from '@/__tests__/composite-utils'
+import { openAtlasWithCartographer, startApplication } from '@/__tests__/composite-utils'
 import { withSetup } from '@/__tests__/test-utils'
 import { useMapRender } from '@/composables/useMapRender'
 import { err, ok } from '@/core/types/result'
+import i18n from '@/i18n'
 import { cachedBasemap, renderBasemap } from '@/services/rendering/basemap-renderer'
 import { MapRenderCoordinator } from '@/services/rendering/map-render-coordinator'
 import { useGeoDataStore } from '@/stores/geoData'
@@ -456,6 +457,26 @@ describe('cached image of a raster basemap', () => {
 })
 
 describe('in-place overlay redraw', () => {
+  it('names the frames in the current language, in place', async () => {
+    await openAtlasWithCartographer('france' as AtlasId)
+    useGeoDataStore().cartographer!.customComposite!.build(960, 500)
+    i18n.global.locale.value = 'fr'
+    const map = withSetup(() => useMapRender())
+    const uiStore = useUIStore()
+    const element = svg()
+    const texts = () => [...element.querySelectorAll('.frame-labels text')].map(text => text.textContent)
+
+    uiStore.showFrameLabels = true
+    map.applyOverlays(element)
+    map.applyOverlays(element)
+    expect(element.querySelectorAll('.frame-labels')).toHaveLength(1)
+    expect(texts()).toEqual(expect.arrayContaining(['France métropolitaine', 'Conique Conforme (Lambert)']))
+
+    uiStore.showFrameLabels = false
+    map.applyOverlays(element)
+    expect(texts()).toEqual([])
+  })
+
   it('replaces and clears map and graticule overlays while keeping selection overlays on top', () => {
     const map = withSetup(() => useMapRender())
     const uiStore = useUIStore()

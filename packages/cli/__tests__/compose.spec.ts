@@ -221,6 +221,27 @@ describe('the territories that each frame shows', () => {
     expect(composition.skippedCodes.toSorted()).toEqual(['IT', 'PT-20'])
     expect(collection.features).toHaveLength(45)
   })
+
+  it('should show an inset beside the frames of the territories that it enlarges, whose geometries stay the same', async () => {
+    const config = await readPreset('japan-adjusted')
+    const main = config.territories.find(({ code }) => code === 'JP-MAIN')!
+    // The Tsugaru Strait: the inset enlarges the map of the main islands, and shows the south of Hokkaido, which has its own entry
+    const inset = {
+      ...main,
+      code: 'ZZ-1',
+      name: 'Tsugaru Strait',
+      bounds: [[140, 40.8], [141.6, 41.6]],
+      projection: { ...main.projection, parameters: { ...main.projection.parameters, center: [0, 41.2], rotate: [-140.8, 0, 0], scaleMultiplier: 6 } },
+      layout: { translateOffset: [-360, -140], pixelClipExtent: [-110, -90, 110, 90] },
+    }
+    const file = join(directory, 'inset.json')
+    writeFileSync(file, JSON.stringify({ ...config, territories: [inset, ...config.territories] }))
+
+    const before = runCompose('japan-adjusted', 'without-inset').collection.features
+    const { features } = runCompose(file, 'with-inset').collection
+    expect(features.filter(({ properties }) => properties.frame !== 'ZZ-1')).toEqual(before)
+    expect(features.filter(({ properties }) => properties.frame === 'ZZ-1').map(({ properties }) => properties.code).toSorted()).toEqual(['JP-01', 'JP-MAIN'])
+  })
 })
 
 describe('composeTerritories', async () => {

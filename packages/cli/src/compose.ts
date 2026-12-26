@@ -19,7 +19,7 @@ import { mapPositions, mapRings, roundPositions, withoutFlatRings, withoutStrayH
 export type CoordinateSpace = 'canvas' | 'main-frame'
 
 export interface ComposeOptions {
-  /** `canvas` by default. The composition falls back to it when an inset has no place in the longitudes and latitudes of the main frame, as beside a map of the whole world */
+  /** `canvas` by default. The composition falls back to it when a frame has no place in the longitudes and latitudes of the main frame, as beside a map of the whole world */
   coordinateSpace?: CoordinateSpace
 }
 
@@ -98,7 +98,7 @@ function splitSides(ring: Ring, [left, top, right, bottom]: Rectangle): Ring {
 }
 
 /**
- * Converts the drawings to the longitudes and latitudes of the main frame. Null when a point of an inset has no place there:
+ * Converts the drawings to the longitudes and latitudes of the main frame. Null when a point of another frame has no place there:
  * beside a map of the whole world, some projections invert it to nothing, to a latitude above 90 degrees or to another point of the map
  */
 function placeInMainFrame(drawings: Drawing[], mainFrame: Frame): ComposedTerritory[] | null {
