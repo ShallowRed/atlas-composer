@@ -1,0 +1,888 @@
+{
+  "$schema": "../schemas/atlas.schema.json",
+  "id": "pacific",
+  "name": {
+    "en": "Pacific Islands",
+    "fr": "Îles du Pacifique"
+  },
+  "description": {
+    "en": "The Pacific island members of the Pacific Community: 22 countries and territories",
+    "fr": "Les membres insulaires de la Communauté du Pacifique, 22 pays et territoires"
+  },
+  "category": "region",
+  "dataSources": {
+    "territories": "pacific-territories-10m.json",
+    "metadata": "pacific-metadata-10m.json"
+  },
+  "metadata": {
+    "naturalEarthIds": [
+      16,
+      90,
+      184,
+      242,
+      258,
+      296,
+      316,
+      520,
+      540,
+      548,
+      554,
+      570,
+      580,
+      583,
+      584,
+      585,
+      598,
+      612,
+      776,
+      798,
+      876,
+      882
+    ],
+    "region": "Oceania"
+  },
+  "territories": [
+    {
+      "id": "598",
+      "code": "PG",
+      "name": {
+        "en": "Papua New Guinea",
+        "fr": "Papouasie-Nouvelle-Guinée"
+      },
+      "iso": "PNG",
+      "bounds": [
+        [
+          140.8,
+          -11.7
+        ],
+        [
+          156,
+          -1.3
+        ]
+      ],
+      "center": [
+        148.4,
+        -6.5
+      ]
+    },
+    {
+      "id": "090",
+      "code": "SB",
+      "name": {
+        "en": "Solomon Islands",
+        "fr": "Îles Salomon"
+      },
+      "iso": "SLB",
+      "bounds": [
+        [
+          155.5,
+          -12.35
+        ],
+        [
+          168.9,
+          -6.5
+        ]
+      ],
+      "center": [
+        162.2,
+        -9.43
+      ]
+    },
+    {
+      "id": "548",
+      "code": "VU",
+      "name": {
+        "en": "Vanuatu",
+        "fr": "Vanuatu"
+      },
+      "iso": "VUT",
+      "bounds": [
+        [
+          166.5,
+          -20.3
+        ],
+        [
+          169.95,
+          -13
+        ]
+      ],
+      "center": [
+        168.22,
+        -16.65
+      ]
+    },
+    {
+      "id": "540",
+      "code": "FR-NC",
+      "name": {
+        "en": "New Caledonia",
+        "fr": "Nouvelle-Calédonie"
+      },
+      "iso": "NCL",
+      "bounds": [
+        [
+          163,
+          -22.77
+        ],
+        [
+          168.2,
+          -19.5
+        ]
+      ],
+      "center": [
+        165.8,
+        -21.07
+      ]
+    },
+    {
+      "id": "242",
+      "code": "FJ-MAIN",
+      "name": {
+        "en": "Fiji",
+        "fr": "Fidji"
+      },
+      "iso": "FJI",
+      "bounds": [
+        [
+          176.91,
+          -20.8
+        ],
+        [
+          -178.2,
+          -15.94
+        ]
+      ],
+      "center": [
+        179.5,
+        -18.4
+      ]
+    },
+    {
+      "id": "242-R",
+      "code": "FJ-R",
+      "name": {
+        "en": "Rotuma (Fiji)",
+        "fr": "Rotuma (Fidji)"
+      },
+      "iso": "FJI",
+      "bounds": [
+        [
+          176.9,
+          -12.6
+        ],
+        [
+          177.2,
+          -12.4
+        ]
+      ],
+      "center": [
+        177.07,
+        -12.5
+      ],
+      "extraction": {
+        "extractFrom": "242",
+        "polygonIndices": [
+          17
+        ]
+      }
+    },
+    {
+      "id": "242-CR",
+      "code": "FJ-CR",
+      "name": {
+        "en": "Ceva-i-Ra (Fiji)",
+        "fr": "Ceva-i-Ra (Fidji)"
+      },
+      "iso": "FJI",
+      "bounds": [
+        [
+          174.5,
+          -21.8
+        ],
+        [
+          174.7,
+          -21.6
+        ]
+      ],
+      "center": [
+        174.633,
+        -21.736
+      ],
+      "extraction": {
+        "extractFrom": "242",
+        "polygonIndices": [
+          18
+        ]
+      }
+    },
+    {
+      "id": "585",
+      "code": "PW",
+      "name": {
+        "en": "Palau",
+        "fr": "Palaos"
+      },
+      "iso": "PLW",
+      "bounds": [
+        [
+          131.1,
+          2.9
+        ],
+        [
+          134.75,
+          8.15
+        ]
+      ],
+      "center": [
+        132.93,
+        5.53
+      ]
+    },
+    {
+      "id": "583",
+      "code": "FM",
+      "name": {
+        "en": "Micronesia",
+        "fr": "Micronésie"
+      },
+      "iso": "FSM",
+      "bounds": [
+        [
+          138,
+          1
+        ],
+        [
+          163.1,
+          10.1
+        ]
+      ],
+      "center": [
+        150.55,
+        5.55
+      ]
+    },
+    {
+      "id": "316",
+      "code": "US-GU",
+      "name": {
+        "en": "Guam",
+        "fr": "Guam"
+      },
+      "iso": "GUM",
+      "bounds": [
+        [
+          144.61,
+          13.23
+        ],
+        [
+          144.96,
+          13.66
+        ]
+      ],
+      "center": [
+        144.8,
+        13.4
+      ],
+      "extraction": {
+        "polygonIndices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "580",
+      "code": "US-MP",
+      "name": {
+        "en": "Northern Mariana Islands",
+        "fr": "Îles Mariannes du Nord"
+      },
+      "iso": "MNP",
+      "bounds": [
+        [
+          145.11,
+          14.11
+        ],
+        [
+          145.87,
+          18.82
+        ]
+      ],
+      "center": [
+        145.7,
+        15.2
+      ],
+      "extraction": {
+        "polygonIndices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "584",
+      "code": "MH",
+      "name": {
+        "en": "Marshall Islands",
+        "fr": "Îles Marshall"
+      },
+      "iso": "MHL",
+      "bounds": [
+        [
+          162,
+          4.5
+        ],
+        [
+          172.2,
+          14.75
+        ]
+      ],
+      "center": [
+        167.1,
+        9.62
+      ]
+    },
+    {
+      "id": "520",
+      "code": "NR",
+      "name": {
+        "en": "Nauru",
+        "fr": "Nauru"
+      },
+      "iso": "NRU",
+      "bounds": [
+        [
+          166.85,
+          -0.6
+        ],
+        [
+          167,
+          -0.45
+        ]
+      ],
+      "center": [
+        166.93,
+        -0.53
+      ]
+    },
+    {
+      "id": "296",
+      "code": "KI-G",
+      "name": {
+        "en": "Gilbert Islands (Kiribati)",
+        "fr": "Îles Gilbert (Kiribati)"
+      },
+      "iso": "KIR",
+      "bounds": [
+        [
+          172.6,
+          -2.72
+        ],
+        [
+          176.9,
+          3.45
+        ]
+      ],
+      "center": [
+        174.8,
+        0.3
+      ]
+    },
+    {
+      "id": "296-BA",
+      "code": "KI-BA",
+      "name": {
+        "en": "Banaba (Kiribati)",
+        "fr": "Banaba (Kiribati)"
+      },
+      "iso": "KIR",
+      "bounds": [
+        [
+          169.5,
+          -0.92
+        ],
+        [
+          169.6,
+          -0.82
+        ]
+      ],
+      "center": [
+        169.54,
+        -0.87
+      ],
+      "extraction": {
+        "extractFrom": "296",
+        "polygonIndices": [
+          8
+        ]
+      }
+    },
+    {
+      "id": "296-P",
+      "code": "KI-P",
+      "name": {
+        "en": "Phoenix Islands (Kiribati)",
+        "fr": "Îles Phoenix (Kiribati)"
+      },
+      "iso": "KIR",
+      "bounds": [
+        [
+          -174.65,
+          -4.8
+        ],
+        [
+          -170.6,
+          -2.7
+        ]
+      ],
+      "center": [
+        -172.8,
+        -3.75
+      ],
+      "extraction": {
+        "extractFrom": "296",
+        "polygonIndices": [
+          9,
+          10,
+          11,
+          12,
+          18
+        ]
+      }
+    },
+    {
+      "id": "296-LN",
+      "code": "KI-LN",
+      "name": {
+        "en": "Northern Line Islands (Kiribati)",
+        "fr": "Îles de la Ligne, nord (Kiribati)"
+      },
+      "iso": "KIR",
+      "bounds": [
+        [
+          -160.5,
+          1.65
+        ],
+        [
+          -157.1,
+          4.8
+        ]
+      ],
+      "center": [
+        -158.8,
+        3.2
+      ],
+      "extraction": {
+        "extractFrom": "296",
+        "polygonIndices": [
+          16,
+          17
+        ]
+      }
+    },
+    {
+      "id": "296-LS",
+      "code": "KI-LS",
+      "name": {
+        "en": "Central and Southern Line Islands (Kiribati)",
+        "fr": "Îles de la Ligne, centre et sud (Kiribati)"
+      },
+      "iso": "KIR",
+      "bounds": [
+        [
+          -156.0,
+          -11.55
+        ],
+        [
+          -150.1,
+          -3.95
+        ]
+      ],
+      "center": [
+        -153.1,
+        -7.75
+      ],
+      "extraction": {
+        "extractFrom": "296",
+        "polygonIndices": [
+          13,
+          14,
+          15
+        ]
+      }
+    },
+    {
+      "id": "798-TV",
+      "code": "TV",
+      "name": {
+        "en": "Tuvalu",
+        "fr": "Tuvalu"
+      },
+      "iso": "TUV",
+      "bounds": [
+        [
+          176,
+          -9.5
+        ],
+        [
+          179.95,
+          -5.6
+        ]
+      ],
+      "center": [
+        177.98,
+        -7.55
+      ],
+      "extraction": {
+        "extractFrom": "798"
+      }
+    },
+    {
+      "id": "554-TK",
+      "code": "TK",
+      "name": {
+        "en": "Tokelau",
+        "fr": "Tokelau"
+      },
+      "iso": "TKL",
+      "bounds": [
+        [
+          -172.6,
+          -9.4
+        ],
+        [
+          -171.1,
+          -8.5
+        ]
+      ],
+      "center": [
+        -171.8,
+        -9.0
+      ],
+      "extraction": {
+        "extractFrom": "554",
+        "polygonIndices": [
+          11,
+          12
+        ]
+      }
+    },
+    {
+      "id": "876",
+      "code": "FR-WF",
+      "name": {
+        "en": "Wallis and Futuna",
+        "fr": "Wallis-et-Futuna"
+      },
+      "iso": "WLF",
+      "bounds": [
+        [
+          -178.2,
+          -14.4
+        ],
+        [
+          -176.1,
+          -13.18
+        ]
+      ],
+      "center": [
+        -178.1,
+        -14.3
+      ]
+    },
+    {
+      "id": "882",
+      "code": "WS",
+      "name": {
+        "en": "Samoa",
+        "fr": "Samoa"
+      },
+      "iso": "WSM",
+      "bounds": [
+        [
+          -172.85,
+          -14.1
+        ],
+        [
+          -171.35,
+          -13.4
+        ]
+      ],
+      "center": [
+        -172.1,
+        -13.75
+      ]
+    },
+    {
+      "id": "016-AS",
+      "code": "US-AS",
+      "name": {
+        "en": "American Samoa",
+        "fr": "Samoa américaines"
+      },
+      "iso": "ASM",
+      "bounds": [
+        [
+          -170.85,
+          -14.38
+        ],
+        [
+          -170.54,
+          -14.23
+        ]
+      ],
+      "center": [
+        -170.7,
+        -14.3
+      ],
+      "extraction": {
+        "extractFrom": "016",
+        "polygonIndices": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "016-MAN",
+      "code": "US-AS-M",
+      "name": {
+        "en": "Manu'a Islands (American Samoa)",
+        "fr": "Îles Manu'a (Samoa américaines)"
+      },
+      "iso": "ASM",
+      "bounds": [
+        [
+          -169.75,
+          -14.3
+        ],
+        [
+          -169.4,
+          -14.1
+        ]
+      ],
+      "center": [
+        -169.58,
+        -14.2
+      ],
+      "extraction": {
+        "extractFrom": "016"
+      }
+    },
+    {
+      "id": "776",
+      "code": "TO",
+      "name": {
+        "en": "Tonga",
+        "fr": "Tonga"
+      },
+      "iso": "TON",
+      "bounds": [
+        [
+          -176.25,
+          -22.4
+        ],
+        [
+          -173.65,
+          -15.5
+        ]
+      ],
+      "center": [
+        -174.95,
+        -18.95
+      ]
+    },
+    {
+      "id": "570",
+      "code": "NU",
+      "name": {
+        "en": "Niue",
+        "fr": "Niue"
+      },
+      "iso": "NIU",
+      "bounds": [
+        [
+          -170,
+          -19.2
+        ],
+        [
+          -169.7,
+          -18.9
+        ]
+      ],
+      "center": [
+        -169.85,
+        -19.05
+      ]
+    },
+    {
+      "id": "184",
+      "code": "CK",
+      "name": {
+        "en": "Cook Islands",
+        "fr": "Îles Cook"
+      },
+      "iso": "COK",
+      "bounds": [
+        [
+          -165.95,
+          -22
+        ],
+        [
+          -157.2,
+          -8.9
+        ]
+      ],
+      "center": [
+        -161.57,
+        -15.45
+      ]
+    },
+    {
+      "id": "258",
+      "code": "FR-PF",
+      "name": {
+        "en": "French Polynesia",
+        "fr": "Polynésie française"
+      },
+      "iso": "PYF",
+      "bounds": [
+        [
+          -154,
+          -28
+        ],
+        [
+          -134,
+          -7
+        ]
+      ],
+      "center": [
+        -150.55,
+        -17.11
+      ]
+    },
+    {
+      "id": "612",
+      "code": "PN",
+      "name": {
+        "en": "Pitcairn Islands",
+        "fr": "Îles Pitcairn"
+      },
+      "iso": "PCN",
+      "bounds": [
+        [
+          -130.8,
+          -25.15
+        ],
+        [
+          -124.7,
+          -23.85
+        ]
+      ],
+      "center": [
+        -127.75,
+        -24.5
+      ]
+    }
+  ],
+  "territoryCollections": {
+    "statuses": {
+      "label": {
+        "en": "Statuses",
+        "fr": "Statuts"
+      },
+      "selectionType": "mutually-exclusive",
+      "description": {
+        "en": "Territory groupings based on political status",
+        "fr": "Groupes de territoires selon leur statut politique"
+      },
+      "collections": [
+        {
+          "id": "independent",
+          "label": {
+            "en": "Independent states",
+            "fr": "États indépendants"
+          },
+          "territories": [
+            "FJ-MAIN",
+            "FJ-R",
+            "FJ-CR",
+            "KI-G",
+            "KI-BA",
+            "KI-P",
+            "KI-LN",
+            "KI-LS",
+            "NR",
+            "PG",
+            "WS",
+            "SB",
+            "TO",
+            "TV",
+            "VU"
+          ]
+        },
+        {
+          "id": "free-association",
+          "label": {
+            "en": "States in free association",
+            "fr": "États en libre association"
+          },
+          "territories": [
+            "CK",
+            "FM",
+            "MH",
+            "NU",
+            "PW"
+          ]
+        },
+        {
+          "id": "united-states",
+          "label": {
+            "en": "Territories of the United States",
+            "fr": "Territoires des États-Unis"
+          },
+          "territories": [
+            "US-AS",
+            "US-AS-M",
+            "US-GU",
+            "US-MP"
+          ]
+        },
+        {
+          "id": "france",
+          "label": {
+            "en": "Territories of France",
+            "fr": "Territoires de la France"
+          },
+          "territories": [
+            "FR-NC",
+            "FR-PF",
+            "FR-WF"
+          ]
+        },
+        {
+          "id": "new-zealand",
+          "label": {
+            "en": "Territory of New Zealand",
+            "fr": "Territoire de la Nouvelle-Zélande"
+          },
+          "territories": [
+            "TK"
+          ]
+        },
+        {
+          "id": "united-kingdom",
+          "label": {
+            "en": "Territory of the United Kingdom",
+            "fr": "Territoire du Royaume-Uni"
+          },
+          "territories": [
+            "PN"
+          ]
+        }
+      ]
+    }
+  }
+}

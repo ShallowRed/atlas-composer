@@ -24,6 +24,7 @@ const ATLAS_FLAGS: Record<string, string> = {
   'united-kingdom': '🇬🇧',
   'denmark': '🇩🇰',
   'south-west-indian-ocean': '🏝️',
+  'pacific': '🏝️',
   'world': '🌍',
 }
 

@@ -31,8 +31,9 @@ describe('neighborCountries', () => {
       const source = extractFrom ?? duplicateFrom ?? cutCountry ?? territory.id
       const parent = parentCountryId(territory.id)
       expect(parent, territory.code).toBe(source.padStart(3, '0'))
-      expect(worldIds.has(parent), territory.code).toBe(true)
-      expect(neighbors.has(parent), territory.code).toBe(!territoryIds.has(parent))
+      // Natural Earth draws Tuvalu at 10m only
+      expect(worldIds.has(parent), territory.code).toBe(territory.code !== 'TV')
+      expect(neighbors.has(parent), territory.code).toBe(worldIds.has(parent) && !territoryIds.has(parent))
     }
   })
 
