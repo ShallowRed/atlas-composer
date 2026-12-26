@@ -24,14 +24,14 @@ import { FREE_WORLD_ATLAS_ID, isFreeWorld } from '@/core/atlases/utils'
 import { areValuesEqual, parameterRegistry } from '@/core/parameters'
 import { isPlacedUpright, placeTerritory, updatePositioningAxis } from '@/core/positioning'
 import { frameRect, territoryRect } from '@/core/positioning/fit'
-import { compositionStateFromConfig, emptyCompositionState, MAX_COMPOSITION_FILE_SIZE_IN_MB, readCompositionFile } from '@/core/presets'
+import { compositionStateFromConfig, emptyCompositionState, MAX_COMPOSITION_FILE_SIZE_IN_MB, readCompositionFile, widenCanvas } from '@/core/presets'
 import { DEFAULT_CANVAS_DIMENSIONS, DEFAULT_TERRITORY_PROJECTION_ID } from '@/core/projections/defaults'
 import { projectionRegistry } from '@/core/projections/registry'
-import { ARRANGEMENTS, freeCell, proposeAddition, proposeComposition, SCALE_MODES } from '@/core/territories/proposal'
+import { ARRANGEMENTS, freeCell, insetCell, proposeAddition, proposeComposition, SCALE_MODES } from '@/core/territories/proposal'
 import { defaultTerritoryParameters, TerritoryResetService } from '@/core/territories/territory-reset-service'
 import { err, ok } from '@/core/types/result'
 import { unpackComposition } from '@/core/view'
-import { isZoneCode, nextZoneCode, normalizeBox, proposedZone, zoneNumber } from '@/core/zones'
+import { isInsetOf, isZoneCode, nextZoneCode, normalizeBox, proposedZone, zoneNumber } from '@/core/zones'
 import i18n, { SUPPORTED_LOCALES } from '@/i18n'
 import { CompositeImportService } from '@/services/export/composite-import-service'
 import { PresetLoader } from '@/services/presets/preset-loader'
@@ -596,29 +596,48 @@ export const useCompositionStore = defineStore('composition', () => {
     })
   }
 
-  // A territory checked during a proposal, fitted at the current reference scale: the first free cell avoids the rectangle of each active territory and of each territory of the reference
+  // A territory checked during a proposal, fitted at the current reference scale
   function addToProposal(territoryCode: TerritoryCode, proposal: CompositionProposal): void {
-    const { parameters, reason } = proposeInFreeCell(territoryCode, proposal.codes.length, proposal.arrangement)
+    const { parameters, reason } = placeInFreeCell(territoryCode, proposal.codes.length, proposal.arrangement)
     parameterStore.clearAllTerritoryOverrides(territoryCode)
     parameterStore.setTerritoryParameters(territoryCode, parameters)
     presetDefaults.addToProposal(territoryCode, parameters, reason)
   }
 
-  // The projection of a territory fitted at the current reference scale in the first cell that avoids the rectangle of each active territory and of each territory of the reference
-  function proposeInFreeCell(territoryCode: TerritoryCode, composedCount: number, arrangement: CompositionProposal['arrangement']) {
-    const canvas = projectionStore.canvasDimensions ?? DEFAULT_CANVAS_DIMENSIONS
-    const referenceScale = projectionStore.referenceScale ?? presetDefaults.referenceCanvas().referenceScale
+  function currentCanvas() {
+    return {
+      canvas: projectionStore.canvasDimensions ?? DEFAULT_CANVAS_DIMENSIONS,
+      referenceScale: projectionStore.referenceScale ?? presetDefaults.referenceCanvas().referenceScale,
+    }
+  }
+
+  // The rectangle of each active territory and of each territory of the reference
+  function occupiedRects() {
+    const { canvas, referenceScale } = currentCanvas()
     // A code without frame and without shape, such as a code of an imported file that the atlas does not declare, occupies nothing
     const rectOf = (code: TerritoryCode, parameters: ProjectionParameters) => {
       const framed = frameRect(parameters, canvas)
       return framed ? [framed] : hasShape(code) ? [territoryRect(proposedTerritory(code).geometry, parameters, { canvas, referenceScale })] : []
     }
-    const occupied = [
+    return [
       ...[...viewStore.activeTerritoryCodes].flatMap(code => rectOf(code, parameterStore.getTerritoryParameters(code))),
       ...Object.entries(presetDefaults.presetParameters).flatMap(([code, parameters]) => rectOf(code as TerritoryCode, parameters)),
     ]
-    const cell = freeCell(occupied, composedCount, { arrangement, canvas })
-    return proposeAddition(proposedTerritory(territoryCode), cell, { canvas, referenceScale })
+  }
+
+  // Makes room for a territory, then gives its projection fitted at the current reference scale: the first cell that avoids the occupied
+  // rectangles, or for an inset of a country a larger cell, for which the canvas may widen
+  function placeInFreeCell(territoryCode: TerritoryCode, composedCount: number, arrangement: CompositionProposal['arrangement']) {
+    const { canvas } = currentCanvas()
+    const entry = entriesStore.entries.find(({ code }) => code === territoryCode)
+    if (isFreeWorld(atlasStore.selectedAtlasId) || !entry || !listedEntries.value.some(host => isInsetOf(entry, host))) {
+      return proposeAddition(proposedTerritory(territoryCode), freeCell(occupiedRects(), composedCount, { arrangement, canvas }), currentCanvas())
+    }
+    const { cell, addedWidth } = insetCell(occupiedRects(), canvas)
+    if (addedWidth > 0) {
+      applyCompositionState(widenCanvas(historyStore.currentState(), addedWidth))
+    }
+    return proposeAddition(proposedTerritory(territoryCode), cell, currentCanvas())
   }
 
   function zoneName(code: TerritoryCode): CompositionEntry['name'] {
@@ -628,7 +647,7 @@ export const useCompositionStore = defineStore('composition', () => {
   }
 
   // A zone traced on the world enters the zones at the head of the entries, before the first one that it precedes. The free world composes
-  // its zones again while the composition follows its proposal; else the zone goes in the first free cell, during a proposal as an addition,
+  // its zones again while the composition follows its proposal; else the zone goes in a free cell, during a proposal as an addition,
   // outside one as its own reference
   function addZone(bounds: GeoBounds): TerritoryCode {
     if (isInitializing.value) {
@@ -651,7 +670,7 @@ export const useCompositionStore = defineStore('composition', () => {
       addToProposal(code, proposal)
     }
     else {
-      const { parameters } = proposeInFreeCell(code, viewStore.activeTerritoryCodes.size, ARRANGEMENTS[0])
+      const { parameters } = placeInFreeCell(code, viewStore.activeTerritoryCodes.size, ARRANGEMENTS[0])
       parameterStore.clearAllTerritoryOverrides(code)
       parameterStore.setTerritoryParameters(code, parameters)
       presetDefaults.addToReference(code, parameters)

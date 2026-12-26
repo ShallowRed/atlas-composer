@@ -262,6 +262,32 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
   })
 })
 
+describe('drawing of a territory that an inset enlarges', () => {
+  afterAll(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps the points that the scale of the inset asks for, also in a neighbor that the inset shows', async () => {
+    const { cartographer } = await openAtlasWithCartographer('japan' as AtlasId)
+    await useCompositionStore().loadPreset({ presetId: createPresetId('japan-claimed-adjusted') })
+    const topology = toTopology(readAtlasContours('japan' as AtlasId))
+    vi.stubGlobal('fetch', async (url: string) => new Response(JSON.stringify(url === cartographer!.geoData.config.dataPath ? topology : {})))
+    await cartographer!.init()
+    const inset = useCompositionStore().addZone([[139.5, 40.4], [141.6, 41.6]])
+    useParameterStore().setTerritoryParameter(inset, 'scaleMultiplier', 20)
+    const simplified = vi.spyOn(cartographer!.geoData, 'simplified')
+    await cartographer!.render({ width: 960, height: 500 })
+    const [weights] = simplified.mock.calls.at(-1)!
+    const weightIn = (entry: string, territory: string) => minWeightAt(cartographer!.customComposite!.getSubProjectionData(entry)!.projection, cartographer!.geoData.centroid(territory)!)
+
+    for (const shown of ['JP-MAIN', 'JP-01']) {
+      expect(weights.get(shown)).toBe(weightIn(inset, shown))
+      expect(weights.get(shown)).toBeLessThan(weightIn(shown, shown))
+    }
+    expect(weights.get('JP-RYU')).toBe(weightIn('JP-RYU', 'JP-RYU'))
+  })
+})
+
 describe('drawing of two territories with the same geometry and the same parameters', () => {
   afterAll(() => {
     vi.unstubAllGlobals()

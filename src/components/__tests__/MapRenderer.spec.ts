@@ -4,7 +4,7 @@ import type { AtlasId, TerritoryCode } from '@/types'
 import { mount } from '@vue/test-utils'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
-import { startApplication } from '@/__tests__/composite-utils'
+import { openAtlasWithCartographer, startApplication } from '@/__tests__/composite-utils'
 import { withSetup } from '@/__tests__/test-utils'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import { err, ok } from '@/core/types/result'
@@ -315,6 +315,59 @@ describe('mapRenderer', () => {
     expect(alert.text()).toContain('Projection failed')
     expect(wrapper.find('[aria-live="polite"]').exists()).toBe(true)
 
+    wrapper.unmount()
+  })
+
+  it('gives the pointer to the tracing of an inset, over a map whose frames cannot be selected', async () => {
+    const wrapper = mount(MapRenderer, { global: { plugins: [i18n] } })
+    const plot = wrapper.find('.map-plot')
+    const territory = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    territory.setAttribute('data-territory', GUIANA)
+    plot.element.append(territory)
+    const { selectedTerritory } = withSetup(useSelectedTerritory)
+    const uiStore = useUIStore()
+
+    uiStore.startTracingInset()
+    await nextTick()
+    territory.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
+    expect(selectedTerritory.value).toBeNull()
+    expect((plot.element as HTMLElement).style.cursor).toBe('crosshair')
+    expect((plot.element as HTMLElement).style.touchAction).toBe('none')
+
+    uiStore.stopTracingInset()
+    await nextTick()
+    territory.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
+    expect(selectedTerritory.value?.code).toBe(GUIANA)
+    expect((plot.element as HTMLElement).style.cursor).toBe('default')
+    wrapper.unmount()
+  })
+
+  it('takes the frames away from the pointer while an inset is traced', async () => {
+    await openAtlasWithCartographer('france' as AtlasId)
+    useGeoDataStore().cartographer!.customComposite!.build(960, 500)
+    const wrapper = mount(MapRenderer, { global: { plugins: [i18n] } })
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    wrapper.find('.map-plot').element.append(svg)
+    const frames = () => svg.querySelectorAll('.border-zone-overlay').length
+    const uiStore = useUIStore()
+
+    uiStore.startTracingInset()
+    await nextTick()
+    uiStore.stopTracingInset()
+    await nextTick()
+    expect(frames()).toBeGreaterThan(0)
+
+    uiStore.startTracingInset()
+    await nextTick()
+    expect(frames()).toBe(0)
+
+    const nextSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    nextSvg.setAttribute('viewBox', '0 0 960 500')
+    render.renderSvg.mockResolvedValue(nextSvg)
+    uiStore.basemap = 'none'
+    useGeoDataStore().renderKey++
+    await vi.waitFor(() => expect(nextSvg.parentElement).not.toBeNull())
+    expect(nextSvg.querySelectorAll('.border-zone-overlay')).toHaveLength(0)
     wrapper.unmount()
   })
 })

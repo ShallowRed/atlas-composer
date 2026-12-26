@@ -72,11 +72,11 @@ describe('preset catalog', () => {
     for (const { id, notes } of presets) {
       expect(notes).toContainEqual({
         en: expect.stringContaining('Kosovo: this designation is without prejudice to positions on status'),
-        fr: expect.stringContaining('Kosovo : cette désignation est sans préjudice des positions sur le statut'),
+        fr: expect.stringContaining('Kosovo\u00A0: cette désignation est sans préjudice des positions sur le statut'),
       })
       expect(notes).toContainEqual({
         en: 'Northern Cyprus: areas of the Republic of Cyprus where its Government does not exercise effective control',
-        fr: 'Nord de Chypre : zones de la République de Chypre où son gouvernement n\'exerce pas un contrôle effectif',
+        fr: 'Nord de Chypre\u00A0: zones de la République de Chypre où son gouvernement n\'exerce pas un contrôle effectif',
       })
       expect(getPresetMetadata(id)?.notes).toEqual(notes.map(({ en }: { en: string }) => en))
     }

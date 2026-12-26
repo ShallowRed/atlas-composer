@@ -31,7 +31,7 @@ export const useHistoryStore = defineStore('history', () => {
 
   // The composition as applyCompositionState of src/stores/composition.ts takes it. The entries, the reference and the proposal
   // are replaced at each change, so their raw values stay as they are; the set of the active codes changes in place
-  function currentState(): CompositionState {
+  function currentState() {
     const { referenceScale, canvasDimensions } = projectionStore
     const { presetId, proposal } = presetDefaults
     return {
@@ -47,7 +47,7 @@ export const useHistoryStore = defineStore('history', () => {
       borders: bordersStore.rule,
       ...(proposal && { proposal: toRaw(proposal) }),
       ...(presetId && { presetId }),
-    }
+    } satisfies CompositionState
   }
 
   // The opened composition, which no step precedes
@@ -83,6 +83,7 @@ export const useHistoryStore = defineStore('history', () => {
   return {
     hasPast,
     hasFuture,
+    currentState,
     start,
     stop,
     record,

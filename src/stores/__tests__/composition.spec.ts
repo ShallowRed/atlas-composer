@@ -6,11 +6,14 @@ import { readFile } from 'node:fs/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildApplicationComposite, importIntoApplication, openAtlasWithCartographer, openCompositeWithContours, openFreeWorldWithCartographer, openLinkOf, SAVED_COMPOSITION_KEY, startApplication, startEditor } from '@/__tests__/composite-utils'
 import { readPresetFiles } from '@/__tests__/test-utils'
+import { rectsOverlap } from '@/core/positioning'
+import { frameRect } from '@/core/positioning/fit'
 import { compositionStateFromConfig } from '@/core/presets/composition-state'
 import { extractTerritoryParameters } from '@/core/presets/converter'
 import { FALLBACK_PROJECTION_ID } from '@/core/projections/defaults'
 import { err, ok } from '@/core/types/result'
 import { packComposition, parseSharedLink } from '@/core/view'
+import { isZoneCode } from '@/core/zones'
 import { JsonFileLoader } from '@/services/data/json-file-loader'
 import { PresetLoader } from '@/services/presets/preset-loader'
 import { Cartographer } from '@/services/rendering/cartographer-service'
@@ -1103,6 +1106,90 @@ describe('traced zones in an atlas', () => {
     expect(useViewStore().activeTerritoryCodes.has(code)).toBe(true)
     expect(useCompositionEntriesStore().hasEntry(code)).toBe(true)
     expect(useParameterStore().getTerritoryParameters(code)).toEqual(placed)
+  })
+})
+
+describe('the inset of a territory', () => {
+  const PARIS_REGION = [[1.45, 48.12], [3.56, 49.24]] as [[number, number], [number, number]]
+  const rectOf = (code: TerritoryCode) => frameRect(useParameterStore().getTerritoryParameters(code), useProjectionStore().canvasDimensions!)!
+
+  it('goes beside the frames, half as high as the canvas, which widens and keeps the frames at their place', async () => {
+    await openCompositeWithContours(FRANCE)
+    const codes = [...useViewStore().activeTerritoryCodes]
+    const { width, height } = useProjectionStore().canvasDimensions!
+    const before = codes.map(rectOf)
+    const inset = useCompositionStore().addZone(PARIS_REGION)
+    const rect = rectOf(inset)
+
+    const canvas = useProjectionStore().canvasDimensions!
+    expect(canvas.height).toBe(height)
+    expect(canvas.width).toBeGreaterThan(width)
+    expect(codes.map(rectOf)).toEqual(before)
+    expect(rect.left).toBeGreaterThan(Math.max(...before.map(({ right }) => right)))
+    expect(rect.right).toBeLessThanOrEqual(canvas.width)
+    expect(Math.max(rect.right - rect.left, rect.bottom - rect.top)).toBeGreaterThan(height * 0.45)
+    expect(useCompositionStore().differsFromReference).toBe(false)
+  })
+
+  it('takes the next free half of the added column, and keeps the frames after a reset', async () => {
+    await openCompositeWithContours(FRANCE)
+    const compositionStore = useCompositionStore()
+    const [first, second] = [PARIS_REGION, [[4, 43], [7, 45]] as typeof PARIS_REGION].map(bounds => compositionStore.addZone(bounds))
+    const codes = [...useViewStore().activeTerritoryCodes]
+    const placed = codes.map(rectOf)
+    const canvas = useProjectionStore().canvasDimensions
+    compositionStore.resetTransforms()
+    compositionStore.resetCanvas()
+
+    expect(rectOf(second!).left).toBeCloseTo(rectOf(first!).left, -2)
+    expect(rectOf(second!).top).toBeGreaterThanOrEqual(canvas!.height / 2)
+    expect(codes.map(rectOf)).toEqual(placed)
+    expect(useProjectionStore().canvasDimensions).toEqual(canvas)
+  })
+
+  it.each<[string, (typeof PARIS_REGION)[]]>([
+    ['usa', [[[-75, 40], [-72, 42]], [[-123, 36], [-120, 39]], [[-100, 30], [-97, 33]]]],
+    ['portugal', [[[-9.4, 38.4], [-8.6, 39]], [[-8.8, 41], [-8.2, 41.6]], [[-9, 37], [-8, 37.6]], [[-7.8, 41], [-7, 41.8]], [[-8, 39], [-7.4, 40]]]],
+  ])('never puts an inset over another one in the atlas %s', async (atlas, boxes) => {
+    await openCompositeWithContours(atlas as AtlasId)
+    const rects = boxes.map(box => useCompositionStore().addZone(box)).map(rectOf)
+
+    expect(rects.filter((rect, index) => rects.slice(index + 1).some(other => rectsOverlap(rect, other)))).toEqual([])
+  })
+
+  it('keeps the changes, the unchecked territories, the zones of the layout, the preset and the state of the reset', async () => {
+    await openCompositeWithContours('europe' as AtlasId)
+    const compositionStore = useCompositionStore()
+    const [changed, unchecked] = [...useViewStore().activeTerritoryCodes].filter(code => !isZoneCode(code))
+    const reference = { changed: rectOf(changed!), unchecked: rectOf(unchecked!) }
+    const { layoutZoneCodes } = useCompositionEntriesStore()
+    const { presetId } = usePresetDefaultsStore()
+    const { width } = useProjectionStore().canvasDimensions!
+    useParameterStore().setTerritoryParameter(changed!, 'translateOffset', [40, 40])
+    compositionStore.removeTerritoryFromComposite(unchecked!)
+    const moved = rectOf(changed!)
+    compositionStore.addZone([[12, 36.5], [16, 38.5]])
+
+    expect(useProjectionStore().canvasDimensions!.width).toBeGreaterThan(width)
+    expect(layoutZoneCodes).not.toEqual([])
+    expect(useCompositionEntriesStore().layoutZoneCodes).toEqual(layoutZoneCodes)
+    expect(usePresetDefaultsStore().presetId).toBe(presetId)
+    expect(useViewStore().activeTerritoryCodes.has(unchecked!)).toBe(false)
+    expect(rectOf(changed!)).toEqual(moved)
+    expect(compositionStore.differsFromReference).toBe(true)
+    compositionStore.resetTransforms()
+    expect(rectOf(changed!)).toEqual(reference.changed)
+    expect(rectOf(unchecked!)).toEqual(reference.unchecked)
+  })
+
+  it('enters the proposal that places the territories', async () => {
+    await openCompositeWithContours(FRANCE)
+    const compositionStore = useCompositionStore()
+    compositionStore.startProposal(['FR-MET', 'FR-GP'] as TerritoryCode[], { arrangement: 'insets-right', scaleMode: 'readable' })
+    const inset = compositionStore.addZone(PARIS_REGION)
+
+    expect(usePresetDefaultsStore().proposal!.additions).toEqual([inset])
+    expect(compositionStore.differsFromReference).toBe(false)
   })
 })
 
