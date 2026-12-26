@@ -1,6 +1,7 @@
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { useTerritoryData } from '@/composables/useTerritoryData'
 import { useGeoDataStore } from '@/stores/geoData'
 import { useParameterStore } from '@/stores/parameters'
 import { useProjectionStore } from '@/stores/projection'
@@ -25,6 +26,10 @@ export function useMapWatchers(callbacks: MapWatcherCallbacks) {
   const uiStore = useUIStore()
   const viewStore = useViewStore()
   const { locale } = useI18n()
+  const { territories } = useTerritoryData()
+
+  // A zone takes another name without a render of the map
+  const labelNames = computed(() => uiStore.showFrameLabels ? territories.value.map(({ name }) => name).join('\n') : null)
 
   const stopWatchingCanvasDimensions = watch(
     () => projectionStore.canvasDimensions,
@@ -70,9 +75,9 @@ export function useMapWatchers(callbacks: MapWatcherCallbacks) {
     { deep: true, flush: 'post' },
   )
 
-  // Borders, limits and graticule redraw in place without re-rendering territories or basemap tiles
+  // Borders, limits, labels and graticule redraw in place without re-rendering territories or basemap tiles
   const stopWatchingOverlays = watch(
-    () => [uiStore.showGraticule, uiStore.showCompositionBorders, uiStore.showMapLimits] as const,
+    () => [uiStore.showGraticule, uiStore.showCompositionBorders, uiStore.showMapLimits, labelNames.value] as const,
     () => {
       callbacks.onOverlaysChange()
     },

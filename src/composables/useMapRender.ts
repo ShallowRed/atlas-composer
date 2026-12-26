@@ -5,12 +5,15 @@ import type { Result } from '@/core/types/result'
 import type { BasemapImage } from '@/services/rendering/basemap-renderer'
 import { computed, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useProjectionConfig } from '@/composables/useProjectionConfig'
+import { useTerritoryData } from '@/composables/useTerritoryData'
 import { useTerritoryNames } from '@/composables/useTerritoryNames'
 import { BASEMAP_SOURCE_DEFINITIONS, basemapFingerprint, CACHED_PIXEL_RATIOS, VECTOR_PALETTE } from '@/core/basemap'
 import { provisionalPlacements } from '@/core/frames'
 import { DEFAULT_CANVAS_DIMENSIONS } from '@/core/projections/defaults'
 import { ok } from '@/core/types/result'
 import { cachedBasemap, renderBasemap } from '@/services/rendering/basemap-renderer'
+import { FrameLabelService } from '@/services/rendering/frame-label-service'
 import { GraticuleOverlayService } from '@/services/rendering/graticule-overlay-service'
 import { MapOverlayService } from '@/services/rendering/map-overlay-service'
 import { MapRenderCoordinator } from '@/services/rendering/map-render-coordinator'
@@ -24,6 +27,7 @@ const debug = logger.vue.composable
 
 // Delay between the last render of a map and the render of its basemap
 const BASEMAP_DELAY = 200
+const OVERLAY_SELECTOR = ':scope > .map-overlays, :scope > .graticule-overlays, :scope > .frame-labels'
 const MAX_CACHED_PIXEL_RATIO = Math.max(...CACHED_PIXEL_RATIOS)
 
 export function useMapRender() {
@@ -32,6 +36,8 @@ export function useMapRender() {
   const uiStore = useUIStore()
   const telemetryStore = useTelemetryStore()
   const { territoryName } = useTerritoryNames()
+  const { territories } = useTerritoryData()
+  const { getTerritoryProjectionName } = useProjectionConfig()
   const { locale } = useI18n()
   // The frames of the last render of this map, for its basemap
   let frames: ProjectionFrame[] = []
@@ -58,7 +64,7 @@ export function useMapRender() {
   }
 
   function applyOverlays(svg: SVGSVGElement) {
-    for (const element of svg.querySelectorAll(':scope > .map-overlays, :scope > .graticule-overlays')) {
+    for (const element of svg.querySelectorAll(OVERLAY_SELECTOR)) {
       element.remove()
     }
 
@@ -78,10 +84,20 @@ export function useMapRender() {
       customComposite: cartographer?.customComposite,
     })
 
+    const kilometers = new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'kilometer' })
+    FrameLabelService.applyFrameLabels(svg, {
+      showFrameLabels: uiStore.showFrameLabels,
+      canvas: { width, height },
+      customComposite: cartographer?.customComposite,
+      nameOf: code => territories.value.find(territory => territory.code === code)?.name ?? territoryName(code, code),
+      projectionNameOf: getTerritoryProjectionName,
+      formatKilometers: distance => kilometers.format(distance),
+    })
+
     // Keep editor interaction overlays above map overlays when overlays redraw in place
     const editorOverlay = svg.querySelector(':scope > .map-hover, :scope > .map-selection')
     if (editorOverlay) {
-      for (const layer of svg.querySelectorAll(':scope > .map-overlays, :scope > .graticule-overlays')) {
+      for (const layer of svg.querySelectorAll(OVERLAY_SELECTOR)) {
         svg.insertBefore(layer, editorOverlay)
       }
     }
