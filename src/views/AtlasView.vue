@@ -133,7 +133,7 @@ const layoutSourceUrl = computed(() => layoutSource.value?.replace(/^d3-composit
       v-if="measures"
       class="card card-border bg-base-100"
     >
-      <div class="card-body gap-5">
+      <div class="card-body gap-2">
         <h2 class="card-title text-xl">
           {{ t('atlasPage.territories.title') }}
         </h2>
@@ -152,33 +152,35 @@ const layoutSourceUrl = computed(() => layoutSource.value?.replace(/^d3-composit
       class="card card-border bg-base-100"
     >
       <div class="card-body gap-6">
-        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <h2 class="card-title text-xl">
-            {{ t('atlasPage.comparison.title') }}
-          </h2>
-          <label class="flex max-w-full items-center gap-2 text-sm">
-            {{ t('atlasPage.measures.reference') }}
-            <select
-              class="select select-sm w-auto min-w-0 shrink"
-              :value="reference.code"
-              @change="selectReference(($event.target as HTMLSelectElement).value)"
-            >
-              <option
-                v-for="territory in references"
-                :key="territory.code"
-                :value="territory.code"
-              >{{ nameOf(territory.code) }}</option>
-            </select>
-          </label>
+        <div class="flex flex-col gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <h2 class="card-title text-xl">
+              {{ t('atlasPage.comparison.title') }}
+            </h2>
+            <label class="flex max-w-full items-center gap-2 text-sm">
+              {{ t('atlasPage.measures.reference') }}
+              <select
+                class="select select-sm w-auto min-w-0 shrink"
+                :value="reference.code"
+                @change="selectReference(($event.target as HTMLSelectElement).value)"
+              >
+                <option
+                  v-for="territory in references"
+                  :key="territory.code"
+                  :value="territory.code"
+                >{{ nameOf(territory.code) }}</option>
+              </select>
+            </label>
+          </div>
+          <ScaleComparison
+            :territories="compared"
+            :outline-of="outlineOf"
+            :reference="reference"
+            :selected="selected"
+            :name-of="nameOf"
+            @select="select"
+          />
         </div>
-        <ScaleComparison
-          :territories="compared"
-          :outline-of="outlineOf"
-          :reference="reference"
-          :selected="selected"
-          :name-of="nameOf"
-          @select="select"
-        />
         <DistanceComparison
           :territories="compared"
           :reference="reference"
@@ -193,7 +195,7 @@ const layoutSourceUrl = computed(() => layoutSource.value?.replace(/^d3-composit
       v-if="preset"
       class="card card-border bg-base-100"
     >
-      <div class="card-body gap-4">
+      <div class="card-body gap-2">
         <h2 class="card-title text-xl">
           {{ t('atlasPage.origin.title') }}
         </h2>

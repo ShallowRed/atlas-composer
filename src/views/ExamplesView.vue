@@ -23,12 +23,14 @@ const { t } = useI18n()
 
     <section class="card card-border bg-base-100">
       <div class="card-body gap-3">
-        <h2 class="card-title text-xl">
-          {{ t('examples.composition.title') }}
-        </h2>
-        <p class="max-w-2xl text-sm text-base-content/80">
-          {{ t('examples.composition.description') }}
-        </p>
+        <div class="flex max-w-2xl flex-col gap-1">
+          <h2 class="card-title text-xl">
+            {{ t('examples.composition.title') }}
+          </h2>
+          <p class="text-sm text-base-content/80">
+            {{ t('examples.composition.description') }}
+          </p>
+        </div>
         <CompositionDemo />
         <ExampleSources :sources="COMPOSITION_SOURCES" />
       </div>
@@ -41,12 +43,14 @@ const { t } = useI18n()
         class="card card-border bg-base-100"
       >
         <div class="card-body gap-3">
-          <h2 class="card-title text-xl">
-            {{ t(`examples.${example.id}.title`) }}
-          </h2>
-          <p class="text-sm text-base-content/80">
-            {{ t(`examples.${example.id}.description`) }}
-          </p>
+          <div class="flex flex-col gap-1">
+            <h2 class="card-title text-xl">
+              {{ t(`examples.${example.id}.title`) }}
+            </h2>
+            <p class="text-sm text-base-content/80">
+              {{ t(`examples.${example.id}.description`) }}
+            </p>
+          </div>
           <ExampleChoroplethMap :example="example" />
           <ExampleSources :sources="example.sources" />
         </div>

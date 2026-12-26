@@ -19,6 +19,8 @@ const BAR_MAX_LENGTH = 8
 const BAR_MAX_SHARE = 0.4
 const BAR_MIN_LENGTH = 1.5
 const HALO_WIDTH = 0.3
+// An exported image has no access to the web font of the page
+const FONT_FAMILY = 'system-ui, sans-serif'
 
 export interface FrameLabelConfig {
   showFrameLabels: boolean
@@ -38,7 +40,7 @@ export class FrameLabelService {
       return
     }
     const projections = new Map<string, GeoProjection>(config.customComposite.getAllSubProjectionData().map(({ territoryCode, projection }) => [territoryCode, projection]))
-    const group = select(svg).append('g').attr('class', 'frame-labels').attr('pointer-events', 'none')
+    const group = select(svg).append('g').attr('class', 'frame-labels').attr('font-family', FONT_FAMILY).attr('pointer-events', 'none')
     const frames = framesOfTerritories(config.customComposite.getCompositionBorders())
     frames.forEach(({ rect, territoryCodes }, index) => {
       const visible = visiblePart(rect, config.canvas)

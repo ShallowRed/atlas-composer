@@ -36,6 +36,7 @@ function labelsOf(entries: { code: string, bounds: Bounds, scale?: number, name?
       return { left: x, top: y - size, right: x + text.textContent.length * size * 0.6, bottom: y }
     }),
     bar: label.querySelector('.scale-bar')?.getAttribute('d') ?? null,
+    font: label.closest('.frame-labels')?.getAttribute('font-family'),
   }))
 }
 
@@ -46,6 +47,10 @@ describe('labels of the frames', () => {
     expect(label!.texts).toEqual(['Name A', 'Mercator', '500 km'])
     // At the equator, a unit of the canvas is 6371 / 1000 km
     expect(Number(label!.bar!.match(/h([\d.]+)/)![1])).toBeCloseTo(500 / 6.371, 1)
+  })
+
+  it('names a font that an exported image can use without the site', () => {
+    expect(labelsOf([{ code: 'A', bounds: [[100, 100], [500, 400]] }])[0]!.font).toBe('system-ui, sans-serif')
   })
 
   it('writes nothing when the setting is off', () => {

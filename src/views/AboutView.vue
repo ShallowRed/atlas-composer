@@ -29,12 +29,14 @@ const PACKAGES = [
 <template>
   <div class="flex flex-col gap-8">
     <header class="flex max-w-2xl flex-col gap-4">
-      <h1 class="text-3xl font-bold">
-        {{ t('about.title') }}
-      </h1>
-      <p class="text-lg text-base-content/80">
-        {{ t('about.intro') }}
-      </p>
+      <div class="flex flex-col gap-3">
+        <h1 class="text-3xl font-bold">
+          {{ t('about.title') }}
+        </h1>
+        <p class="text-lg text-base-content/80">
+          {{ t('about.intro') }}
+        </p>
+      </div>
       <div class="flex flex-wrap gap-3">
         <RouterLink
           to="/"
@@ -73,12 +75,14 @@ const PACKAGES = [
 
     <section class="card card-border bg-base-100">
       <div class="card-body gap-3">
-        <h2 class="card-title text-xl">
-          {{ t('about.why.title') }}
-        </h2>
-        <p class="max-w-2xl text-base-content/80">
-          {{ t('about.why.description') }}
-        </p>
+        <div class="flex max-w-2xl flex-col gap-1">
+          <h2 class="card-title text-xl">
+            {{ t('about.why.title') }}
+          </h2>
+          <p class="text-base-content/80">
+            {{ t('about.why.description') }}
+          </p>
+        </div>
         <a
           href="https://observablehq.com/@shallowred/atlas-composer"
           target="_blank"
@@ -128,7 +132,7 @@ const PACKAGES = [
     </section>
 
     <section class="card card-border bg-base-100">
-      <div class="card-body gap-2 pb-2">
+      <div class="card-body gap-1 pb-2">
         <h2 class="card-title text-xl">
           {{ t('about.packages.title') }}
         </h2>
