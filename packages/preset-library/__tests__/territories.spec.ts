@@ -406,6 +406,13 @@ describe('buildTerritories', () => {
       }
     })
 
+    it('gives each side of the line the holes that it surrounds', () => {
+      const holed: FeatureInput = { ...features[0]!, geometry: { type: 'Polygon', coordinates: [box(0, 0, 4, 4), box(1, 1, 2, 2).reverse(), box(3.2, 1, 3.4, 2).reverse()] } }
+      const { collection } = buildTerritories({ territories: [territory('1', 'AA'), territory('001-X', 'XD-A', [eastOf(3)])] }, createNaturalEarthSource([holed], '50m'))
+
+      expect(collection.features.map(({ geometry }) => (geometry.coordinates as number[][][][])[0]!.slice(1).map(ring => Math.min(...ring.map(([x]) => x!))))).toEqual([[1], [3.2]])
+    })
+
     it('names a country that the source lacks, whose line names another resolution', () => {
       expect(issuesOf(() => build([eastOf(3)], { id: '9', resolution: '10m' }))).toEqual({ missingCodes: ['XD-A'] })
     })
