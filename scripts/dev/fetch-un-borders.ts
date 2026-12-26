@@ -17,10 +17,11 @@ import { writeFile } from 'node:fs/promises'
 import process from 'node:process'
 import { geoArea } from 'd3-geo'
 import { feature } from 'topojson-client'
-import { EARTH_RADIUS_KM, holds, kilometers, nearestOnEdge, polygonsOf } from '#scripts/geodata/polygons'
+import { EARTH_RADIUS_KM, holds, kilometers, nearestOnEdge } from '#scripts/geodata/polygons'
 import { parseArgs, showHelp } from '#scripts/utils/cli-args'
 import { logger } from '#scripts/utils/logger'
 import { readWorldData } from '#scripts/utils/ne-data'
+import { polygonsOf } from '../../packages/preset-library/src/rewind.js'
 
 const OUTPUT = 'configs/un-borders.json'
 // The tag v5.1.2

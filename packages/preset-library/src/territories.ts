@@ -1,7 +1,7 @@
 import type { AreaGeometry, Ring } from './rewind.js'
 import { boundsFromArray, isPointInBounds } from '@atlas-composer/projection-core'
 import { geoCentroid, geoContains, geoDistance } from 'd3-geo'
-import { hasArea, longitudeSpan, rewindToD3, withoutFlatPolygons } from './rewind.js'
+import { hasArea, longitudeSpan, polygonsOf, rewindToD3, withoutFlatPolygons } from './rewind.js'
 
 export type { AreaGeometry, MultiPolygonGeometry, PolygonGeometry, Position, Ring } from './rewind.js'
 
@@ -157,13 +157,6 @@ export function createNaturalEarthSource(features: FeaturesInput, resolution: st
 
 function localizedName(name: I18NInput, locale: string): string {
   return typeof name === 'string' ? name : (name[locale] ?? name.en)
-}
-
-function polygonsOf(geometry: AreaGeometry | null): Ring[][] {
-  if (!geometry) {
-    return []
-  }
-  return geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates]
 }
 
 function territoryFeature(territory: TerritoryInput, geometry: AreaGeometry, locale: string): TerritoryFeature {

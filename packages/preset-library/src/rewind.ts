@@ -27,6 +27,13 @@ function signedArea(ring: Ring): number {
   return area
 }
 
+export function polygonsOf(geometry: AreaGeometry | null): Ring[][] {
+  if (!geometry) {
+    return []
+  }
+  return geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates]
+}
+
 export function longitudeSpan(ring: Ring): number {
   let min = Infinity
   let max = -Infinity
