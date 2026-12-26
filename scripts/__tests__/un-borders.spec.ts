@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs'
 import { geoArea, geoContains } from 'd3-geo'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadConfig } from '#scripts/config/loader'
-import { EARTH_RADIUS_KM, kilometers } from '#scripts/geodata/polygons'
 import { prepareAtlasData } from '#scripts/geodata/prepare'
 import { countriesOfUnMaps } from '#scripts/geodata/un-borders'
 import { readWorldData } from '#scripts/utils/ne-data'
+import { EARTH_RADIUS_KM, kilometers } from '../../packages/preset-library/src/polygons.js'
 import { polygonsOf } from '../../packages/preset-library/src/rewind.js'
 
 type Countries = ReturnType<typeof countriesOfUnMaps>
