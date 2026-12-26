@@ -33,7 +33,7 @@ async function choose(value: boolean) {
 
 <template>
   <div class="flex flex-col gap-8">
-    <header class="flex max-w-2xl flex-col gap-4">
+    <header class="flex max-w-2xl flex-col gap-3">
       <h1 class="text-3xl font-bold">
         {{ t('privacy.title') }}
       </h1>
@@ -44,36 +44,38 @@ async function choose(value: boolean) {
 
     <section class="card card-border bg-base-100">
       <div class="card-body gap-4">
-        <h2 class="card-title text-xl">
-          {{ t('privacy.audience.title') }}
-        </h2>
-        <div class="flex max-w-2xl flex-col gap-3 text-base-content/80">
-          <p>{{ t('privacy.audience.tool') }}</p>
-          <p>{{ t('privacy.audience.collected') }}</p>
-          <ul class="list-disc space-y-1 pl-5">
-            <li
-              v-for="item in COLLECTED"
-              :key="item"
+        <div class="flex flex-col gap-1">
+          <h2 class="card-title text-xl">
+            {{ t('privacy.audience.title') }}
+          </h2>
+          <div class="flex max-w-2xl flex-col gap-3 text-base-content/80">
+            <p>{{ t('privacy.audience.tool') }}</p>
+            <p>{{ t('privacy.audience.collected') }}</p>
+            <ul class="list-disc space-y-1 pl-5">
+              <li
+                v-for="item in COLLECTED"
+                :key="item"
+              >
+                {{ t(`privacy.audience.items.${item}`) }}
+              </li>
+            </ul>
+            <p>{{ t('privacy.audience.excluded') }}</p>
+            <p>{{ t('privacy.audience.retention', { months: RETENTION_MONTHS }) }}</p>
+            <I18nT
+              keypath="privacy.audience.exemption"
+              tag="p"
+              scope="global"
             >
-              {{ t(`privacy.audience.items.${item}`) }}
-            </li>
-          </ul>
-          <p>{{ t('privacy.audience.excluded') }}</p>
-          <p>{{ t('privacy.audience.retention', { months: RETENTION_MONTHS }) }}</p>
-          <I18nT
-            keypath="privacy.audience.exemption"
-            tag="p"
-            scope="global"
-          >
-            <template #conditions>
-              <a
-                :href="CNIL_CONDITIONS"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="link"
-              >{{ t('privacy.audience.exemptionConditions') }}</a>
-            </template>
-          </I18nT>
+              <template #conditions>
+                <a
+                  :href="CNIL_CONDITIONS"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="link"
+                >{{ t('privacy.audience.exemptionConditions') }}</a>
+              </template>
+            </I18nT>
+          </div>
         </div>
         <div class="flex max-w-2xl flex-col gap-2 rounded-box bg-base-200 p-4">
           <ToggleControl
@@ -98,7 +100,7 @@ async function choose(value: boolean) {
     </section>
 
     <section class="card card-border bg-base-100">
-      <div class="card-body gap-4">
+      <div class="card-body gap-1">
         <h2 class="card-title text-xl">
           {{ t('privacy.errors.title') }}
         </h2>
@@ -120,7 +122,7 @@ async function choose(value: boolean) {
     </section>
 
     <section class="card card-border bg-base-100">
-      <div class="card-body gap-4">
+      <div class="card-body gap-1">
         <h2 class="card-title text-xl">
           {{ t('privacy.services.title') }}
         </h2>
@@ -143,7 +145,7 @@ async function choose(value: boolean) {
     </section>
 
     <section class="card card-border bg-base-100">
-      <div class="card-body gap-3">
+      <div class="card-body gap-1">
         <h2 class="card-title text-xl">
           {{ t('privacy.contact.title') }}
         </h2>

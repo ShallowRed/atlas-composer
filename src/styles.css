@@ -1,8 +1,13 @@
 @import "tailwindcss";
 @import "remixicon/fonts/remixicon.css";
+@import "@fontsource-variable/figtree";
 
 @plugin "daisyui" {
   themes: light --default;
+}
+
+@theme {
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 /* The territories claimed by several states, on the maps: 3:1 with the sea of the relief basemap */
@@ -27,6 +32,28 @@
 
 /* Tailwind 4 gives buttons the default cursor: https://tailwindcss.com/docs/upgrade-guide#buttons-use-the-default-cursor */
 @layer base {
+  /* Figtree has one drawing for all sizes: this opens the small texts and tightens the titles */
+  :where(body *:not(svg *)),
+  button,
+  input,
+  select,
+  optgroup,
+  textarea {
+    letter-spacing: calc(0.05rem - 0.045em);
+  }
+
+  /* A text of a map is sized in canvas units, and a code has its own font */
+  svg,
+  :is(code, pre, .font-mono),
+  :is(code, pre, .font-mono) * {
+    letter-spacing: normal;
+  }
+
+  p {
+    --text-xs--line-height: 1.5;
+    --text-sm--line-height: 1.5;
+  }
+
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
@@ -60,6 +87,11 @@
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
+}
+
+/* Same padding as the compact tabs, which have the same text */
+@utility btn-sm {
+  --btn-p: 0.625rem;
 }
 
 @utility checkbox {

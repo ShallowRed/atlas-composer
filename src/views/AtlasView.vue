@@ -114,7 +114,7 @@ const layoutSourceUrl = computed(() => layoutSource.value?.replace(/^d3-composit
       v-if="preset"
       class="card card-border bg-base-100"
     >
-      <div class="card-body gap-4">
+      <div class="card-body gap-2">
         <h2 class="card-title text-xl">
           {{ t('atlasPage.origin.title') }}
         </h2>
