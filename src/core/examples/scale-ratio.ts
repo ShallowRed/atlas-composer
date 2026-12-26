@@ -1,6 +1,6 @@
 import type { GeoStreamWrapper } from 'd3-geo'
 import type { TerritoryContours } from './composition'
-import { geoArea, geoPath } from 'd3-geo'
+import { drawnDensity } from '@/core/measures'
 
 export interface ScaleRatioEntry {
   code: string
@@ -21,10 +21,8 @@ export function computeScaleRatios(
     if (!projection) {
       continue
     }
-    const sphereArea = geoArea(feature)
-    const drawnArea = geoPath(projection).area(feature)
-    const density = drawnArea / sphereArea
-    if (sphereArea > 0 && drawnArea > 0 && Number.isFinite(density) && density > 0) {
+    const density = drawnDensity(feature, projection)
+    if (density !== null) {
       densities.set(code, density)
     }
   }

@@ -126,7 +126,7 @@ function formatCodeList(items: ReadonlyArray<{ code: string, label: string }>): 
         v-if="inspection"
         :scene="inspection.scene"
         :label="t('examples.proj.previewLabel', { preset: selectedPresetLabel })"
-        :selected-code="selectedCode"
+        :selected-codes="[selectedCode]"
         :selectable-codes="selectableCodes"
         :sample-marker="selectedTerritory?.pixel ?? null"
         @select="selectTerritory"

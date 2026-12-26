@@ -458,6 +458,53 @@
   "atlasPage": {
     "back": "Tous les atlas",
     "openInEditor": "Ouvrir dans l'éditeur",
+    "measures": {
+      "area": "Superficie",
+      "areaValue": "{value} km²",
+      "scale": "Échelle",
+      "scaleValue": "×{value}",
+      "shown": "Partie montrée",
+      "distance": "Distance",
+      "distanceValue": "{value} km",
+      "reference": "Repère",
+      "missing": "absent de la carte",
+      "onMap": "Sur cette carte",
+      "atReferenceScale": "À l'échelle du repère"
+    },
+    "comparison": {
+      "title": "Tailles et distances",
+      "inversion": "{larger} et {smaller}\u00a0: le premier territoire est {onGround} fois plus étendu que le second. Sur cette carte, le second paraît {onMap} fois plus grand.",
+      "mapLabel": "Carte centrée sur {name}, avec les distances et les directions réelles",
+      "territory": "Territoire",
+      "realDirection": "Direction réelle",
+      "drawnDirection": "Sur cette carte",
+      "compass": {
+        "n": "nord",
+        "ne": "nord-est",
+        "e": "est",
+        "se": "sud-est",
+        "s": "sud",
+        "sw": "sud-ouest",
+        "w": "ouest",
+        "nw": "nord-ouest"
+      },
+      "side": {
+        "n": "au-dessus",
+        "ne": "en haut à droite",
+        "e": "à droite",
+        "se": "en bas à droite",
+        "s": "en dessous",
+        "sw": "en bas à gauche",
+        "w": "à gauche",
+        "nw": "en haut à gauche"
+      }
+    },
+    "territories": {
+      "title": "Territoires",
+      "partial": "{share} des terres",
+      "missing": "absent",
+      "zone": "{name}, {count} territoires"
+    },
     "origin": {
       "title": "Origine",
       "layout": "Disposition",
