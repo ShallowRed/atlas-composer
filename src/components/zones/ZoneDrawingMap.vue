@@ -36,7 +36,8 @@ const MAX_ZOOM = 200
 const ZOOM_STEP = 2
 // Share of the width of the map that an arrow moves the view by
 const PAN_STEP = 0.1
-const MIN_DRAG_FEEDBACK_PX = 4
+// A shorter drag is a click: at the zoom of the whole world, one pixel can exceed the minimum size of a zone
+const DRAG_THRESHOLD_PX = 4
 const TOO_SMALL_FEEDBACK_MS = 2500
 const SPACE_IGNORED_TARGETS = 'input, textarea, select, button, summary, [contenteditable]:not([contenteditable="false"])'
 
@@ -323,10 +324,13 @@ function onPointerUp() {
       current.currentClient[0] - current.startClient[0],
       current.currentClient[1] - current.startClient[1],
     )
+    if (dragDistance < DRAG_THRESHOLD_PX) {
+      return
+    }
     if (isZoneLargeEnough(box)) {
       emit('draw', box)
     }
-    else if (dragDistance >= MIN_DRAG_FEEDBACK_PX) {
+    else {
       showTooSmallFeedback()
     }
   }
