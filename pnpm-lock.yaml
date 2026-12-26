@@ -384,6 +384,12 @@ importers:
       '@types/topojson-client':
         specifier: ^3.1.5
         version: 3.1.5
+      '@types/topojson-server':
+        specifier: ^3.0.4
+        version: 3.0.4
+      '@types/topojson-specification':
+        specifier: ^1.0.5
+        version: 1.0.5
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
@@ -393,6 +399,9 @@ importers:
       topojson-client:
         specifier: ^3.1.0
         version: 3.1.0
+      topojson-server:
+        specifier: ^3.0.1
+        version: 3.0.1
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)
