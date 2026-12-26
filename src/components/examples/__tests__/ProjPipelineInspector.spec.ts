@@ -2,6 +2,7 @@ import type { PresetPreviewSource } from '@/stores/examples'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { readAtlasContours, readCompositeSources, withEmptyFrame } from '@/__tests__/test-utils'
 import CompositePreview from '@/components/examples/CompositePreview.vue'
 import ProjPipelineInspector from '@/components/examples/ProjPipelineInspector.vue'
@@ -66,6 +67,32 @@ describe('projPipelineInspector', () => {
     await ogrTab.trigger('click')
     expect(wrapper.find('pre').text()).toContain('ogr2ogr -s_srs EPSG:4326 -ct')
     expect(wrapper.find('pre').text()).toContain('+step +proj=axisswap +order=2,1')
+  })
+})
+
+describe('compositePreview borders', () => {
+  it('draws the borders after the background of every frame, the hovered one then the selected one last', async () => {
+    const source = previewSource('france-departments-equal')
+    const scene = renderCompositePreview(source.config, source.territories, new Map(), new Map())
+    const wrapper = mount(CompositePreview, {
+      attachTo: document.body,
+      props: { scene, label: 'France preview', selectedCode: 'FR-GP', selectableCodes: new Set(scene.frames.flatMap(({ codes }) => codes)) },
+    })
+    const rects = () => wrapper.findAll('svg > g > rect.frame-bg, svg > rect.map-frame').map(rect => rect.classes().join(' '))
+    const { length } = scene.frames
+
+    expect(rects().slice(0, length)).toEqual(Array.from({ length }).fill('frame-bg'))
+    await wrapper.find('g[role="button"]').trigger('pointerenter')
+    expect(rects().slice(-3)).toEqual(['map-frame', 'map-frame is-hovered', 'map-frame is-selected'])
+
+    const [first] = wrapper.findAll<SVGGElement>('g[role="button"]')
+    first!.element.focus()
+    await nextTick()
+    expect(rects().at(-1)).toBe('map-frame is-focused')
+    first!.element.blur()
+    await nextTick()
+    expect(rects().at(-1)).toBe('map-frame is-selected')
+    wrapper.unmount()
   })
 })
 
