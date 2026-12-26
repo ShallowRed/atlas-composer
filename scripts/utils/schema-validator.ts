@@ -93,6 +93,10 @@ export async function validateCoastlinesSchema(coastlines: unknown): Promise<str
   return listSchemaErrors(await getSchemaValidator('coastlines.schema.json'), coastlines)
 }
 
+export async function validateExplanationsSchema(explanations: unknown): Promise<string[]> {
+  return listSchemaErrors(await getSchemaValidator('explanations.schema.json'), explanations)
+}
+
 export async function validateUnBordersSchema(borders: unknown): Promise<string[]> {
   return listSchemaErrors(await getSchemaValidator('un-borders.schema.json'), borders)
 }

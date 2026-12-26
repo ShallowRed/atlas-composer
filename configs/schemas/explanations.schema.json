@@ -1,0 +1,128 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AtlasExplanations",
+  "description": "Sourced statements on the status of the territories of an atlas, shown on its page",
+  "type": "object",
+  "required": [
+    "explanations"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "explanations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "text",
+          "sources"
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "territories"
+            ]
+          },
+          {
+            "required": [
+              "place"
+            ]
+          }
+        ],
+        "properties": {
+          "territories": {
+            "type": "array",
+            "description": "Codes of the territories of the atlas that the statement is about",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "place": {
+            "type": "object",
+            "required": [
+              "en",
+              "fr"
+            ],
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "fr": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "additionalProperties": false,
+            "description": "Name of a place that the atlas has no territory for"
+          },
+          "text": {
+            "type": "object",
+            "required": [
+              "en",
+              "fr"
+            ],
+            "properties": {
+              "en": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "fr": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "additionalProperties": false,
+            "description": "A claim names the state that makes it: claimed by"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "title",
+                "publisher",
+                "url",
+                "readOn"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Title of the source, in its language"
+                },
+                "publisher": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https://"
+                },
+                "readOn": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Day on which the source was read, such as 2026-12-26"
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false,
+        "description": "What the sources state on territories of the atlas or on a place"
+      },
+      "minItems": 1
+    }
+  },
+  "additionalProperties": false
+}

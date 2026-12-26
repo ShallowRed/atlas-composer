@@ -1,0 +1,121 @@
+{
+  "$schema": "../schemas/explanations.schema.json",
+  "explanations": [
+    {
+      "territories": [
+        "JP-KUR"
+      ],
+      "text": {
+        "en": "Administered by Russia, which attaches them to the region of Sakhalin, and claimed by Japan under the name Northern Territories.",
+        "fr": "Administrées par la Russie, qui les rattache à la région de Sakhaline, et revendiquées par le Japon sous le nom de Territoires du Nord."
+      },
+      "sources": [
+        {
+          "title": "Kremlin denounces Japan's sovereignty claim over disputed islands, October 12, 2021",
+          "publisher": "Al Jazeera",
+          "url": "https://www.aljazeera.com/news/2021/10/12/kremlin-denounces-japans-sovereignty-claim-over-disputed-islands",
+          "readOn": "2026-12-26"
+        },
+        {
+          "title": "Maritime Territorial Disputes in East Asia: Issues for Congress, May 14, 2014",
+          "publisher": "Congressional Research Service",
+          "url": "https://www.congress.gov/crs_external_products/R/PDF/R42930/R42930.8.pdf",
+          "readOn": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "territories": [
+        "JP-DOK"
+      ],
+      "text": {
+        "en": "Administered by South Korea, for which there is no dispute, and claimed by Japan under the name Takeshima.",
+        "fr": "Administrées par la Corée du Sud, pour qui il n'existe pas de différend, et revendiquées par le Japon sous le nom de Takeshima."
+      },
+      "sources": [
+        {
+          "title": "Maritime Territorial Disputes in East Asia: Issues for Congress, May 14, 2014",
+          "publisher": "Congressional Research Service",
+          "url": "https://www.congress.gov/crs_external_products/R/PDF/R42930/R42930.8.pdf",
+          "readOn": "2026-12-26"
+        },
+        {
+          "title": "Dokdo, Government's Basic Position",
+          "publisher": "Ministry of Foreign Affairs, Republic of Korea",
+          "url": "https://dokdo.mofa.go.kr/eng/dokdo/government_position.jsp",
+          "readOn": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "territories": [
+        "JP-SEN"
+      ],
+      "text": {
+        "en": "Administered by Japan, claimed by China under the name Diaoyu and by Taiwan under the name Diaoyutai.",
+        "fr": "Administrées par le Japon, revendiquées par la Chine sous le nom de Diaoyu et par Taïwan sous celui de Diaoyutai."
+      },
+      "sources": [
+        {
+          "title": "Maritime Territorial Disputes in East Asia: Issues for Congress, May 14, 2014",
+          "publisher": "Congressional Research Service",
+          "url": "https://www.congress.gov/crs_external_products/R/PDF/R42930/R42930.8.pdf",
+          "readOn": "2026-12-26"
+        },
+        {
+          "title": "Full Text: Diaoyu Dao, an Inherent Territory of China, September 2012",
+          "publisher": "State Council Information Office, People's Republic of China",
+          "url": "https://www.mfa.gov.cn/eng/zy/jj/diaodao_665718/pl/202406/t20240606_11378063.html",
+          "readOn": "2026-12-26"
+        },
+        {
+          "title": "Presidential Office Issues Four-point Statement on Sinking of Taiwan Sports Fishing Boat after Being Bumped by Japanese Coast Guard Vessel off the Diaoyutai Islands",
+          "publisher": "Office of the President, Republic of China (Taiwan)",
+          "url": "https://english.president.gov.tw/NEWS/2950",
+          "readOn": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "territories": [
+        "JP-OGA"
+      ],
+      "text": {
+        "en": "The former residents of Iwo Jima and Kita-Iwo Jima still cannot go back to live there.",
+        "fr": "Les anciens habitants d'Iwo Jima et de Kita-Iwo Jima ne peuvent toujours pas retourner y vivre."
+      },
+      "sources": [
+        {
+          "title": "概要 (Overview)",
+          "publisher": "Ogasawara Village",
+          "url": "https://www.vill.ogasawara.tokyo.jp/outline/",
+          "readOn": "2026-12-26"
+        }
+      ]
+    },
+    {
+      "place": {
+        "en": "Okinotorishima and Minamitorishima",
+        "fr": "Okinotorishima et Minamitorishima"
+      },
+      "text": {
+        "en": "Remote islands of the Ogasawara archipelago. The public does not go to Minamitorishima, where staff of the State work.",
+        "fr": "Îles isolées de l'archipel d'Ogasawara. Le public ne va pas à Minamitorishima, où travaille du personnel de l'État."
+      },
+      "sources": [
+        {
+          "title": "概要 (Overview)",
+          "publisher": "Ogasawara Village",
+          "url": "https://www.vill.ogasawara.tokyo.jp/outline/",
+          "readOn": "2026-12-26"
+        },
+        {
+          "title": "南鳥島 (Minamitorishima)",
+          "publisher": "Ogasawara Village",
+          "url": "https://www.vill.ogasawara.tokyo.jp/minamitori_index/",
+          "readOn": "2026-12-26"
+        }
+      ]
+    }
+  ]
+}

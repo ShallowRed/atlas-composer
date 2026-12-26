@@ -1,9 +1,10 @@
 import type { BackendConfig } from '#types'
 import { readdir, readFile } from 'node:fs/promises'
-import { join, relative, resolve } from 'node:path'
+import { basename, join, relative, resolve } from 'node:path'
 import process from 'node:process'
 import { validateConfig } from '@atlas-composer/specification'
 import { listConfigs, listPresetFiles, loadConfig, loadRegistry } from '#scripts/config/loader'
+import { listExplanationErrors } from '#scripts/utils/explanations'
 import { logger } from '#scripts/utils/logger'
 import { validateCoastlinesSchema, validateRegistrySchema, validateUnBordersSchema } from '#scripts/utils/schema-validator'
 
@@ -202,6 +203,18 @@ async function validateUnBorders(): Promise<string[]> {
   return validateUnBordersSchema(JSON.parse(await readFile(resolve(process.cwd(), 'configs/un-borders.json'), 'utf-8')))
 }
 
+async function validateExplanations(): Promise<string[]> {
+  const directory = resolve(process.cwd(), 'configs/explanations')
+  const errors = await Promise.all((await readdir(directory)).map(async (name) => {
+    const config = await loadBackendConfig(basename(name, '.json'))
+    return config
+      ? listExplanationErrors(JSON.parse(await readFile(resolve(directory, name), 'utf-8')), extractBackendCodes(config))
+          .then(messages => messages.map(message => `${name}: ${message}`))
+      : [`${name}: no atlas has this name`]
+  }))
+  return errors.flat()
+}
+
 async function validateAtlas(atlas: string): Promise<ValidationSummary> {
   logger.section(`Validating: ${atlas}`)
 
@@ -368,6 +381,16 @@ async function main(): Promise<void> {
     }
     logger.newline()
 
+    logger.section('Validating: configs/explanations')
+    const explanationErrors = await validateExplanations()
+    explanationErrors.forEach((msg) => {
+      logger.error(msg)
+    })
+    if (explanationErrors.length === 0) {
+      logger.success('The explanations match configs/schemas/explanations.schema.json, and each has territories of its atlas and a source')
+    }
+    logger.newline()
+
     logger.section('Summary')
     const successful = results.filter(r => r.success)
     const failed = results.filter(r => !r.success)
@@ -394,6 +417,10 @@ async function main(): Promise<void> {
     }
     if (coastlineErrors.length > 0) {
       logger.error(`configs/coastlines.json with ${coastlineErrors.length} errors`)
+      process.exitCode = 1
+    }
+    if (explanationErrors.length > 0) {
+      logger.error(`configs/explanations with ${explanationErrors.length} errors`)
       process.exitCode = 1
     }
     if (unBorderErrors.length > 0) {

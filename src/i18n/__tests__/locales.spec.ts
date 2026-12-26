@@ -47,7 +47,8 @@ describe('locales', () => {
   })
 
   it('put a no-break space before the double punctuation of French and inside its quotation marks', () => {
-    const texts = [...frenchTexts(fr, true), ...frenchTexts(atlasRegistry, false)]
+    const explanations = readdirSync('configs/explanations').map(file => JSON.parse(readFileSync(join('configs/explanations', file), 'utf8')) as unknown)
+    const texts = [...frenchTexts(fr, true), ...[atlasRegistry, ...explanations].flatMap(file => frenchTexts(file, false))]
 
     // A letter, a digit or a bracket glued to the mark misses its space too, except in an address or a time
     expect(texts.filter(text => / [:;!?»]|[\p{L}\d)}][;!?»]|[\p{L}\d)}]:(?!\/\/|\d)|«[^\u00A0]/u.test(text))).toEqual([])

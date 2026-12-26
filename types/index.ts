@@ -15,6 +15,9 @@ export type {
   JSONTerritoryConfig,
 } from './atlas-config.js'
 
+// Sourced statements on the territories of an atlas, generated from configs/schemas/explanations.schema.json
+export type { AtlasExplanations } from './atlas-explanations.js'
+
 // Atlas registry, generated from configs/schemas/atlas-registry.schema.json
 export type {
   AtlasRegistry,
