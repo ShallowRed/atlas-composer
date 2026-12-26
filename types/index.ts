@@ -1,5 +1,5 @@
 /**
- * Shared Types for Atlas composer
+ * Shared Types for Atlas Composer
  * Domain-agnostic types used by both backend (scripts/) and frontend (src/)
  *
  * IMPORTANT: This directory should NOT re-export from src/ or scripts/
