@@ -139,14 +139,17 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
     ;({ svg } = await cartographer.render(renderOptions))
 
     entries = cartographer.customComposite!.getAllSubProjectionData().map(({ territoryCode, projection }) => ({ code: territoryCode, projection }))
-    const zone = entries.find(({ code }) => isZoneCode(code))
-    const inZone = zone ? cartographer.geoData.territoryCodes().filter(code => !fileOrder.includes(code)).map(code => ({ code, projection: zone.projection })) : []
-    const weights = new Map([...entries, ...inZone].flatMap(({ code, projection }) => {
+    const weights = new Map(entries.flatMap(({ code, projection }) => {
       const centroid = cartographer.geoData.centroid(code)
       return centroid ? [[code, minWeightAt(projection, centroid)] as const] : []
     }))
+    // A territory without entry keeps the detail that the most enlarged zone asks for
+    const zones = entries.filter(({ code }) => isZoneCode(code))
+    const inZones = zones.length > 0 ? cartographer.geoData.territoryCodes().filter(code => !fileOrder.includes(code)) : []
+    inZones.forEach(code => weights.set(code, Math.min(...zones.map(({ projection }) => minWeightAt(projection, cartographer.geoData.centroid(code)!)))))
     const simplified = cartographer.geoData.simplified(weights)
-    geometries = new Map([...weights.keys()].map(code => [code, simplified.feature(code)!]))
+    // A territory smaller than the simplification keeps, such as the reef of Ceva-i-Ra on the map of the Pacific, is drawn as the source gives it
+    geometries = new Map([...weights.keys()].map(code => [code, simplified.feature(code) ?? cartographer.geoData.getTerritoriesData([code]).features[0]!]))
   })
 
   afterAll(() => {
@@ -339,7 +342,8 @@ function framedEntriesOf(cartographer: StoreCartographer) {
     .map(({ territoryCode, projection }) => ({ code: territoryCode, projection }))
 }
 
-describe.each(readPresetFiles().filter(preset => preset.type === 'composite-custom'))('drawing of the neighbor countries of the custom composite of $id', ({ id, atlasId }) => {
+describe.each(readPresetFiles().filter(preset => preset.type === 'composite-custom'))('drawing of the neighbor countries of the custom composite of $id', ({ id, atlasId, json }) => {
+  const entryCodes = (JSON.parse(json) as { territories: { code: string }[] }).territories.map(({ code }) => code)
   let cartographer: StoreCartographer
   let neighbors: GeoJSON.Feature[]
   const render = async () => (await cartographer.render(neighborsRenderOptions)).svg
@@ -358,7 +362,9 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
 
   it('draws the neighbors of each framed entry through its sub-projection, in a group under the entries that the pointer ignores', async () => {
     const svg = await render()
-    const territories = readAtlasContours(atlasId, '10m').features.filter(({ properties }) => framedEntries().some(({ code }) => code === properties?.code))
+    const framed = framedEntries().map(({ code }) => String(code))
+    const drawnInZones = framed.some(isZoneCode)
+    const territories = readAtlasContours(atlasId, '10m').features.filter(({ properties }) => framed.includes(properties.code) || (drawnInZones && !entryCodes.includes(properties.code)))
     const around = withoutIslands(neighbors, islandsOfNeighbors(neighbors, territories))
     const layer = svg.querySelector(':scope > g.world-layer')!
     const children = [...svg.children]

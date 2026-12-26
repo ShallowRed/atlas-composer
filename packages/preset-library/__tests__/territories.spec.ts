@@ -48,6 +48,7 @@ const LEFT_OUT_AT_10M: Record<string, Record<string, number>> = {
   'malaysia': {},
   'new-zealand': { 'NZ-CIT': 1, 'NZ-MAIN': 2 },
   'norway': { 'NO-MAIN': 1 },
+  'pacific': { 'FR-NC': 1, 'FR-PF': 1, 'US-AS': 2, 'US-MP': 3 },
   'portugal': { 'PT-30': 2 },
   'south-africa': {},
   'south-west-indian-ocean': { MU: 2, SC: 8 },
@@ -60,6 +61,7 @@ const DRAWN_AT_10M_ONLY: Record<string, string[]> = {
   'brazil': ['BR-FN', 'BR-SPP', 'BR-TMV'],
   'equatorial-guinea': ['GQ-AN'],
   'japan': ['JP-SEN', 'JP-DOK'],
+  'pacific': ['TV', 'US-AS-M'],
 }
 
 // The territories that Natural Earth leaves out at 110m, with the copy FR-PF-2 of FR-PF
@@ -79,6 +81,7 @@ const NOT_DRAWN_AT_110M: Record<string, string[]> = {
   'malaysia': [],
   'new-zealand': ['NZ-CIT', 'NZ-SUB', 'TK'],
   'norway': ['NO-22'],
+  'pacific': ['FJ-R', 'FJ-CR', 'PW', 'FM', 'US-GU', 'US-MP', 'MH', 'NR', 'KI-G', 'KI-BA', 'KI-P', 'KI-LN', 'KI-LS', 'TV', 'TK', 'FR-WF', 'WS', 'US-AS', 'US-AS-M', 'TO', 'NU', 'CK', 'FR-PF', 'PN'],
   'portugal': ['PT-30', 'PT-20'],
   'south-africa': ['ZA-PE'],
   'south-west-indian-ocean': ['KM', 'FR-YT', 'MU', 'FR-RE', 'SC'],
