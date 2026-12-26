@@ -1,21 +1,5 @@
-// The composite-custom keys are produced on commit afe1525, except the usa/composite-custom key, produced on the commit
-// "fix(registry): declare every preset of configs/presets once", the points of FR-RE in the france/composite-custom key,
-// produced on the commit "fix(atlases): widen the bounds of Réunion to cover the whole island", the points of FR-MET,
-// FR-GP, FR-MQ, FR-GF, FR-WF and FR-NC in this key, produced on the commit
-// "fix(presets): show wallis and cover the coasts of france", the points of FR-MF and FR-BL in this key, produced on the
-// commit "feat(presets): show saint-martin in the default map of france", the composite-custom keys of Portugal and
-// Spain, produced on the commit "fix(presets): place the conics of the composite presets on an upright globe", and the
-// composite-custom keys of each atlas added since, produced on the commit "feat(atlases): add the <atlas> atlas", and the
-// europe/composite-custom key, produced on the commit
-// "feat(presets): fit the frame of the europe presets", and, outside France, the points of the
-// territories that the commit "fix(atlases): cover every coast and center the prince edward islands" changes, produced on
-// that commit, the points of the territories that the commit
-// "feat(geodata): give the island territories the coast of the usgs" changes, produced on that commit, and those of FJ-CR
-// and BR-SPP, produced on the commit "feat(presets): enlarge ceva-i-ra and saint peter and saint paul",
-// and the japan/composite-custom key, produced on the commit "feat(presets): open japan on its inhabited islands",
-// and the points of XK, produced on the commit "feat(atlases): add kosovo to the atlas of europe",
-// and those of CY-N, produced on the commit "feat(atlases): draw the areas without a country code";
-// regenerate a key only on the commit that produced it.
+// The fixture holds the drawing of the default layout of each atlas. Regenerate the points that a change moves on purpose, and
+// restore the others: see "Tests and references" in docs/development.md
 import type { Point } from '@/__tests__/composite-utils'
 import type { AtlasId } from '@/types/branded'
 import { readFileSync, writeFileSync } from 'node:fs'

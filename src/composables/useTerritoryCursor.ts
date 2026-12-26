@@ -23,7 +23,7 @@ interface TerritoryCursorOptions {
 }
 
 // Minimum pointer travel in screen pixels before committing a drag, so clicking to select never nudges a territory
-const DRAG_THRESHOLD_PX = 4
+export const DRAG_THRESHOLD_PX = 4
 // Duration the position badge remains visible after a keyboard arrow nudge
 const NUDGE_LABEL_DURATION = 1200
 

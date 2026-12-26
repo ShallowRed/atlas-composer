@@ -18,7 +18,7 @@ const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
     <div class="border-b-(length:--border) border-base-300 bg-base-100">
       <nav class="navbar px-1 sm:px-2">
         <div class="min-w-0 flex-1">
-          <div class="flex flex-col items-start justify-center px-1.5 py-1.5 whitespace-nowrap sm:px-2">
+          <div class="flex flex-col items-start justify-center px-1.5 py-1.5 sm:px-2 sm:whitespace-nowrap">
             <span class="flex items-center gap-1.5 text-base font-bold leading-tight sm:gap-2 sm:text-lg">
               <i
                 class="ri-map-2-fill"

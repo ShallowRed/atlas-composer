@@ -121,7 +121,7 @@ describe.each(readCompositeSources())('$id, composite', ({ atlasId, json, config
 })
 
 // A composition with traced zones exports a file that the loader reads, and that routes, inverts and clips each point as the application does
-describe('france with two traced zones, composite', () => {
+describe('france with two traced zones and an inset, composite', () => {
   const failures: string[] = []
   let exported: CompositeProjectionConfig
 
@@ -129,6 +129,8 @@ describe('france with two traced zones, composite', () => {
     await openCompositeWithContours('france' as AtlasId)
     useCompositionStore().addZone([[5, 43.5], [16, 48.5]])
     useCompositionStore().addZone([[-62, 14.3], [-60.8, 16.6]])
+    // Its cell widens the canvas
+    useCompositionStore().addZone([[1.45, 48.12], [3.56, 49.24]])
     const application = buildApplicationComposite('france' as AtlasId)
     exported = JSON.parse(JSON.stringify(application.exportToJSON())) as CompositeProjectionConfig
     const reference = loadCompositeWithLoader(exported)
@@ -140,9 +142,11 @@ describe('france with two traced zones, composite', () => {
   it('exports a valid file with each zone, its name and its box, the zones first', () => {
     expect(validateConfig(exported)).toMatchObject({ valid: true, errors: [] })
     expect(exported.metadata.atlasId).toBe('france')
-    expect(exported.territories.slice(0, 2)).toMatchObject([
+    expect(exported.canvasDimensions.width).toBeGreaterThan(960)
+    expect(exported.territories.slice(0, 3)).toMatchObject([
       { code: 'ZZ-1', name: { en: 'Zone 1', fr: 'Zone 1' }, bounds: [[5, 43.5], [16, 48.5]] },
       { code: 'ZZ-2', name: { en: 'Zone 2', fr: 'Zone 2' }, bounds: [[-62, 14.3], [-60.8, 16.6]] },
+      { code: 'ZZ-3', name: { en: 'Zone 3', fr: 'Zone 3' }, bounds: [[1.45, 48.12], [3.56, 49.24]] },
     ])
   })
 

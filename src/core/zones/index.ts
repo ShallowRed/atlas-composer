@@ -116,15 +116,53 @@ export function zonePrecedes(zone: ZoneBoxes, other: ZoneBoxes): boolean {
   return !(zone.bounds && other.traced && containsBox(zone.bounds, other.traced))
 }
 
-// A frame drawn later covers the previous ones: the zones of the whole world come first, then the other zones, each after the zones that contain it, then the territories.
+type BoundedEntry = Pick<CompositionEntry, 'code' | 'bounds'>
+
+// A zone enlarges a part of the map of an entry whose bounds contain it, a territory or a larger zone
+export function isInsetOf(zone: BoundedEntry, host: BoundedEntry): boolean {
+  return isZoneCode(zone.code) && zone.bounds !== undefined && host.bounds !== undefined
+    && containsBox(host.bounds, zone.bounds) && !containsBox(zone.bounds, host.bounds)
+}
+
+// The part of a traced box that an inset can enlarge on a map: inside the bounds of the map and rounded inward to the hundredth of a degree,
+// so that these bounds contain it. Null when it is under the size of a zone, or when it covers the whole map
+export function clipToBounds([[west, south], [east, north]]: GeoBounds, bounds: GeoBounds): GeoBounds | null {
+  const inward = (round: (value: number) => number, value: number) => round(Number((value * 100).toFixed(4))) / 100
+  const boxes = boxRects(bounds).flatMap(([[outerWest, outerSouth], [outerEast, outerNorth]]): GeoBounds[] => {
+    const box: GeoBounds = [
+      [inward(Math.ceil, Math.max(west, outerWest)), inward(Math.ceil, Math.max(south, outerSouth))],
+      [inward(Math.floor, Math.min(east, outerEast)), inward(Math.floor, Math.min(north, outerNorth))],
+    ]
+    return isZoneLargeEnough(box) && !containsBox(box, bounds) ? [box] : []
+  })
+  return boxes[0] ?? null
+}
+
+function overlapsBox(a: GeoBounds, b: GeoBounds): boolean {
+  return boxRects(a).some(([[west, south], [east, north]]) =>
+    boxRects(b).some(([[otherWest, otherSouth], [otherEast, otherNorth]]) =>
+      west < otherEast && otherWest < east && south < otherNorth && otherSouth < north))
+}
+
+// The insets that can show a part of a territory: an inset traced on the map of a territory also shows its neighbors
+export function insetsShowing<T extends BoundedEntry>(territoryBounds: GeoBounds | undefined, entries: readonly T[]): T[] {
+  return territoryBounds === undefined
+    ? []
+    : entries.filter(zone => entries.some(host => isInsetOf(zone, host)) && overlapsBox(zone.bounds!, territoryBounds))
+}
+
+// A frame drawn later covers the previous ones: the zones of the whole world come first, then the other zones, each after the zones that contain it, then the territories, then the insets of a territory.
 // The order of the entries, which decides where a place goes, puts a zone before the zones that contain it
-export function drawingOrder<T>(items: readonly T[], entryOf: (item: T) => Pick<CompositionEntry, 'code' | 'bounds'>): T[] {
-  const isZone = (item: T) => isZoneCode(entryOf(item).code)
-  const isWorldZone = (item: T) => isZone(item) && coversWorld(entryOf(item).bounds)
+export function drawingOrder<T>(items: readonly T[], entryOf: (item: T) => BoundedEntry): T[] {
+  const zones = items.filter(item => isZoneCode(entryOf(item).code))
+  const territories = items.filter(item => !zones.includes(item))
+  const worldZones = zones.filter(zone => coversWorld(entryOf(zone).bounds))
+  const insets = zones.filter(zone => territories.some(territory => isInsetOf(entryOf(zone), entryOf(territory))))
   return [
-    ...items.filter(isWorldZone),
-    ...items.filter(item => isZone(item) && !isWorldZone(item)).reverse(),
-    ...items.filter(item => !isZone(item)),
+    ...worldZones,
+    ...zones.filter(zone => !worldZones.includes(zone) && !insets.includes(zone)).reverse(),
+    ...territories,
+    ...insets.reverse(),
   ]
 }
 

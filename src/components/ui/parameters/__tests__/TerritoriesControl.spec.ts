@@ -3,9 +3,12 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { openCompositeWithContours, openFreeWorldWithCartographer, startApplication } from '@/__tests__/composite-utils'
+import { withSetup } from '@/__tests__/test-utils'
+import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import { parallelsForBand } from '@/core/parameters'
 import { WORLD_BOX } from '@/core/zones'
 import i18n from '@/i18n'
+import { useAppStore } from '@/stores/app'
 import { useCompositionStore } from '@/stores/composition'
 import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useParameterStore } from '@/stores/parameters'
@@ -243,6 +246,43 @@ describe('territoriesControl', () => {
     await nextTick()
     expect(uiStore.hoveredTerritoryCode).toBeNull()
 
+    wrapper.unmount()
+  })
+
+  it('starts and stops the tracing of an inset, and selects the name of the traced zone', async () => {
+    i18n.global.locale.value = 'en'
+    await openCompositeWithContours(FRANCE)
+    useAppStore().state = 'ready'
+    const wrapper = mount(TerritoriesControl, { global: { plugins: [i18n] }, attachTo: document.body })
+    const uiStore = useUIStore()
+    const button = () => wrapper.findAll('button').find(candidate => candidate.text() === 'Add a zoomed inset')!
+
+    await button().trigger('click')
+    expect(uiStore.isTracingInset).toBe(true)
+    expect(button().attributes('aria-pressed')).toBe('true')
+    await button().trigger('click')
+    expect(uiStore.isTracingInset).toBe(false)
+
+    const code = useCompositionStore().addZone([[1.45, 48.12], [3.56, 49.24]])
+    uiStore.namedZoneCode = code
+    withSetup(useSelectedTerritory).selectTerritory(code)
+    await nextTick()
+    const input = document.activeElement as HTMLInputElement
+    expect(input.value.slice(input.selectionStart!, input.selectionEnd!)).toBe('Zone 1')
+    expect(uiStore.namedZoneCode).toBeNull()
+
+    uiStore.startTracingInset()
+    wrapper.unmount()
+    expect(uiStore.isTracingInset).toBe(false)
+  })
+
+  it('offers no inset in the free world', async () => {
+    i18n.global.locale.value = 'en'
+    await openFreeWorldWithCartographer()
+    useCompositionStore().addZone([[1.45, 48.12], [3.56, 49.24]])
+    const wrapper = mount(TerritoriesControl, { global: { plugins: [i18n] }, attachTo: document.body })
+
+    expect(wrapper.text()).not.toContain('Add a zoomed inset')
     wrapper.unmount()
   })
 })

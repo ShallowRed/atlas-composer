@@ -138,7 +138,7 @@ function leave() {
       <svg
         v-if="demo"
         :viewBox="`0 0 ${demo.width} ${demo.height}`"
-        class="page-map"
+        class="page-map overflow-visible"
         role="img"
         :aria-label="t('examples.composition.title')"
         @mousemove="track"
@@ -147,7 +147,7 @@ function leave() {
         <path
           v-if="layers.frames"
           :d="demo.framesPath"
-          class="frame"
+          class="map-frame"
           :opacity="progress"
         />
         <path
@@ -201,13 +201,6 @@ function leave() {
 </template>
 
 <style scoped>
-.frame {
-  fill: none;
-  stroke: color-mix(in oklch, var(--color-base-content) 25%, var(--color-base-100));
-  stroke-dasharray: 3 3;
-  vector-effect: non-scaling-stroke;
-}
-
 .antimeridian {
   fill: none;
   pointer-events: none;

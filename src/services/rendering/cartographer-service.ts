@@ -8,7 +8,7 @@ import type { ProjectionParameterProvider } from '@/types/projection-parameters'
 import type { ActiveTerritoryProvider, EntryProvider } from '@/types/territory'
 import { boxedGeometry, frameBox, geometryInFrame } from '@/core/frames'
 import { islandsOfNeighbors, minWeightAt, withoutIslands } from '@/core/geometry'
-import { coversWorld, isZoneCode, zoneBox } from '@/core/zones'
+import { coversWorld, insetsShowing, isZoneCode, zoneBox } from '@/core/zones'
 import { GeoDataService } from '@/services/data/geo-data-service'
 import { CompositeProjection } from '@/services/projection/composite-projection'
 import { D3MapRenderer } from '@/services/rendering/d3-map-renderer'
@@ -250,10 +250,11 @@ export class Cartographer {
       }
     })
 
-    // Each territory keeps the simplification at the scale of its own entry, or of the zones without one, in the frames of the other entries too
+    // Each territory keeps the simplification at the scale of its own entry and of the insets that show it, or of the zones without entry, in the frames of the other entries too
+    const placed = subProjections.map(({ territoryCode, bounds, projection }) => ({ code: territoryCode, bounds, projection }))
     const { territories, mesh, source } = this.simplify(rawData, (feature) => {
       const own = customComposite.getSubProjectionData(feature.properties?.code)
-      return (own ? [own] : zones).map(({ projection }) => projection)
+      return (own ? [own, ...insetsShowing(own.bounds, placed)] : zones).map(({ projection }) => projection)
     })
     const territoryCodes = territories.features.map(feature => feature.properties?.code as string | undefined)
     const codes = JSON.stringify(territoryCodes)

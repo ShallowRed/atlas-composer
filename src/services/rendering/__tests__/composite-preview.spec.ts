@@ -55,6 +55,17 @@ describe('renderCompositePreview', () => {
     expect(zoneFrame?.labelAnchor).toBe('end')
   })
 
+  it.each(['portugal-adjusted', 'ecuador-equal', 'usa-adjusted'])('draws nothing outside the canvas of %s, whose frames exceed it', (presetId) => {
+    const config = presetConfig(presetId)
+    const { width, height } = config.canvasDimensions
+    const scene = renderCompositePreview(config, readAtlasContours(presetId.split('-')[0]!), new Map(), new Map())
+    const points = scene.frames.flatMap(({ graticulePath, contoursPath }) => [...`${graticulePath}${contoursPath}`.matchAll(/[ML](-?[\d.]+),(-?[\d.]+)/g)])
+      .map(([, x, y]) => [Number(x), Number(y)] as const)
+
+    expect(points.length).toBeGreaterThan(0)
+    expect(points.filter(([x, y]) => x < 0 || y < 0 || x > width || y > height)).toEqual([])
+  })
+
   it('draws the territories claimed by several states apart from the others', () => {
     const scene = renderCompositePreview(presetConfig('japan-claimed-adjusted'), readAtlasContours('japan', '10m'), new Map(), new Map())
     const drawn = Object.fromEntries(scene.frames.map(({ codes, contoursPath, claimedPath }) => [codes.join(' '), [contoursPath !== '', claimedPath !== '']]))

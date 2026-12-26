@@ -1,7 +1,7 @@
 import type { GeoBounds } from '@atlas-composer/specification'
 import { geoArea, geoContains } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
-import { boxOutline, boxPolygon, boxRects, drawingOrder, formatGeoBounds, isZoneCode, isZoneLargeEnough, nextZoneCode, normalizeBox, proposedZone, WORLD_BOX, zoneCode, zonePrecedes } from '@/core/zones'
+import { boxOutline, boxPolygon, boxRects, clipToBounds, drawingOrder, formatGeoBounds, insetsShowing, isInsetOf, isZoneCode, isZoneLargeEnough, nextZoneCode, normalizeBox, proposedZone, WORLD_BOX, zoneCode, zonePrecedes } from '@/core/zones'
 import { createTerritoryCode } from '@/types/branded'
 
 const ALPS: GeoBounds = [[5, 43.5], [16, 48.5]]
@@ -97,17 +97,83 @@ describe('zonePrecedes', () => {
   })
 })
 
+describe('insets', () => {
+  const FRANCE = { code: createTerritoryCode('FR-MET'), bounds: [[-6.5, 41], [10, 51.1]] as GeoBounds }
+  const PARIS_REGION = { code: zoneCode(1), bounds: [[1.45, 48.12], [3.56, 49.24]] as GeoBounds }
+
+  it('takes a zone as an inset of each entry whose larger bounds contain it', () => {
+    const northernFrance = { code: zoneCode(2), bounds: [[-2, 47], [8, 51]] as GeoBounds }
+
+    expect(isInsetOf(PARIS_REGION, FRANCE)).toBe(true)
+    expect(isInsetOf(PARIS_REGION, northernFrance)).toBe(true)
+    expect(isInsetOf(northernFrance, PARIS_REGION)).toBe(false)
+    expect(isInsetOf({ code: zoneCode(3), bounds: ALPS }, FRANCE)).toBe(false)
+    expect(isInsetOf({ code: zoneCode(3), bounds: FRANCE.bounds }, FRANCE)).toBe(false)
+    expect(isInsetOf({ code: zoneCode(3) }, FRANCE)).toBe(false)
+  })
+
+  it('takes no territory as an inset', () => {
+    expect(isInsetOf({ code: createTerritoryCode('MC'), bounds: [[7.4, 43.7], [7.5, 43.8]] }, FRANCE)).toBe(false)
+  })
+
+  it('gives the insets that show a part of a territory, also those of a neighbor', () => {
+    const japan = { code: createTerritoryCode('JP-MAIN'), bounds: [[128.5, 30.2], [142.1, 41.6]] as GeoBounds }
+    const hokkaido = { code: createTerritoryCode('JP-01'), bounds: [[139.3, 41.4], [145.9, 45.6]] as GeoBounds }
+    const strait = { code: zoneCode(1), bounds: [[139.5, 40.4], [141.6, 41.6]] as GeoBounds }
+    const apart = { code: zoneCode(2), bounds: [[0, 0], [150, 60]] as GeoBounds }
+    const entries = [strait, apart, japan, hokkaido]
+
+    expect(insetsShowing(japan.bounds, entries)).toEqual([strait])
+    expect(insetsShowing(hokkaido.bounds, entries)).toEqual([strait])
+    expect(insetsShowing(FRANCE.bounds, entries)).toEqual([])
+    expect(insetsShowing(undefined, entries)).toEqual([])
+  })
+})
+
+describe('clipToBounds', () => {
+  const BOUNDS: GeoBounds = [[-6.514, 41.006], [10.337, 51.1]]
+
+  it('keeps the part of a box inside the bounds of a map, rounded inward', () => {
+    const clipped = clipToBounds([[-9, 47.123], [2.349, 60]], BOUNDS)!
+
+    expect(clipped).toEqual([[-6.51, 47.13], [2.34, 51.1]])
+    expect(isInsetOf({ code: zoneCode(1), bounds: clipped }, { code: createTerritoryCode('FR-MET'), bounds: BOUNDS })).toBe(true)
+  })
+
+  it('keeps the part on the side of the box of bounds across the antimeridian', () => {
+    expect(clipToBounds([[-180, -18], [-179, -16]], [[177, -21], [-178, -12]])).toEqual([[-180, -18], [-179, -16]])
+  })
+
+  it('gives nothing for the whole map, a box apart or a zone too small', () => {
+    expect(clipToBounds(WORLD_BOX, ALPS)).toBeNull()
+    expect(clipToBounds([[20, 45], [22, 47]], ALPS)).toBeNull()
+    expect(clipToBounds([[15.9, 45], [22, 47]], ALPS)).toBeNull()
+  })
+})
+
 describe('drawingOrder', () => {
   it('draws the zones of the whole world, then the other zones from the last entry, then the territories in their order', () => {
     const entries = [
       { code: zoneCode(1), bounds: ALPS },
       { code: zoneCode(2), bounds: [[0, 40], [20, 50]] as GeoBounds },
       { code: zoneCode(3), bounds: WORLD_BOX },
-      { code: createTerritoryCode('FR-MET'), bounds: WORLD_BOX },
+      { code: createTerritoryCode('FR-MET'), bounds: [[-6.5, 41], [10, 51.1]] as GeoBounds },
       { code: createTerritoryCode('FR-GP') },
     ]
 
     expect(drawingOrder(entries, entry => entry).map(({ code }) => code)).toEqual(['ZZ-3', 'ZZ-2', 'ZZ-1', 'FR-MET', 'FR-GP'])
+  })
+
+  it('draws the zones traced on a territory last, each after the zones that contain it', () => {
+    const entries = [
+      { code: zoneCode(3), bounds: [[2.2, 48.8], [2.5, 49]] as GeoBounds },
+      { code: zoneCode(1), bounds: [[1.45, 48.12], [3.56, 49.24]] as GeoBounds },
+      { code: zoneCode(2), bounds: ALPS },
+      { code: createTerritoryCode('FR-MET'), bounds: [[-6.5, 41], [10, 51.1]] as GeoBounds },
+      { code: createTerritoryCode('FR-GP') },
+    ]
+
+    expect(drawingOrder(entries, entry => entry).map(({ code }) => code)).toEqual(['ZZ-2', 'FR-MET', 'FR-GP', 'ZZ-1', 'ZZ-3'])
   })
 })
 

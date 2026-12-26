@@ -243,7 +243,7 @@ export class CompositeProjection {
 
   // In the order of the drawing
   getAllSubProjectionData(): Array<{
-    territoryCode: string
+    territoryCode: TerritoryCode
     projection: GeoProjection
     bounds?: [[number, number], [number, number]]
     scale: number

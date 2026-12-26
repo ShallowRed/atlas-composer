@@ -1,10 +1,11 @@
-import type { CompositeProjectionConfig } from '@atlas-composer/specification'
+import type { CanvasDimensions, CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { TerritoryCode } from '@/types/branded'
 import type { CompositionEntry } from '@/types/territory'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { readPresetFiles } from '@/__tests__/test-utils'
-import { compositionStateFromConfig, emptyCompositionState, entryName, exportedFile, insertInCatalogueOrder } from '../composition-state'
+import { frameRect } from '@/core/positioning/fit'
+import { compositionStateFromConfig, emptyCompositionState, entryName, exportedFile, insertInCatalogueOrder, widenCanvas } from '../composition-state'
 import { extractTerritoryParameters } from '../converter'
 
 const compositePresets = readPresetFiles()
@@ -39,6 +40,25 @@ describe('compositionStateFromConfig', () => {
     const [read] = compositionStateFromConfig({ ...config, territories: [withoutBounds, ...rest] }).entries
 
     expect(read).toEqual({ code: first!.code, name: first!.name })
+  })
+})
+
+describe('widenCanvas', () => {
+  it.each(compositePresets)('keeps each frame of $id and of its reference at the same place of the canvas', ({ config }) => {
+    const { reference, canvas, ...state } = compositionStateFromConfig(config)
+    const widened = widenCanvas({ ...state, canvas: canvas!, reference }, 250)
+    const rects = (parameters: typeof state.territoryParameters, dimensions: CanvasDimensions) => Object.values(parameters).map(territory => Object.values(frameRect(territory, dimensions) ?? {}).map(side => Number(side.toFixed(6))))
+
+    expect(widened.canvas!.dimensions).toEqual({ width: canvas!.dimensions.width + 250, height: canvas!.dimensions.height })
+    expect(rects(widened.territoryParameters, widened.canvas!.dimensions)).toEqual(rects(state.territoryParameters, canvas!.dimensions))
+    expect(rects(widened.reference!.territoryParameters, widened.reference!.canvas.dimensions)).toEqual(rects(reference!.territoryParameters, reference!.canvas.dimensions))
+  })
+
+  it('moves a territory without offset, which the center of the canvas places', () => {
+    const code = 'FR-GP' as TerritoryCode
+    const canvas = { referenceScale: 2700, dimensions: { width: 960, height: 500 } }
+
+    expect(widenCanvas({ territoryParameters: { [code]: {} }, activeTerritories: [], entries: [], canvas }, 250).territoryParameters[code]).toEqual({ translateOffset: [-125, 0] })
   })
 })
 
