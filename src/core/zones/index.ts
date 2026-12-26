@@ -116,15 +116,39 @@ export function zonePrecedes(zone: ZoneBoxes, other: ZoneBoxes): boolean {
   return !(zone.bounds && other.traced && containsBox(zone.bounds, other.traced))
 }
 
-// A frame drawn later covers the previous ones: the zones of the whole world come first, then the other zones, each after the zones that contain it, then the territories.
+type BoundedEntry = Pick<CompositionEntry, 'code' | 'bounds'>
+
+// A zone enlarges a part of the map of an entry whose bounds contain it, a territory or a larger zone
+export function isInsetOf(zone: BoundedEntry, host: BoundedEntry): boolean {
+  return isZoneCode(zone.code) && zone.bounds !== undefined && host.bounds !== undefined
+    && containsBox(host.bounds, zone.bounds) && !containsBox(zone.bounds, host.bounds)
+}
+
+function overlapsBox(a: GeoBounds, b: GeoBounds): boolean {
+  return boxRects(a).some(([[west, south], [east, north]]) =>
+    boxRects(b).some(([[otherWest, otherSouth], [otherEast, otherNorth]]) =>
+      west < otherEast && otherWest < east && south < otherNorth && otherSouth < north))
+}
+
+// The insets that can show a part of a territory: an inset traced on the map of a territory also shows its neighbors
+export function insetsShowing<T extends BoundedEntry>(territoryBounds: GeoBounds | undefined, entries: readonly T[]): T[] {
+  return territoryBounds === undefined
+    ? []
+    : entries.filter(zone => entries.some(host => isInsetOf(zone, host)) && overlapsBox(zone.bounds!, territoryBounds))
+}
+
+// A frame drawn later covers the previous ones: the zones of the whole world come first, then the other zones, each after the zones that contain it, then the territories, then the insets of a territory.
 // The order of the entries, which decides where a place goes, puts a zone before the zones that contain it
-export function drawingOrder<T>(items: readonly T[], entryOf: (item: T) => Pick<CompositionEntry, 'code' | 'bounds'>): T[] {
-  const isZone = (item: T) => isZoneCode(entryOf(item).code)
-  const isWorldZone = (item: T) => isZone(item) && coversWorld(entryOf(item).bounds)
+export function drawingOrder<T>(items: readonly T[], entryOf: (item: T) => BoundedEntry): T[] {
+  const zones = items.filter(item => isZoneCode(entryOf(item).code))
+  const territories = items.filter(item => !zones.includes(item))
+  const worldZones = zones.filter(zone => coversWorld(entryOf(zone).bounds))
+  const insets = zones.filter(zone => territories.some(territory => isInsetOf(entryOf(zone), entryOf(territory))))
   return [
-    ...items.filter(isWorldZone),
-    ...items.filter(item => isZone(item) && !isWorldZone(item)).reverse(),
-    ...items.filter(item => !isZone(item)),
+    ...worldZones,
+    ...zones.filter(zone => !worldZones.includes(zone) && !insets.includes(zone)).reverse(),
+    ...territories,
+    ...insets.reverse(),
   ]
 }
 

@@ -63,7 +63,9 @@ Center-placed cylindrical projections go through `placeCylindrical` in `@atlas-c
 
 A composition is an ordered list of atlas territories and traced zones. In an exported file, entry order determines which territory matches a coordinate first: nested zones precede containing zones, and the free world's main map follows its insets so insets take priority over whole-world bounds.
 
-In `@atlas-composer/projection-loader`, `invert` picks the last frame covering a pixel. The editor paints frames from back to front (main world map first, then containing zones before inner zones, then territories) so smaller insets stay on top.
+In `@atlas-composer/projection-loader`, `invert` picks the last frame covering a pixel. The editor paints frames from back to front: main world map first, then containing zones before inner zones, then territories, then the zones traced on a territory, so that an inset stays above the map that it enlarges.
+
+`isInsetOf` in `src/core/zones/index.ts` tells which maps a zone enlarges: the active entries whose bounds contain it. The drawing order, the dotted outline of an inset on these maps and the level of detail of the territories in an inset follow it.
 
 ### Undo and redo
 
