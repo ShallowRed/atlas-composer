@@ -18,7 +18,10 @@ const props = defineProps<{
 const emit = defineEmits<{ select: [code: string] }>()
 
 const { t } = useI18n()
-const { formatScales, formatFactor } = useMeasureFormat()
+const { roundScale, formatScales, formatFactor } = useMeasureFormat()
+
+// Scales that read the same keep the order of the atlas
+const rankedScale = (scale: number | undefined) => scale === undefined ? -1 : roundScale(scale)
 
 const items = computed(() => props.territories
   .map((territory) => {
@@ -31,7 +34,7 @@ const items = computed(() => props.territories
       text: formatScales(scales) || t('atlasPage.territories.missing'),
     }
   })
-  .sort((a, b) => (b.scale ?? -1) - (a.scale ?? -1)))
+  .sort((a, b) => rankedScale(b.scale) - rankedScale(a.scale)))
 
 const inversion = computed(() => {
   const pair = invertedPair([props.reference, ...props.territories], props.reference)

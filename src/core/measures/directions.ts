@@ -26,6 +26,13 @@ export function canvasBearing([fromX, fromY]: Point, [toX, toY]: Point): number 
   return Math.atan2(toX - fromX, fromY - toY) / RADIANS
 }
 
+// The places of two territories on the map: in a frame that draws both, otherwise each in its frame of largest scale
+export function drawnPlaces(from: TerritoryMeasure, to: TerritoryMeasure): [Point, Point] | null {
+  const shared = from.frames.flatMap(frame => to.frames.filter(({ code }) => code === frame.code).map(other => [frame, other] as const))
+  const [first, second] = shared[0] ?? [from.frames[0], to.frames[0]]
+  return first && second ? [first.anchor, second.anchor] : null
+}
+
 export interface InvertedPair {
   larger: TerritoryMeasure
   smaller: TerritoryMeasure
