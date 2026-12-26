@@ -10,7 +10,7 @@ import { boundsPolygon, openAtlasWithCartographer, openFreeWorldWithCartographer
 import { readAtlasContours, readPresetFiles } from '@/__tests__/test-utils'
 import { getAtlasConfig } from '@/core/atlases/registry'
 import { islandsOfNeighbors, minWeightAt, neighborCountries, withoutIslands } from '@/core/geometry'
-import { isZoneCode, WORLD_BOX } from '@/core/zones'
+import { drawingOrder, isZoneCode, WORLD_BOX } from '@/core/zones'
 import { Cartographer, samePathsKey } from '@/services/rendering/cartographer-service'
 import { D3MapRenderer } from '@/services/rendering/d3-map-renderer'
 import { useCompositionStore } from '@/stores/composition'
@@ -126,7 +126,8 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
   // The geometries of the territories drawn, each simplified with the weight of its code at the sub-projection of its entry, or of the zone that shows it
   let geometries: Map<string, GeoJSON.Feature>
   const renderOptions = { width: 960, height: 500 }
-  const fileOrder = (JSON.parse(json) as { territories: { code: string }[] }).territories.map(({ code }) => code)
+  const { territories } = JSON.parse(json) as { territories: { code: string, bounds?: GeoBounds }[] }
+  const fileOrder = territories.map(({ code }) => code)
 
   beforeAll(async () => {
     const geoDataStore = await openAtlasWithCartographer(atlasId)
@@ -188,11 +189,12 @@ describe.each(readPresetFiles().filter(preset => preset.type === 'composite-cust
     }
   })
 
-  it('draws one group per entry, in the order of the entries, with its fills then its borders', () => {
+  it('draws one group per entry, the zones before the territories that cover them, with its fills then its borders', () => {
     const groups = [...svg.querySelectorAll(':scope > g.entry')]
+    const drawn = drawingOrder(territories, ({ code, bounds }) => ({ code: createTerritoryCode(code), bounds })).map(({ code }) => code)
 
-    expect(groups.map(group => group.getAttribute('data-entry'))).toEqual(fileOrder.filter(code => entries.some(entry => entry.code === code)))
-    expect(entries.map(({ code }) => code)).toEqual(fileOrder.filter(code => useViewStore().activeTerritoryCodes.has(createTerritoryCode(code))))
+    expect(groups.map(group => group.getAttribute('data-entry'))).toEqual(drawn.filter(code => entries.some(entry => entry.code === code)))
+    expect(entries.map(({ code }) => code)).toEqual(drawn.filter(code => useViewStore().activeTerritoryCodes.has(createTerritoryCode(code))))
     for (const group of groups) {
       expect([...group.children].map(child => child.getAttribute('class'))).toEqual(['territories', 'borders'])
     }

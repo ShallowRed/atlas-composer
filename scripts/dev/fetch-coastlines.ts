@@ -20,9 +20,9 @@ import { geoArea, geoCentroid, geoContains, geoDistance } from 'd3-geo'
 import { feature } from 'topojson-client'
 import { topology } from 'topojson-server'
 import { presimplify, simplify, sphericalTriangleArea } from 'topojson-simplify'
-import { EARTH_RADIUS_KM } from '#scripts/geodata/polygons'
 import { logger } from '#scripts/utils/logger'
 import { readWorldData } from '#scripts/utils/ne-data'
+import { EARTH_RADIUS_KM } from '../../packages/preset-library/src/polygons.js'
 import { hasArea, rewindToD3 } from '../../packages/preset-library/src/rewind.js'
 
 const OUTPUT = 'configs/coastlines.json'
@@ -101,6 +101,7 @@ const TERRITORIES: Record<string, { country: string, zone: Zone, without?: strin
   'PT-20': { country: '620', zone: [-32.1, 36.4, -24.4, 40.1] },
   'PT-30': { country: '620', zone: [-17.6, 32.3, -16.1, 33.3] },
   'SC': { country: '690', zone: [55.1, -5, 56.1, -4.1] },
+  'ST': { country: '678', zone: [6.4, -0.1, 7.6, 1.8] },
   'US-AS': { country: '016', zone: [-170.94, -14.48, -170.46, -14.15] },
   'US-GU': { country: '316', zone: [144.52, 13.14, 145.06, 13.76] },
   'US-HI': { country: '840', zone: [-160.35, 18.8, -154.7, 22.34] },

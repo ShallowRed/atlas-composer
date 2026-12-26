@@ -2,7 +2,8 @@ import { geoBounds, geoCentroid } from 'd3-geo'
 
 // The site reads the prepared topology, and its first display does not load preset-library: this rule copies the one of
 // packages/preset-library/src/territories.ts, which reads extraction.extractFrom or extraction.duplicateFrom, and
-// neighbors.spec.ts compares the two on each atlas of the registry
+// neighbors.spec.ts compares the two on each atlas of the registry. The identifier of an area without a country of its own
+// starts with the first country of its extraction.cutFrom
 /** The identifier of the country of the world that contains a territory of an atlas, from the identifier of the territory */
 export function parentCountryId(territoryId: string): string {
   return territoryId.split('-')[0]!.padStart(3, '0')

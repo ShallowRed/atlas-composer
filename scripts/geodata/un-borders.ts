@@ -1,10 +1,7 @@
-import type { Polygon } from 'topojson-specification'
-import type { AreaGeometry, Position, Ring } from '../../packages/preset-library/src/rewind.js'
+import type { Part } from '../../packages/preset-library/src/cut-lines.js'
+import type { Position, Ring } from '../../packages/preset-library/src/rewind.js'
 import type { TerritoryFeature } from '../../packages/preset-library/src/territories.js'
-import { merge } from 'topojson-client'
-import { topology } from 'topojson-server'
-import { holds, kilometers, nearestOnEdge } from '#scripts/geodata/polygons'
-import { polygonsOf, rewindToD3 } from '../../packages/preset-library/src/rewind.js'
+import { cut, geometriesByOwner, partsOf } from '../../packages/preset-library/src/cut-lines.js'
 
 /** A line of configs/un-borders.json, which separates an area from the country of Natural Earth that holds it */
 export interface CutLine {
@@ -57,63 +54,6 @@ const ATTACHMENTS: readonly Attachment[] = [
   { to: 'Kunashir, Shikotan and Habomai', polygons: { country: '643', box: [145.3, 43.3, 147, 44.7] } },
 ]
 
-// An end of a line takes the nearest vertex of the country up to this distance, and becomes a vertex of its nearest edge beyond
-const VERTEX_DISTANCE_KM = 1
-const FARTHEST_END_KM = 3
-
-interface Part {
-  owner: string
-  polygon: Ring[]
-}
-
-const isSame = (a: Position, b: Position) => a[0] === b[0] && a[1] === b[1]
-
-// The vertex of the ring where a line ends. A new vertex enters every ring that shares its edge, so that neighbors keep a common border
-function endVertex(end: Position, ring: Ring, parts: readonly Part[], line: string): Position {
-  const nearest = ring.reduce((best, vertex) => kilometers(end, vertex) < kilometers(end, best) ? vertex : best)
-  if (kilometers(end, nearest) <= VERTEX_DISTANCE_KM) {
-    return nearest
-  }
-  const edges = ring.slice(1).map((to, index) => ({ from: ring[index]!, to, point: nearestOnEdge(end, ring[index]!, to) }))
-  const { from, to, point } = edges.reduce((best, edge) => kilometers(end, edge.point) < kilometers(end, best.point) ? edge : best)
-  if (kilometers(end, point) > FARTHEST_END_KM) {
-    throw new Error(`The line ${line} ends ${kilometers(end, point).toFixed(1)} km away from the border of the country that it cuts`)
-  }
-  for (const shared of parts.flatMap(({ polygon }) => polygon)) {
-    const index = shared.findIndex((vertex, position) => position > 0
-      && ((isSame(shared[position - 1]!, from) && isSame(vertex, to)) || (isSame(shared[position - 1]!, to) && isSame(vertex, from))))
-    if (index > 0) {
-      shared.splice(index, 0, point)
-    }
-  }
-  return point
-}
-
-// The vertices of a closed ring from one of them to another, both included
-function pathBetween(ring: Ring, from: Position, to: Position): Ring {
-  const open = ring.slice(0, -1)
-  const start = open.findIndex(vertex => isSame(vertex, from))
-  const turned = [...open.slice(start), ...open.slice(0, start)]
-  return turned.slice(0, turned.findIndex(vertex => isSame(vertex, to)) + 1)
-}
-
-function cut(parts: Part[], { properties: { id, country, inside }, geometry }: CutLine, to: string): void {
-  const host = parts.find(({ owner, polygon }) => owner === country && holds(polygon, inside))
-  if (!host) {
-    throw new Error(`The country ${country} does not hold the area of the line ${id}`)
-  }
-  const [outer, ...holes] = host.polygon as [Ring, ...Ring[]]
-  const [first, last] = [geometry.coordinates[0]!, geometry.coordinates.at(-1)!].map(end => endVertex(end, outer, parts, id)) as [Position, Position]
-  const between = geometry.coordinates.slice(1, -1)
-  const sides = [
-    [...pathBetween(outer, first, last), ...[...between].reverse(), first],
-    [...pathBetween(outer, last, first), ...between, last],
-  ]
-  const [area, rest] = holds([sides[0]!], inside) ? sides : [...sides].reverse()
-  const withHoles = (side: Ring) => [side, ...holes.filter(hole => holds([side], hole[0]!))]
-  parts.splice(parts.indexOf(host), 1, { owner: country, polygon: withHoles(rest!) }, { owner: to, polygon: withHoles(area!) })
-}
-
 function fitsIn(polygon: Ring[], [west, south, east, north]: readonly [number, number, number, number]): boolean {
   return polygon[0]!.every(([longitude, latitude]) => longitude! >= west && longitude! <= east && latitude! >= south && latitude! <= north)
 }
@@ -131,7 +71,7 @@ function move(parts: Part[], from: string, to: string, isMoved: (polygon: Ring[]
  * same common borders, and the lines of configs/un-borders.json inside the countries that they cut.
  */
 export function countriesOfUnMaps(countries: readonly TerritoryFeature[], lines: CutLines, attachments: readonly Attachment[] = ATTACHMENTS): TerritoryFeature[] {
-  const parts: Part[] = countries.flatMap(country => polygonsOf(country.geometry).map(polygon => ({ owner: country.id, polygon: polygon.map(ring => [...ring]) })))
+  const parts = countries.flatMap(({ id, geometry }) => partsOf(id, geometry))
   const lineById = new Map(lines.features.map(line => [line.properties.id, line]))
   const changed = new Set<string>()
 
@@ -141,8 +81,9 @@ export function countriesOfUnMaps(countries: readonly TerritoryFeature[], lines:
       if (!line) {
         throw new Error(`configs/un-borders.json has no line ${id}`)
       }
-      cut(parts, line, to)
-      changed.add(line.properties.country)
+      const { country, inside } = line.properties
+      cut(parts, { id, country, inside, line: line.geometry.coordinates }, to)
+      changed.add(country)
     }
     whole.forEach(country => move(parts, country, to))
     if (polygons) {
@@ -152,20 +93,8 @@ export function countriesOfUnMaps(countries: readonly TerritoryFeature[], lines:
     changed.add(to)
   }
 
-  const shared = topology({ parts: {
-    type: 'FeatureCollection',
-    features: parts.map(({ owner, polygon }) => ({ type: 'Feature', properties: { owner }, geometry: { type: 'Polygon', coordinates: polygon } })),
-  } } as Record<string, GeoJSON.FeatureCollection>)
-  const polygons = (shared.objects.parts as unknown as { geometries: Polygon<{ owner: string }>[] }).geometries
   const known = new Map(countries.map(country => [country.id, country]))
-
-  return [...new Set(parts.map(({ owner }) => owner))].map((id) => {
-    const country = known.get(id)
-    const own = parts.filter(({ owner }) => owner === id).map(({ polygon }) => polygon)
-    // A country that no attachment touches keeps its polygons, with the vertices that the ends of the lines add to its borders
-    const geometry: AreaGeometry = changed.has(id)
-      ? rewindToD3(merge(shared, polygons.filter(({ properties }) => properties?.owner === id)) as AreaGeometry)
-      : own.length === 1 ? { type: 'Polygon', coordinates: own[0]! } : { type: 'MultiPolygon', coordinates: own }
-    return { type: 'Feature', id, properties: country?.properties ?? { id, code: `WD-${id}`, iso: '', name: id }, geometry }
-  })
+  return [...geometriesByOwner(parts, changed)].map(([id, geometry]) => (
+    { type: 'Feature', id, properties: known.get(id)?.properties ?? { id, code: `WD-${id}`, iso: '', name: id }, geometry }
+  ))
 }
