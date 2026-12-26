@@ -1,0 +1,227 @@
+{
+  "$schema": "../../schemas/preset.schema.json",
+  "version": "1.0",
+  "metadata": {
+    "atlasId": "kiribati",
+    "atlasName": "Kiribati",
+    "exportDate": "2026-12-26T00:00:00.000Z",
+    "createdWith": "Atlas composer"
+  },
+  "referenceScale": 4200,
+  "canvasDimensions": {
+    "width": 900,
+    "height": 500
+  },
+  "territories": [
+    {
+      "code": "KI-BA",
+      "name": "Banaba",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            -169.535,
+            0.852,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 10
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -389.0,
+          194.0
+        ],
+        "pixelClipExtent": [
+          -55.0,
+          -50.0,
+          55.0,
+          50.0
+        ]
+      },
+      "bounds": [
+        [
+          169.5,
+          -0.92
+        ],
+        [
+          169.6,
+          -0.82
+        ]
+      ]
+    },
+    {
+      "code": "KI-G",
+      "name": "Gilbert Islands",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            -174.72,
+            -0.6,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 1
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          -272.0,
+          0.0
+        ],
+        "pixelClipExtent": [
+          -178.0,
+          -250.0,
+          178.0,
+          250.0
+        ]
+      },
+      "bounds": [
+        [
+          172.6,
+          -2.72
+        ],
+        [
+          176.9,
+          3.45
+        ]
+      ]
+    },
+    {
+      "code": "KI-LN",
+      "name": "Northern Line Islands",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            158.8,
+            -3.38,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 1
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          58.0,
+          -107.5
+        ],
+        "pixelClipExtent": [
+          -152.0,
+          -142.5,
+          152.0,
+          142.5
+        ]
+      },
+      "bounds": [
+        [
+          -160.5,
+          1.65
+        ],
+        [
+          -157.1,
+          4.8
+        ]
+      ]
+    },
+    {
+      "code": "KI-P",
+      "name": "Phoenix Islands",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            172.8,
+            3.65,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 1
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          58.0,
+          142.5
+        ],
+        "pixelClipExtent": [
+          -152.0,
+          -107.5,
+          152.0,
+          107.5
+        ]
+      },
+      "bounds": [
+        [
+          -174.65,
+          -4.8
+        ],
+        [
+          -170.6,
+          -2.7
+        ]
+      ]
+    },
+    {
+      "code": "KI-LS",
+      "name": "Central and Southern Line Islands",
+      "projection": {
+        "id": "mercator",
+        "family": "CYLINDRICAL",
+        "parameters": {
+          "rotate": [
+            153.05,
+            7.75,
+            0
+          ],
+          "center": [
+            0,
+            0
+          ],
+          "scaleMultiplier": 0.48
+        }
+      },
+      "layout": {
+        "translateOffset": [
+          330.0,
+          0.0
+        ],
+        "pixelClipExtent": [
+          -120.0,
+          -250.0,
+          120.0,
+          250.0
+        ]
+      },
+      "bounds": [
+        [
+          -156.0,
+          -11.55
+        ],
+        [
+          -150.1,
+          -3.95
+        ]
+      ]
+    }
+  ]
+}
