@@ -9,13 +9,14 @@ describe('panel section', () => {
 
   it('shows its title with an action, and gives the focus to its title', () => {
     const wrapper = mount(PanelSection, {
-      props: { title: 'Canvas' },
+      props: { title: 'Canvas', description: 'In pixels' },
       slots: { action: '<button type="button">Reset</button>', default: '<p>Width</p>' },
       attachTo: document.body,
     })
 
     expect(wrapper.get('h3').text()).toBe('Canvas')
     expect(wrapper.get('h3 + button').text()).toBe('Reset')
+    expect(wrapper.get('p').text()).toBe('In pixels')
     expect(wrapper.text()).toContain('Width')
 
     wrapper.vm.focusTitle()

@@ -12,12 +12,14 @@ const { t } = useI18n()
         <p class="font-mono text-xs text-base-content/60">
           404
         </p>
-        <h1 class="text-3xl font-bold">
-          {{ t('notFound.title') }}
-        </h1>
-        <p class="text-base-content/80">
-          {{ t('notFound.description') }}
-        </p>
+        <div class="flex flex-col gap-3">
+          <h1 class="text-3xl font-bold">
+            {{ t('notFound.title') }}
+          </h1>
+          <p class="text-base-content/80">
+            {{ t('notFound.description') }}
+          </p>
+        </div>
         <div class="flex flex-wrap gap-2 pt-2">
           <RouterLink
             to="/"

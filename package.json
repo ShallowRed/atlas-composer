@@ -61,6 +61,7 @@
     "@atlas-composer/projection-core": "workspace:*",
     "@atlas-composer/projection-loader": "workspace:*",
     "@atlas-composer/specification": "workspace:*",
+    "@fontsource-variable/figtree": "^5.3.1",
     "@mapbox/vector-tile": "^3.0.0",
     "@sentry/browser": "10.76.2",
     "@vueuse/core": "^15.1.0",
