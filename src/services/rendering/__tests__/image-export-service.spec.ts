@@ -1,7 +1,7 @@
 import type { DrawnBasemapSource } from '@/core/basemap'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BASEMAP_SOURCE_DEFINITIONS } from '@/core/basemap'
-import { OUTLINE_ATTRIBUTION } from '@/core/view'
+import { mapAttribution, OUTLINE_ATTRIBUTION } from '@/core/view'
 import { ImageExportService } from '../image-export-service'
 import { MapRenderCoordinator } from '../map-render-coordinator'
 
@@ -88,6 +88,15 @@ describe('imageExportService', () => {
     svg.append(borders)
 
     expect(attributionOf(parse(await ImageExportService.toSvgString(svg)))).toBe(attribution)
+  })
+
+  it('cites the source of the departments that the map draws', async () => {
+    const svg = createTestSvg()
+    const departments = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    departments.setAttribute('class', 'departments')
+    svg.append(departments)
+
+    expect(attributionOf(parse(await ImageExportService.toSvgString(svg)))).toBe(mapAttribution({ basemaps: [], outlines: false, departments: true }))
   })
 
   it('rasterizes the map with its attribution, at twice its size', async () => {

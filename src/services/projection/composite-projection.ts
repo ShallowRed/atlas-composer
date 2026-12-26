@@ -244,12 +244,14 @@ export class CompositeProjection {
   // In the order of the drawing
   getAllSubProjectionData(): Array<{
     territoryCode: TerritoryCode
+    projectionId: ProjectionId
     projection: GeoProjection
     bounds?: [[number, number], [number, number]]
     scale: number
   }> {
     return this.drawnSubProjections().map(subProj => ({
       territoryCode: subProj.territoryCode,
+      projectionId: subProj.projectionType,
       projection: subProj.projection,
       bounds: subProj.bounds,
       scale: subProj.projection.scale(),

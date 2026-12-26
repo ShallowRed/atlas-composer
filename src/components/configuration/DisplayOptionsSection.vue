@@ -4,10 +4,12 @@ import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ToggleControl from '@/components/ui/forms/ToggleControl.vue'
 import { BASEMAP_SOURCES } from '@/core/basemap'
+import { useDepartmentsStore } from '@/stores/departments'
 import { useUIStore } from '@/stores/ui'
 
 const { t } = useI18n()
 const uiStore = useUIStore()
+const departmentsStore = useDepartmentsStore()
 
 const BASEMAP_ICONS = { none: 'ri-shape-line', relief: 'ri-landscape-line', imagery: 'ri-earth-line', streets: 'ri-road-map-line' } as const
 
@@ -27,6 +29,15 @@ const layers = computed(() => [
     disabled: uiStore.basemap === 'none',
     update: (value: boolean) => { uiStore.showOutlines = value },
   },
+  ...(departmentsStore.available
+    ? [{
+        key: 'departments',
+        label: t('settings.departments'),
+        value: departmentsStore.shown,
+        disabled: false,
+        update: departmentsStore.setShown,
+      }]
+    : []),
   {
     key: 'compositionBorders',
     label: t('settings.compositionBorders'),
