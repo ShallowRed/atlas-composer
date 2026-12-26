@@ -20,6 +20,7 @@ const ATLAS_FLAGS: Record<string, string> = {
   'brazil': '🇧🇷',
   'fiji': '🇫🇯',
   'equatorial-guinea': '🇬🇶',
+  'kiribati': '🇰🇮',
   'united-kingdom': '🇬🇧',
   'denmark': '🇩🇰',
   'south-west-indian-ocean': '🏝️',
