@@ -1,5 +1,17 @@
 # @atlas-composer/cli
 
+## 0.6.0
+
+### Minor Changes
+
+- [#268](https://github.com/ShallowRed/atlas-composer/pull/268) [`0a609bc`](https://github.com/ShallowRed/atlas-composer/commit/0a609bcf4c91ce4992a7866c851555e535b80af2) Thanks [@ShallowRed](https://github.com/ShallowRed)! - `atlas-composer compose` writes a territory once more in each inset that shows a part of it: a zone whose bounds lie within those of another entry. The `frame` property tells the features apart. `@atlas-composer/specification` exports `isInsetOf`, `insetsShowing`, `containsBox` and `boxRects`. The README of the loader says how to place a point of an inset on the main map.
+
+### Patch Changes
+
+- Updated dependencies [[`070436a`](https://github.com/ShallowRed/atlas-composer/commit/070436aaa0e902c4edd72cb385718ae1892aab76), [`070436a`](https://github.com/ShallowRed/atlas-composer/commit/070436aaa0e902c4edd72cb385718ae1892aab76), [`070436a`](https://github.com/ShallowRed/atlas-composer/commit/070436aaa0e902c4edd72cb385718ae1892aab76), [`45565c4`](https://github.com/ShallowRed/atlas-composer/commit/45565c418339b8f2678bfa2171fca9a1278994c6), [`0a609bc`](https://github.com/ShallowRed/atlas-composer/commit/0a609bcf4c91ce4992a7866c851555e535b80af2)]:
+  - @atlas-composer/preset-library@4.5.0
+  - @atlas-composer/projection-loader@4.1.1
+
 ## 0.5.5
 
 ### Patch Changes
