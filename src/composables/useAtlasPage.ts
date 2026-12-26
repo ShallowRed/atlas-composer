@@ -28,31 +28,41 @@ export function useAtlasPage(atlasId: Ref<AtlasId>, presetId: Ref<PresetId | und
   const measures = computed(() => source.value && measureTerritories(source.value.config, source.value.territories))
   const territories = computed(() => measures.value?.territories ?? [])
 
-  const isInZone = (territory: TerritoryMeasure) => territory.frames.some(({ code }) => isZoneCode(code))
+  // The zone that draws a territory together with others, and that no inset enlarges
+  const crowdedZones = computed(() => {
+    const zoneCodes = new Set(measures.value?.gathered.map(({ frameCode }) => frameCode).filter(isZoneCode))
+    for (const { frames } of territories.value) {
+      if (frames.length > 1) {
+        frames.forEach(({ code }) => zoneCodes.delete(code))
+      }
+    }
+    return zoneCodes
+  })
+  const isInCrowd = (territory: TerritoryMeasure) => territory.frames.some(({ code }) => crowdedZones.value.has(code))
 
   // A chosen reference that another map leaves out gives way to the one of this map
   const chosenReferenceCode = shallowRef<string>()
   const defaultReference = computed(() => territories.value.find(({ code }) => code === measures.value?.referenceCode))
   const references = computed(() => territories.value
-    .filter(territory => territory === defaultReference.value || (territory.frames.length > 0 && !isInZone(territory))))
+    .filter(territory => territory === defaultReference.value || (territory.frames.length > 0 && !isInCrowd(territory))))
   const reference = computed(() => references.value.find(({ code }) => code === chosenReferenceCode.value) ?? defaultReference.value)
 
   const chosenCode = shallowRef<string>()
   const selected = computed(() => territories.value.find(({ codes }) => chosenCode.value !== undefined && codes.includes(chosenCode.value))
-    ?? mostRescaled(territories.value.filter(territory => !isInZone(territory)), reference.value))
+    ?? mostRescaled(territories.value.filter(territory => !isInCrowd(territory)), reference.value))
 
-  // The territories to set against the reference: those of a zone would be too many
+  // The territories to set against the reference: those of a crowded zone would be too many
   const compared = computed(() => territories.value
-    .filter(territory => territory !== reference.value && (territory === selected.value || !isInZone(territory))))
+    .filter(territory => territory !== reference.value && (territory === selected.value || !isInCrowd(territory))))
 
-  // Each outline is drawn once per map, when it first shows
+  // Each outline is drawn once per map, when it first shows, with the part of the territory that its frame of largest scale draws
   const outlinesByCode = computed(() => {
     const contours = new Map(source.value?.territories.features.map(feature => [feature.properties.code, feature]))
     const drawn = new Map<string, TerritoryOutline>()
     return (code: string) => {
       const contour = contours.get(code)
       if (contour && !drawn.has(code)) {
-        drawn.set(code, territoryOutline(contour))
+        drawn.set(code, territoryOutline(contour, territories.value.find(territory => territory.code === code)?.frames[0]?.part))
       }
       return drawn.get(code)
     }
@@ -85,7 +95,7 @@ export function useAtlasPage(atlasId: Ref<AtlasId>, presetId: Ref<PresetId | und
 
   // The groups that the registry names for the atlas, then the territories that none of them holds
   const groups = computed((): TerritoryGroup[] => {
-    const listed = territories.value.filter(territory => !isInZone(territory))
+    const listed = territories.value.filter(territory => !isInCrowd(territory))
     const setId = getAtlasBehavior(atlasId.value)?.collectionSets?.territoryManager
     const collections = setId && isAtlasLoaded(atlasId.value)
       ? getAtlasSpecificConfig(atlasId.value).territoryCollections?.[setId]?.collections ?? []
@@ -102,8 +112,7 @@ export function useAtlasPage(atlasId: Ref<AtlasId>, presetId: Ref<PresetId | und
 
   // The territories drawn together in the frame of a zone, such as the countries of the European continent
   const zones = computed((): TerritoryGroup[] => {
-    const codes = [...new Set(territories.value.filter(isInZone).map(({ frames }) => frames[0]!.code))]
-    return codes.map(code => ({
+    return [...crowdedZones.value].map(code => ({
       id: code,
       label: nameOf(code),
       territories: territories.value
