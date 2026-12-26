@@ -216,7 +216,7 @@ describe('steps of the editor', () => {
     const wrapper = await mountView({ DisplayOptionsSection: false })
 
     expect(wrapper.find('button[aria-haspopup="true"]').exists()).toBe(false)
-    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(4)
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(5)
     expect(wrapper.find('details summary').exists()).toBe(true)
 
     setViewport({ width: 390, height: 844 })

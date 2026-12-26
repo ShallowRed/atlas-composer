@@ -9,8 +9,7 @@ import { useProjectionConfig } from '@/composables/useProjectionConfig'
 import { useSelectedTerritory } from '@/composables/useSelectedTerritory'
 import { useTerritoryData } from '@/composables/useTerritoryData'
 import { useViewState } from '@/composables/useViewState'
-import { DEFAULT_TERRITORY_PROJECTION_ID, PROPOSED_PROJECTION_IDS } from '@/core/projections/defaults'
-import { projectionRegistry } from '@/core/projections/registry'
+import { PROPOSED_PROJECTION_IDS } from '@/core/projections/defaults'
 import { isZoneCode } from '@/core/zones'
 import { useCompositionStore } from '@/stores/composition'
 import { useParameterStore } from '@/stores/parameters'
@@ -24,7 +23,7 @@ const { territories } = useTerritoryData()
 
 const { selectedTerritory, selectTerritory, clearSelection } = useSelectedTerritory()
 
-const { getTerritoryFamily } = useProjectionConfig()
+const { getTerritoryFamily, getTerritoryProjection, getTerritoryProjectionName } = useProjectionConfig()
 
 const { isFreeWorldMode } = useViewState()
 
@@ -125,15 +124,6 @@ const modifiedTerritoryCodes = computed(() => new Set(
     .map(territory => territory.code),
 ))
 
-function getTerritoryProjection(territoryCode: TerritoryCode): ProjectionId {
-  return parameterStore.getTerritoryProjection(territoryCode) || DEFAULT_TERRITORY_PROJECTION_ID
-}
-
-function getProjectionLabel(territoryCode: TerritoryCode) {
-  const projectionId = getTerritoryProjection(territoryCode)
-  return t(projectionRegistry.get(projectionId)?.name ?? projectionId)
-}
-
 function changeSelectedTerritoryProjection(projectionId: ProjectionId) {
   if (selectedTerritory.value) {
     parameterStore.changeTerritoryProjection(selectedTerritory.value.code, projectionId)
@@ -226,7 +216,7 @@ onUnmounted(() => {
         >
           <span class="flex-1 min-w-0">
             <span class="block text-sm font-medium">{{ territory.name }}</span>
-            <span class="block text-xs text-base-content/70">{{ getProjectionLabel(territory.code) }}</span>
+            <span class="block text-xs text-base-content/70">{{ getTerritoryProjectionName(territory.code) }}</span>
           </span>
           <span class="flex shrink-0 items-center gap-2">
             <span

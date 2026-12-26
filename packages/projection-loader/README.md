@@ -97,6 +97,8 @@ const subProjections = loader.createSubProjections(config, {
 const path = geoPath(subProjections.get('FR-GP'))
 ```
 
+The composite projection places a point in the first entry whose bounds hold it. In a composition with an inset, a zone whose bounds lie within those of another entry, a point of this zone goes in the inset. To place it on the main map, call the sub-projection of the territory: `subProjections.get('FR-MET')([2.35, 48.86])`. The example above matches a map loaded at the size of `canvasDimensions`. For a map of another size, multiply `referenceScale` by the smaller of the two ratios between this size and the canvas, and translate to the center of the map.
+
 ## Neutral description
 
 `@atlas-composer/projection-loader/neutral` exports `describeComposite(config)` for non-d3 tools (PROJ, pyproj, GDAL). It returns a `NeutralComposite` from `@atlas-composer/specification`, with one PROJ pipeline and one `clip` ring per territory:

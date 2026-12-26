@@ -2,9 +2,9 @@ import type { GeoBounds } from '@atlas-composer/specification'
 import type { ProposedTerritory } from '@/core/territories/proposal'
 import type { TerritoryCode } from '@/types/branded'
 import type { CompositionEntry } from '@/types/territory'
-import { isZoneCode, zoneNumber } from '@atlas-composer/specification'
+import { boxRects, containsBox, insetsShowing, isInsetOf, isZoneCode, zoneNumber } from '@atlas-composer/specification'
 
-export { isZoneCode, zoneNumber }
+export { boxRects, insetsShowing, isInsetOf, isZoneCode, zoneNumber }
 
 // Smallest side of a zone, in degrees, under which a drag counts as a click
 const MIN_ZONE_SPAN = 0.2
@@ -82,13 +82,6 @@ export function boxOutline([[west, south], [east, north]]: GeoBounds): GeoJSON.L
   return { type: 'LineString', coordinates: coordinates! }
 }
 
-// The boxes of a drawing of the world from -180 to 180 degrees: a box across the antimeridian, whose west is east of its east, gives two
-export function boxRects([[west, south], [east, north]]: GeoBounds): GeoBounds[] {
-  return west <= east
-    ? [[[west, south], [east, north]]]
-    : [[[west, south], [180, north]], [[-180, south], [east, north]]]
-}
-
 export function coversWorld(bounds: GeoBounds | undefined): boolean {
   return bounds !== undefined && bounds.flat().every((value, index) => value === WORLD_BOX.flat()[index])
 }
@@ -98,12 +91,6 @@ type ZoneBoxes = Pick<CompositionEntry, 'bounds' | 'traced'>
 // The box that the person traced
 export function zoneBox({ bounds, traced }: ZoneBoxes): GeoBounds | undefined {
   return traced ?? bounds
-}
-
-function containsBox(outer: GeoBounds, inner: GeoBounds): boolean {
-  return boxRects(inner).every(([[west, south], [east, north]]) =>
-    boxRects(outer).some(([[outerWest, outerSouth], [outerEast, outerNorth]]) =>
-      outerWest <= west && outerSouth <= south && east <= outerEast && north <= outerNorth))
 }
 
 // The first entry whose bounds hold a place receives it: a zone comes before a zone that contains it.
@@ -118,12 +105,6 @@ export function zonePrecedes(zone: ZoneBoxes, other: ZoneBoxes): boolean {
 
 type BoundedEntry = Pick<CompositionEntry, 'code' | 'bounds'>
 
-// A zone enlarges a part of the map of an entry whose bounds contain it, a territory or a larger zone
-export function isInsetOf(zone: BoundedEntry, host: BoundedEntry): boolean {
-  return isZoneCode(zone.code) && zone.bounds !== undefined && host.bounds !== undefined
-    && containsBox(host.bounds, zone.bounds) && !containsBox(zone.bounds, host.bounds)
-}
-
 // The part of a traced box that an inset can enlarge on a map: inside the bounds of the map and rounded inward to the hundredth of a degree,
 // so that these bounds contain it. Null when it is under the size of a zone, or when it covers the whole map
 export function clipToBounds([[west, south], [east, north]]: GeoBounds, bounds: GeoBounds): GeoBounds | null {
@@ -136,19 +117,6 @@ export function clipToBounds([[west, south], [east, north]]: GeoBounds, bounds: 
     return isZoneLargeEnough(box) && !containsBox(box, bounds) ? [box] : []
   })
   return boxes[0] ?? null
-}
-
-function overlapsBox(a: GeoBounds, b: GeoBounds): boolean {
-  return boxRects(a).some(([[west, south], [east, north]]) =>
-    boxRects(b).some(([[otherWest, otherSouth], [otherEast, otherNorth]]) =>
-      west < otherEast && otherWest < east && south < otherNorth && otherSouth < north))
-}
-
-// The insets that can show a part of a territory: an inset traced on the map of a territory also shows its neighbors
-export function insetsShowing<T extends BoundedEntry>(territoryBounds: GeoBounds | undefined, entries: readonly T[]): T[] {
-  return territoryBounds === undefined
-    ? []
-    : entries.filter(zone => entries.some(host => isInsetOf(zone, host)) && overlapsBox(zone.bounds!, territoryBounds))
 }
 
 // A frame drawn later covers the previous ones: the zones of the whole world come first, then the other zones, each after the zones that contain it, then the territories, then the insets of a territory.

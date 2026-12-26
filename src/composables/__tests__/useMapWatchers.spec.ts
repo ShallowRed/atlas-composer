@@ -4,6 +4,8 @@ import { nextTick } from 'vue'
 import { startApplication } from '@/__tests__/composite-utils'
 import { withSetup } from '@/__tests__/test-utils'
 import { useMapWatchers } from '@/composables/useMapWatchers'
+import { useCompositionStore } from '@/stores/composition'
+import { useCompositionEntriesStore } from '@/stores/composition-entries'
 import { useUIStore } from '@/stores/ui'
 import { useViewStore } from '@/stores/view'
 import { createTerritoryCode } from '@/types/branded'
@@ -37,7 +39,7 @@ describe('useMapWatchers', () => {
     expect(callbacks.onDependenciesChange).not.toHaveBeenCalled()
   })
 
-  it('redraws overlays in place when borders, limits or graticule are toggled', async () => {
+  it('redraws overlays in place when borders, limits, labels or graticule are toggled', async () => {
     const uiStore = useUIStore()
     const callbacks = watchMap()
 
@@ -45,12 +47,28 @@ describe('useMapWatchers', () => {
     await nextTick()
     uiStore.showMapLimits = !uiStore.showMapLimits
     await nextTick()
+    uiStore.showFrameLabels = !uiStore.showFrameLabels
+    await nextTick()
     uiStore.showGraticule = !uiStore.showGraticule
     await nextTick()
 
-    expect(callbacks.onOverlaysChange).toHaveBeenCalledTimes(3)
+    expect(callbacks.onOverlaysChange).toHaveBeenCalledTimes(4)
     expect(callbacks.onDependenciesChange).not.toHaveBeenCalled()
     expect(callbacks.onBasemapChange).not.toHaveBeenCalled()
+  })
+
+  it('redraws the labels in place when a zone takes another name', async () => {
+    await startApplication('europe' as AtlasId)
+    await useCompositionStore().initializeAtlas()
+    const [zone] = useCompositionEntriesStore().zoneCodes
+    useUIStore().showFrameLabels = true
+    const callbacks = watchMap()
+
+    useCompositionStore().renameZone(zone!, 'Mainland')
+    await nextTick()
+
+    expect(callbacks.onOverlaysChange).toHaveBeenCalledOnce()
+    expect(callbacks.onDependenciesChange).not.toHaveBeenCalled()
   })
 
   it('draws the map again when the territories gain or lose their fill', async () => {
