@@ -82,6 +82,8 @@ const TERRITORIES: Record<string, { country: string, zone: Zone, without?: strin
   'FR-TF': { country: '260', zone: [38.9, -50.1, 77.1, -36.9] },
   'FR-WF': { country: '876', zone: [-178.3, -14.5, -176, -13.1] },
   'FR-YT': { country: '250', zone: [44.88, -13.1, 45.4, -12.54] },
+  'GQ-AN': { country: '226', zone: [5.55, -1.5, 5.7, -1.38] },
+  'GQ-BI': { country: '226', zone: [8.35, 3.15, 9, 3.85] },
   'JP-DOK': { country: '410', zone: [131.8, 37.2, 131.95, 37.3] },
   'JP-KUR': { country: '643', zone: [145.2, 43.2, 149.1, 45.7] },
   'JP-OGA': { country: '392', zone: [141.9, 26.4, 142.4, 27.9] },

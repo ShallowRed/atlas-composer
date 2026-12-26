@@ -38,6 +38,7 @@ const LEFT_OUT_AT_10M: Record<string, Record<string, number>> = {
   'brazil': {},
   'chile': { 'CL-JF': 3, 'CL-IP': 1 },
   'ecuador': { 'EC-W': 5 },
+  'equatorial-guinea': {},
   'europe': { 'IT': 2, 'PT-30': 2, 'ES': 3, 'FR-PF': 1, 'FR-NC': 1, 'NO': 1, 'GB': 2 },
   'fiji': {},
   'france': { 'FR-PF': 1, 'FR-NC': 1, 'FR-TF': 7 },
@@ -55,8 +56,9 @@ const LEFT_OUT_AT_10M: Record<string, Record<string, number>> = {
 
 // The territories whose islands Natural Earth draws at 10m only
 const DRAWN_AT_10M_ONLY: Record<string, string[]> = {
-  brazil: ['BR-FN', 'BR-SPP', 'BR-TMV'],
-  japan: ['JP-SEN', 'JP-DOK'],
+  'brazil': ['BR-FN', 'BR-SPP', 'BR-TMV'],
+  'equatorial-guinea': ['GQ-AN'],
+  'japan': ['JP-SEN', 'JP-DOK'],
 }
 
 // The territories that Natural Earth leaves out at 110m, with the copy FR-PF-2 of FR-PF
@@ -66,6 +68,7 @@ const NOT_DRAWN_AT_110M: Record<string, string[]> = {
   'brazil': ['BR-FN', 'BR-SPP', 'BR-TMV'],
   'chile': ['CL-JF', 'CL-IP'],
   'ecuador': ['EC-W'],
+  'equatorial-guinea': ['GQ-BI', 'GQ-AN'],
   'europe': ['MT', 'FR-GP', 'FR-MQ', 'FR-RE', 'FR-YT', 'FR-MF', 'FR-PM', 'FR-WF', 'FR-PF', 'PT-30', 'PT-20', 'ES-CN', 'NL-BQ1', 'NL-BQ2', 'NL-BQ3', 'NO-22'],
   'fiji': ['FJ-R', 'FJ-CR'],
   'france': ['FR-GP', 'FR-MQ', 'FR-RE', 'FR-YT', 'FR-BL', 'FR-MF', 'FR-PM', 'FR-WF', 'FR-PF', 'FR-PF-2'],
