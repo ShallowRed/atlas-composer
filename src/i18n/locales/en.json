@@ -1,7 +1,7 @@
 {
   "app": {
-    "title": "Atlas composer",
-    "subtitle": "JSON-based composite projections"
+    "title": "Atlas Composer",
+    "subtitle": "Compose a map and its insets"
   },
   "nav": {
     "map": "Editor",
@@ -186,11 +186,11 @@
     "apply": "Apply the configuration"
   },
   "about": {
-    "title": "About Atlas composer",
+    "title": "About Atlas Composer",
     "intro": "An interactive editor and five npm packages for designing, sharing and reusing JSON composite map projections.",
     "why": {
       "title": "Why this tool?",
-      "description": "Showing dispersed territories on one map (overseas departments, archipelagos, outermost regions or zoomed insets) often requires hand-placing insets or writing custom projection code. Atlas composer separates layout from rendering: the editor exports a portable JSON configuration describing each territory's projection, scale and frame, which then feeds D3, Observable Plot, PROJ, QGIS or MapLibre."
+      "description": "Showing dispersed territories on one map (overseas departments, archipelagos, outermost regions or zoomed insets) often requires hand-placing insets or writing custom projection code. Atlas Composer separates layout from rendering: the editor exports a portable JSON configuration describing each territory's projection, scale and frame, which then feeds D3, Observable Plot, PROJ, QGIS or MapLibre."
     },
     "features": {
       "title": "Capabilities",
@@ -380,7 +380,7 @@
   },
   "notFound": {
     "title": "Page not found",
-    "description": "This address matches no page of Atlas composer."
+    "description": "This address matches no page of Atlas Composer."
   },
   "footer": {
     "builtWith": "Built with Vue 3, D3.js and daisyUI",
@@ -390,7 +390,7 @@
   },
   "privacy": {
     "title": "Privacy",
-    "intro": "Atlas composer counts its visits and the use of the editor, to learn which atlases and maps are useful. It also reports its errors to its author, who fixes them. It sets no cookie: your language, your last composition and your choice to be counted are kept in your browser.",
+    "intro": "Atlas Composer counts its visits and the use of the editor, to learn which atlases and maps are useful. It also reports its errors to its author, who fixes them. It sets no cookie: your language, your last composition and your choice to be counted are kept in your browser.",
     "audience": {
       "title": "Audience measurement",
       "tool": "The statistics come from Umami, an open source tool installed on the server of the site's author. They are shared with no one else.",

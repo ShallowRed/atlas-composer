@@ -186,6 +186,7 @@ watch(isCompact, (compact) => {
           class="absolute right-0 bottom-full z-30 mb-1 flex w-max min-w-40 flex-col gap-2 rounded-box border-(length:--border) border-base-300 bg-base-100 p-3 shadow-sm"
           role="group"
           :aria-label="t('settings.layers')"
+          tabindex="-1"
         >
           <ToggleControl
             v-for="layer in layers"

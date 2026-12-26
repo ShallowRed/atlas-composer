@@ -202,6 +202,24 @@ describe('display options section', () => {
     expect(document.activeElement).toBe(trigger.element)
   })
 
+  it('keeps the layers popover open when the name of a setting takes the pointer', async () => {
+    setViewport({ width: 390, height: 844 })
+    // As in App.vue, the main element around the popover can take the focus
+    const page = document.createElement('main')
+    page.tabIndex = -1
+    document.body.appendChild(page)
+    const wrapper = mountSection({ attachTo: page })
+    const trigger = wrapper.get<HTMLButtonElement>('button[aria-haspopup="true"]')
+    trigger.element.focus()
+    await trigger.trigger('click')
+
+    // A browser focuses the closest element that takes the focus around the name, before the click
+    const focused = wrapper.get('label:has(input[type="checkbox"]) span').element.closest<HTMLElement>('[tabindex]')!
+    await trigger.trigger('focusout', { relatedTarget: focused })
+
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+  })
+
   it('closes the layers popover on outside click and stays open when toggling inside', async () => {
     setViewport({ width: 390, height: 844 })
     const outside = document.createElement('button')
