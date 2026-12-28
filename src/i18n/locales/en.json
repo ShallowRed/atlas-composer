@@ -52,8 +52,7 @@
     "mapLimits": "Limits",
     "frameLabels": "Labels",
     "departments": "Departments",
-    "outlines": "Outlines",
-    "renderingOptions": "Rendering options"
+    "outlines": "Outlines"
   },
   "common": {
     "select": "Select…",

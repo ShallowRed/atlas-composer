@@ -172,9 +172,9 @@ watch(step, async () => {
                 </div>
               </Transition>
 
-              <!-- From lg, the attribution has its own line whatever its length, so that changing basemap or layer leaves the map in place; the map of the zones keeps the height of both lines -->
+              <!-- From lg, one line of the same height at each step, so that changing basemap, layer or step leaves the map in place -->
               <div
-                class="relative mt-auto flex min-h-12 flex-wrap items-center gap-x-4 text-xs text-base-content/70"
+                class="relative mt-auto flex min-h-10 flex-wrap items-center gap-x-4 text-xs text-base-content/70"
                 :class="{ 'max-lg:min-h-0': step === 'zones' }"
               >
                 <template v-if="step !== 'zones'">

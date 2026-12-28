@@ -25,6 +25,12 @@ function mountSection(options: { attachTo?: HTMLElement, slots?: Record<string, 
   })
 }
 
+async function mountWithOpenLayers() {
+  const wrapper = mountSection()
+  await wrapper.get('button[aria-haspopup="true"]').trigger('click')
+  return wrapper
+}
+
 enableAutoUnmount(afterEach)
 
 describe('display options section', () => {
@@ -52,10 +58,9 @@ describe('display options section', () => {
     expect(useUIStore().basemap).toBe('streets')
   })
 
-  it('switches the borders, the limits, the labels and the graticule inline on desktop', async () => {
+  it('switches the borders, the limits, the labels and the graticule in the layers popover', async () => {
     const uiStore = useUIStore()
-    const wrapper = mountSection()
-    expect(wrapper.find('button[aria-haspopup="true"]').exists()).toBe(false)
+    const wrapper = await mountWithOpenLayers()
 
     const toggles = wrapper.findAll<HTMLInputElement>('input[type="checkbox"]')
     expect(toggles).toHaveLength(5)
@@ -73,7 +78,7 @@ describe('display options section', () => {
 
   it('switches the outlines over a basemap, and shows them as on without one', async () => {
     const uiStore = useUIStore()
-    const wrapper = mountSection()
+    const wrapper = await mountWithOpenLayers()
     const outlines = wrapper.get<HTMLInputElement>('input[type="checkbox"]')
     expect([outlines.element.checked, outlines.element.disabled]).toEqual([true, false])
 
@@ -87,7 +92,7 @@ describe('display options section', () => {
   })
 
   it('offers the departments in the atlas that has them, off at first', async () => {
-    const wrapper = mountSection()
+    const wrapper = await mountWithOpenLayers()
     const departments = () => wrapper.findAll('label').find(label => label.text() === 'Départements')
 
     useAtlasStore().selectedAtlasId = createAtlasId('france')
@@ -99,8 +104,8 @@ describe('display options section', () => {
     expect(departments()).toBeUndefined()
   })
 
-  it('renders toggles without unnamed fieldsets at full contrast and compact mobile basemap tabs', () => {
-    const wrapper = mountSection()
+  it('renders toggles without unnamed fieldsets at full contrast and compact mobile basemap tabs', async () => {
+    const wrapper = await mountWithOpenLayers()
 
     expect(wrapper.find('fieldset').exists()).toBe(false)
     expect(wrapper.classes()).toEqual(expect.arrayContaining(['min-w-0', 'max-w-full']))
@@ -112,8 +117,8 @@ describe('display options section', () => {
     expect(toggles.every(toggle => toggle.element.parentElement?.classList.contains('text-base-content'))).toBe(true)
   })
 
-  it('collapses layer toggles into a localized layers popover below lg without duplicating controls', async () => {
-    setViewport({ width: 390, height: 844 })
+  it.each([{ width: 1440, height: 900 }, { width: 390, height: 844 }])('keeps the layer toggles in a localized layers popover at $width px', async (viewport) => {
+    setViewport(viewport)
     const wrapper = mountSection()
 
     expect(wrapper.findAll('[role="radiogroup"] input[type="radio"][name="basemap"]')).toHaveLength(BASEMAP_SOURCES.length)
@@ -243,32 +248,5 @@ describe('display options section', () => {
 
     expect(trigger.attributes('aria-expanded')).toBe('false')
     expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(0)
-  })
-
-  it('closes the popover and switches to inline toggles without duplication across the lg breakpoint', async () => {
-    setViewport({ width: 1440, height: 900 })
-    const wrapper = mountSection({ slots: { default: '<span data-test="attribution">OSM</span>' } })
-
-    expect(wrapper.find('button[aria-haspopup="true"]').exists()).toBe(false)
-    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(5)
-    expect(wrapper.findAll('[data-test="attribution"]')).toHaveLength(1)
-
-    setViewport({ width: 390, height: 844 })
-    await nextTick()
-    expect(wrapper.findAll('[data-test="attribution"]')).toHaveLength(1)
-    await wrapper.get('button[aria-haspopup="true"]').trigger('click')
-    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(5)
-
-    setViewport({ width: 1440, height: 900 })
-    await nextTick()
-    expect(wrapper.find('button[aria-haspopup="true"]').exists()).toBe(false)
-    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(5)
-    expect(wrapper.findAll('[data-test="attribution"]')).toHaveLength(1)
-
-    setViewport({ width: 390, height: 844 })
-    await nextTick()
-    expect(wrapper.get('button[aria-haspopup="true"]').attributes('aria-expanded')).toBe('false')
-    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(0)
-    expect(wrapper.findAll('[data-test="attribution"]')).toHaveLength(1)
   })
 })
