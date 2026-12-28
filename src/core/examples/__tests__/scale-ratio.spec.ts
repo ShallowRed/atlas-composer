@@ -27,24 +27,22 @@ function constantProjection(x: number, y: number): GeoStreamWrapper {
 }
 
 describe('computeScaleRatios', () => {
-  it('assigns 1 to FR-MET, omits an empty frame and preserves unclipped scale on france-inhabited-equal', () => {
+  it('assigns 1 to the smallest scale, omits an empty frame and preserves unclipped scale on france-inhabited-equal', () => {
     const contours = readAtlasContours('france')
-    const ratios: ScaleRatioEntry[] = computeScaleRatios(unclippedPresetProjections(withEmptyFrame(presetConfig('france-inhabited-equal'))), contours, 'FR-MET')
+    const ratios: ScaleRatioEntry[] = computeScaleRatios(unclippedPresetProjections(withEmptyFrame(presetConfig('france-inhabited-equal'))), contours)
 
     expect(ratios.map(entry => entry.code)).not.toContain('FR-TF')
-    expect(ratios.find(entry => entry.code === 'FR-MET')?.ratio).toBe(1)
+    expect(ratios.at(-1)?.ratio).toBe(1)
     expect(ratios.every(entry => Number.isFinite(entry.ratio) && entry.ratio > 0)).toBe(true)
     expect(ratios.every((entry, index) => index === 0 || entry.ratio <= ratios[index - 1]!.ratio)).toBe(true)
 
-    const polynesia = ratios.find(entry => entry.code === 'FR-PF')
-    expect(polynesia?.ratio).toBeGreaterThan(0.95)
-    expect(polynesia?.ratio).toBeLessThan(1.25)
+    expect(ratios[0]!.ratio).toBeLessThan(1.25)
   })
 
   it('reveals wide scale distortion on france-inhabited-adjusted compared to france-inhabited-equal', () => {
     const contours = readAtlasContours('france')
-    const equal = computeScaleRatios(unclippedSubProjections('france-inhabited-equal'), contours, 'FR-MET')
-    const adjusted = computeScaleRatios(unclippedSubProjections('france-inhabited-adjusted'), contours, 'FR-MET')
+    const equal = computeScaleRatios(unclippedSubProjections('france-inhabited-equal'), contours)
+    const adjusted = computeScaleRatios(unclippedSubProjections('france-inhabited-adjusted'), contours)
 
     const equalSpread = equal[0]!.ratio / equal[equal.length - 1]!.ratio
     const adjustedSpread = adjusted[0]!.ratio / adjusted[adjusted.length - 1]!.ratio
@@ -53,7 +51,7 @@ describe('computeScaleRatios', () => {
     expect(adjustedSpread).toBeGreaterThan(100)
   })
 
-  it('drops zero-area geometries and degenerate projections, and returns empty when the reference is invalid', () => {
+  it('drops zero-area geometries and degenerate projections', () => {
     const contours = readAtlasContours('france')
     const withEmpty: TerritoryContours = {
       type: 'FeatureCollection',
@@ -67,16 +65,12 @@ describe('computeScaleRatios', () => {
     projections.set('FR-GP', constantProjection(0, 0))
     projections.set('FR-MQ', constantProjection(Number.NaN, Number.NaN))
 
-    const ratios = computeScaleRatios(projections, withEmpty, 'FR-MET')
+    const ratios = computeScaleRatios(projections, withEmpty)
     const codes = ratios.map(entry => entry.code)
 
     expect(codes).toContain('FR-MET')
     expect(codes).not.toContain('EMPTY')
     expect(codes).not.toContain('FR-GP')
     expect(codes).not.toContain('FR-MQ')
-
-    projections.set('FR-MET', constantProjection(0, 0))
-    expect(computeScaleRatios(projections, withEmpty, 'FR-MET')).toEqual([])
-    expect(computeScaleRatios(projections, withEmpty, 'UNKNOWN')).toEqual([])
   })
 })

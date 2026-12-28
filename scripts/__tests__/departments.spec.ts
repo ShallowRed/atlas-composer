@@ -12,7 +12,7 @@ import { polygonsOf } from '../../packages/preset-library/src/rewind.js'
 // A step of the grid of the file is 12 m
 const TOLERANCE_KM = 0.02
 
-it('ends the boundaries of the departments on another boundary, or at the edge of metropolitan France', async () => {
+it('ends the boundaries of the departments on another boundary, or at the coast or the border of the Hexagon and Corsica', async () => {
   const topology = JSON.parse(await readFile('src/public/france-departments.json', 'utf8')) as Topology<{ departments: MultiLineString }>
   const lines = feature(topology, topology.objects.departments).geometry.coordinates as Position[][]
   const config = await loadConfig('france')

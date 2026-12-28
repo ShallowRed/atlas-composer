@@ -27,7 +27,7 @@ npx atlas-composer territories france > france.geojson
 npx atlas-composer compose france-departments-equal --out france-departments-equal.geojson
 ```
 
-`compose <preset>` arranges each territory according to a `composite-custom` preset (placing overseas territories beside the mainland) and writes two files:
+`compose <preset>` arranges each territory according to a `composite-custom` preset (each territory in its frame of the canvas) and writes two files:
 
 - `france-departments-equal.geojson`: GeoJSON `FeatureCollection` of placed territories. The property `frame` of a territory is the code of the frame that shows it.
 - `france-departments-equal.geojson.json`: `coordinateSpace` (`canvas`), `canvasDimensions`, `referenceScale`, `skippedCodes` (territories that the composition leaves out) and `emptyCodes` (territories that their frame, the zones or the canvas clip completely).

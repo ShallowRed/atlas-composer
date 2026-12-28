@@ -268,7 +268,7 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     const frameProjections = unclippedPresetProjections(config)
     const projections = new Map(assigned.map(({ feature, frameCode }) => [feature.properties.code, frameProjections.get(frameCode)!]))
     const main = mainTerritoryCode(assigned, groupSharedFrames(config, presetFrames(config)))
-    const scales = computeScaleRatios(projections, contours, main!).map(({ ratio }) => Math.sqrt(ratio))
+    const scales = computeScaleRatios(projections, contours).map(({ ratio }, _, entries) => Math.sqrt(ratio / entries.find(({ code }) => code === main)!.ratio))
 
     expect(scales).toHaveLength(assigned.length)
     expect(presetId).toMatch(scales.every(scale => scale >= 0.9 && scale <= 1.1) ? /-equal(?:-|$)/ : /-adjusted(?:-|$)/)

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Writes the boundaries between the departments of metropolitan France to src/public/france-departments.json, which the site
+ * Writes the boundaries between the departments of the Hexagon and Corsica to src/public/france-departments.json, which the site
  * loads when the person shows the departments.
  *
  * Source: IGN, ADMIN EXPRESS COG CARTO PE 2026, Licence Ouverte 2.0
@@ -58,10 +58,10 @@ async function readDepartments(): Promise<Department[]> {
   if (!response.ok) {
     throw new Error(`The service of the IGN answers ${response.status}`)
   }
-  // The codes of the overseas departments have three characters
+  // The codes of Guadeloupe, Martinique, French Guiana, Réunion and Mayotte have three characters
   const departments = (await response.json() as { features: Department[] }).features.filter(({ properties }) => properties.code_insee.length === 2)
   if (departments.length !== DEPARTMENT_COUNT) {
-    throw new Error(`The service of the IGN gives ${departments.length} departments of metropolitan France, instead of ${DEPARTMENT_COUNT}`)
+    throw new Error(`The service of the IGN gives ${departments.length} departments of the Hexagon and Corsica, instead of ${DEPARTMENT_COUNT}`)
   }
   return departments
 }
@@ -74,13 +74,13 @@ function boundariesBetween(departments: Department[]): Ring[] {
   return feature(simplified, simplified.objects.lines).geometry.coordinates.map(line => line.map(([x, y]) => [x! / KM_PER_LONGITUDE, y! / KM_PER_LATITUDE]))
 }
 
-async function readMetropolitanFrance(): Promise<Ring[][]> {
+async function readHexagonAndCorsica(): Promise<Ring[][]> {
   const { territories } = prepareAtlasData(await loadConfig('france'), await readWorldData('10m'), { resolution: '10m', created: '', ruleTopology: await readWorldData('50m') })
-  const metropolitan = territories.features.find(({ properties }) => properties.code === 'FR-MET')
-  if (!metropolitan) {
+  const hexagonAndCorsica = territories.features.find(({ properties }) => properties.code === 'FR-MET')
+  if (!hexagonAndCorsica) {
     throw new Error('The atlas of France has no territory FR-MET')
   }
-  return polygonsOf(metropolitan.geometry)
+  return polygonsOf(hexagonAndCorsica.geometry)
 }
 
 // The point that continues a boundary from its end to the coast that the map draws, and beyond
@@ -121,7 +121,7 @@ async function main(): Promise<void> {
     return
   }
 
-  const { lines, extended } = reachCoast(boundariesBetween(await readDepartments()), await readMetropolitanFrance())
+  const { lines, extended } = reachCoast(boundariesBetween(await readDepartments()), await readHexagonAndCorsica())
   await writeFile(OUTPUT, `${JSON.stringify(topology({ departments: { type: 'MultiLineString', coordinates: lines } as GeoJSON.MultiLineString }, GRID_STEPS))}\n`)
   logger.success(`Saved ${lines.length} lines to ${OUTPUT}, ${extended} ends extended to the coast`)
 }

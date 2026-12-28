@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
 import { mapPlacement, placeRect, sameScalePlacements, sharedInsetScale } from '@/core/atlas-views'
 import { rectsOverlap } from '@/core/positioning'
-import en from '@/i18n/locales/en.json'
-import fr from '@/i18n/locales/fr.json'
 import { atlasFrames, trueMap } from '@/services/rendering/atlas-views'
 import { measureTerritories } from '@/services/rendering/territory-measures'
 
@@ -19,8 +17,8 @@ function framesOf(presetId: string) {
 
 describe('atlasFrames', () => {
   it.each(presets)('draws at one scale, without overlaps, the frames of $presetId', ({ presetId }) => {
-    const { frames, measures } = framesOf(presetId!)
-    const unit = frames.find(({ isReference }) => isReference)!
+    const { frames } = framesOf(presetId!)
+    const unit = frames.find(({ isMain }) => isMain)!
 
     const isMoved = frames.some(({ scale }) => Math.abs(scale - 1) >= 0.08)
 
@@ -32,15 +30,11 @@ describe('atlasFrames', () => {
       const shown = frames.filter(({ enlarges }) => !enlarges).map(frame => placeRect(frame.content, placements.get(frame.key)!))
       expect(isMoved && shown.some((rect, index) => shown.slice(index + 1).some(other => rectsOverlap(rect, other)))).toBe(false)
     }
-
-    // The sentences of the page name the reference with its article
-    expect(fr.atlasPage.references).toHaveProperty([measures.referenceCode!])
-    expect(en.atlasPage.references).toHaveProperty([measures.referenceCode!])
   })
 
   it('shrinks an inset into the part of the map that it enlarges, and keeps two frames that each show a part', () => {
     const { frames } = framesOf('pacific-adjusted')
-    const ocean = frames.find(({ isReference }) => isReference)!
+    const ocean = frames.find(({ isMain }) => isMain)!
     const insets = frames.filter(frame => frame !== ocean)
     const placements = sameScalePlacements(frames, STAGES[0]!, () => ({ width: 0, height: 0 }))
 
@@ -76,6 +70,5 @@ describe('trueMap', () => {
       const [x, y] = map.project(centroid)
       expect(x > 0 && x < 960 && y > 0 && y < 600, code).toBe(true)
     }
-    expect(map.ways).toHaveLength(measures.territories.length - 1)
   })
 })

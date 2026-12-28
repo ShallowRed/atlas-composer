@@ -7,11 +7,10 @@ export interface ScaleRatioEntry {
   ratio: number
 }
 
-// Drawn-to-real surface ratio (px²/sr) of each framed territory relative to referenceCode, sorted largest first
+// Drawn-to-real surface ratio (px²/sr) of each framed territory relative to the smallest one, sorted largest first
 export function computeScaleRatios(
   projections: ReadonlyMap<string, GeoStreamWrapper>,
   contours: TerritoryContours,
-  referenceCode: string,
 ): ScaleRatioEntry[] {
   const densities = new Map<string, number>()
 
@@ -22,23 +21,13 @@ export function computeScaleRatios(
       continue
     }
     const density = drawnDensity(feature, projection)
-    if (density !== null) {
+    if (density !== null && Number.isFinite(density) && density > 0) {
       densities.set(code, density)
     }
   }
 
-  const referenceDensity = densities.get(referenceCode)
-  if (!referenceDensity) {
-    return []
-  }
-
-  const entries: ScaleRatioEntry[] = []
-  for (const [code, density] of densities) {
-    const ratio = code === referenceCode ? 1 : density / referenceDensity
-    if (Number.isFinite(ratio) && ratio > 0) {
-      entries.push({ code, ratio })
-    }
-  }
-
-  return entries.sort((a, b) => b.ratio - a.ratio || a.code.localeCompare(b.code))
+  const smallest = Math.min(...densities.values())
+  return [...densities]
+    .map(([code, density]) => ({ code, ratio: density / smallest }))
+    .sort((a, b) => b.ratio - a.ratio || a.code.localeCompare(b.code))
 }

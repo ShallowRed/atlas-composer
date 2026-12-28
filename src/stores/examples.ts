@@ -171,7 +171,7 @@ export const useExamplesStore = defineStore('examples', () => {
       return err(data.error)
     }
 
-    if (!example.presetIds && !example.scaleRatioReferenceCode) {
+    if (!example.presetIds && !example.showsScaleRatios) {
       return ok({ config: preset.value.config, topology: data.value })
     }
 

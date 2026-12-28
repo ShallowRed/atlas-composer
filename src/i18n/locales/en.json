@@ -187,7 +187,7 @@
   },
   "about": {
     "title": "About Atlas Composer",
-    "intro": "A composite map shows distant territories together, each with its own projection, scale and position. Atlas Composer is a tool to compose these maps, then reuse them with your data.",
+    "intro": "A composite map shows territories far from each other together, each with its own projection, scale and position. Atlas Composer is a tool to compose these maps, then reuse them with your data.",
     "why": {
       "title": "Why this tool?",
       "description": "Without a dedicated tool, each inset is placed by hand or by code written for a single map. The editor saves the composition in a JSON file that describes the projection, scale and frame of each territory. This file is then used to draw maps with D3 or Observable Plot, and to prepare data for QGIS or MapLibre."
@@ -456,64 +456,13 @@
       "scale": "At the same scale",
       "place": "At their true places"
     },
-    "summary": {
-      "scales": "Different scales. {extremes} than {reference}.",
-      "extreme": "{name}: {scale}",
-      "insets": "The insets are {value} times larger than the map.",
-      "oneScale": "All the territories already have the same scale, brought closer together.",
-      "trueSizes": "Their true sizes, next to {ofReference}.",
-      "sameSizes": "Their true sizes, as on this map.",
-      "farthest": "The farthest: {name}, {distance} from {ofReference}."
-    },
-    "scales": {
-      "larger": "{value} times larger",
-      "smaller": "{value} times smaller",
-      "same": "same scale"
-    },
     "facts": {
-      "reference": "The scales are relative to this territory",
-      "sameScale": "At the scale of {ofReference}",
-      "drawn": "Drawn {scale} than {reference}",
-      "inset": "An inset {scale} than {reference}",
-      "frames": "Drawn in two insets, {scales} than {reference}",
       "missing": "Missing from this map",
       "shown": "Part shown: {share}",
-      "distance": "{distance} away, {direction}",
-      "distanceMissing": "{distance}, missing",
-      "areaValue": "{value} km²",
-      "distanceValue": "{value} km",
-      "compass": {
-        "n": "to the north",
-        "ne": "to the northeast",
-        "e": "to the east",
-        "se": "to the southeast",
-        "s": "to the south",
-        "sw": "to the southwest",
-        "w": "to the west",
-        "nw": "to the northwest"
-      }
-    },
-    "references": {
-      "BR-MAIN": "mainland Brazil",
-      "CD": "the Democratic Republic of the Congo",
-      "CL-CONT": "mainland Chile",
-      "EC-CONT": "mainland Ecuador",
-      "ES-CONT": "peninsular Spain and the Balearic Islands",
-      "FJ-MAIN": "the main islands of Fiji",
-      "FR": "France",
-      "FR-MET": "metropolitan France",
-      "GQ-MAIN": "mainland Equatorial Guinea",
-      "JP-MAIN": "Honshu, Shikoku and Kyushu",
-      "KI-G": "the Gilbert Islands",
-      "MG": "Madagascar",
-      "MY-PEN": "peninsular Malaysia",
-      "NO-MAIN": "mainland Norway",
-      "NZ-MAIN": "the North Island and the South Island",
-      "PG": "Papua New Guinea",
-      "PT-20": "the Azores",
-      "PT-CONT": "mainland Portugal",
-      "US-CONT": "the contiguous United States",
-      "ZA-MAIN": "mainland South Africa"
+      "absent": "missing",
+      "distanceAbsent": "{distance}, missing",
+      "areaValue": "{value}\u00a0km²",
+      "distanceValue": "{value}\u00a0km"
     },
     "thisMap": {
       "title": "This map"
@@ -536,8 +485,8 @@
     "sources": "Sources:",
     "france-density": {
       "nav": "Density in France",
-      "title": "France: population density, overseas included",
-      "description": "Inhabitants per km² by department, from the INSEE population and the area of the boundaries. French Guiana is the least dense department of France, and Mayotte is denser than almost every department of metropolitan France."
+      "title": "France: population density by department",
+      "description": "Inhabitants per km² by department, from the INSEE population and the area of the boundaries. French Guiana is the least dense department of France, and Mayotte is denser than almost every other department."
     },
     "portugal-density": {
       "nav": "Density in Portugal",
@@ -565,7 +514,7 @@
     "noData": "No data",
     "scaleRatio": {
       "title": "Drawn area relative to ground area",
-      "subtitle": "Logarithmic scale, relative to {reference} (1×)",
+      "subtitle": "Logarithmic scale",
       "ariaLabel": "Drawn-to-ground area ratio by territory"
     },
     "composition": {

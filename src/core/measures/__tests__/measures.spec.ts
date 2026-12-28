@@ -1,30 +1,9 @@
-import type { TerritoryMeasure } from '@/core/measures'
 import { describe, expect, it } from 'vitest'
-import { distanceKm, presenceOf, scalesOf } from '@/core/measures'
-
-function measure(code: string, ...pixelsPerKm: number[]): TerritoryMeasure {
-  return {
-    code,
-    codes: [code],
-    areaKm2: 1,
-    centroid: [0, 0],
-    shownShare: pixelsPerKm.length > 0 ? 1 : 0,
-    frames: pixelsPerKm.map((value, index) => ({ code: `${code}-${index}`, pixelsPerKm: value })),
-  }
-}
+import { distanceKm, presenceOf } from '@/core/measures'
 
 describe('measures', () => {
   it('counts a territory as whole from 99 % of its area, and as left out up to 0.5 %', () => {
     expect([1, 0.99, 0.96, 0.006, 0.005, 0].map(presenceOf)).toEqual(['shown', 'shown', 'partial', 'partial', 'missing', 'missing'])
-  })
-
-  it('gives the scales relative to the largest scale of the reference', () => {
-    const reference = measure('REF', 4, 2)
-
-    expect(scalesOf(reference, reference)).toEqual([1, 0.5])
-    expect(scalesOf(measure('A', 8), reference)).toEqual([2])
-    expect(scalesOf(measure('B'), reference)).toEqual([])
-    expect(scalesOf(reference, measure('B'))).toEqual([])
   })
 
   it('measures a quarter of the equator', () => {

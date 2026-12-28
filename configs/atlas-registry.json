@@ -86,7 +86,7 @@
             { "date": "2026-12-23" }
           ],
           "description": {
-            "en": "Mainland France, Corsica, Guadeloupe, Martinique, French Guiana, Réunion and Mayotte",
+            "en": "The Hexagon, Corsica, Guadeloupe, Martinique, French Guiana, Réunion and Mayotte",
             "fr": "L'Hexagone, la Corse, la Guadeloupe, la Martinique, la Guyane, La Réunion et Mayotte"
           }
         }
@@ -717,8 +717,8 @@
             }
           ],
           "description": {
-            "en": "Continental Europe, with insets for the Azores, Madeira, the Canary Islands, Malta and five French overseas departments",
-            "fr": "L'Europe continentale, avec des encarts pour les Açores, Madère, les Canaries, Malte et cinq départements français d'outre-mer"
+            "en": "Continental Europe, with insets for the Azores, Madeira, the Canary Islands, Malta, Guadeloupe, Martinique, French Guiana, Mayotte and Réunion",
+            "fr": "L'Europe continentale, avec des encarts pour les Açores, Madère, les Canaries, Malte, la Guadeloupe, la Martinique, la Guyane, Mayotte et La Réunion"
           },
           "notes": [
             {

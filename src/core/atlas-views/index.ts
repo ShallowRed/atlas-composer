@@ -12,6 +12,10 @@ export interface DrawnTerritory {
   path: string
   rect: CanvasRect
   claimed: boolean
+  // Its centroid, when it is on its land
+  anchor: Point | null
+  // The part of its box that its land fills
+  fill: number
 }
 
 // A frame of the map with what it draws, in units of the canvas
@@ -21,13 +25,14 @@ export interface AtlasFrame {
   territories: DrawnTerritory[]
   // The box of its territories
   content: CanvasRect
-  // The reference or the largest territory, whose scale and center stand for the frame
+  // The largest territory, whose scale and center stand for the frame
   leadCode: string
-  // Relative to the reference
+  // Relative to the largest frame
   scale: number
+  pixelsPerKm: number
   center: Point
   place: Point
-  isReference: boolean
+  isMain: boolean
   // Holds too many territories to name each of them
   isCrowded: boolean
   // The frame that this inset enlarges a part of, and the center of this part there
@@ -52,7 +57,11 @@ const PACKING_STEPS = 16
 const PACKING_TURNS = 7
 
 export const isNarrow = ({ width }: CanvasSize): boolean => width <= NARROW_STAGE
-export const isSameScale = (scale: number): boolean => Math.abs(scale - 1) < SAME_SCALE_TOLERANCE
+const isSameScale = (scale: number): boolean => Math.abs(scale - 1) < SAME_SCALE_TOLERANCE
+
+export function placePoint([px, py]: Point, { scale, x, y }: Placement): Point {
+  return [px * scale + x, py * scale + y]
+}
 
 export function unionOf(rects: readonly CanvasRect[]): CanvasRect {
   return {
@@ -75,14 +84,14 @@ export function placeRect(rect: CanvasRect, { scale, x, y }: Placement): CanvasR
 
 // The insets of a map, when they all have the same scale, different from the one of the map
 export function sharedInsetScale(frames: readonly AtlasFrame[]): number | null {
-  const insets = frames.filter(({ isReference, isCrowded }) => !isReference && !isCrowded)
+  const insets = frames.filter(({ isMain, isCrowded }) => !isMain && !isCrowded)
   const [first] = insets
   return first && insets.length > 3 && !isSameScale(first.scale) && insets.every(({ scale }) => Math.abs(scale / first.scale - 1) < 0.05)
     ? first.scale
     : null
 }
 
-export const hasOneScale = (frames: readonly AtlasFrame[]): boolean => frames.every(({ scale }) => isSameScale(scale))
+const hasOneScale = (frames: readonly AtlasFrame[]): boolean => frames.every(({ scale }) => isSameScale(scale))
 
 function fitRect(rect: CanvasRect, stage: CanvasSize, marginX: number, marginY: number): Placement {
   const scale = Math.min((stage.width - 2 * marginX) / (rect.right - rect.left), (stage.height - 2 * marginY) / (rect.bottom - rect.top))
@@ -92,7 +101,7 @@ function fitRect(rect: CanvasRect, stage: CanvasSize, marginX: number, marginY: 
 
 // The names of the insets stand beside the map, unless a shared scale leaves them alone above and below their frames
 function hasNamesBeside(frames: readonly AtlasFrame[]): boolean {
-  const reference = frames.find(({ isReference }) => isReference)
+  const reference = frames.find(({ isMain }) => isMain)
   return reference !== undefined && sharedInsetScale(frames) === null
     && (reference.isCrowded || frames.some(({ rect }) => rect.right <= reference.rect.left + 1 || rect.left >= reference.rect.right - 1))
 }
@@ -119,19 +128,19 @@ interface PackedFrame {
 }
 
 // Puts each frame at the free place that keeps the drawing small and the frame close to where the map has it
-function packFrames(frames: readonly AtlasFrame[], stage: CanvasSize, zoom: number, labelSize: (frame: AtlasFrame) => CanvasSize): PackedFrame[] {
+function packFrames(frames: readonly AtlasFrame[], stage: CanvasSize, zoom: number, labelSize: (frame: AtlasFrame, scale: number) => CanvasSize): PackedFrame[] {
   const diagonal = Math.hypot(stage.width, stage.height)
   const boxes = frames.map((frame) => {
     const { content } = frame
-    const label = labelSize(frame)
     const scale = zoom / frame.scale
+    const label = labelSize(frame, scale)
     return {
       frame,
       width: Math.max((content.right - content.left) * scale, label.width) + 14,
       height: (content.bottom - content.top) * scale + label.height + 12,
       home: middleOf(content).map(value => value * zoom) as Point,
     }
-  }).sort((a, b) => Number(b.frame.isReference) - Number(a.frame.isReference) || b.width * b.height - a.width * a.height)
+  }).sort((a, b) => b.width * b.height - a.width * a.height)
 
   const packed: PackedFrame[] = []
   for (const { frame, width, height, home } of boxes) {
@@ -166,7 +175,7 @@ function packFrames(frames: readonly AtlasFrame[], stage: CanvasSize, zoom: numb
 }
 
 // The largest zoom whose packing fits the stage: the names keep their size, so that the packing changes with the zoom
-function largestPacking(frames: readonly AtlasFrame[], stage: CanvasSize, startZoom: number, labelSize: (frame: AtlasFrame) => CanvasSize) {
+function largestPacking(frames: readonly AtlasFrame[], stage: CanvasSize, startZoom: number, labelSize: (frame: AtlasFrame, scale: number) => CanvasSize) {
   let zoom = startZoom
   let best: { zoom: number, packed: PackedFrame[], fits: boolean } | null = null
   for (let turn = 0; turn < PACKING_TURNS; turn++) {
@@ -186,8 +195,8 @@ function largestPacking(frames: readonly AtlasFrame[], stage: CanvasSize, startZ
   return best!
 }
 
-// Every frame at the scale of the reference. An inset that enlarges a part of the map shrinks into this part
-export function sameScalePlacements(frames: readonly AtlasFrame[], stage: CanvasSize, labelSize: (frame: AtlasFrame) => CanvasSize): Map<string, Placement> {
+// Every frame at one scale. An inset that enlarges a part of the map shrinks into this part
+export function sameScalePlacements(frames: readonly AtlasFrame[], stage: CanvasSize, labelSize: (frame: AtlasFrame, scale: number) => CanvasSize): Map<string, Placement> {
   const onMap = mapPlacement(frames, stage)
   if (hasOneScale(frames)) {
     // Projections of different kinds leave a few percents between the frames: each one resizes where it is

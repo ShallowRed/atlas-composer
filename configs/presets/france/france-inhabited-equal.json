@@ -16,7 +16,7 @@
   "territories": [
     {
       "code": "FR-MET",
-      "name": "France Métropolitaine",
+      "name": "Hexagone et Corse",
       "projection": {
         "id": "conic-conformal",
         "family": "CONIC",

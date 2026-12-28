@@ -29,7 +29,6 @@ const chooseView = (wrapper: AtlasPage, name: string) => wrapper.findAll('fields
 const targetOf = (wrapper: AtlasPage, name: string) => wrapper.findAll('.target').find(target => target.attributes('aria-label')!.startsWith(name))!
 const choose = (wrapper: AtlasPage, name: string) => targetOf(wrapper, name).trigger('keydown', { key: 'Enter' })
 const cardOf = (wrapper: AtlasPage) => wrapper.get('[role=status]').text()
-const summaryOf = (wrapper: AtlasPage) => wrapper.get('[aria-live]').text()
 
 describe('atlasView', () => {
   beforeEach(() => {
@@ -52,36 +51,33 @@ describe('atlasView', () => {
     expect(origin.text()).toContain('@atlas-composer/preset-library/europe/europe-adjusted-east')
   })
 
-  it('names each inset with its scale, and tells the facts of the chosen territory', async () => {
+  it('gives each frame its scale bar, and the facts of the territory that the reader chooses', async () => {
     const wrapper = await mountAtlasPage('/atlas/france?preset=france-inhabited-adjusted')
-
-    expect(summaryOf(wrapper)).toBe('Different scales. Saint Martin: 5.3 times larger, French Polynesia: 16 times smaller than metropolitan France.')
-    expect(targetOf(wrapper, 'New Caledonia').attributes('aria-label')).toBe('New Caledonia, 3.1 times smaller')
+    expect(targetOf(wrapper, 'New Caledonia').attributes('aria-label')).toMatch(/^New Caledonia, \d+\skm$/)
+    expect(targetOf(wrapper, 'Hexagon and Corsica').attributes('aria-label')).toMatch(/^Hexagon and Corsica, \d+\skm$/)
+    expect(targetOf(wrapper, 'Hexagon and Corsica').find('.bar').exists()).toBe(true)
 
     await choose(wrapper, 'Mayotte')
-    expect(cardOf(wrapper)).toMatch(/^Mayotte\d{3} km²Drawn 1\.6 times larger than metropolitan France7,800 km away, to the southeast$/)
+    expect(cardOf(wrapper)).toMatch(/^Mayotte\d{3}\skm²$/)
     expect(wrapper.findAll('.chosen-frame')).toHaveLength(1)
 
-    await choose(wrapper, 'French Polynesia')
-    expect(cardOf(wrapper)).toContain('Drawn in two insets, 1.9 and 16 times smaller than metropolitan France')
-
-    await choose(wrapper, 'French Polynesia')
+    await choose(wrapper, 'Mayotte')
     expect(wrapper.find('[role=status]').exists()).toBe(false)
   })
 
-  it('keeps the chosen territory from a view to the next one, and drops the frames', async () => {
+  it('keeps the chosen territory from a view to the next one, where the distances start from it', async () => {
     const wrapper = await mountAtlasPage('/atlas/france?preset=france-inhabited-adjusted')
+    await chooseView(wrapper, 'At their true places')
+    expect(wrapper.find('.way').exists()).toBe(false)
+    expect(targetOf(wrapper, 'French Southern').attributes('aria-label')).toMatch(/, missing$/)
+
     await choose(wrapper, 'Mayotte')
+    expect(wrapper.findAll('.way')).toHaveLength(12)
+    expect(targetOf(wrapper, 'Hexagon and Corsica').attributes('aria-label')).toBe('Hexagon and Corsica, 7,800\u00A0km')
 
     await chooseView(wrapper, 'At the same scale')
-    expect(summaryOf(wrapper)).toBe('Their true sizes, next to metropolitan France.')
     expect(wrapper.find('.frame').exists()).toBe(false)
     expect(wrapper.findAll('.land.is-selected').map(land => land.attributes('data-code'))).toEqual(['FR-YT'])
-
-    await chooseView(wrapper, 'At their true places')
-    expect(summaryOf(wrapper)).toBe('The farthest: New Caledonia, 17,000 km from metropolitan France.')
-    expect(targetOf(wrapper, 'French Southern').attributes('aria-label')).toMatch(/12,000 km, missing$/)
-    expect(wrapper.findAll('.way.is-selected')).toHaveLength(1)
   })
 
   it('chooses a territory that shares its frame by its own outline', async () => {

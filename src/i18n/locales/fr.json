@@ -187,7 +187,7 @@
   },
   "about": {
     "title": "À propos d'Atlas Composer",
-    "intro": "Une carte composite réunit des territoires éloignés, chacun avec sa projection, son échelle et sa place. Atlas Composer sert à composer ces cartes, puis à les réutiliser avec vos données.",
+    "intro": "Une carte composite réunit des territoires éloignés les uns des autres, chacun avec sa projection, son échelle et sa place. Atlas Composer sert à composer ces cartes, puis à les réutiliser avec vos données.",
     "why": {
       "title": "Pourquoi cet outil\u00a0?",
       "description": "Sans outil dédié, chaque encart se place à la main ou par un code écrit pour une seule carte. L'éditeur enregistre la composition dans un fichier JSON, qui décrit la projection, l'échelle et le cadre de chaque territoire. Ce fichier sert ensuite à dessiner des cartes avec D3 ou Observable Plot, et à préparer des données pour QGIS ou MapLibre."
@@ -456,64 +456,13 @@
       "scale": "À la même échelle",
       "place": "À leur vraie place"
     },
-    "summary": {
-      "scales": "Des échelles différentes. {extremes} que {reference}.",
-      "extreme": "{name}\u00a0: {scale}",
-      "insets": "Les encarts sont {value} fois plus grands que la carte.",
-      "oneScale": "Tous les territoires ont déjà la même échelle, rapprochés les uns des autres.",
-      "trueSizes": "Leur vraie taille, à côté {ofReference}.",
-      "sameSizes": "Leur vraie taille, comme sur cette carte.",
-      "farthest": "Le plus éloigné\u00a0: {name}, à {distance} {ofReference}."
-    },
-    "scales": {
-      "larger": "{value} fois plus grand",
-      "smaller": "{value} fois plus petit",
-      "same": "même échelle"
-    },
     "facts": {
-      "reference": "Les échelles se comparent à ce territoire",
-      "sameScale": "À l'échelle {ofReference}",
-      "drawn": "Dessiné {scale} que {reference}",
-      "inset": "Un encart {scale} que {reference}",
-      "frames": "Dessiné dans deux encarts, {scales} que {reference}",
       "missing": "Absent de cette carte",
       "shown": "Partie montrée\u00a0: {share}",
-      "distance": "À {distance}, {direction}",
-      "distanceMissing": "{distance}, absent",
-      "areaValue": "{value} km²",
-      "distanceValue": "{value} km",
-      "compass": {
-        "n": "au nord",
-        "ne": "au nord-est",
-        "e": "à l'est",
-        "se": "au sud-est",
-        "s": "au sud",
-        "sw": "au sud-ouest",
-        "w": "à l'ouest",
-        "nw": "au nord-ouest"
-      }
-    },
-    "references": {
-      "BR-MAIN": "le Brésil continental",
-      "CD": "la République démocratique du Congo",
-      "CL-CONT": "le Chili continental",
-      "EC-CONT": "l'Équateur continental",
-      "ES-CONT": "l'Espagne péninsulaire et les îles Baléares",
-      "FJ-MAIN": "les îles principales des Fidji",
-      "FR": "la France",
-      "FR-MET": "la France métropolitaine",
-      "GQ-MAIN": "la Guinée équatoriale continentale",
-      "JP-MAIN": "Honshū, Shikoku et Kyūshū",
-      "KI-G": "les îles Gilbert",
-      "MG": "Madagascar",
-      "MY-PEN": "la Malaisie péninsulaire",
-      "NO-MAIN": "la Norvège continentale",
-      "NZ-MAIN": "l'île du Nord et l'île du Sud",
-      "PG": "la Papouasie-Nouvelle-Guinée",
-      "PT-20": "les Açores",
-      "PT-CONT": "le Portugal continental",
-      "US-CONT": "les États-Unis contigus",
-      "ZA-MAIN": "l'Afrique du Sud continentale"
+      "absent": "absent",
+      "distanceAbsent": "{distance}, absent",
+      "areaValue": "{value}\u00a0km²",
+      "distanceValue": "{value}\u00a0km"
     },
     "thisMap": {
       "title": "Cette carte"
@@ -536,8 +485,8 @@
     "sources": "Sources\u00a0:",
     "france-density": {
       "nav": "Densité en France",
-      "title": "France\u00a0: densité de population, outre-mer compris",
-      "description": "Habitants par km² et par département, avec la population INSEE rapportée à la surface des contours. La Guyane est le département le moins dense de France, et Mayotte est plus dense que presque tous les départements de métropole."
+      "title": "France\u00a0: densité de population par département",
+      "description": "Habitants par km² et par département, avec la population INSEE rapportée à la surface des contours. La Guyane est le département le moins dense de France, et Mayotte est plus dense que presque tous les autres départements."
     },
     "portugal-density": {
       "nav": "Densité au Portugal",
@@ -565,7 +514,7 @@
     "noData": "Sans données",
     "scaleRatio": {
       "title": "Surface dessinée par rapport à la surface réelle",
-      "subtitle": "Échelle logarithmique, rapportée à {reference} (1×)",
+      "subtitle": "Échelle logarithmique",
       "ariaLabel": "Ratio surface dessinée sur surface réelle par territoire"
     },
     "composition": {

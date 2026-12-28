@@ -58,12 +58,6 @@ export function mainTerritoryCode(
   return main?.code
 }
 
-// The scales of a territory in its frames relative to the reference, whose largest scale is 1
-export function scalesOf(territory: TerritoryMeasure, reference: TerritoryMeasure | undefined): number[] {
-  const unit = reference?.frames[0]?.pixelsPerKm
-  return unit ? territory.frames.map(({ pixelsPerKm }) => pixelsPerKm / unit) : []
-}
-
 export function distanceKm(from: Point, to: Point): number {
   return geoDistance(from, to) * EARTH_RADIUS_KM
 }

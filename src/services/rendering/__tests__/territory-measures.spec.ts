@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readAtlasConfig, readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
 import { computeScaleRatios } from '@/core/examples'
-import { presenceOf, scalesOf } from '@/core/measures'
+import { presenceOf } from '@/core/measures'
 import { unclippedPresetProjections } from '@/services/rendering/preset-frames'
 import { measureTerritories } from '@/services/rendering/territory-measures'
 
@@ -19,20 +19,20 @@ describe('measureTerritories', () => {
     const { territories, referenceCode } = measureTerritories(config, contours)
     const reference = territories.find(({ code }) => code === referenceCode)!
     const projections = unclippedPresetProjections(config)
-    const ratioIn = (frameCode: string, code: string) => computeScaleRatios(
-      new Map([[reference.code, projections.get(reference.frames[0]!.code)!], [code, projections.get(frameCode)!]]),
-      contours,
-      reference.code,
-    ).find(ratio => ratio.code === code)!.ratio
+    const scalesOf = ({ frames }: typeof reference) => frames.map(({ pixelsPerKm }) => pixelsPerKm / reference.frames[0]!.pixelsPerKm)
+    const ratioIn = (frameCode: string, code: string) => {
+      const entries = computeScaleRatios(new Map([[reference.code, projections.get(reference.frames[0]!.code)!], [code, projections.get(frameCode)!]]), contours)
+      const ratioOf = (wanted: string) => entries.find(entry => entry.code === wanted)!.ratio
+      return ratioOf(code) / ratioOf(reference.code)
+    }
 
     expect(territories.flatMap(({ codes }) => codes).sort()).toEqual(readAtlasConfig<{ territories: { code: string }[] }>(atlasId).territories.map(({ code }) => code).sort())
-    expect(scalesOf(reference, reference)[0]).toBe(1)
     for (const territory of territories) {
       expect(territory.shownShare).toBeGreaterThanOrEqual(0)
       expect(territory.shownShare).toBeLessThanOrEqual(1)
       expect(territory.frames.length > 0, territory.code).toBe(presenceOf(territory.shownShare) !== 'missing')
       if (territory !== reference) {
-        const scales = scalesOf(territory, reference)
+        const scales = scalesOf(territory)
         territory.frames.forEach((frame, index) => expect(scales[index]! ** 2, `${territory.code} in ${frame.code}`).toBeCloseTo(ratioIn(frame.code, territory.code), 6))
       }
     }

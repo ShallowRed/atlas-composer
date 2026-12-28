@@ -18,11 +18,17 @@ export interface LabelText {
   // The name, on one or several lines
   lines: string[]
   detail: string
+  // The length of a scale bar before the detail
+  barLength?: number
+  // The width kept for the details that the label shows in turn, so that it stays where it is
+  detailRoom?: number
   isSmall?: boolean
 }
 
 export interface PlacedLabel extends LabelText, Spot {
   rect: CanvasRect
+  // The edges of the scale bar and of its text
+  bar?: { left: number, right: number, textLeft: number }
 }
 
 export interface LabelRequest extends LabelText {
@@ -34,11 +40,19 @@ export interface LabelRequest extends LabelText {
 const LINE_HEIGHT = 14
 const EDGE = 4
 
-export function labelSize({ lines, detail, isSmall }: LabelText, textWidth: (text: string, kind: 'name' | 'small' | 'detail') => number): CanvasSize {
+export function labelSize({ lines, detail, isSmall, detailRoom }: LabelText, textWidth: (text: string, kind: 'name' | 'small' | 'detail') => number): CanvasSize {
   return {
-    width: Math.max(...lines.map(line => textWidth(line, isSmall ? 'small' : 'name')), detail ? textWidth(detail, 'detail') : 0),
-    height: LINE_HEIGHT * (lines.length + (detail ? 1 : 0)) + 3,
+    width: Math.max(detailRoom ?? (detail ? textWidth(detail, 'detail') : 0), ...lines.map(line => textWidth(line, isSmall ? 'small' : 'name'))),
+    height: LINE_HEIGHT * (lines.length + (detail || detailRoom ? 1 : 0)) + 3,
   }
+}
+
+const BAR_GAP = 6
+
+export function barAt({ x, anchor }: Spot, barLength: number, textWidth: number): PlacedLabel['bar'] {
+  const width = barLength + BAR_GAP + textWidth
+  const left = anchor === 'start' ? x : anchor === 'end' ? x - width : x - width / 2
+  return { left, right: left + barLength, textLeft: left + barLength + BAR_GAP }
 }
 
 function rectOf({ x, y, anchor }: Spot, { width, height }: CanvasSize): CanvasRect {
@@ -49,13 +63,13 @@ function rectOf({ x, y, anchor }: Spot, { width, height }: CanvasSize): CanvasRe
 // Each label at its first spot that stays on the stage and covers neither a label nor what another one names, or null
 export function placeLabels(requests: readonly LabelRequest[], obstacles: readonly { code: string, rect: CanvasRect }[], stage: CanvasSize): (PlacedLabel | null)[] {
   const taken: CanvasRect[] = []
-  return requests.map(({ code, lines, detail, isSmall, size, spots }) => {
+  return requests.map(({ code, size, spots, ...text }) => {
     for (const spot of spots) {
       const rect = rectOf(spot, size)
       const isOnStage = rect.left >= EDGE && rect.right <= stage.width - EDGE && rect.top >= 3 && rect.bottom <= stage.height - 3
       if (isOnStage && !taken.some(other => rectsOverlap(other, rect, 3)) && !obstacles.some(other => other.code !== code && rectsOverlap(other.rect, rect, 1))) {
         taken.push(rect)
-        return { lines, detail, isSmall, rect, ...spot }
+        return { ...text, rect, ...spot }
       }
     }
     return null
@@ -65,7 +79,7 @@ export function placeLabels(requests: readonly LabelRequest[], obstacles: readon
 // Around the frame of the map: outside it first, then in the frame, then over the map
 export function frameLabelSpots(frame: AtlasFrame, rect: CanvasRect, size: CanvasSize, map: CanvasRect, options: { crowdedMap: CanvasRect | null, isUniform: boolean }): Spot[] {
   const { left, top, right, bottom } = rect
-  if (frame.isReference) {
+  if (frame.isMain) {
     return [
       { x: right - 8, y: bottom - size.height - 4, anchor: 'end' },
       { x: left + 8, y: bottom - size.height - 4, anchor: 'start' },
@@ -98,14 +112,14 @@ export function frameLabelSpots(frame: AtlasFrame, rect: CanvasRect, size: Canva
   return [...beyond, ...isLarge ? inside : [], ...sides, ...inside, below, above]
 }
 
-// Under the shape at the scale of the reference, or in it when it is large
-export function shapeLabelSpots(rect: CanvasRect, size: CanvasSize, kind: 'plain' | 'large' | 'archipelago'): Spot[] {
+// Under the shape, or in it when it is large
+export function shapeLabelSpots(rect: CanvasRect, size: CanvasSize, kind: 'plain' | 'large' | 'archipelago', anchor: [number, number] | null = null): Spot[] {
   const [x, middle] = middleOf(rect)
   const y = middle - size.height / 2
   const centered: Spot = { x, y, anchor: 'middle' }
   const first: Record<typeof kind, Spot[]> = {
     plain: [],
-    large: [centered],
+    large: [...anchor ? [{ x: anchor[0], y: anchor[1] - size.height / 2, anchor: 'middle' as const }] : [], centered],
     archipelago: [{ ...centered, y: rect.bottom - size.height - 6 }, { ...centered, y: rect.bottom - size.height * 2 }, centered],
   }
   return [

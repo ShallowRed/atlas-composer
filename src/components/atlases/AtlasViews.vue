@@ -4,11 +4,12 @@ import type { PresetPreviewSource } from '@/stores/examples'
 import { useElementSize } from '@vueuse/core'
 import { computed, shallowRef, toRef, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import LabelDetail from '@/components/atlases/LabelDetail.vue'
 import Alert from '@/components/ui/primitives/Alert.vue'
 import { useAtlasViews } from '@/composables/useAtlasViews'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { usePlacementTransition } from '@/composables/usePlacementTransition'
-import { ATLAS_VIEWS, isNarrow, nearestTarget, placeCard, placeRect, unionOf } from '@/core/atlas-views'
+import { ATLAS_VIEWS, nearestTarget, placeCard, placeRect, unionOf } from '@/core/atlas-views'
 
 const props = defineProps<{
   source: PresetPreviewSource
@@ -24,7 +25,12 @@ const { width, height } = useElementSize(stageElement)
 // Before its first layout, and in a test, the stage has no size
 const stage = computed(() => ({ width: width.value || 960, height: height.value || 600 }))
 
-const { frames, territories, placements, targets, map, land, showsWays, factsOf, summaryOf, worldError, loadWorld } = useAtlasViews(toRef(props, 'source'), stage, props.nameOf)
+// A pointer shows the facts of a territory as it passes, and a click keeps them until the next one
+const pointedCode = shallowRef<string>()
+const keptCode = shallowRef<string>()
+const activeCode = computed(() => keptCode.value ?? pointedCode.value)
+
+const { frames, territories, placements, targets, captions, map, land, ways, factsOf, worldError, loadWorld } = useAtlasViews(toRef(props, 'source'), stage, props.nameOf, activeCode)
 
 const view = shallowRef<AtlasViewId>('map')
 const { moment, isMoving, leave } = usePlacementTransition(view, frames, placements)
@@ -41,11 +47,7 @@ const chosenView = computed({
 })
 
 const viewTargets = computed(() => targets[view.value].value)
-
-// A pointer shows the facts of a territory as it passes, and a click keeps them until the next one
-const pointedCode = shallowRef<string>()
-const keptCode = shallowRef<string>()
-const selected = computed(() => territories.value.get(keptCode.value ?? pointedCode.value ?? ''))
+const selected = computed(() => territories.value.get(activeCode.value ?? ''))
 const facts = computed(() => selected.value ? factsOf(selected.value) : [])
 watch(territories, () => pointedCode.value = undefined)
 
@@ -121,16 +123,17 @@ const cardPosition = computed(() => {
   if (!selectedRect.value) {
     return undefined
   }
-  const { left, top } = placeCard(selectedRect.value, { width: cardWidth.value || 256, height: cardHeight.value || 112 }, stage.value)
+  const { left, top } = placeCard(selectedRect.value, { width: cardWidth.value || 160, height: cardHeight.value || 68 }, stage.value)
   return { left: `${left}px`, top: `${top}px` }
 })
-// A narrow stage has no room beside the territory: its facts take the place of the sentence above the map
-const showsCard = computed(() => !isNarrow(stage.value) && !isMoving.value && selected.value && cardPosition.value)
+// At one scale, a label can already say all of it
+const isSaidByLabel = computed(() => view.value === 'scale' && facts.value.length === 1 && viewTargets.value.some(({ code, label }) => code === selected.value?.code && label?.detail))
+const showsCard = computed(() => !isMoving.value && selected.value && !isSaidByLabel.value && cardPosition.value)
 </script>
 
 <template>
   <div class="card card-border overflow-clip bg-base-100">
-    <fieldset class="flex flex-wrap gap-x-7 px-5 pt-3.5 max-sm:order-3 max-sm:flex-col max-sm:px-4 max-sm:pt-1 max-sm:pb-3">
+    <fieldset class="flex flex-wrap gap-x-7 px-5 pt-3.5 pb-2 max-sm:order-3 max-sm:flex-col max-sm:px-4 max-sm:pt-1 max-sm:pb-3">
       <legend class="sr-only">
         {{ t('atlasPage.views.label') }}
       </legend>
@@ -150,18 +153,6 @@ const showsCard = computed(() => !isNarrow(stage.value) && !isMoving.value && se
         {{ t(`atlasPage.views.${id}`) }}
       </label>
     </fieldset>
-    <p
-      class="min-h-6 px-5 pt-0.5 text-base-content/70 max-lg:min-h-12 max-sm:min-h-19 max-[22.5rem]:min-h-24 max-sm:px-4 max-sm:pt-3 max-sm:text-sm"
-      aria-live="polite"
-    >
-      <template v-if="selected && isNarrow(stage)">
-        <strong class="font-semibold text-primary">{{ nameOf(selected.code) }}</strong>, {{ facts.join('. ') }}.
-      </template>
-      <template v-else>
-        {{ summaryOf(view) }}
-      </template>
-    </p>
-
     <div
       ref="stageElement"
       class="relative h-[clamp(22rem,calc(100svh-17rem),45rem)] touch-pan-y select-none max-sm:h-[46svh]"
@@ -189,12 +180,10 @@ const showsCard = computed(() => !isNarrow(stage.value) && !isMoving.value && se
             class="world"
           />
           <path
-            v-for="way in map.ways"
-            v-show="showsWays || way.code === selected?.code"
+            v-for="way in ways"
             :key="way.code"
             :d="way.path"
             class="way"
-            :class="{ 'is-selected': way.code === selected?.code }"
           />
           <path
             v-for="territory in map.territories"
@@ -279,6 +268,10 @@ const showsCard = computed(() => !isNarrow(stage.value) && !isMoving.value && se
           </template>
         </template>
 
+        <LabelDetail
+          v-if="!isMoving && captions[view]"
+          :label="captions[view]!"
+        />
         <template v-if="!isMoving">
           <g
             v-for="(target, index) in viewTargets"
@@ -319,13 +312,8 @@ const showsCard = computed(() => !isNarrow(stage.value) && !isMoving.value && se
                   class="label-name"
                   :class="{ 'is-small': target.label.isSmall }"
                 >{{ line }}</tspan>
-                <tspan
-                  v-if="target.label.detail"
-                  :x="target.label.x"
-                  :y="target.label.y + 13 + 14 * target.label.lines.length"
-                  class="label-detail"
-                >{{ target.label.detail }}</tspan>
               </text>
+              <LabelDetail :label="target.label" />
             </template>
           </g>
         </template>
@@ -334,7 +322,7 @@ const showsCard = computed(() => !isNarrow(stage.value) && !isMoving.value && se
       <div
         v-if="showsCard"
         ref="card"
-        class="card pointer-events-none absolute w-64 bg-base-100 px-3.5 py-3 text-sm shadow-lg"
+        class="card pointer-events-none absolute w-max max-w-64 bg-base-100 px-3.5 py-3 text-sm shadow-lg"
         :style="cardPosition"
         role="status"
       >
@@ -438,13 +426,9 @@ line {
 
 .way {
   fill: none;
-  stroke: color-mix(in oklch, var(--color-base-content) 24%, var(--color-base-100));
+  stroke: color-mix(in srgb, var(--color-primary) 55%, var(--color-base-100));
+  stroke-width: 1.4;
   pointer-events: none;
-}
-
-.way.is-selected {
-  stroke: var(--color-primary);
-  stroke-width: 2;
 }
 
 .mark {
@@ -490,7 +474,7 @@ text {
 }
 
 .label-name {
-  fill: var(--color-base-content);
+  fill: var(--label-color, var(--color-base-content));
   font-size: 13px;
   font-weight: 600;
 }
@@ -499,12 +483,7 @@ text {
   font-size: 12px;
 }
 
-.label-detail {
-  fill: color-mix(in oklab, var(--color-base-content) 72%, transparent);
-  font-size: 12px;
-}
-
-.target.is-selected tspan {
-  fill: var(--color-primary);
+.target.is-selected text {
+  --label-color: var(--color-primary);
 }
 </style>

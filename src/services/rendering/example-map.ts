@@ -70,8 +70,8 @@ export function renderExampleMap(
     }
   }
 
-  const scaleRatios = example.scaleRatioReferenceCode
-    ? computeScaleRatios(unclippedPresetProjections(config), territories, example.scaleRatioReferenceCode)
+  const scaleRatios = example.showsScaleRatios
+    ? computeScaleRatios(unclippedPresetProjections(config), territories)
     : undefined
 
   return {

@@ -3,7 +3,7 @@ import type { AtlasFrame, DrawnTerritory } from '@/core/atlas-views'
 import type { TerritoryContours } from '@/core/examples'
 import type { MapMeasures } from '@/core/measures'
 import type { CanvasRect, CanvasSize } from '@/core/positioning'
-import { geoAzimuthalEqualArea, geoCentroid, geoDistance, geoEqualEarth, geoPath } from 'd3-geo'
+import { geoAzimuthalEqualArea, geoCentroid, geoContains, geoDistance, geoEqualEarth, geoPath } from 'd3-geo'
 import { hullOf, isNarrow, unionOf } from '@/core/atlas-views'
 import { contoursByFrame, groupSharedFrames, longitudeSpan } from '@/core/frames'
 import { EARTH_RADIUS_KM } from '@/core/measures'
@@ -45,23 +45,30 @@ export function atlasFrames(config: CompositeProjectionConfig, contours: Territo
       if (!d) {
         return []
       }
-      const drawn: DrawnTerritory = { code: measure.code, path: d, rect: rectFromCorners(path.bounds(contour)), claimed: contour.properties.claimed ?? false }
+      const rect = rectFromCorners(path.bounds(contour))
+      const drawn: DrawnTerritory = {
+        code: measure.code,
+        path: d,
+        rect,
+        claimed: contour.properties.claimed ?? false,
+        anchor: geoContains(contour, measure.centroid) ? projection(measure.centroid) : null,
+        fill: measure.areaKm2 * frame.pixelsPerKm ** 2 / ((rect.right - rect.left) * (rect.bottom - rect.top)),
+      }
       return [{ measure, frame, drawn, contour }]
     }))
     if (shown.length === 0) {
       return []
     }
 
-    const lead = shown.find(({ measure }) => measure.code === referenceCode) ?? shown.reduce((a, b) => b.measure.areaKm2 > a.measure.areaKm2 ? b : a)
+    const lead = shown.reduce((a, b) => b.measure.areaKm2 > a.measure.areaKm2 ? b : a)
     const place = geoCentroid(partOf(lead.contour, lead.frame.part)) as Point
     const whole = lead.measure.frames.at(-1)!
     const enlarged = groups.find(group => group.codes.includes(whole.code))!
     const isCrowded = shown.length > CROWD
     const content = unionOf(shown.map(({ drawn }) => drawn.rect))
-    const shownArea = lead.measure.areaKm2 * lead.frame.pixelsPerKm ** 2
     const isArchipelago = shown.length === 1 && !lead.frame.part
       && content.right - content.left > ARCHIPELAGO_WIDTH
-      && shownArea < ARCHIPELAGO_SHARE * (content.right - content.left) * (content.bottom - content.top)
+      && lead.drawn.fill < ARCHIPELAGO_SHARE
     return [{
       key: codes.join(','),
       rect: rectFromCorners(extent),
@@ -69,9 +76,10 @@ export function atlasFrames(config: CompositeProjectionConfig, contours: Territo
       content,
       leadCode: lead.measure.code,
       scale: lead.frame.pixelsPerKm / unit,
+      pixelsPerKm: lead.frame.pixelsPerKm,
       center: projections.get(lead.frame.code)!(place)!,
       place,
-      isReference: shown.some(({ measure }) => measure.code === referenceCode),
+      isMain: shown.some(({ measure }) => measure.code === referenceCode),
       isCrowded,
       enlarges: lead.frame.pixelsPerKm > whole.pixelsPerKm * ENLARGEMENT
         ? { key: enlarged.codes.join(','), center: projections.get(whole.code)!(place)! }
@@ -90,12 +98,11 @@ export interface TrueMap {
   project: (place: Point) => Point
   sea: string
   territories: { code: string, path: string, rect: CanvasRect | null, claimed: boolean }[]
-  // The shortest ways from the reference
-  ways: { code: string, path: string }[]
+  wayBetween: (from: Point, to: Point) => string
   pathOf: (features: GeoJSON.FeatureCollection) => string
 }
 
-export function trueMap(contours: TerritoryContours, { territories, referenceCode }: MapMeasures, stage: CanvasSize): TrueMap {
+export function trueMap(contours: TerritoryContours, { territories }: MapMeasures, stage: CanvasSize): TrueMap {
   const centroids: GeoJSON.MultiPoint = { type: 'MultiPoint', coordinates: territories.map(({ centroid }) => centroid) }
   const middle = geoCentroid(centroids)
   const isRegion = territories.every(({ centroid }) => geoDistance(centroid, middle) < REGION_RADIUS)
@@ -110,7 +117,6 @@ export function trueMap(contours: TerritoryContours, { territories, referenceCod
   projection.clipExtent([[-1, -1], [stage.width + 1, stage.height + 1]]).precision(0.3)
 
   const path = geoPath(projection).digits(1)
-  const reference = territories.find(({ code }) => code === referenceCode)
   const outlines = new Map((contours.features as Contour[]).map(feature => [feature.properties.code, feature]))
   return {
     pixelsPerKm: projection.scale() / EARTH_RADIUS_KM,
@@ -121,9 +127,7 @@ export function trueMap(contours: TerritoryContours, { territories, referenceCod
       const d = path(outline) ?? ''
       return { code, path: d, rect: d ? rectFromCorners(path.bounds(outline)) : null, claimed: outline.properties.claimed ?? false }
     }),
-    ways: reference
-      ? territories.filter(({ code }) => code !== referenceCode).map(({ code, centroid }) => ({ code, path: path({ type: 'LineString', coordinates: [reference.centroid, centroid] }) ?? '' }))
-      : [],
+    wayBetween: (from, to) => path({ type: 'LineString', coordinates: [from, to] }) ?? '',
     pathOf: features => path(features) ?? '',
   }
 }

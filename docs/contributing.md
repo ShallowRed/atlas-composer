@@ -98,7 +98,7 @@ See [packages/preset-library/README.md](../packages/preset-library/README.md#atl
 - Add a territory to `TERRITORIES` in `scripts/dev/fetch-coastlines.ts` with its Natural Earth country and the zone that holds its islands, then run `pnpm geodata:coastlines <code>`. Without a code, the script writes every territory.
 - Check that the log gives the territory its islands and leaves those of a neighbor to the neighbor, then run `pnpm test`, which names the bounds and the frames that the new coast exceeds.
 
-`src/public/france-departments.json` holds the boundaries between the departments of metropolitan France, which the site draws in the atlas of France. `pnpm geodata:departments` writes it from ADMIN EXPRESS COG CARTO PE 2026 of the IGN (Licence Ouverte 2.0), and continues to the coast of Natural Earth the boundaries that end before it. The script reads the network, so run it by hand and commit the file:
+`src/public/france-departments.json` holds the boundaries between the departments of the Hexagon and Corsica, which the site draws in the atlas of France. `pnpm geodata:departments` writes it from ADMIN EXPRESS COG CARTO PE 2026 of the IGN (Licence Ouverte 2.0), and continues to the coast of Natural Earth the boundaries that end before it. The script reads the network, so run it by hand and commit the file:
 
 - For another year, change the name of the layer in the script and the attribution in `src/core/view/attribution.ts`.
 - After a change of `world-atlas` or of the coast of `FR-MET`, `scripts/__tests__/departments.spec.ts` fails when a boundary ends before the coast: run the script again.

@@ -165,9 +165,8 @@ function territoryName(code: string): string {
     </ExampleTooltip>
 
     <ScaleRatioChart
-      v-if="map?.scaleRatios?.length && example.scaleRatioReferenceCode"
+      v-if="map?.scaleRatios?.length"
       :entries="map.scaleRatios"
-      :reference-code="example.scaleRatioReferenceCode"
       :territory-names="territoryNames"
     />
   </ExampleFigure>
