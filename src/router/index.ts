@@ -15,7 +15,7 @@ declare module 'vue-router' {
     titleKey?: string
     /** Page name of an atlas, in place of a translation key */
     title?: I18nValue
-    nav?: { labelKey: string, icon: string }
+    nav?: { labelKey: string }
     fillViewport?: boolean
   }
 }
@@ -30,7 +30,7 @@ const router = createRouter({
       name: 'map',
       component: MapView,
       meta: {
-        nav: { labelKey: 'nav.map', icon: 'ri-layout-line' },
+        nav: { labelKey: 'nav.map' },
         fillViewport: true,
       },
     },
@@ -40,7 +40,7 @@ const router = createRouter({
       component: AtlasesView,
       meta: {
         titleKey: 'nav.atlases',
-        nav: { labelKey: 'nav.atlases', icon: 'ri-earth-line' },
+        nav: { labelKey: 'nav.atlases' },
       },
     },
     ...ATLAS_PAGES.map(({ atlasId, name, path }) => ({
@@ -56,7 +56,7 @@ const router = createRouter({
       component: ExamplesView,
       meta: {
         titleKey: 'nav.examples',
-        nav: { labelKey: 'nav.examples', icon: 'ri-gallery-line' },
+        nav: { labelKey: 'nav.examples' },
       },
     },
     {
@@ -65,7 +65,7 @@ const router = createRouter({
       component: AboutView,
       meta: {
         titleKey: 'nav.about',
-        nav: { labelKey: 'nav.about', icon: 'ri-information-line' },
+        nav: { labelKey: 'nav.about' },
       },
     },
     {

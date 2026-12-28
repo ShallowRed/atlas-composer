@@ -4,6 +4,7 @@
     "subtitle": "Compose a map and its insets"
   },
   "nav": {
+    "menu": "Menu",
     "map": "Editor",
     "about": "About",
     "openApp": "Open the app",

@@ -1,11 +1,18 @@
 <script setup lang="ts">
+import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
+import { useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import LanguageSelector from '@/components/ui/settings/LanguageSelector.vue'
+import { usePopoverMenu } from '@/composables/usePopoverMenu'
 
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
+
+// Below md, the names of the pages do not fit beside the title
+const isCompact = useBreakpoints(breakpointsTailwind).smaller('md')
+const { menuId, anchor, closeOnLink } = usePopoverMenu(useTemplateRef<HTMLElement>('menu'))
 
 const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
   meta?.nav ? [{ path, ...meta.nav }] : [],
@@ -18,13 +25,13 @@ const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
     <div class="border-b-(length:--border) border-base-300 bg-base-100">
       <nav class="navbar px-1 sm:px-2">
         <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5 px-1.5 py-1.5 sm:gap-3 sm:px-2 sm:whitespace-nowrap">
+          <div class="flex items-center gap-2 px-1.5 py-1.5 whitespace-nowrap sm:gap-3 sm:px-2">
             <!-- Same drawing as favicon.svg: in an <img>, Safari applies its dark colors on this light page. -->
             <svg
               viewBox="0 0 16 16"
               fill="currentColor"
               aria-hidden="true"
-              class="size-4 shrink-0 sm:size-8"
+              class="size-6 shrink-0 sm:size-8"
             >
               <path d="M0 0H16V16H9V14H14V2H2V7H0z" />
               <path
@@ -43,8 +50,36 @@ const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
             </div>
           </div>
         </div>
-        <div class="flex-none">
-          <ul class="menu menu-horizontal flex-nowrap items-center gap-0.5 px-0 sm:gap-1 md:gap-2 md:px-1 max-lg:[&>li>:not(div)]:min-h-9 max-sm:[&>li>:not(div)]:min-w-8 max-sm:[&>li>:not(div)]:p-1.5 sm:max-lg:[&>li>:not(div)]:min-w-9 sm:max-lg:[&>li>:not(div)]:p-2 [&>li>div]:p-0 max-lg:[&>li_.btn]:min-h-9 max-sm:[&>li_.btn]:min-w-8 max-sm:[&>li_.btn]:px-1.5 sm:max-lg:[&>li_.btn]:min-w-9 sm:max-lg:[&>li_.btn]:px-2">
+        <div class="flex flex-none items-center gap-1">
+          <LanguageSelector
+            v-if="isCompact"
+            class="[&>button]:size-11"
+          />
+          <button
+            v-if="isCompact"
+            type="button"
+            class="btn btn-ghost btn-square size-11 has-[+:popover-open]:bg-base-200"
+            :aria-label="t('nav.menu')"
+            :title="t('nav.menu')"
+            :popovertarget="menuId"
+            :style="{ anchorName: anchor }"
+          >
+            <i
+              class="ri-menu-line text-lg"
+              aria-hidden="true"
+            />
+          </button>
+          <ul
+            :id="menuId"
+            ref="menu"
+            :popover="isCompact ? 'auto' : null"
+            :style="isCompact ? { positionAnchor: anchor } : undefined"
+            class="menu"
+            :class="isCompact
+              ? 'dropdown dropdown-end w-56 gap-1 rounded-box border-(length:--border) border-base-300 bg-base-100 shadow-sm *:*:min-h-11 *:*:content-center'
+              : 'menu-horizontal flex-nowrap gap-1 p-0 lg:gap-2'"
+            @click="closeOnLink"
+          >
             <li
               v-for="link in NAV_LINKS"
               :key="link.path"
@@ -52,49 +87,24 @@ const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
               <RouterLink
                 v-if="route.path !== link.path"
                 :to="link.path"
-                :title="t(link.labelKey)"
                 :aria-current="route.path.startsWith(`${link.path}/`) ? 'true' : undefined"
-                class="flex items-center justify-center gap-2"
               >
-                <i
-                  :class="link.icon"
-                  aria-hidden="true"
-                />
-                <span class="sr-only lg:not-sr-only">{{ t(link.labelKey) }}</span>
+                {{ t(link.labelKey) }}
               </RouterLink>
               <span
                 v-else
                 aria-current="page"
-                :title="t(link.labelKey)"
-                class="flex items-center justify-center gap-2"
-              >
-                <i
-                  :class="link.icon"
-                  aria-hidden="true"
-                />
-                <span class="sr-only lg:not-sr-only">{{ t(link.labelKey) }}</span>
-              </span>
+              >{{ t(link.labelKey) }}</span>
             </li>
             <li>
               <a
                 href="https://github.com/shallowred/atlas-composer"
                 target="_blank"
                 rel="noopener noreferrer"
-                title="GitHub"
-                class="flex items-center justify-center gap-2"
-              >
-                <i
-                  class="ri-github-line"
-                  aria-hidden="true"
-                />
-                <span class="sr-only lg:not-sr-only">GitHub</span>
-              </a>
-            </li>
-            <li>
-              <!-- Language Selector -->
-              <LanguageSelector />
+              >GitHub</a>
             </li>
           </ul>
+          <LanguageSelector v-if="!isCompact" />
         </div>
       </nav>
     </div>

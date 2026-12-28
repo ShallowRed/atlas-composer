@@ -4,6 +4,7 @@
     "subtitle": "Composer une carte et ses encarts"
   },
   "nav": {
+    "menu": "Menu",
     "map": "Éditeur",
     "about": "À propos",
     "openApp": "Ouvrir l'application",
