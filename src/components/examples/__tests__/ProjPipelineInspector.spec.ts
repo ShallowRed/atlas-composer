@@ -24,6 +24,31 @@ function previewSource(presetId: string): PresetPreviewSource {
 }
 
 describe('projPipelineInspector', () => {
+  it('keeps the place of its map, of its settings and of its commands while the preset loads, out of reach', async () => {
+    setActivePinia(createPinia())
+    let finish = () => {}
+    vi.spyOn(useExamplesStore(), 'loadPresetPreview').mockImplementation(async (presetId) => {
+      await new Promise<void>(resolve => finish = resolve)
+      return ok(previewSource(presetId))
+    })
+    const wrapper = mount(ProjPipelineInspector, { global: { plugins: [i18n] } })
+    await nextTick()
+
+    const territory = () => wrapper.findAll('button[aria-expanded]')[1]!.attributes('disabled')
+    const commands = () => wrapper.get('[role=tablist]').element.closest('[inert]')
+    const lines = () => wrapper.get('pre').element.textContent!.split('\n').length
+    const reserved = lines()
+    expect(wrapper.get('[style*="--map-ratio"]').attributes('style')).toContain('760 / 500')
+    expect(territory()).toBeDefined()
+    expect(commands()).not.toBeNull()
+
+    finish()
+    await flushPromises()
+    expect(territory()).toBeUndefined()
+    expect(commands()).toBeNull()
+    expect(lines()).toBe(reserved)
+  })
+
   it('filters out the wildcard world atlas, cycles shared frames via click and keyboard, shows emptyClipCodes and switches command tabs', async () => {
     setActivePinia(createPinia())
     const store = useExamplesStore()

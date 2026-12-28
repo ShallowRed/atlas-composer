@@ -1,12 +1,19 @@
 <script setup lang="ts">
-import { toRef } from 'vue'
+import type { PresetId } from '@/types/branded'
+import { computed, toRef } from 'vue'
 import Alert from '@/components/ui/primitives/Alert.vue'
 import MapSkeleton from '@/components/ui/primitives/MapSkeleton.vue'
 import { useLoadingCover } from '@/composables/useLoadingCover'
+import { canvasOf } from '@/core/presets/canvas'
 
-const props = defineProps<{ errorMessage: string | null, loading: boolean }>()
+const props = defineProps<{ presetId: PresetId, errorMessage: string | null, loading: boolean }>()
 
 const isCovered = useLoadingCover(toRef(props, 'loading'))
+// The place of the map before it is drawn
+const mapRatio = computed(() => {
+  const canvas = canvasOf(props.presetId)
+  return canvas && `${canvas.width} / ${canvas.height}`
+})
 </script>
 
 <template>
@@ -26,7 +33,8 @@ const isCovered = useLoadingCover(toRef(props, 'loading'))
       </Alert>
       <div
         v-else
-        class="relative not-has-[svg]:aspect-[3/2]"
+        class="relative not-has-[svg]:aspect-(--map-ratio) not-has-[svg]:max-h-[80svh]"
+        :style="{ '--map-ratio': mapRatio }"
       >
         <slot name="map" />
         <MapSkeleton :loading="isCovered" />

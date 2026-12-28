@@ -76,7 +76,8 @@ const PACKAGES = [
         </div>
       </div>
       <ExampleFigure
-        v-if="shownAtlas && preset"
+        v-if="shownAtlas && preset && presetId"
+        :preset-id="presetId"
         :error-message="error ? errorMessage(error) : null"
         :loading="isLoading"
       >

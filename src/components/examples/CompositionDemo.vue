@@ -72,6 +72,7 @@ function leave() {
 
 <template>
   <ExampleFigure
+    :preset-id="presetId"
     :error-message="error ? errorMessage(error) : null"
     :loading="isLoading"
   >

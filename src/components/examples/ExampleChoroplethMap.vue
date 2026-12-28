@@ -63,6 +63,7 @@ function territoryName(code: string): string {
 
 <template>
   <ExampleFigure
+    :preset-id="selectedPresetId"
     :error-message="error ? errorMessage(error) : null"
     :loading="isLoading"
   >

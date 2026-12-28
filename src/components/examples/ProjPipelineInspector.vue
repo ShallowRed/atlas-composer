@@ -70,15 +70,20 @@ const selectableCodes = computed<ReadonlySet<string>>(() =>
   new Set((inspection.value?.territories ?? []).map(territory => territory.code)),
 )
 
+// While the first preset loads, the settings and the commands keep their place, empty and out of reach
+const hasTerritory = computed(() => isLoading.value || selectedTerritory.value !== null)
+const EMPTY_LINE = '\u00A0'
+const EMPTY_PIPELINE = `${'\n'.repeat(3)}${EMPTY_LINE}`
+
 const commandTabs = computed<CodeTab[]>(() => {
   const commands = selectedTerritory.value?.commands
-  if (!commands) {
+  if (commands === null) {
     return []
   }
   return TAB_ORDER.map(id => ({
     id,
     label: t(`examples.proj.tabs.${id}`),
-    code: commands[id],
+    code: commands?.[id] ?? EMPTY_PIPELINE,
   }))
 })
 
@@ -92,6 +97,7 @@ function formatCodeList(items: ReadonlyArray<{ code: string, label: string }>): 
 
 <template>
   <ExampleFigure
+    :preset-id="presetId"
     :error-message="error ? errorMessage(error) : null"
     :loading="isLoading"
   >
@@ -103,7 +109,8 @@ function formatCodeList(items: ReadonlyArray<{ code: string, label: string }>): 
         :option-groups="presetOptionGroups"
       />
       <DropdownControl
-        v-if="territoryOptions.length > 0"
+        v-if="hasTerritory"
+        :disabled="!selectedTerritory"
         :model-value="selectedCode"
         class="min-w-0"
         :label="t('examples.proj.territory')"
@@ -111,14 +118,18 @@ function formatCodeList(items: ReadonlyArray<{ code: string, label: string }>): 
         @update:model-value="selectTerritory"
       />
       <dl
-        v-if="selectedTerritory"
+        v-if="hasTerritory"
         class="flex flex-col gap-2 text-sm tabular-nums [&_dt]:text-xs [&_dt]:text-base-content/70"
       >
         <div>
           <dt>{{ t('territory.parameters.projectionShort') }}</dt>
-          <dd>{{ selectedTerritory.projectionName }}</dd>
+          <dd>{{ selectedTerritory?.projectionName ?? EMPTY_LINE }}</dd>
         </div>
-        <div v-if="selectedTerritory.sample && selectedTerritory.pixel">
+        <div v-if="!selectedTerritory">
+          <dt>{{ t('examples.proj.sample') }}</dt>
+          <dd>{{ EMPTY_LINE }}</dd>
+        </div>
+        <div v-else-if="selectedTerritory.sample && selectedTerritory.pixel">
           <dt>{{ t('examples.proj.sample') }}</dt>
           <dd>
             {{ coordFormat.format(selectedTerritory.sample[0]) }}°, {{ coordFormat.format(selectedTerritory.sample[1]) }}°
@@ -141,17 +152,18 @@ function formatCodeList(items: ReadonlyArray<{ code: string, label: string }>): 
     </template>
 
     <div
-      v-if="inspection && selectedTerritory"
+      v-if="hasTerritory"
+      :inert="!selectedTerritory"
       class="flex flex-col gap-3"
     >
       <p
-        v-if="inspection.emptyClipCodes.length > 0"
+        v-if="inspection && inspection.emptyClipCodes.length > 0"
         class="text-xs text-base-content/70"
       >
         {{ t('examples.proj.omittedEmpty', { list: formatCodeList(inspection.emptyClipCodes) }) }}
       </p>
       <p
-        v-if="inspection.unsupported.length > 0"
+        v-if="inspection && inspection.unsupported.length > 0"
         class="text-xs text-base-content/70"
       >
         {{ t('examples.proj.unsupported', { list: formatCodeList(inspection.unsupported) }) }}
