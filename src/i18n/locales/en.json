@@ -445,6 +445,7 @@
     "open": "Open the atlas",
     "layouts": "Layouts",
     "explain": "Understand this map",
+    "layout": "Layout",
     "preview": {
       "modeLabel": "Preview mode",
       "composite": "Composite",
@@ -521,14 +522,17 @@
     "intro": "Thematic maps drawn with a preset of the editor and public statistics. The preset places the territories; the data stays in longitude and latitude, and the loader draws each feature in the frame of its territory.",
     "sources": "Sources:",
     "france-density": {
+      "nav": "Density in France",
       "title": "France: population density, overseas included",
       "description": "Inhabitants per km² by department, from the INSEE population and the area of the boundaries. French Guiana is the least dense department of France, and Mayotte is denser than almost every department of metropolitan France."
     },
     "portugal-density": {
+      "nav": "Density in Portugal",
       "title": "Portugal: the mainland, the Azores and Madeira",
       "description": "Inhabitants per km² by NUTS 3 region, from Eurostat. The Azores lie 1,500 km from Lisbon and Madeira 1,000 km; the preset places them next to the mainland, at a readable scale."
     },
     "code": {
+      "nav": "Code",
       "title": "The same preset in your code",
       "description": "An exported configuration or a preset from {'@'}atlas-composer/preset-library works across D3, Observable Plot, PROJ and the CLI.",
       "tablistLabel": "Target environment",
@@ -545,7 +549,6 @@
     "units": {
       "density": "inhabitants/km²"
     },
-    "presetLabel": "Preset layout",
     "noData": "No data",
     "scaleRatio": {
       "title": "Drawn area relative to ground area",
@@ -553,6 +556,7 @@
       "ariaLabel": "Drawn-to-ground area ratio by territory"
     },
     "composition": {
+      "nav": "Placing the data",
       "title": "How the composite places the data",
       "description": "Each city, earthquake and boundary stays in longitude and latitude. The composite of the preset places each of them in the frame of its territory, through the projection of that territory. The slider moves the map from an equirectangular projection to the composite.",
       "preset": "Atlas",
@@ -572,13 +576,14 @@
       "outside": "outside the territories"
     },
     "proj": {
+      "nav": "PROJ pipelines",
       "title": "PROJ pipelines per territory",
       "description": "Each frame of a composite corresponds to a standalone PROJ pipeline mapping longitude and latitude in degrees to canvas pixels. Click a frame or pick a territory to inspect its sample point and commands.",
       "preset": "Layout",
       "territory": "Territory",
       "previewLabel": "Interactive composite frames for {preset}",
-      "sample": "Sample:",
-      "clip": "Clip frame:",
+      "sample": "Sample",
+      "clip": "Clip frame",
       "omittedEmpty": "Omitted (empty frame): {list}",
       "unsupported": "Unsupported in PROJ: {list}",
       "commandTabsLabel": "PROJ command format",

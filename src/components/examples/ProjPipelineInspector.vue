@@ -101,22 +101,40 @@ function formatCodeList(items: ReadonlyArray<{ code: string, label: string }>): 
     :loading="isLoading && !inspection"
   >
     <template #controls>
-      <div class="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:max-w-2xl">
-        <DropdownControl
-          v-model="presetId"
-          class="min-w-0"
-          :label="t('examples.proj.preset')"
-          :option-groups="presetOptionGroups"
-        />
-        <DropdownControl
-          v-if="territoryOptions.length > 0"
-          :model-value="selectedCode"
-          class="min-w-0"
-          :label="t('examples.proj.territory')"
-          :options="territoryOptions"
-          @update:model-value="selectTerritory"
-        />
-      </div>
+      <DropdownControl
+        v-model="presetId"
+        class="min-w-0"
+        :label="t('examples.proj.preset')"
+        :option-groups="presetOptionGroups"
+      />
+      <DropdownControl
+        v-if="territoryOptions.length > 0"
+        :model-value="selectedCode"
+        class="min-w-0"
+        :label="t('examples.proj.territory')"
+        :options="territoryOptions"
+        @update:model-value="selectTerritory"
+      />
+      <dl
+        v-if="selectedTerritory"
+        class="flex flex-col gap-2 text-sm tabular-nums [&_dt]:text-xs [&_dt]:text-base-content/70"
+      >
+        <div>
+          <dt>{{ t('territory.parameters.projectionShort') }}</dt>
+          <dd>{{ selectedTerritory.projectionName }}</dd>
+        </div>
+        <div v-if="selectedTerritory.sample && selectedTerritory.pixel">
+          <dt>{{ t('examples.proj.sample') }}</dt>
+          <dd>
+            {{ coordFormat.format(selectedTerritory.sample[0]) }}°, {{ coordFormat.format(selectedTerritory.sample[1]) }}°
+            → {{ pixelFormat.format(selectedTerritory.pixel[0]) }}, {{ pixelFormat.format(selectedTerritory.pixel[1]) }} px
+          </dd>
+        </div>
+        <div>
+          <dt>{{ t('examples.proj.clip') }}</dt>
+          <dd>{{ formatExtent(selectedTerritory.clipExtent) }}</dd>
+        </div>
+      </dl>
     </template>
 
     <template #map>
@@ -135,22 +153,6 @@ function formatCodeList(items: ReadonlyArray<{ code: string, label: string }>): 
       v-if="inspection && selectedTerritory"
       class="flex flex-col gap-3"
     >
-      <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs tabular-nums text-base-content/75">
-        <span class="font-medium text-base-content">
-          {{ selectedTerritory.label }}
-          <span class="font-normal text-base-content/60">({{ selectedTerritory.code }})</span>
-        </span>
-        <span>{{ selectedTerritory.projectionName }}</span>
-        <span v-if="selectedTerritory.sample && selectedTerritory.pixel">
-          {{ t('examples.proj.sample') }}
-          {{ coordFormat.format(selectedTerritory.sample[0]) }}°, {{ coordFormat.format(selectedTerritory.sample[1]) }}°
-          → {{ pixelFormat.format(selectedTerritory.pixel[0]) }}, {{ pixelFormat.format(selectedTerritory.pixel[1]) }} px
-        </span>
-        <span>
-          {{ t('examples.proj.clip') }} {{ formatExtent(selectedTerritory.clipExtent) }}
-        </span>
-      </div>
-
       <p
         v-if="inspection.emptyClipCodes.length > 0"
         class="text-xs text-base-content/70"

@@ -73,7 +73,7 @@ function closeToast(id: string) {
 <template>
   <div
     class="body__inner flex min-h-dvh flex-col bg-base-200"
-    :class="{ 'app-shell': fillsViewport }"
+    :class="{ 'app-shell': fillsViewport, '[--page-width:var(--container-7xl)]': route.meta.isWide }"
   >
     <!-- The fragment of the address can hold the composition of a link: the focus moves without changing it -->
     <a

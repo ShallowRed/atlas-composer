@@ -77,39 +77,40 @@ function leave() {
     :loading="isLoading && !demo"
   >
     <template #controls>
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <DropdownControl
-          v-model="presetId"
-          class="min-w-0 flex-1 sm:w-56 sm:flex-none"
-          hide-label
-          :label="t('examples.composition.preset')"
-          :options="presetOptions"
-        />
+      <DropdownControl
+        v-model="presetId"
+        class="min-w-0"
+        :label="t('examples.composition.preset')"
+        :options="presetOptions"
+      />
+      <div class="flex flex-col gap-3">
         <button
           type="button"
-          class="btn btn-sm btn-primary min-w-32"
+          class="btn btn-sm btn-primary"
           @click="play"
         >
           {{ target < 0.5 ? t('examples.composition.compose') : t('examples.composition.decompose') }}
         </button>
-        <label class="flex min-w-64 flex-1 items-center gap-3 text-xs text-base-content/70">
-          <span>{{ t('examples.composition.raw') }}</span>
+        <label class="flex flex-col gap-1.5 text-xs text-base-content/70">
           <input
             type="range"
             min="0"
             max="1"
             step="0.01"
-            class="range range-xs range-primary flex-1"
+            class="range range-xs range-primary w-full"
             :value="progress"
             :aria-label="t('examples.composition.progress')"
             :aria-valuetext="percentFormat.format(progress)"
             @input="setProgress(Number(($event.target as HTMLInputElement).value))"
           >
-          <span>{{ t('examples.composition.composite') }}</span>
+          <span class="flex justify-between gap-2">
+            <span>{{ t('examples.composition.raw') }}</span>
+            <span>{{ t('examples.composition.composite') }}</span>
+          </span>
         </label>
       </div>
 
-      <div class="flex flex-wrap gap-x-6">
+      <div class="flex flex-col">
         <ToggleControl
           v-model="layers.places"
           size="xs"

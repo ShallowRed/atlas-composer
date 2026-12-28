@@ -46,22 +46,24 @@ describe('projPipelineInspector', () => {
     expect(wrapper.find('.sample-marker').exists()).toBe(true)
     expect(wrapper.text()).toContain('FR-TF')
 
+    const chosenTerritory = () => wrapper.findAll('button[aria-expanded]')[1]!.text()
+
     // Click and keyboard navigation on the shared FR-MF / FR-BL frame cycle between both territories
     const sharedFrame = wrapper.findAll('svg g[role="button"]').find(group => group.attributes('aria-label')?.includes('Saint-Martin'))!
     await sharedFrame.trigger('click')
-    expect(wrapper.text()).toContain('(FR-MF)')
+    expect(chosenTerritory()).toContain('FR-MF')
 
     await sharedFrame.trigger('keydown', { key: 'Enter' })
-    expect(wrapper.text()).toContain('(FR-BL)')
+    expect(chosenTerritory()).toContain('FR-BL')
 
     await sharedFrame.trigger('keydown', { key: ' ' })
-    expect(wrapper.text()).toContain('(FR-MF)')
+    expect(chosenTerritory()).toContain('FR-MF')
 
     // Territory dropdown reaches FR-BL directly and ogr2ogr tab displays the axis-swapped pipeline
     await wrapper.findAll('button[aria-expanded]')[1]!.trigger('click')
     const blOption = wrapper.findAll('[role="option"]').find(option => option.text().includes('FR-BL'))!
     await blOption.trigger('click')
-    expect(wrapper.text()).toContain('(FR-BL)')
+    expect(chosenTerritory()).toContain('FR-BL')
 
     const ogrTab = wrapper.findAll('[role="tab"]').find(tab => tab.text() === 'ogr2ogr')!
     await ogrTab.trigger('click')

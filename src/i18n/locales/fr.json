@@ -445,6 +445,7 @@
     "open": "Ouvrir l'atlas",
     "layouts": "Mises en page",
     "explain": "Comprendre cette carte",
+    "layout": "Mise en page",
     "preview": {
       "modeLabel": "Mode d'aperçu",
       "composite": "Composite",
@@ -521,14 +522,17 @@
     "intro": "Des cartes thématiques dessinées avec un preset de l'éditeur et des statistiques publiques. Le preset place les territoires\u00a0; les données restent en longitude et latitude, et le loader dessine chaque entité dans le cadre de son territoire.",
     "sources": "Sources\u00a0:",
     "france-density": {
+      "nav": "Densité en France",
       "title": "France\u00a0: densité de population, outre-mer compris",
       "description": "Habitants par km² et par département, avec la population INSEE rapportée à la surface des contours. La Guyane est le département le moins dense de France, et Mayotte est plus dense que presque tous les départements de métropole."
     },
     "portugal-density": {
+      "nav": "Densité au Portugal",
       "title": "Portugal\u00a0: le continent, les Açores et Madère",
       "description": "Habitants par km² et par région NUTS 3, selon Eurostat. Les Açores sont à 1 500 km de Lisbonne et Madère à 1 000 km\u00a0; le preset les place à côté du continent, à une échelle lisible."
     },
     "code": {
+      "nav": "Code",
       "title": "Le même preset dans votre code",
       "description": "Une configuration exportée ou un preset de {'@'}atlas-composer/preset-library se réutilise dans D3, Observable Plot, PROJ ou depuis la ligne de commande.",
       "tablistLabel": "Environnement d'utilisation",
@@ -545,7 +549,6 @@
     "units": {
       "density": "hab./km²"
     },
-    "presetLabel": "Mise en page",
     "noData": "Sans données",
     "scaleRatio": {
       "title": "Surface dessinée par rapport à la surface réelle",
@@ -553,6 +556,7 @@
       "ariaLabel": "Ratio surface dessinée sur surface réelle par territoire"
     },
     "composition": {
+      "nav": "Placer les données",
       "title": "Comment la composite place les données",
       "description": "Chaque ville, chaque séisme et chaque contour reste en longitude et latitude. La composite du preset place chacun dans le cadre de son territoire, par la projection de ce territoire. Le curseur fait passer la carte d'une projection équirectangulaire à la composite.",
       "preset": "Atlas",
@@ -572,13 +576,14 @@
       "outside": "hors des territoires"
     },
     "proj": {
+      "nav": "Pipelines PROJ",
       "title": "Pipelines PROJ par territoire",
       "description": "Chaque cadre d'une composite correspond à un pipeline PROJ autonome qui projette longitude et latitude en degrés vers les pixels du canevas. Cliquez sur un cadre ou choisissez un territoire pour inspecter son point d'échantillon et ses commandes.",
       "preset": "Mise en page",
       "territory": "Territoire",
       "previewLabel": "Cadres composites interactifs pour {preset}",
-      "sample": "Échantillon\u00a0:",
-      "clip": "Cadre\u00a0:",
+      "sample": "Échantillon\u00a0",
+      "clip": "Cadre\u00a0",
       "omittedEmpty": "Écartés (cadre vide)\u00a0: {list}",
       "unsupported": "Non pris en charge par PROJ\u00a0: {list}",
       "commandTabsLabel": "Format de commande PROJ",
