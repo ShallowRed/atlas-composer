@@ -473,7 +473,7 @@ describe('in-place overlay redraw', () => {
     map.applyOverlays(element)
     map.applyOverlays(element)
     expect(element.querySelectorAll('.frame-labels')).toHaveLength(1)
-    expect(texts()).toEqual(expect.arrayContaining(['France métropolitaine', 'Conique Conforme (Lambert)']))
+    expect(texts()).toEqual(expect.arrayContaining(['Hexagone et Corse', 'Conique Conforme (Lambert)']))
 
     uiStore.showFrameLabels = false
     map.applyOverlays(element)

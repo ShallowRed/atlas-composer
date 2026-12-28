@@ -185,8 +185,8 @@
       "id": "250",
       "code": "FR",
       "name": {
-        "en": "Metropolitan France, the French Antilles and French Guiana",
-        "fr": "France métropolitaine, Antilles et Guyane"
+        "en": "Hexagon, Corsica, Guadeloupe, Martinique and French Guiana",
+        "fr": "Hexagone, Corse, Guadeloupe, Martinique et Guyane"
       },
       "iso": "FRA",
       "bounds": [
@@ -213,8 +213,8 @@
       },
       "selectionType": "incremental",
       "description": {
-        "en": "The five members of the Indian Ocean Commission, then Mayotte",
-        "fr": "Les cinq membres de la Commission de l'océan Indien, puis Mayotte"
+        "en": "The members of the Indian Ocean Commission, then Mayotte",
+        "fr": "Les membres de la Commission de l'océan Indien, puis Mayotte"
       },
       "collections": [
         {

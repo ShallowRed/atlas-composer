@@ -19,7 +19,7 @@ function makeRecommendation(id: string, level: ProjectionRecommendation['level']
 }
 
 describe('useProjectionRecommendations', () => {
-  it('orders star icons strictly from excellent (filled) to good (half) to usable (outline)', () => {
+  it('gives a star to the recommended projections, filled for excellent and half for good', () => {
     const recommendations = [
       makeRecommendation('best', 'excellent'),
       makeRecommendation('good', 'good'),
@@ -29,12 +29,12 @@ describe('useProjectionRecommendations', () => {
 
     expect(getBadge(createProjectionId('best'))).toBe('ri-star-fill')
     expect(getBadge(createProjectionId('good'))).toBe('ri-star-half-line')
-    expect(getBadge(createProjectionId('ok'))).toBe('ri-star-line')
+    expect(getBadge(createProjectionId('ok'))).toBe('')
     expect(getBadge(createProjectionId('none'))).toBe('')
 
     expect(getCssClass(createProjectionId('best'))).toBe('text-success')
     expect(getCssClass(createProjectionId('good'))).toBe('text-info')
-    expect(getCssClass(createProjectionId('ok'))).toBe('text-base-content/70')
+    expect(getCssClass(createProjectionId('ok'))).toBe('')
 
     expect(getLevel(createProjectionId('best'))).toBe('excellent')
     expect(getLevel(createProjectionId('good'))).toBe('good')

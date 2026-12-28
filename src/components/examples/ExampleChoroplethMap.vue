@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import type { ExampleDefinition, ExampleFeature } from '@/core/examples'
 import type { PresetId } from '@/types/branded'
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ExampleFigure from '@/components/examples/ExampleFigure.vue'
 import ExampleTooltip from '@/components/examples/ExampleTooltip.vue'
-import ScaleRatioChart from '@/components/examples/ScaleRatioChart.vue'
+import ChoiceList from '@/components/ui/forms/ChoiceList.vue'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useExampleMap } from '@/composables/useExampleMap'
 import { useFigureTooltip } from '@/composables/useFigureTooltip'
 import { useLocalizedName } from '@/composables/useLocalizedName'
-import { useTabList } from '@/composables/useTabList'
 import { findPresetById } from '@/core/atlases/registry'
 import { colorOf, legendEntries } from '@/core/examples'
 
@@ -21,23 +20,12 @@ const { localize } = useLocalizedName()
 const { errorMessage } = useErrorMessage()
 
 const presetIds = computed<readonly PresetId[]>(() => props.example.presetIds ?? [props.example.presetId])
-const hasMultiplePresets = computed(() => presetIds.value.length > 1)
 const selectedPresetId = ref<PresetId>(props.example.presetId)
 
 const { map, territoryNames, error, isLoading } = useExampleMap(props.example, selectedPresetId)
 const { hovered, show, showOn, hide } = useFigureTooltip<ExampleFeature>()
 
-function selectPreset(id: PresetId) {
-  selectedPresetId.value = id
-  hide()
-}
-
-const { tabId, panelId, onTabKeydown } = useTabList(
-  useTemplateRef<HTMLButtonElement[]>('presetTabs'),
-  presetIds,
-  selectedPresetId,
-  selectPreset,
-)
+watch(selectedPresetId, hide)
 
 const presetOptions = computed(() => presetIds.value.map((id) => {
   const preset = findPresetById(id)?.preset
@@ -75,95 +63,96 @@ function territoryName(code: string): string {
 
 <template>
   <ExampleFigure
+    :preset-id="selectedPresetId"
     :error-message="error ? errorMessage(error) : null"
-    :loading="isLoading && !map"
+    :loading="isLoading"
   >
-    <template
-      v-if="hasMultiplePresets"
-      #controls
-    >
-      <div
-        role="tablist"
-        :aria-label="t('examples.presetLabel')"
-        class="tabs tabs-box tabs-sm flex-wrap self-start"
-      >
-        <button
-          v-for="option in presetOptions"
-          :id="tabId(option.id)"
-          ref="presetTabs"
-          :key="option.id"
-          type="button"
-          role="tab"
-          class="tab whitespace-nowrap"
-          :aria-selected="selectedPresetId === option.id"
-          :aria-controls="panelId(option.id)"
-          :tabindex="selectedPresetId === option.id ? 0 : -1"
-          @click="selectPreset(option.id)"
-          @keydown="onTabKeydown"
-        >
-          {{ option.label }}
-        </button>
+    <template #controls>
+      <ChoiceList
+        v-if="presetOptions.length > 1"
+        v-model="selectedPresetId"
+        :label="t('atlases.layout')"
+        :options="presetOptions"
+      />
+      <div class="flex flex-col gap-2">
+        <p class="text-xs font-semibold">
+          {{ t(`examples.units.${example.unit}`) }}
+        </p>
+        <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs xl:flex-col">
+          <span
+            v-for="entry in legend"
+            :key="entry.color"
+            class="flex items-center gap-1.5"
+          >
+            <span
+              class="inline-block h-3 w-4 rounded-xs"
+              :style="{ backgroundColor: entry.color }"
+            />
+            {{ entry.label }}
+          </span>
+          <span
+            v-if="map?.neutralTerritories?.length"
+            class="flex items-center gap-1.5 text-base-content/75"
+          >
+            <span class="neutral-swatch inline-block h-3 w-4 rounded-xs" />
+            {{ t('examples.noData') }}
+          </span>
+        </div>
       </div>
     </template>
 
     <template #map>
-      <div
+      <svg
         v-if="map"
-        :id="hasMultiplePresets ? panelId(selectedPresetId) : undefined"
-        :role="hasMultiplePresets ? 'tabpanel' : undefined"
-        :aria-labelledby="hasMultiplePresets ? tabId(selectedPresetId) : undefined"
+        :viewBox="`0 0 ${map.width} ${map.height}`"
+        class="page-map overflow-visible"
+        role="group"
+        :aria-label="t(`examples.${example.id}.title`)"
       >
-        <svg
-          :viewBox="`0 0 ${map.width} ${map.height}`"
-          class="page-map overflow-visible"
-          role="group"
-          :aria-label="t(`examples.${example.id}.title`)"
+        <rect
+          v-for="(frame, index) in map.frames"
+          :key="index"
+          :x="frame.x"
+          :y="frame.y"
+          :width="frame.width"
+          :height="frame.height"
+          class="map-frame"
+        />
+        <path
+          v-for="(territory, index) in map.neutralTerritories"
+          :key="index"
+          :d="territory.path"
+          class="neutral"
         >
-          <rect
-            v-for="(frame, index) in map.frames"
-            :key="index"
-            :x="frame.x"
-            :y="frame.y"
-            :width="frame.width"
-            :height="frame.height"
-            class="map-frame"
-          />
-          <path
-            v-for="(territory, index) in map.neutralTerritories"
-            :key="index"
-            :d="territory.path"
-            class="neutral"
-          >
-            <title>{{ territoryName(territory.code) }} · {{ t('examples.noData') }}</title>
-          </path>
-          <path
-            v-for="(feature, index) in map.features"
-            :key="index"
-            :d="feature.path"
-            :fill="fillOf(feature)"
-            class="feature"
-            tabindex="0"
-            role="img"
-            :aria-label="labelOf(feature)"
-            @mousemove="show($event, feature)"
-            @mouseleave="hide"
-            @focus="showOn($event.currentTarget as Element, feature)"
-            @blur="hide"
-          />
-          <path
-            v-for="(d, level) in map.borders"
-            :key="level"
-            :d="d"
-            class="border"
-            :class="`border-${level}`"
-          />
-          <path
-            v-if="hovered"
-            :d="hovered.item.path"
-            class="highlight"
-          />
-        </svg>
-      </div>
+          <title>{{ territoryName(territory.code) }} · {{ t('examples.noData') }}</title>
+        </path>
+        <path
+          v-for="(feature, index) in map.features"
+          :key="index"
+          :d="feature.path"
+          :fill="fillOf(feature)"
+          class="feature"
+          tabindex="0"
+          role="img"
+          :aria-label="labelOf(feature)"
+          @mousemove="show($event, feature)"
+          @mouseleave="hide"
+          @focus="showOn($event.currentTarget as Element, feature)"
+          @blur="hide"
+        />
+        <path
+          v-for="(d, level) in map.borders"
+          :key="level"
+          :d="d"
+          class="border"
+          :class="`border-${level}`"
+        />
+        <path
+          v-if="hovered"
+          :d="hovered.item.path"
+          class="highlight"
+        />
+      </svg>
     </template>
 
     <ExampleTooltip
@@ -174,35 +163,6 @@ function territoryName(code: string): string {
       <span class="font-medium">{{ hovered.item.name }}</span>
       <span v-if="hovered.item.value !== null">{{ numberFormat.format(hovered.item.value) }} {{ t(`examples.units.${example.unit}`) }}</span>
     </ExampleTooltip>
-
-    <figcaption class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-      <span
-        v-for="entry in legend"
-        :key="entry.color"
-        class="flex items-center gap-1.5"
-      >
-        <span
-          class="inline-block h-3 w-4 rounded-xs"
-          :style="{ backgroundColor: entry.color }"
-        />
-        {{ entry.label }}
-      </span>
-      <span
-        v-if="map?.neutralTerritories?.length"
-        class="flex items-center gap-1.5 text-base-content/75"
-      >
-        <span class="neutral-swatch inline-block h-3 w-4 rounded-xs" />
-        {{ t('examples.noData') }}
-      </span>
-      <span class="text-base-content/70">{{ t(`examples.units.${example.unit}`) }}</span>
-    </figcaption>
-
-    <ScaleRatioChart
-      v-if="map?.scaleRatios?.length && example.scaleRatioReferenceCode"
-      :entries="map.scaleRatios"
-      :reference-code="example.scaleRatioReferenceCode"
-      :territory-names="territoryNames"
-    />
   </ExampleFigure>
 </template>
 

@@ -14,7 +14,7 @@ import i18n from '@/i18n'
 import { useCompositionStore } from '@/stores/composition'
 import { usePresetDefaultsStore } from '@/stores/presetDefaults'
 import { createPresetId } from '@/types/branded'
-import AtlasesView from '@/views/AtlasesView.vue'
+import AtlasView from '@/views/AtlasView.vue'
 
 const FRANCE = 'france' as AtlasId
 const FORMER = createPresetId('france-standard')
@@ -55,9 +55,9 @@ describe('identifiers of the presets', () => {
       const atlasId = /\/([a-z-]+)-territories-(?:10m|50m)\.json$/.exec(url)?.[1]
       return new Response(atlasId ? JSON.stringify(topology({ territories: readAtlasContours(atlasId) })) : readFileSync(`.${url}`, 'utf8'))
     })
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }, { path: '/atlas', component: AtlasesView }] })
-    await router.push(`/atlas?atlas=france&preset=${FORMER}`)
-    const wrapper = mount(AtlasesView, { global: { plugins: [createPinia(), i18n, router] } })
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }, { path: '/atlas/france', component: AtlasView }] })
+    await router.push(`/atlas/france?preset=${FORMER}`)
+    const wrapper = mount(AtlasView, { props: { atlasId: FRANCE }, global: { plugins: [createPinia(), i18n, router] } })
     await flushPromises()
 
     expect(wrapper.find('a.btn-primary').attributes('href')).toBe(`/?atlas=france&preset=${CURRENT}`)

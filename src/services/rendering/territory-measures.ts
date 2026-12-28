@@ -1,8 +1,8 @@
 import type { CompositeProjectionConfig } from '@atlas-composer/specification'
 import type { TerritoryContours } from '@/core/examples'
 import type { Extent } from '@/core/frames'
-import type { MapMeasures, MeasuredFrame, TerritoryMeasure, TerritoryOutline } from '@/core/measures'
-import { geoArea, geoAzimuthalEqualArea, geoCentroid, geoPath } from 'd3-geo'
+import type { MapMeasures, MeasuredFrame, TerritoryMeasure } from '@/core/measures'
+import { geoArea, geoCentroid, geoPath } from 'd3-geo'
 import { contoursByFrame, groupSharedFrames } from '@/core/frames'
 import { drawnDensity, EARTH_RADIUS_KM, mainTerritoryCode, presenceOf } from '@/core/measures'
 import { isZoneCode } from '@/core/zones'
@@ -21,7 +21,7 @@ function polygonsOf(geometry: GeoJSON.Geometry): GeoJSON.Polygon[] {
 }
 
 // The feature reduced to some of its polygons, or whole
-function partOf(contour: Contour, part: readonly number[] | undefined): Contour {
+export function partOf(contour: Contour, part: readonly number[] | undefined): Contour {
   if (!part || contour.geometry.type !== 'MultiPolygon') {
     return contour
   }
@@ -74,28 +74,18 @@ export function measureTerritories(config: CompositeProjectionConfig, contours: 
   }
 
   function measuredFrame(frameCode: string, contour: Contour): MeasuredFrame | null {
-    const projection = unclipped.get(frameCode)!
-    const density = drawnDensity(contour, projection)
+    const density = drawnDensity(contour, unclipped.get(frameCode)!)
     if (density === null) {
       return null
     }
-    const extent = extents.get(frameCode)!
-    const placed = geoPath(projection).centroid(contour) as Point
-    const [[x0, y0], [x1, y1]] = extent
-    return {
-      code: frameCode,
-      pixelsPerKm: Math.sqrt(density) / EARTH_RADIUS_KM,
-      anchor: contains(extent, [placed, placed]) ? placed : [(x0 + x1) / 2, (y0 + y1) / 2],
-    }
+    return { code: frameCode, pixelsPerKm: Math.sqrt(density) / EARTH_RADIUS_KM }
   }
 
   // An inset shows a part of the territory, such as the island of the capital, and the map that it enlarges shows the rest
   function partsShown(frame: MeasuredFrame, contour: Contour): MeasuredFrame {
     const shares = sharesIn(frame.code, contour)
     const part = shares.flatMap((share, index) => share >= 0.5 ? [index] : [])
-    return part.length === 0 || part.length === shares.length
-      ? frame
-      : { ...frame, part, anchor: measuredFrame(frame.code, partOf(contour, part))!.anchor }
+    return part.length === 0 || part.length === shares.length ? frame : { ...frame, part }
   }
 
   const drafts: { measure: TerritoryMeasure, contour: Contour, area: number, shares: number[] }[] = []
@@ -123,7 +113,6 @@ export function measureTerritories(config: CompositeProjectionConfig, contours: 
   }
 
   return {
-    ...config.canvasDimensions,
     referenceCode: mainTerritoryCode(drawn, groups),
     territories: drafts.map(({ measure, contour, shares }) => ({
       ...measure,
@@ -131,22 +120,5 @@ export function measureTerritories(config: CompositeProjectionConfig, contours: 
       frames: measure.frames.map(frame => measure.frames.length > 1 && isZoneCode(frame.code) ? partsShown(frame, contour) : frame)
         .sort((a, b) => b.pixelsPerKm - a.pixelsPerKm),
     })),
-    gathered: groups.flatMap(({ codes }) => {
-      const members = drawn
-        .filter(({ frameCode }) => codes.includes(frameCode))
-        .map(({ feature, frameCode }) => ({ code: feature.properties.code, frameCode, path: clipped.get(frameCode)!(feature) ?? '' }))
-        .filter(({ path }) => path !== '')
-      return members.length > 1 ? members : []
-    }),
   }
-}
-
-export function territoryOutline(whole: Contour, part?: readonly number[]): TerritoryOutline {
-  const contour = partOf(whole, part)
-  const [longitude, latitude] = geoCentroid(contour)
-  const path = geoPath(geoAzimuthalEqualArea().rotate([-longitude, -latitude]).scale(EARTH_RADIUS_KM).translate([0, 0]))
-  const extent = path.bounds(contour)
-  // A thousandth of its size, so that the smallest islands keep their shape
-  const digits = Math.max(1, 3 - Math.floor(Math.log10(extent[1][0] - extent[0][0])))
-  return { path: path.digits(digits)(contour) ?? '', extent }
 }

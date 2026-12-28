@@ -210,21 +210,13 @@ describe('steps of the editor', () => {
     expect(summary()).toBe('©\u00A0OpenStreetMap, Natural Earth, USGS')
   })
 
-  it('pairs basemap attribution with the compact layers trigger below lg and keeps inline toggles on desktop', async () => {
-    setViewport({ width: 1440, height: 900 })
+  it('pairs the basemap attribution with the layers trigger', async () => {
     await openCompositeWithContours('france' as AtlasId)
     const wrapper = await mountView({ DisplayOptionsSection: false })
 
-    expect(wrapper.find('button[aria-haspopup="true"]').exists()).toBe(false)
-    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(6)
-    expect(wrapper.find('details summary').exists()).toBe(true)
-
-    setViewport({ width: 390, height: 844 })
-    await flushPromises()
     const trigger = wrapper.get('button[aria-haspopup="true"]')
     const attribution = wrapper.get('details summary')
     expect(attribution.find('span.truncate').exists()).toBe(true)
     expect(attribution.element.closest('details')?.parentElement).toBe(trigger.element.parentElement?.parentElement)
-    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(0)
   })
 })

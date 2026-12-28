@@ -24,6 +24,31 @@ function previewSource(presetId: string): PresetPreviewSource {
 }
 
 describe('projPipelineInspector', () => {
+  it('keeps the place of its map, of its settings and of its commands while the preset loads, out of reach', async () => {
+    setActivePinia(createPinia())
+    let finish = () => {}
+    vi.spyOn(useExamplesStore(), 'loadPresetPreview').mockImplementation(async (presetId) => {
+      await new Promise<void>(resolve => finish = resolve)
+      return ok(previewSource(presetId))
+    })
+    const wrapper = mount(ProjPipelineInspector, { global: { plugins: [i18n] } })
+    await nextTick()
+
+    const territory = () => wrapper.findAll('button[aria-expanded]')[1]!.attributes('disabled')
+    const commands = () => wrapper.get('[role=tablist]').element.closest('[inert]')
+    const lines = () => wrapper.get('pre').element.textContent!.split('\n').length
+    const reserved = lines()
+    expect(wrapper.get('[style*="--map-ratio"]').attributes('style')).toContain('760 / 500')
+    expect(territory()).toBeDefined()
+    expect(commands()).not.toBeNull()
+
+    finish()
+    await flushPromises()
+    expect(territory()).toBeUndefined()
+    expect(commands()).toBeNull()
+    expect(lines()).toBe(reserved)
+  })
+
   it('filters out the wildcard world atlas, cycles shared frames via click and keyboard, shows emptyClipCodes and switches command tabs', async () => {
     setActivePinia(createPinia())
     const store = useExamplesStore()
@@ -46,22 +71,24 @@ describe('projPipelineInspector', () => {
     expect(wrapper.find('.sample-marker').exists()).toBe(true)
     expect(wrapper.text()).toContain('FR-TF')
 
+    const chosenTerritory = () => wrapper.findAll('button[aria-expanded]')[1]!.text()
+
     // Click and keyboard navigation on the shared FR-MF / FR-BL frame cycle between both territories
     const sharedFrame = wrapper.findAll('svg g[role="button"]').find(group => group.attributes('aria-label')?.includes('Saint-Martin'))!
     await sharedFrame.trigger('click')
-    expect(wrapper.text()).toContain('(FR-MF)')
+    expect(chosenTerritory()).toContain('FR-MF')
 
     await sharedFrame.trigger('keydown', { key: 'Enter' })
-    expect(wrapper.text()).toContain('(FR-BL)')
+    expect(chosenTerritory()).toContain('FR-BL')
 
     await sharedFrame.trigger('keydown', { key: ' ' })
-    expect(wrapper.text()).toContain('(FR-MF)')
+    expect(chosenTerritory()).toContain('FR-MF')
 
     // Territory dropdown reaches FR-BL directly and ogr2ogr tab displays the axis-swapped pipeline
     await wrapper.findAll('button[aria-expanded]')[1]!.trigger('click')
     const blOption = wrapper.findAll('[role="option"]').find(option => option.text().includes('FR-BL'))!
     await blOption.trigger('click')
-    expect(wrapper.text()).toContain('(FR-BL)')
+    expect(chosenTerritory()).toContain('FR-BL')
 
     const ogrTab = wrapper.findAll('[role="tab"]').find(tab => tab.text() === 'ogr2ogr')!
     await ogrTab.trigger('click')

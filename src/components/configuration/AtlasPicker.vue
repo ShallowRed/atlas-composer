@@ -29,7 +29,6 @@ function choose(atlasId: AtlasId) {
   <Modal
     v-model="open"
     :title="t('start.pickAtlas')"
-    icon="ri-book-open-line"
     max-width="4xl"
   >
     <div class="flex flex-col gap-5">
@@ -40,7 +39,7 @@ function choose(atlasId: AtlasId) {
         <h3 class="mb-2 text-sm font-medium text-base-content/70">
           {{ group.label }}
         </h3>
-        <ul class="menu grid w-full grid-cols-2 gap-1 p-0 sm:grid-cols-3 lg:grid-cols-4">
+        <ul class="menu grid w-full grid-cols-2 gap-1 p-0 sm:grid-cols-3">
           <li
             v-for="atlas in group.options"
             :key="atlas.value"
@@ -64,7 +63,7 @@ function choose(atlasId: AtlasId) {
         :to="{ path: '/atlas', query: { atlas: atlasStore.selectedAtlasId } }"
         class="link self-start text-sm"
       >
-        {{ t('start.gallery') }}
+        {{ t('start.atlasPage') }}
       </RouterLink>
     </div>
   </Modal>

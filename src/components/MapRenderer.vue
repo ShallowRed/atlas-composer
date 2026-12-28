@@ -414,7 +414,7 @@ function handleKeydown(event: KeyboardEvent) {
           class="ri-error-warning-line text-error"
           aria-hidden="true"
         />
-        {{ basemapResult.ok ? t('basemap.missingTiles', { count: basemapResult.value.missingTiles }) : errorMessage(basemapResult.error) }}
+        {{ basemapResult.ok ? t('basemap.missingTiles') : errorMessage(basemapResult.error) }}
       </p>
     </div>
   </div>

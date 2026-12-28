@@ -3,9 +3,8 @@ import type { GeometryCollection, GeometryObject, Topology } from 'topojson-spec
 import type { ExampleDefinition, ExampleMap, TerritoryContours } from '@/core/examples'
 import { geoPath } from 'd3-geo'
 import { feature, mesh } from 'topojson-client'
-import { computeScaleRatios } from '@/core/examples'
 import { contoursByFrame, groupSharedFrames } from '@/core/frames'
-import { presetFrames, projectionLoader, unclippedPresetProjections } from '@/services/rendering/preset-frames'
+import { presetFrames, projectionLoader } from '@/services/rendering/preset-frames'
 
 // Properties that scripts/prepare-examples.ts writes on each entity
 type EntityProperties = Record<string, unknown> & { name?: string, group?: string }
@@ -70,16 +69,11 @@ export function renderExampleMap(
     }
   }
 
-  const scaleRatios = example.scaleRatioReferenceCode
-    ? computeScaleRatios(unclippedPresetProjections(config), territories, example.scaleRatioReferenceCode)
-    : undefined
-
   return {
     width,
     height,
     features,
     neutralTerritories,
-    ...(scaleRatios ? { scaleRatios } : {}),
     borders,
     frames,
   }

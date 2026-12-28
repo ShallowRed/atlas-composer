@@ -1,16 +1,15 @@
 import type { GeoStreamWrapper } from 'd3-geo'
-import type { Extent, FrameGroup } from '@/core/frames'
-import { geoArea, geoDistance, geoPath } from 'd3-geo'
+import type { FrameGroup } from '@/core/frames'
+import { geoArea, geoPath } from 'd3-geo'
 
 type Point = [number, number]
 
 export const EARTH_RADIUS_KM = 6371.0088
 
-// A frame that draws a territory: the drawn length of a kilometer, and the place of the territory in the frame
+// A frame that draws a territory, with the drawn length of a kilometer
 export interface MeasuredFrame {
   code: string
   pixelsPerKm: number
-  anchor: Point
   // The indices of the polygons that an inset enlarges, when it leaves out some of them
   part?: number[]
 }
@@ -28,18 +27,8 @@ export interface TerritoryMeasure {
 }
 
 export interface MapMeasures {
-  width: number
-  height: number
   referenceCode: string | undefined
   territories: TerritoryMeasure[]
-  // The territories drawn together in one frame, such as the countries of a zone, each with its path on the map
-  gathered: { code: string, frameCode: string, path: string }[]
-}
-
-// The outline of a territory on an equal-area projection centered on it, one unit per kilometer from its centroid
-export interface TerritoryOutline {
-  path: string
-  extent: Extent
 }
 
 export type Presence = 'shown' | 'partial' | 'missing'
@@ -67,23 +56,4 @@ export function mainTerritoryCode(
     .map(({ feature }) => ({ code: feature.properties.code, area: geoArea(feature) }))
     .sort((a, b) => b.area - a.area)
   return main?.code
-}
-
-// The scales of a territory in its frames relative to the reference, whose largest scale is 1
-export function scalesOf(territory: TerritoryMeasure, reference: TerritoryMeasure | undefined): number[] {
-  const unit = reference?.frames[0]?.pixelsPerKm
-  return unit ? territory.frames.map(({ pixelsPerKm }) => pixelsPerKm / unit) : []
-}
-
-// The territory whose largest scale is the farthest from the one of the reference
-export function mostRescaled(territories: readonly TerritoryMeasure[], reference: TerritoryMeasure | undefined): TerritoryMeasure | undefined {
-  const distortion = (territory: TerritoryMeasure) => Math.abs(Math.log(scalesOf(territory, reference)[0] ?? 1))
-  const [first] = territories
-    .filter(({ code }) => code !== reference?.code)
-    .sort((a, b) => distortion(b) - distortion(a))
-  return first ?? reference
-}
-
-export function distanceKm(from: Point, to: Point): number {
-  return geoDistance(from, to) * EARTH_RADIUS_KM
 }

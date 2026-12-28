@@ -38,6 +38,12 @@ function isRead(key: string): boolean {
 }
 
 describe('locales', () => {
+  it('declare each key that the code names', () => {
+    const named = [...sourceText.matchAll(/(?:\bt\(|\b(?:label|title)Key: )'([\w-]+(?:\.[\w-]+)+)'/g)].map(([, key]) => key!)
+    expect(named.length).toBeGreaterThan(0)
+    expect(named.filter(key => !keysOf(en).includes(key))).toEqual([])
+  })
+
   it('declare the same keys in each language', () => {
     expect(keysOf(en).sort()).toEqual(keysOf(fr).sort())
   })

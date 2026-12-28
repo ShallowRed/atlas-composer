@@ -25,7 +25,6 @@ const { arrangementOptions, scaleModeOptions } = useProposalOptions()
       :model-value="arrangement"
       :label="t('proposal.arrangement')"
       :options="arrangementOptions"
-      icon="ri-layout-right-line"
       :disabled="disabled"
       @update:model-value="emit('update:arrangement', $event as Arrangement)"
     />
@@ -33,7 +32,6 @@ const { arrangementOptions, scaleModeOptions } = useProposalOptions()
       :model-value="scaleMode"
       :label="t('proposal.scaleMode')"
       :options="scaleModeOptions"
-      icon="ri-zoom-in-line"
       :disabled="disabled"
       @update:model-value="emit('update:scaleMode', $event as ScaleMode)"
     />

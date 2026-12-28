@@ -98,15 +98,18 @@ const choices = computed(() => [
     </h2>
     <div class="mx-auto flex w-full max-w-4xl flex-col gap-8 py-2 lg:py-8">
       <PanelSection :title="t('steps.atlas.source')">
-        <ul class="menu w-full gap-1 p-0 sm:grid sm:grid-cols-3">
+        <ul class="menu w-full gap-3 p-0 sm:grid sm:grid-cols-3">
           <li
             v-for="choice in choices"
             :key="choice.id"
           >
             <button
               type="button"
-              class="flex h-full flex-col items-start gap-0.5"
-              :class="{ 'cursor-default': choice.inactiveClick }"
+              class="flex h-full flex-col items-start gap-0.5 px-4 py-3 font-normal text-base-content! focus-visible:outline-offset-2!"
+              :class="[
+                choice.chosen ? 'inset-ring-2 inset-ring-primary' : 'inset-ring inset-ring-base-content/20',
+                { 'cursor-default': choice.inactiveClick },
+              ]"
               :aria-current="choice.chosen ? 'true' : undefined"
               :aria-haspopup="choice.opensDialog ? 'dialog' : undefined"
               @click="choice.choose"
@@ -152,10 +155,6 @@ const choices = computed(() => [
             class="btn btn-sm"
             @click="showNewComposition = true"
           >
-            <i
-              class="ri-add-line"
-              aria-hidden="true"
-            />
             {{ t('proposal.newComposition') }}
           </button>
         </fieldset>

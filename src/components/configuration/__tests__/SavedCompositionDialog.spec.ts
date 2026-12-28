@@ -121,10 +121,10 @@ describe('the windows of the saved composition', () => {
   describe('of a replacement', () => {
     it.each([
       ['en', 1, 'The editor is about to replace the composition saved on December 3, 2026, which contains one traced zone.'],
-      ['en', 3, 'The editor is about to replace the composition saved on December 3, 2026, which contains 3 traced zones.'],
+      ['en', 3, 'The editor is about to replace the composition saved on December 3, 2026, which contains traced zones.'],
       ['fr', 1, 'L\'éditeur va remplacer la composition gardée le 3 décembre 2026, qui contient une zone tracée.'],
-      ['fr', 3, 'L\'éditeur va remplacer la composition gardée le 3 décembre 2026, qui contient 3 zones tracées.'],
-    ] as const)('says in %s what %i zones it replaces', async (locale, count, text) => {
+      ['fr', 3, 'L\'éditeur va remplacer la composition gardée le 3 décembre 2026, qui contient des zones tracées.'],
+    ] as const)('says in %s that it replaces %i traced zones', async (locale, count, text) => {
       i18n.global.locale.value = locale
 
       await askReplacement(count)

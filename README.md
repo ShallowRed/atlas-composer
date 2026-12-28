@@ -1,11 +1,11 @@
 # Atlas Composer
 
-A composite map shows distant territories together, each with its own projection, scale and position. Atlas Composer is an editor for these maps, with npm packages to draw them with your own data in D3, Observable Plot and GIS tools.
+A composite map shows territories far from each other together, each with its own projection, scale and position. Atlas Composer is an editor for these maps, with npm packages to draw them with your own data in D3, Observable Plot and GIS tools.
 
 [Open the editor](https://shallowred.github.io/atlas-composer/) · [Atlases](https://shallowred.github.io/atlas-composer/atlas) · [Examples](https://shallowred.github.io/atlas-composer/examples)
 
 <p align="center">
-  <img src="src/public/og-img.png" alt="Map of France with its five overseas departments in frames beside the mainland" width="800" />
+  <img src="src/public/og-img.png" alt="Map of the Hexagon and Corsica, with Guadeloupe, Martinique, French Guiana, Mayotte and Réunion in frames" width="800" />
 </p>
 
 ## Editor

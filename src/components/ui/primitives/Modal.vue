@@ -5,14 +5,12 @@ import { useOpenDialogs } from '@/composables/useOpenDialogs'
 
 interface Props {
   modelValue: boolean
-  icon?: string
   title?: string
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl'
   showCloseButton?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  icon: undefined,
   title: undefined,
   maxWidth: '2xl',
   showCloseButton: true,
@@ -110,12 +108,6 @@ onBeforeUnmount(closeDialog)
             class="text-lg font-semibold"
           >
             <slot name="title">
-              <i
-                v-if="icon"
-                class="mr-1"
-                :class="icon"
-                aria-hidden="true"
-              />
               {{ title }}
             </slot>
           </h2>

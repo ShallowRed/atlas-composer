@@ -48,10 +48,6 @@ function chooseMainMap(value: string) {
         class="btn btn-ghost btn-xs"
         @click="compositionStore.resetTransforms"
       >
-        <i
-          class="ri-restart-line"
-          aria-hidden="true"
-        />
         {{ t('proposal.reset') }}
       </button>
     </template>
@@ -60,7 +56,6 @@ function chooseMainMap(value: string) {
       :model-value="mainMap"
       :label="t('zones.mainMap.label')"
       :options="mainMapOptions"
-      icon="ri-map-2-line"
       :disabled="compositionStore.differsFromReference"
       @update:model-value="chooseMainMap"
     />

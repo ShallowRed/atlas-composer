@@ -4,6 +4,7 @@
     "subtitle": "Compose a map and its insets"
   },
   "nav": {
+    "menu": "Menu",
     "map": "Editor",
     "about": "About",
     "openApp": "Open the app",
@@ -52,8 +53,7 @@
     "mapLimits": "Limits",
     "frameLabels": "Labels",
     "departments": "Departments",
-    "outlines": "Outlines",
-    "renderingOptions": "Rendering options"
+    "outlines": "Outlines"
   },
   "common": {
     "select": "Select…",
@@ -131,7 +131,7 @@
     "description": "The largest territory fills the main area, the others are placed as insets.",
     "checkAll": "Check all",
     "uncheckAll": "Uncheck all",
-    "checkedCount": "No territory checked | 1 territory checked | {count} territories checked",
+    "noneChecked": "No territory checked",
     "compose": "Compose",
     "arrangement": "Arrangement",
     "arrangements": {
@@ -157,7 +157,6 @@
     "title": "Export composite projection",
     "showPreview": "Show preview",
     "hidePreview": "Hide preview",
-    "previewLines": "{count} line | {count} lines",
     "howToUse": "How to use this configuration",
     "usageDescription": "Use this JSON configuration with {'@'}atlas-composer/projection-loader to create your composite projection in D3.js or Observable Plot.",
     "npmPackage": "npm package documentation",
@@ -175,19 +174,17 @@
     "or": "or",
     "chooseFile": "Choose a file",
     "removeFile": "Remove",
-    "kb": "KB",
     "processing": "Reading the file…",
     "valid": "The configuration is valid and ready to import",
     "errorsTitle": "Validation errors",
     "detailsTitle": "Configuration details",
     "atlas": "Atlas",
-    "territories": "Territories",
     "exportDate": "Export date",
     "apply": "Apply the configuration"
   },
   "about": {
     "title": "About Atlas Composer",
-    "intro": "A composite map shows distant territories together, each with its own projection, scale and position. Atlas Composer is a tool to compose these maps, then reuse them with your data.",
+    "intro": "A composite map shows territories far from each other together, each with its own projection, scale and position. Atlas Composer is a tool to compose these maps, then reuse them with your data.",
     "why": {
       "title": "Why this tool?",
       "description": "Without a dedicated tool, each inset is placed by hand or by code written for a single map. The editor saves the composition in a JSON file that describes the projection, scale and frame of each territory. This file is then used to draw maps with D3 or Observable Plot, and to prepare data for QGIS or MapLibre."
@@ -221,7 +218,7 @@
     },
     "atlases": {
       "title": "Atlases and free world",
-      "description": "{count} atlases of dispersed countries and regions, with a page that describes the map of each one. The free world is for tracing your own zones."
+      "description": "Atlases of dispersed countries and regions, with a page that describes the map of each one. The free world is for tracing your own zones."
     }
   },
   "projections": {
@@ -441,72 +438,31 @@
     }
   },
   "atlases": {
-    "intro": "{count} built-in atlases for dispersed countries and regions, plus the free world to compose your own zones.",
-    "open": "Open the atlas",
-    "layouts": "Layouts",
     "explain": "Understand this map",
+    "layout": "Layout",
     "preview": {
-      "modeLabel": "Preview mode",
-      "composite": "Composite",
-      "footprint": "Globe footprint",
       "compositeLabel": "{atlas} composite preview ({layout})",
-      "footprintLabel": "Globe footprint: {atlas}",
       "retry": "Try again"
     }
   },
   "atlasPage": {
-    "back": "All atlases",
     "openInEditor": "Open in the editor",
-    "measures": {
-      "area": "Area",
-      "areaValue": "{value} km²",
-      "scale": "Scale",
-      "scaleValue": "×{value}",
-      "shown": "Part shown",
-      "distance": "Distance",
-      "distanceValue": "{value} km",
-      "reference": "Reference",
-      "missing": "not on the map",
-      "onMap": "On this map",
-      "atReferenceScale": "At the scale of the reference"
+    "views": {
+      "label": "View",
+      "map": "On this map",
+      "scale": "At the same scale",
+      "place": "At their true places"
+    },
+    "presence": {
+      "missing": "missing",
+      "partial": "in part"
+    },
+    "thisMap": {
+      "title": "This map"
     },
     "explanations": {
-      "title": "Status",
+      "title": "Statuses",
       "readOn": "read on {date}"
-    },
-    "comparison": {
-      "title": "Sizes and distances",
-      "inversion": "{larger} and {smaller}: the first territory is {onGround} times the size of the second. On this map, the second looks {onMap} times larger.",
-      "mapLabel": "Map centered on {name}, with real distances and directions",
-      "territory": "Territory",
-      "realDirection": "Real direction",
-      "drawnDirection": "On this map",
-      "compass": {
-        "n": "north",
-        "ne": "northeast",
-        "e": "east",
-        "se": "southeast",
-        "s": "south",
-        "sw": "southwest",
-        "w": "west",
-        "nw": "northwest"
-      },
-      "side": {
-        "n": "above",
-        "ne": "upper right",
-        "e": "right",
-        "se": "lower right",
-        "s": "below",
-        "sw": "lower left",
-        "w": "left",
-        "nw": "upper left"
-      }
-    },
-    "territories": {
-      "title": "Territories",
-      "partial": "{share} of the land",
-      "missing": "missing",
-      "zone": "{name}, {count} territories"
     },
     "origin": {
       "title": "Origin",
@@ -521,14 +477,17 @@
     "intro": "Thematic maps drawn with a preset of the editor and public statistics. The preset places the territories; the data stays in longitude and latitude, and the loader draws each feature in the frame of its territory.",
     "sources": "Sources:",
     "france-density": {
-      "title": "France: population density, overseas included",
-      "description": "Inhabitants per km² by department, from the INSEE population and the area of the boundaries. French Guiana is the least dense department of France, and Mayotte is denser than almost every department of metropolitan France."
+      "nav": "Density in France",
+      "title": "France: population density by department",
+      "description": "Inhabitants per km² by department, from the INSEE population and the area of the boundaries. French Guiana is the least dense department of France, and Mayotte is denser than almost every other department."
     },
     "portugal-density": {
+      "nav": "Density in Portugal",
       "title": "Portugal: the mainland, the Azores and Madeira",
-      "description": "Inhabitants per km² by NUTS 3 region, from Eurostat. The Azores lie 1,500 km from Lisbon and Madeira 1,000 km; the preset places them next to the mainland, at a readable scale."
+      "description": "Inhabitants per km² by NUTS 3 region, from Eurostat. The preset places the Azores and Madeira next to the mainland, at a readable scale."
     },
     "code": {
+      "nav": "Code",
       "title": "The same preset in your code",
       "description": "An exported configuration or a preset from {'@'}atlas-composer/preset-library works across D3, Observable Plot, PROJ and the CLI.",
       "tablistLabel": "Target environment",
@@ -545,14 +504,9 @@
     "units": {
       "density": "inhabitants/km²"
     },
-    "presetLabel": "Preset layout",
     "noData": "No data",
-    "scaleRatio": {
-      "title": "Drawn area relative to ground area",
-      "subtitle": "Logarithmic scale, relative to {reference} (1×)",
-      "ariaLabel": "Drawn-to-ground area ratio by territory"
-    },
     "composition": {
+      "nav": "Placing the data",
       "title": "How the composite places the data",
       "description": "Each city, earthquake and boundary stays in longitude and latitude. The composite of the preset places each of them in the frame of its territory, through the projection of that territory. The slider moves the map from an equirectangular projection to the composite.",
       "preset": "Atlas",
@@ -562,7 +516,7 @@
       "raw": "Longitude and latitude",
       "composite": "Composite",
       "places": "Cities",
-      "earthquakes": "Earthquakes of the month ({count})",
+      "earthquakes": "Earthquakes of the month",
       "earthquakesUnavailable": "Earthquakes of the month (feed unavailable)",
       "frames": "Frames",
       "population": "{population} inhabitants",
@@ -572,13 +526,13 @@
       "outside": "outside the territories"
     },
     "proj": {
+      "nav": "PROJ pipelines",
       "title": "PROJ pipelines per territory",
       "description": "Each frame of a composite corresponds to a standalone PROJ pipeline mapping longitude and latitude in degrees to canvas pixels. Click a frame or pick a territory to inspect its sample point and commands.",
       "preset": "Layout",
       "territory": "Territory",
       "previewLabel": "Interactive composite frames for {preset}",
-      "sample": "Sample:",
-      "clip": "Clip frame:",
+      "sample": "Sample",
       "omittedEmpty": "Omitted (empty frame): {list}",
       "unsupported": "Unsupported in PROJ: {list}",
       "commandTabsLabel": "PROJ command format",
@@ -593,7 +547,7 @@
   "basemap": {
     "label": "Basemap",
     "loading": "Loading the basemap...",
-    "missingTiles": "{count} missing tile | {count} missing tiles",
+    "missingTiles": "Some tiles are missing",
     "sources": {
       "none": "No basemap",
       "relief": "Relief",
@@ -612,7 +566,7 @@
     },
     "replacement": {
       "title": "Replace the saved composition",
-      "message": "The editor is about to replace the composition saved on {date}, which contains one traced zone. | The editor is about to replace the composition saved on {date}, which contains {n} traced zones.",
+      "message": "The editor is about to replace the composition saved on {date}, which contains one traced zone. | The editor is about to replace the composition saved on {date}, which contains traced zones.",
       "keep": "Do not replace",
       "replace": "Replace"
     }
@@ -697,10 +651,10 @@
   "start": {
     "world": "Free world",
     "pickAtlas": "Choose an atlas",
-    "gallery": "See the atlas gallery"
+    "atlasPage": "See the page of the atlas",
+    "atlases": "See the atlases"
   },
   "freeWorld": {
-    "description": "Draw zones anywhere on the world and compose their insets, without starting from an atlas.",
     "open": "Start from the world"
   },
   "steps": {

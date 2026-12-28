@@ -166,27 +166,23 @@ describe('territoriesControl', () => {
 
   it('cycles through territories with previous and next buttons and hides navigation for a single territory', async () => {
     const wrapper = await mountList()
-    const total = wrapper.findAll('button[data-territory]').length
-    expect(total).toBeGreaterThan(2)
+    const codes = wrapper.findAll('button[data-territory]').map(button => button.attributes('data-territory')!)
+    expect(codes.length).toBeGreaterThan(2)
 
     await wrapper.findAll('button[data-territory]')[0]!.trigger('click')
     await nextTick()
-    expect(wrapper.text()).toContain(`1 / ${total}`)
+    expect(wrapper.text()).toContain(codes[0]!)
 
-    const previousButton = () => wrapper.get(`button[aria-label="${i18n.global.t('territory.previous')}"]`)
-    const nextButton = () => wrapper.get(`button[aria-label="${i18n.global.t('territory.next')}"]`)
-
-    await previousButton().trigger('click')
-    await nextTick()
-    expect(wrapper.text()).toContain(`${total} / ${total}`)
-
-    await nextButton().trigger('click')
-    await nextTick()
-    expect(wrapper.text()).toContain(`1 / ${total}`)
-
-    await nextButton().trigger('click')
-    await nextTick()
-    expect(wrapper.text()).toContain(`2 / ${total}`)
+    const press = async (key: 'previous' | 'next') => {
+      await wrapper.get(`button[aria-label="${i18n.global.t(`territory.${key}`)}"]`).trigger('click')
+      await nextTick()
+    }
+    await press('previous')
+    expect(wrapper.text()).toContain(codes.at(-1)!)
+    await press('next')
+    expect(wrapper.text()).toContain(codes[0]!)
+    await press('next')
+    expect(wrapper.text()).toContain(codes[1]!)
     wrapper.unmount()
 
     i18n.global.locale.value = 'en'

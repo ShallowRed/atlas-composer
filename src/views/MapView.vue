@@ -14,6 +14,7 @@ import MapRenderer from '@/components/MapRenderer.vue'
 import MainLayout from '@/components/ui/layout/MainLayout.vue'
 import CardContainer from '@/components/ui/primitives/CardContainer.vue'
 import MapFootnote from '@/components/ui/primitives/MapFootnote.vue'
+import MapSkeleton from '@/components/ui/primitives/MapSkeleton.vue'
 import BorderRuleChoice from '@/components/zones/BorderRuleChoice.vue'
 import ZoneDrawingMap from '@/components/zones/ZoneDrawingMap.vue'
 import { useCompositionHistory } from '@/composables/useCompositionHistory'
@@ -172,9 +173,9 @@ watch(step, async () => {
                 </div>
               </Transition>
 
-              <!-- From lg, the attribution has its own line whatever its length, so that changing basemap or layer leaves the map in place; the map of the zones keeps the height of both lines -->
+              <!-- From lg, one line of the same height at each step, so that changing basemap, layer or step leaves the map in place -->
               <div
-                class="relative mt-auto flex min-h-12 flex-wrap items-center gap-x-4 text-xs text-base-content/70"
+                class="relative mt-auto flex min-h-10 flex-wrap items-center gap-x-4 text-xs text-base-content/70"
                 :class="{ 'max-lg:min-h-0': step === 'zones' }"
               >
                 <template v-if="step !== 'zones'">
@@ -193,14 +194,7 @@ watch(step, async () => {
                 </MapFootnote>
               </div>
 
-              <Transition name="fade">
-                <div
-                  v-if="appStore.showSkeleton"
-                  class="absolute inset-0 z-20 bg-base-100"
-                >
-                  <div class="skeleton rounded-none h-full w-full opacity-50" />
-                </div>
-              </Transition>
+              <MapSkeleton :loading="appStore.showSkeleton" />
             </div>
           </CardContainer>
         </template>

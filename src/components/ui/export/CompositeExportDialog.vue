@@ -31,7 +31,7 @@ interface Emits {
   (e: 'update:modelValue', value: boolean): void
 }
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { errorMessage } = useErrorMessage()
 const { countAction } = useActionCount()
 
@@ -61,13 +61,6 @@ const exportContent = computed(() => exported.value.ok
 const jsonTokens = computed(() => showPreview.value && exported.value.ok
   ? tokenizeJson(exportContent.value)
   : [])
-
-const previewLineCount = computed(() => exportContent.value.split('\n').length)
-
-const formattedPreviewSize = computed(() => {
-  const kilobytes = new TextEncoder().encode(exportContent.value).byteLength / 1024
-  return new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(kilobytes)
-})
 
 const TOKEN_CLASSES: Record<Exclude<JsonTokenKind, 'whitespace'>, string> = {
   key: 'json-key',
@@ -133,22 +126,15 @@ function downloadSuccess() {
   <Modal
     :model-value="modelValue"
     :title="t('export.title')"
-    icon="ri-file-download-line"
     max-width="2xl"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <!-- JSON Export Block -->
     <div class="mb-4 rounded-box bg-base-200 p-4">
       <!-- File info -->
-      <div class="mb-2 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <i
-            class="ri-file-code-line text-lg"
-            aria-hidden="true"
-          />
-          <span class="font-medium">{{ fileName }}</span>
-        </div>
-      </div>
+      <p class="mb-2 font-medium">
+        {{ fileName }}
+      </p>
 
       <Alert
         v-if="!exported.ok"
@@ -206,13 +192,6 @@ function downloadSuccess() {
         :id="previewId"
         class="mt-3 overflow-hidden rounded-field border-(length:--border) border-base-300 bg-base-100"
       >
-        <div class="flex items-center justify-between border-b-(length:--border) border-base-300 bg-base-200/60 px-3 py-1.5 text-xs text-base-content/70 tabular-nums">
-          <span>
-            <span class="font-medium text-base-content">JSON</span>
-            · {{ t('export.previewLines', previewLineCount) }}
-            · {{ formattedPreviewSize }} {{ t('import.kb') }}
-          </span>
-        </div>
         <pre class="max-h-64 overflow-auto bg-base-100 p-3 font-mono text-xs leading-relaxed tabular-nums"><code><span
           v-for="(token, index) in jsonTokens"
           :key="index"
@@ -223,11 +202,7 @@ function downloadSuccess() {
 
     <!-- Usage documentation section -->
     <div>
-      <h3 class="mb-1 flex items-center gap-1.5 text-sm font-semibold">
-        <i
-          class="ri-book-open-line"
-          aria-hidden="true"
-        />
+      <h3 class="mb-1 text-sm font-semibold">
         {{ t('export.howToUse') }}
       </h3>
       <p class="mb-3 text-sm text-base-content/70">
@@ -240,15 +215,11 @@ function downloadSuccess() {
           href="https://www.npmjs.com/package/@atlas-composer/projection-loader"
           target="_blank"
           rel="noopener noreferrer"
-          class="link link-hover flex items-center gap-2 text-sm"
+          class="link link-hover inline-flex items-center gap-2 self-start text-sm"
         >
-          <i
-            class="ri-npmjs-line text-lg"
-            aria-hidden="true"
-          />
           <span>{{ t('export.npmPackage') }}</span>
           <i
-            class="ri-external-link-line ml-auto"
+            class="ri-external-link-line"
             aria-hidden="true"
           />
         </a>
@@ -256,15 +227,11 @@ function downloadSuccess() {
           href="https://observablehq.com/@shallowred/atlas-composer"
           target="_blank"
           rel="noopener noreferrer"
-          class="link link-hover flex items-center gap-2 text-sm"
+          class="link link-hover inline-flex items-center gap-2 self-start text-sm"
         >
-          <i
-            class="ri-line-chart-line text-lg"
-            aria-hidden="true"
-          />
           <span>{{ t('export.observableNotebook') }}</span>
           <i
-            class="ri-external-link-line ml-auto"
+            class="ri-external-link-line"
             aria-hidden="true"
           />
         </a>

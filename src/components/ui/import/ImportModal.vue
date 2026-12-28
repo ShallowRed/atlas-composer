@@ -37,13 +37,6 @@ const importedConfig = ref<CompositeProjectionConfig | null>(null)
 
 const canApply = computed(() => importedConfig.value && !importError.value && geoDataStore.canImport)
 
-const formattedFileSize = computed(() => {
-  if (!selectedFile.value) {
-    return ''
-  }
-  return new Intl.NumberFormat(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(selectedFile.value.size / 1024)
-})
-
 function handleFileSelect(event: Event) {
   const input = event.target as HTMLInputElement
   if (input.files && input.files.length > 0) {
@@ -162,10 +155,6 @@ function clearFile() {
             {{ t('import.or') }}
           </p>
           <label class="btn btn-wide focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
-            <i
-              class="ri-folder-3-line"
-              aria-hidden="true"
-            />
             {{ t('import.chooseFile') }}
             <input
               type="file"
@@ -183,19 +172,12 @@ function clearFile() {
         icon="ri-file-3-line"
       >
         <div class="flex items-center gap-2">
-          <span class="font-medium">{{ selectedFile.name }}</span>
-          <span class="flex-1 text-sm tabular-nums text-base-content/70">
-            ({{ formattedFileSize }} {{ t('import.kb') }})
-          </span>
+          <span class="min-w-0 flex-1 font-medium break-words">{{ selectedFile.name }}</span>
           <button
             type="button"
             class="btn btn-sm btn-ghost"
             @click="clearFile"
           >
-            <i
-              class="ri-close-line"
-              aria-hidden="true"
-            />
             {{ t('import.removeFile') }}
           </button>
         </div>
@@ -255,12 +237,6 @@ function clearFile() {
                 {{ localize(importedConfig.metadata.atlasName) }}
               </dd>
             </template>
-            <dt class="text-base-content/70">
-              {{ t('import.territories') }}
-            </dt>
-            <dd class="font-medium tabular-nums">
-              {{ importedConfig.territories.length }}
-            </dd>
             <template v-if="importedConfig.metadata.exportDate">
               <dt class="text-base-content/70">
                 {{ t('import.exportDate') }}
@@ -289,10 +265,6 @@ function clearFile() {
         :disabled="!canApply"
         @click="applyImport"
       >
-        <i
-          class="ri-check-line"
-          aria-hidden="true"
-        />
         {{ t('import.apply') }}
       </button>
     </template>

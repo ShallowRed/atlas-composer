@@ -63,10 +63,6 @@ const PACKAGES = [
             to="/examples"
             class="btn"
           >
-            <i
-              class="ri-gallery-line"
-              aria-hidden="true"
-            />
             {{ t('nav.examples') }}
           </RouterLink>
           <a
@@ -75,18 +71,15 @@ const PACKAGES = [
             rel="noopener noreferrer"
             class="btn"
           >
-            <i
-              class="ri-github-line"
-              aria-hidden="true"
-            />
             GitHub
           </a>
         </div>
       </div>
       <ExampleFigure
-        v-if="shownAtlas && preset"
+        v-if="shownAtlas && preset && presetId"
+        :preset-id="presetId"
         :error-message="error ? errorMessage(error) : null"
-        :loading="isLoading && !scene"
+        :loading="isLoading"
       >
         <template #map>
           <CompositePreview
@@ -122,10 +115,6 @@ const PACKAGES = [
           rel="noopener noreferrer"
           class="link inline-flex items-center gap-2 self-start text-sm"
         >
-          <i
-            class="ri-line-chart-line"
-            aria-hidden="true"
-          />
           {{ t('export.observableNotebook') }}
           <i
             class="ri-external-link-line"
@@ -206,7 +195,7 @@ const PACKAGES = [
             {{ t('about.atlases.title') }}
           </h2>
           <p class="text-sm text-base-content/80">
-            {{ t('about.atlases.description', { count: atlases.length }) }}
+            {{ t('about.atlases.description') }}
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -214,11 +203,7 @@ const PACKAGES = [
             to="/atlas"
             class="btn"
           >
-            <i
-              class="ri-earth-line"
-              aria-hidden="true"
-            />
-            {{ t('start.gallery') }}
+            {{ t('start.atlases') }}
           </RouterLink>
           <RouterLink
             :to="{ path: '/', query: { atlas: FREE_WORLD_ATLAS_ID } }"

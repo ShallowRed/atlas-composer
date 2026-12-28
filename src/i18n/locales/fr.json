@@ -4,6 +4,7 @@
     "subtitle": "Composer une carte et ses encarts"
   },
   "nav": {
+    "menu": "Menu",
     "map": "Éditeur",
     "about": "À propos",
     "openApp": "Ouvrir l'application",
@@ -59,8 +60,7 @@
     "mapLimits": "Limites",
     "frameLabels": "Étiquettes",
     "departments": "Départements",
-    "outlines": "Contours",
-    "renderingOptions": "Options de rendu"
+    "outlines": "Contours"
   },
   "projectionParams": {
     "rotateLongitude": "Longitude",
@@ -131,7 +131,7 @@
     "description": "Le territoire le plus étendu occupe la zone principale, les autres sont placés en encarts.",
     "checkAll": "Tout cocher",
     "uncheckAll": "Tout décocher",
-    "checkedCount": "Aucun territoire coché | 1 territoire coché | {count} territoires cochés",
+    "noneChecked": "Aucun territoire coché",
     "compose": "Composer",
     "arrangement": "Disposition",
     "arrangements": {
@@ -157,7 +157,6 @@
     "title": "Exporter la projection composite",
     "showPreview": "Afficher l'aperçu",
     "hidePreview": "Masquer l'aperçu",
-    "previewLines": "{count} ligne | {count} lignes",
     "howToUse": "Comment utiliser cette configuration",
     "usageDescription": "Utilisez cette configuration JSON avec le paquet {'@'}atlas-composer/projection-loader pour créer votre projection composite dans D3.js ou Observable Plot.",
     "npmPackage": "Documentation du paquet npm",
@@ -175,19 +174,17 @@
     "or": "ou",
     "chooseFile": "Choisir un fichier",
     "removeFile": "Retirer",
-    "kb": "Ko",
     "processing": "Lecture du fichier…",
     "valid": "La configuration est valide et prête à être importée",
     "errorsTitle": "Erreurs de validation",
     "detailsTitle": "Détails de la configuration",
     "atlas": "Atlas",
-    "territories": "Territoires",
     "exportDate": "Date d'export",
     "apply": "Appliquer la configuration"
   },
   "about": {
     "title": "À propos d'Atlas Composer",
-    "intro": "Une carte composite réunit des territoires éloignés, chacun avec sa projection, son échelle et sa place. Atlas Composer sert à composer ces cartes, puis à les réutiliser avec vos données.",
+    "intro": "Une carte composite réunit des territoires éloignés les uns des autres, chacun avec sa projection, son échelle et sa place. Atlas Composer sert à composer ces cartes, puis à les réutiliser avec vos données.",
     "why": {
       "title": "Pourquoi cet outil\u00a0?",
       "description": "Sans outil dédié, chaque encart se place à la main ou par un code écrit pour une seule carte. L'éditeur enregistre la composition dans un fichier JSON, qui décrit la projection, l'échelle et le cadre de chaque territoire. Ce fichier sert ensuite à dessiner des cartes avec D3 ou Observable Plot, et à préparer des données pour QGIS ou MapLibre."
@@ -221,7 +218,7 @@
     },
     "atlases": {
       "title": "Atlas et Monde libre",
-      "description": "{count} atlas de pays et de régions dispersés, avec une page qui décrit la carte de chacun. Le Monde libre sert à tracer vos propres zones."
+      "description": "Des atlas de pays et de régions dispersés, avec une page qui décrit la carte de chacun. Le Monde libre sert à tracer vos propres zones."
     }
   },
   "projections": {
@@ -441,72 +438,31 @@
     }
   },
   "atlases": {
-    "intro": "{count} atlas intégrés pour des pays et régions dispersés, plus le Monde libre pour composer vos propres zones.",
-    "open": "Ouvrir l'atlas",
-    "layouts": "Mises en page",
     "explain": "Comprendre cette carte",
+    "layout": "Mise en page",
     "preview": {
-      "modeLabel": "Mode d'aperçu",
-      "composite": "Composite",
-      "footprint": "Emprise sur le globe",
       "compositeLabel": "Aperçu composite\u00a0: {atlas} ({layout})",
-      "footprintLabel": "Emprise sur le globe\u00a0: {atlas}",
       "retry": "Réessayer"
     }
   },
   "atlasPage": {
-    "back": "Tous les atlas",
     "openInEditor": "Ouvrir dans l'éditeur",
-    "measures": {
-      "area": "Superficie",
-      "areaValue": "{value} km²",
-      "scale": "Échelle",
-      "scaleValue": "×{value}",
-      "shown": "Partie montrée",
-      "distance": "Distance",
-      "distanceValue": "{value} km",
-      "reference": "Repère",
-      "missing": "absent de la carte",
-      "onMap": "Sur cette carte",
-      "atReferenceScale": "À l'échelle du repère"
+    "views": {
+      "label": "Vue",
+      "map": "Sur cette carte",
+      "scale": "À la même échelle",
+      "place": "À leur vraie place"
+    },
+    "presence": {
+      "missing": "absent",
+      "partial": "en partie"
+    },
+    "thisMap": {
+      "title": "Cette carte"
     },
     "explanations": {
-      "title": "Statut",
+      "title": "Statuts",
       "readOn": "lu le {date}"
-    },
-    "comparison": {
-      "title": "Tailles et distances",
-      "inversion": "{larger} et {smaller}\u00a0: le premier territoire est {onGround} fois plus étendu que le second. Sur cette carte, le second paraît {onMap} fois plus grand.",
-      "mapLabel": "Carte centrée sur {name}, avec les distances et les directions réelles",
-      "territory": "Territoire",
-      "realDirection": "Direction réelle",
-      "drawnDirection": "Sur cette carte",
-      "compass": {
-        "n": "nord",
-        "ne": "nord-est",
-        "e": "est",
-        "se": "sud-est",
-        "s": "sud",
-        "sw": "sud-ouest",
-        "w": "ouest",
-        "nw": "nord-ouest"
-      },
-      "side": {
-        "n": "au-dessus",
-        "ne": "en haut à droite",
-        "e": "à droite",
-        "se": "en bas à droite",
-        "s": "en dessous",
-        "sw": "en bas à gauche",
-        "w": "à gauche",
-        "nw": "en haut à gauche"
-      }
-    },
-    "territories": {
-      "title": "Territoires",
-      "partial": "{share} des terres",
-      "missing": "absent",
-      "zone": "{name}, {count} territoires"
     },
     "origin": {
       "title": "Origine",
@@ -521,14 +477,17 @@
     "intro": "Des cartes thématiques dessinées avec un preset de l'éditeur et des statistiques publiques. Le preset place les territoires\u00a0; les données restent en longitude et latitude, et le loader dessine chaque entité dans le cadre de son territoire.",
     "sources": "Sources\u00a0:",
     "france-density": {
-      "title": "France\u00a0: densité de population, outre-mer compris",
-      "description": "Habitants par km² et par département, avec la population INSEE rapportée à la surface des contours. La Guyane est le département le moins dense de France, et Mayotte est plus dense que presque tous les départements de métropole."
+      "nav": "Densité en France",
+      "title": "France\u00a0: densité de population par département",
+      "description": "Habitants par km² et par département, avec la population INSEE rapportée à la surface des contours. La Guyane est le département le moins dense de France, et Mayotte est plus dense que presque tous les autres départements."
     },
     "portugal-density": {
+      "nav": "Densité au Portugal",
       "title": "Portugal\u00a0: le continent, les Açores et Madère",
-      "description": "Habitants par km² et par région NUTS 3, selon Eurostat. Les Açores sont à 1 500 km de Lisbonne et Madère à 1 000 km\u00a0; le preset les place à côté du continent, à une échelle lisible."
+      "description": "Habitants par km² et par région NUTS 3, selon Eurostat. Le preset place les Açores et Madère à côté du continent, à une échelle lisible."
     },
     "code": {
+      "nav": "Code",
       "title": "Le même preset dans votre code",
       "description": "Une configuration exportée ou un preset de {'@'}atlas-composer/preset-library se réutilise dans D3, Observable Plot, PROJ ou depuis la ligne de commande.",
       "tablistLabel": "Environnement d'utilisation",
@@ -545,14 +504,9 @@
     "units": {
       "density": "hab./km²"
     },
-    "presetLabel": "Mise en page",
     "noData": "Sans données",
-    "scaleRatio": {
-      "title": "Surface dessinée par rapport à la surface réelle",
-      "subtitle": "Échelle logarithmique, rapportée à {reference} (1×)",
-      "ariaLabel": "Ratio surface dessinée sur surface réelle par territoire"
-    },
     "composition": {
+      "nav": "Placer les données",
       "title": "Comment la composite place les données",
       "description": "Chaque ville, chaque séisme et chaque contour reste en longitude et latitude. La composite du preset place chacun dans le cadre de son territoire, par la projection de ce territoire. Le curseur fait passer la carte d'une projection équirectangulaire à la composite.",
       "preset": "Atlas",
@@ -562,7 +516,7 @@
       "raw": "Longitude et latitude",
       "composite": "Composite",
       "places": "Villes",
-      "earthquakes": "Séismes du mois ({count})",
+      "earthquakes": "Séismes du mois",
       "earthquakesUnavailable": "Séismes du mois (flux indisponible)",
       "frames": "Cadres",
       "population": "{population} hab.",
@@ -572,13 +526,13 @@
       "outside": "hors des territoires"
     },
     "proj": {
+      "nav": "Pipelines PROJ",
       "title": "Pipelines PROJ par territoire",
       "description": "Chaque cadre d'une composite correspond à un pipeline PROJ autonome qui projette longitude et latitude en degrés vers les pixels du canevas. Cliquez sur un cadre ou choisissez un territoire pour inspecter son point d'échantillon et ses commandes.",
       "preset": "Mise en page",
       "territory": "Territoire",
       "previewLabel": "Cadres composites interactifs pour {preset}",
-      "sample": "Échantillon\u00a0:",
-      "clip": "Cadre\u00a0:",
+      "sample": "Échantillon\u00a0",
       "omittedEmpty": "Écartés (cadre vide)\u00a0: {list}",
       "unsupported": "Non pris en charge par PROJ\u00a0: {list}",
       "commandTabsLabel": "Format de commande PROJ",
@@ -593,7 +547,7 @@
   "basemap": {
     "label": "Fond de carte",
     "loading": "Chargement du fond de carte...",
-    "missingTiles": "{count} tuile manquante | {count} tuiles manquantes",
+    "missingTiles": "Des tuiles manquent",
     "sources": {
       "none": "Sans fond",
       "relief": "Relief",
@@ -612,7 +566,7 @@
     },
     "replacement": {
       "title": "Remplacer la composition gardée",
-      "message": "L'éditeur va remplacer la composition gardée le {date}, qui contient une zone tracée. | L'éditeur va remplacer la composition gardée le {date}, qui contient {n} zones tracées.",
+      "message": "L'éditeur va remplacer la composition gardée le {date}, qui contient une zone tracée. | L'éditeur va remplacer la composition gardée le {date}, qui contient des zones tracées.",
       "keep": "Ne pas remplacer",
       "replace": "Remplacer"
     }
@@ -697,10 +651,10 @@
   "start": {
     "world": "Monde libre",
     "pickAtlas": "Choisir un atlas",
-    "gallery": "Voir la galerie des atlas"
+    "atlasPage": "Voir la page de l'atlas",
+    "atlases": "Voir les atlas"
   },
   "freeWorld": {
-    "description": "Tracez des zones n'importe où sur le monde et composez leurs encarts, sans partir d'un atlas.",
     "open": "Partir du monde"
   },
   "steps": {

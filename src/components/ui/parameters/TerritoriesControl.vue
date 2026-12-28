@@ -190,10 +190,6 @@ onUnmounted(() => {
         :disabled="!compositionStore.differsFromReference"
         @click="compositionStore.resetTransforms"
       >
-        <i
-          class="ri-restart-line"
-          aria-hidden="true"
-        />
         {{ t('territory.reset') }}
       </button>
     </template>
@@ -246,10 +242,6 @@ onUnmounted(() => {
       :disabled="compositionStore.zoneTracingDisabled"
       @click="toggleInsetTracing"
     >
-      <i
-        class="ri-zoom-in-line"
-        aria-hidden="true"
-      />
       {{ t('zones.inset.add') }}
     </button>
   </PanelSection>
@@ -275,9 +267,6 @@ onUnmounted(() => {
         v-if="territories.length > 1 && selectedTerritoryIndex >= 0"
         class="flex items-center gap-1.5"
       >
-        <span class="text-xs text-base-content/60 tabular-nums">
-          {{ selectedTerritoryIndex + 1 }} / {{ territories.length }}
-        </span>
         <div class="join">
           <button
             type="button"

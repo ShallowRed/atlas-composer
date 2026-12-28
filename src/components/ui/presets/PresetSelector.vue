@@ -76,7 +76,6 @@ const currentPreset = computed({
       :label="t('presets.label')"
       :hide-label="hideLabel"
       :options="presetOptions"
-      icon="ri-layout-grid-line"
       :disabled="isLoading || presetOptions.length === 0"
     />
 

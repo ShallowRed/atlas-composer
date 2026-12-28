@@ -15,7 +15,6 @@ export interface DropdownOption {
 export interface DropdownOptionGroup {
   key?: string
   label: string
-  icon?: string
   options?: DropdownOption[]
 }
 
@@ -24,7 +23,7 @@ type OptionGroup = DropdownOptionGroup
 
 interface Props {
   label: string
-  icon?: string
+  icon?: string // For inline buttons - the static icon
   modelValue?: string | null
   disabled?: boolean
   options?: Option[]
@@ -413,14 +412,9 @@ watch(focusedIndex, (newIndex) => {
         :id="labelId"
         ref="labelRef"
         :for="buttonId"
-        class="flex min-w-0 items-center gap-1 text-xs font-medium text-base-content/70 cursor-pointer"
+        class="flex min-w-0 items-center text-xs font-medium text-base-content/70 cursor-pointer"
         :class="{ 'sr-only': hideLabel }"
       >
-        <i
-          v-if="icon"
-          :class="icon"
-          aria-hidden="true"
-        />
         <span class="truncate">{{ label }}</span>
       </label>
       <slot name="label-action" />

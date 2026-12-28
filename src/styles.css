@@ -8,6 +8,8 @@
 
 @theme {
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  /* The fill of the chosen entry of a list */
+  --color-chosen: color-mix(in oklab, var(--color-primary) 9%, var(--color-base-100));
 }
 
 /* The territories claimed by several states, on the maps: 3:1 with the sea of the relief basemap */
@@ -65,14 +67,18 @@
   }
 }
 
-/* The current entry of a menu, nested lists included, takes the fill of a hovered entry and an inner line in the text color of the theme,
-   with a contrast of 3:1 with the surface */
+/* The chosen entry of a menu takes a light fill of the primary color, which the outline of the keyboard focus leaves free.
+   A navigation names its current page by the text alone */
 @utility menu {
-  --menu-active-bg: color-mix(in oklab, var(--color-base-content) 10%, transparent);
-  --menu-active-fg: var(--color-base-content);
+  --menu-active-bg: var(--color-chosen);
+  --menu-active-fg: var(--color-primary);
+
+  :where(nav) &:not(.dropdown-content) {
+    --menu-active-bg: transparent;
+  }
 
   & :where(li) > :where(.menu-active, [aria-current]:not([aria-current='false'], [aria-current=''])) {
-    box-shadow: inset 0 0 0 var(--border) color-mix(in oklab, var(--color-base-content) 70%, transparent);
+    font-weight: var(--font-weight-semibold);
   }
 
   & :where(li) > :where(a, button, summary, [tabindex]):focus-visible {
@@ -190,7 +196,13 @@
 }
 
 @utility page-column {
-  @apply mx-auto w-full max-w-5xl px-4 sm:px-6;
+  @apply mx-auto w-full px-4 sm:px-6;
+  max-width: var(--page-width, var(--container-5xl));
+}
+
+/* A section that the navigation of its page scrolls to: below lg, the button of this navigation stays above it */
+@utility page-section {
+  @apply scroll-mt-18 lg:scroll-mt-6;
 }
 
 /* The editor on a very wide screen: the map keeps its proportion to the panel */
