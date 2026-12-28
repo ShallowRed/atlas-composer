@@ -5,7 +5,6 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ExampleFigure from '@/components/examples/ExampleFigure.vue'
 import ExampleTooltip from '@/components/examples/ExampleTooltip.vue'
-import ScaleRatioChart from '@/components/examples/ScaleRatioChart.vue'
 import ChoiceList from '@/components/ui/forms/ChoiceList.vue'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useExampleMap } from '@/composables/useExampleMap'
@@ -163,12 +162,6 @@ function territoryName(code: string): string {
       <span class="font-medium">{{ hovered.item.name }}</span>
       <span v-if="hovered.item.value !== null">{{ numberFormat.format(hovered.item.value) }} {{ t(`examples.units.${example.unit}`) }}</span>
     </ExampleTooltip>
-
-    <ScaleRatioChart
-      v-if="map?.scaleRatios?.length"
-      :entries="map.scaleRatios"
-      :territory-names="territoryNames"
-    />
   </ExampleFigure>
 </template>
 

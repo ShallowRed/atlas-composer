@@ -64,7 +64,7 @@ describe('preset catalog', () => {
   })
 
   it('takes the English name of the registry', () => {
-    expect(getPresetMetadata('france-departments-equal')?.name).toBe('101 departments, one scale')
+    expect(getPresetMetadata('france-departments-equal')?.name).toBe('Departments, one scale')
   })
 
   it('holds the notes on Kosovo and Northern Cyprus in each preset of europe', () => {

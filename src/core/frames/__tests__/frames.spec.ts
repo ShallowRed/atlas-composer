@@ -5,7 +5,6 @@ import { geoConicConformal, geoNaturalEarth1, geoOrthographic, geoPath } from 'd
 import { describe, expect, it, vi } from 'vitest'
 import { distance } from '@/__tests__/composite-utils'
 import { readAtlasContours, readCompositeSources, withEmptyFrame } from '@/__tests__/test-utils'
-import { computeScaleRatios } from '@/core/examples'
 import {
   ANTIMERIDIAN_LINE,
   assignContoursToFrames,
@@ -23,7 +22,7 @@ import {
   withClipExtent,
   withPrecision,
 } from '@/core/frames'
-import { mainTerritoryCode } from '@/core/measures'
+import { drawnDensity, mainTerritoryCode } from '@/core/measures'
 import { isZoneCode } from '@/core/zones'
 import { presetFrames, projectionLoader, unclippedPresetProjections } from '@/services/rendering/preset-frames'
 
@@ -261,14 +260,14 @@ describe('clamped shared frames, contour assignment and longitude span', () => {
     expect([...partlyShown]).toEqual(partlyShownByPreset[presetId!] ?? [])
   })
 
-  // The scale of a territory is the square root of its ratio, relative to the largest territory of the largest frame
+  // The scale of a territory is the square root of its drawn density, relative to the largest territory of the largest frame
   it.each(readCompositeSources().filter(({ presetId }) => presetId))('draws $presetId at the scale that its identifier tells', ({ presetId, atlasId, config }) => {
     const contours = readAtlasContours(atlasId, '10m')
     const assigned = assignContoursToFrames(contours.features, config)
     const frameProjections = unclippedPresetProjections(config)
-    const projections = new Map(assigned.map(({ feature, frameCode }) => [feature.properties.code, frameProjections.get(frameCode)!]))
     const main = mainTerritoryCode(assigned, groupSharedFrames(config, presetFrames(config)))
-    const scales = computeScaleRatios(projections, contours).map(({ ratio }, _, entries) => Math.sqrt(ratio / entries.find(({ code }) => code === main)!.ratio))
+    const densities = new Map(assigned.map(({ feature, frameCode }) => [feature.properties.code, drawnDensity(feature, frameProjections.get(frameCode)!)!]))
+    const scales = [...densities.values()].map(density => Math.sqrt(density / densities.get(main!)!))
 
     expect(scales).toHaveLength(assigned.length)
     expect(presetId).toMatch(scales.every(scale => scale >= 0.9 && scale <= 1.1) ? /-equal(?:-|$)/ : /-adjusted(?:-|$)/)

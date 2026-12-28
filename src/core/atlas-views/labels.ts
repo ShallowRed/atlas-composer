@@ -18,17 +18,11 @@ export interface LabelText {
   // The name, on one or several lines
   lines: string[]
   detail: string
-  // The length of a scale bar before the detail
-  barLength?: number
-  // The width kept for the details that the label shows in turn, so that it stays where it is
-  detailRoom?: number
   isSmall?: boolean
 }
 
 export interface PlacedLabel extends LabelText, Spot {
   rect: CanvasRect
-  // The edges of the scale bar and of its text
-  bar?: { left: number, right: number, textLeft: number }
 }
 
 export interface LabelRequest extends LabelText {
@@ -40,19 +34,11 @@ export interface LabelRequest extends LabelText {
 const LINE_HEIGHT = 14
 const EDGE = 4
 
-export function labelSize({ lines, detail, isSmall, detailRoom }: LabelText, textWidth: (text: string, kind: 'name' | 'small' | 'detail') => number): CanvasSize {
+export function labelSize({ lines, detail, isSmall }: LabelText, textWidth: (text: string, kind: 'name' | 'small' | 'detail') => number): CanvasSize {
   return {
-    width: Math.max(detailRoom ?? (detail ? textWidth(detail, 'detail') : 0), ...lines.map(line => textWidth(line, isSmall ? 'small' : 'name'))),
-    height: LINE_HEIGHT * (lines.length + (detail || detailRoom ? 1 : 0)) + 3,
+    width: Math.max(detail ? textWidth(detail, 'detail') : 0, ...lines.map(line => textWidth(line, isSmall ? 'small' : 'name'))),
+    height: LINE_HEIGHT * (lines.length + (detail ? 1 : 0)) + 3,
   }
-}
-
-const BAR_GAP = 6
-
-export function barAt({ x, anchor }: Spot, barLength: number, textWidth: number): PlacedLabel['bar'] {
-  const width = barLength + BAR_GAP + textWidth
-  const left = anchor === 'start' ? x : anchor === 'end' ? x - width : x - width / 2
-  return { left, right: left + barLength, textLeft: left + barLength + BAR_GAP }
 }
 
 function rectOf({ x, y, anchor }: Spot, { width, height }: CanvasSize): CanvasRect {

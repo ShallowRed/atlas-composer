@@ -16,7 +16,7 @@ import ParameterInput from '@/components/ui/parameters/ParameterInput.vue'
 import ParameterValidationFeedback from '@/components/ui/parameters/ParameterValidationFeedback.vue'
 import Alert from '@/components/ui/primitives/Alert.vue'
 import { useTabList } from '@/composables/useTabList'
-import { formatValue, latitudeBandOf, parameterRegistry } from '@/core/parameters'
+import { latitudeBandOf, parameterRegistry } from '@/core/parameters'
 import { getDerivedParallels, getDisplayedCenter, getDisplayedRotate, getPositionParameter, holdsLatitudeInCenter, isPlacedUpright, updatePositioningAxis } from '@/core/positioning'
 import { isZoneCode, zoneBox } from '@/core/zones'
 import { useAtlasStore } from '@/stores/atlas'
@@ -31,7 +31,7 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const atlasStore = useAtlasStore()
 const compositionStore = useCompositionStore()
 const entriesStore = useCompositionEntriesStore()
@@ -112,12 +112,6 @@ const frameEdges = computed(() => {
     { index: 2, icon: 'ri-arrow-right-line', label: t('clipExtent.right'), limits: { min: Math.min(maxBound, left + MIN_FRAME_SIZE) } },
     { index: 3, icon: 'ri-arrow-down-line', label: t('clipExtent.bottom'), limits: { min: Math.min(maxBound, top + MIN_FRAME_SIZE) } },
   ]
-})
-
-const frameSize = computed(() => {
-  const [left, top, right, bottom] = pixelClipExtentArray.value
-  const format = pixelClipExtentControls.value?.[0]?.format ?? { maximumFractionDigits: 2 }
-  return `${formatValue(right - left, format, locale.value)} × ${formatValue(bottom - top, format, locale.value)} px`
 })
 
 function updatePixelClipExtent(index: number, value: number) {
@@ -395,7 +389,6 @@ const { tabId, panelId, onTabKeydown: moveToTab } = useTabList(
             <div class="flex min-h-6 items-center justify-between gap-2">
               <span class="text-xs font-medium text-base-content/70">{{ t('projectionParams.frame') }}</span>
               <div class="flex items-center gap-1">
-                <span class="text-xs tabular-nums text-base-content/70">{{ frameSize }}</span>
                 <button
                   v-if="isModified('pixelClipExtent')"
                   type="button"

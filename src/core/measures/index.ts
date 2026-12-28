@@ -1,6 +1,6 @@
 import type { GeoStreamWrapper } from 'd3-geo'
 import type { FrameGroup } from '@/core/frames'
-import { geoArea, geoDistance, geoPath } from 'd3-geo'
+import { geoArea, geoPath } from 'd3-geo'
 
 type Point = [number, number]
 
@@ -56,8 +56,4 @@ export function mainTerritoryCode(
     .map(({ feature }) => ({ code: feature.properties.code, area: geoArea(feature) }))
     .sort((a, b) => b.area - a.area)
   return main?.code
-}
-
-export function distanceKm(from: Point, to: Point): number {
-  return geoDistance(from, to) * EARTH_RADIUS_KM
 }

@@ -65,8 +65,6 @@ const layers = computed(() => [
   },
 ])
 
-const activeLayerCount = computed(() => layers.value.filter(layer => layer.value).length)
-
 function closeLayers(returnFocus = false) {
   if (!isLayersOpen.value) {
     return
@@ -142,7 +140,6 @@ onClickOutside(layersContainer, () => closeLayers(false))
           aria-hidden="true"
         />
         <span>{{ t('settings.layers') }}</span>
-        <span class="text-base-content/70 tabular-nums">{{ activeLayerCount }}/{{ layers.length }}</span>
       </button>
       <!-- Below lg, two columns: the map that clips the panel is low -->
       <div

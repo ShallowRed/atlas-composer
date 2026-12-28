@@ -2,14 +2,14 @@
 
 exports[`prepareAtlasData > prepares the territories and the metadata of europe in 10m 1`] = `
 {
-  "metadata": "6c4b6922bd9b7c7f65f11eb600674f91e2529affcd593bad1acae77e0f670969",
+  "metadata": "bc0c145665d2a0732997a55ccce086b933677920fab344eb87ed4ec42f8c3418",
   "territories": "8cc11ad1af68285c50e43ed20f77ccffc6aa3d35bbead2df4cb113948080753f",
 }
 `;
 
 exports[`prepareAtlasData > prepares the territories and the metadata of europe in 50m 1`] = `
 {
-  "metadata": "7ceefeff0a3f3f072500f0100de4b7dcb09e0e58961f2eca3ba73fb114474e4a",
+  "metadata": "51aadadcecb93bc987e88316fb3300aef5ef49469fe49bae3388c5c87e8e9d02",
   "territories": "403f6b755dd3da1b41b466ace1f7d89808f3676fdf32121acda0ce6f23b626e8",
 }
 `;

@@ -31,7 +31,7 @@ interface Emits {
   (e: 'update:modelValue', value: boolean): void
 }
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { errorMessage } = useErrorMessage()
 const { countAction } = useActionCount()
 
@@ -61,13 +61,6 @@ const exportContent = computed(() => exported.value.ok
 const jsonTokens = computed(() => showPreview.value && exported.value.ok
   ? tokenizeJson(exportContent.value)
   : [])
-
-const previewLineCount = computed(() => exportContent.value.split('\n').length)
-
-const formattedPreviewSize = computed(() => {
-  const kilobytes = new TextEncoder().encode(exportContent.value).byteLength / 1024
-  return new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(kilobytes)
-})
 
 const TOKEN_CLASSES: Record<Exclude<JsonTokenKind, 'whitespace'>, string> = {
   key: 'json-key',
@@ -199,13 +192,6 @@ function downloadSuccess() {
         :id="previewId"
         class="mt-3 overflow-hidden rounded-field border-(length:--border) border-base-300 bg-base-100"
       >
-        <div class="flex items-center justify-between border-b-(length:--border) border-base-300 bg-base-200/60 px-3 py-1.5 text-xs text-base-content/70 tabular-nums">
-          <span>
-            <span class="font-medium text-base-content">JSON</span>
-            · {{ t('export.previewLines', previewLineCount) }}
-            · {{ formattedPreviewSize }} {{ t('import.kb') }}
-          </span>
-        </div>
         <pre class="max-h-64 overflow-auto bg-base-100 p-3 font-mono text-xs leading-relaxed tabular-nums"><code><span
           v-for="(token, index) in jsonTokens"
           :key="index"

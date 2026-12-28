@@ -33,7 +33,6 @@ const presetOptions = computed(() => {
 })
 
 const layers = ref({ places: true, earthquakes: true, frames: true })
-const earthquakeCount = computed(() => marks.value.filter(({ kind }) => kind === 'earthquake').length)
 
 function territoryName(code: string) {
   const name = territoryNames.value.get(code)
@@ -120,7 +119,7 @@ function leave() {
           v-model="layers.earthquakes"
           size="xs"
           :disabled="earthquakesUnavailable"
-          :label="earthquakesUnavailable ? t('examples.composition.earthquakesUnavailable') : t('examples.composition.earthquakes', { count: earthquakeCount })"
+          :label="earthquakesUnavailable ? t('examples.composition.earthquakesUnavailable') : t('examples.composition.earthquakes')"
         />
         <ToggleControl
           v-model="layers.frames"

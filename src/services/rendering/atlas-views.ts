@@ -98,7 +98,6 @@ export interface TrueMap {
   project: (place: Point) => Point
   sea: string
   territories: { code: string, path: string, rect: CanvasRect | null, claimed: boolean }[]
-  wayBetween: (from: Point, to: Point) => string
   pathOf: (features: GeoJSON.FeatureCollection) => string
 }
 
@@ -127,7 +126,6 @@ export function trueMap(contours: TerritoryContours, { territories }: MapMeasure
       const d = path(outline) ?? ''
       return { code, path: d, rect: d ? rectFromCorners(path.bounds(outline)) : null, claimed: outline.properties.claimed ?? false }
     }),
-    wayBetween: (from, to) => path({ type: 'LineString', coordinates: [from, to] }) ?? '',
     pathOf: features => path(features) ?? '',
   }
 }

@@ -20,8 +20,6 @@ const geoDataStore = useGeoDataStore()
 const WIDE_LABEL_LENGTH = 20
 
 type ToggledGroup = Omit<TerritoryGroup, 'territories'> & {
-  selectedCount: number
-  totalCount: number
   territories: Array<TerritoryGroup['territories'][number] & { isActive: boolean, isWide: boolean }>
 }
 
@@ -82,8 +80,6 @@ const territoryGroups = computed((): ToggledGroup[] => {
     }))
     return {
       ...group,
-      selectedCount: territories.filter(territory => territory.isActive).length,
-      totalCount: territories.length,
       territories,
     }
   })
@@ -134,13 +130,10 @@ function toggleTerritory(code: TerritoryCode, isActive: boolean) {
         :key="group.id"
         class="flex flex-col gap-1"
       >
-        <div
+        <span
           v-if="group.label"
-          class="flex items-center justify-between gap-2 text-xs"
-        >
-          <span class="font-medium text-base-content/70">{{ group.label }}</span>
-          <span class="text-base-content/60 tabular-nums">{{ group.selectedCount }} / {{ group.totalCount }}</span>
-        </div>
+          class="text-xs font-medium text-base-content/70"
+        >{{ group.label }}</span>
 
         <div class="-mx-1.5 grid grid-cols-1 gap-x-2 gap-y-0.5 sm:grid-cols-2">
           <label

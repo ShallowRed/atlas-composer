@@ -37,13 +37,6 @@ const importedConfig = ref<CompositeProjectionConfig | null>(null)
 
 const canApply = computed(() => importedConfig.value && !importError.value && geoDataStore.canImport)
 
-const formattedFileSize = computed(() => {
-  if (!selectedFile.value) {
-    return ''
-  }
-  return new Intl.NumberFormat(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(selectedFile.value.size / 1024)
-})
-
 function handleFileSelect(event: Event) {
   const input = event.target as HTMLInputElement
   if (input.files && input.files.length > 0) {
@@ -179,10 +172,7 @@ function clearFile() {
         icon="ri-file-3-line"
       >
         <div class="flex items-center gap-2">
-          <span class="font-medium">{{ selectedFile.name }}</span>
-          <span class="flex-1 text-sm tabular-nums text-base-content/70">
-            ({{ formattedFileSize }} {{ t('import.kb') }})
-          </span>
+          <span class="min-w-0 flex-1 font-medium break-words">{{ selectedFile.name }}</span>
           <button
             type="button"
             class="btn btn-sm btn-ghost"
@@ -247,12 +237,6 @@ function clearFile() {
                 {{ localize(importedConfig.metadata.atlasName) }}
               </dd>
             </template>
-            <dt class="text-base-content/70">
-              {{ t('import.territories') }}
-            </dt>
-            <dd class="font-medium tabular-nums">
-              {{ importedConfig.territories.length }}
-            </dd>
             <template v-if="importedConfig.metadata.exportDate">
               <dt class="text-base-content/70">
                 {{ t('import.exportDate') }}

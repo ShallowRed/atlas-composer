@@ -131,7 +131,7 @@
     "description": "The largest territory fills the main area, the others are placed as insets.",
     "checkAll": "Check all",
     "uncheckAll": "Uncheck all",
-    "checkedCount": "No territory checked | 1 territory checked | {count} territories checked",
+    "noneChecked": "No territory checked",
     "compose": "Compose",
     "arrangement": "Arrangement",
     "arrangements": {
@@ -157,7 +157,6 @@
     "title": "Export composite projection",
     "showPreview": "Show preview",
     "hidePreview": "Hide preview",
-    "previewLines": "{count} line | {count} lines",
     "howToUse": "How to use this configuration",
     "usageDescription": "Use this JSON configuration with {'@'}atlas-composer/projection-loader to create your composite projection in D3.js or Observable Plot.",
     "npmPackage": "npm package documentation",
@@ -175,13 +174,11 @@
     "or": "or",
     "chooseFile": "Choose a file",
     "removeFile": "Remove",
-    "kb": "KB",
     "processing": "Reading the file…",
     "valid": "The configuration is valid and ready to import",
     "errorsTitle": "Validation errors",
     "detailsTitle": "Configuration details",
     "atlas": "Atlas",
-    "territories": "Territories",
     "exportDate": "Export date",
     "apply": "Apply the configuration"
   },
@@ -221,7 +218,7 @@
     },
     "atlases": {
       "title": "Atlases and free world",
-      "description": "{count} atlases of dispersed countries and regions, with a page that describes the map of each one. The free world is for tracing your own zones."
+      "description": "Atlases of dispersed countries and regions, with a page that describes the map of each one. The free world is for tracing your own zones."
     }
   },
   "projections": {
@@ -456,13 +453,9 @@
       "scale": "At the same scale",
       "place": "At their true places"
     },
-    "facts": {
-      "missing": "Missing from this map",
-      "shown": "Part shown: {share}",
-      "absent": "missing",
-      "distanceAbsent": "{distance}, missing",
-      "areaValue": "{value}\u00a0km²",
-      "distanceValue": "{value}\u00a0km"
+    "presence": {
+      "missing": "missing",
+      "partial": "in part"
     },
     "thisMap": {
       "title": "This map"
@@ -491,7 +484,7 @@
     "portugal-density": {
       "nav": "Density in Portugal",
       "title": "Portugal: the mainland, the Azores and Madeira",
-      "description": "Inhabitants per km² by NUTS 3 region, from Eurostat. The Azores lie 1,500 km from Lisbon and Madeira 1,000 km; the preset places them next to the mainland, at a readable scale."
+      "description": "Inhabitants per km² by NUTS 3 region, from Eurostat. The preset places the Azores and Madeira next to the mainland, at a readable scale."
     },
     "code": {
       "nav": "Code",
@@ -512,11 +505,6 @@
       "density": "inhabitants/km²"
     },
     "noData": "No data",
-    "scaleRatio": {
-      "title": "Drawn area relative to ground area",
-      "subtitle": "Logarithmic scale",
-      "ariaLabel": "Drawn-to-ground area ratio by territory"
-    },
     "composition": {
       "nav": "Placing the data",
       "title": "How the composite places the data",
@@ -528,7 +516,7 @@
       "raw": "Longitude and latitude",
       "composite": "Composite",
       "places": "Cities",
-      "earthquakes": "Earthquakes of the month ({count})",
+      "earthquakes": "Earthquakes of the month",
       "earthquakesUnavailable": "Earthquakes of the month (feed unavailable)",
       "frames": "Frames",
       "population": "{population} inhabitants",
@@ -545,7 +533,6 @@
       "territory": "Territory",
       "previewLabel": "Interactive composite frames for {preset}",
       "sample": "Sample",
-      "clip": "Clip frame",
       "omittedEmpty": "Omitted (empty frame): {list}",
       "unsupported": "Unsupported in PROJ: {list}",
       "commandTabsLabel": "PROJ command format",
@@ -560,7 +547,7 @@
   "basemap": {
     "label": "Basemap",
     "loading": "Loading the basemap...",
-    "missingTiles": "{count} missing tile | {count} missing tiles",
+    "missingTiles": "Some tiles are missing",
     "sources": {
       "none": "No basemap",
       "relief": "Relief",
@@ -579,7 +566,7 @@
     },
     "replacement": {
       "title": "Replace the saved composition",
-      "message": "The editor is about to replace the composition saved on {date}, which contains one traced zone. | The editor is about to replace the composition saved on {date}, which contains {n} traced zones.",
+      "message": "The editor is about to replace the composition saved on {date}, which contains one traced zone. | The editor is about to replace the composition saved on {date}, which contains traced zones.",
       "keep": "Do not replace",
       "replace": "Replace"
     }

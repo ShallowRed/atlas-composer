@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readAtlasConfig, readAtlasContours, readCompositeSources } from '@/__tests__/test-utils'
-import { computeScaleRatios } from '@/core/examples'
-import { presenceOf } from '@/core/measures'
+import { drawnDensity, presenceOf } from '@/core/measures'
 import { unclippedPresetProjections } from '@/services/rendering/preset-frames'
 import { measureTerritories } from '@/services/rendering/territory-measures'
 
@@ -14,17 +13,14 @@ function measuresOf(presetId: string) {
 }
 
 describe('measureTerritories', () => {
-  it.each(presets)('measures each territory of the atlas once on $presetId, with the scales of computeScaleRatios', ({ atlasId, config }) => {
+  it.each(presets)('measures each territory of the atlas once on $presetId, with the scales of its drawing', ({ atlasId, config }) => {
     const contours = readAtlasContours(atlasId, '10m')
     const { territories, referenceCode } = measureTerritories(config, contours)
     const reference = territories.find(({ code }) => code === referenceCode)!
     const projections = unclippedPresetProjections(config)
     const scalesOf = ({ frames }: typeof reference) => frames.map(({ pixelsPerKm }) => pixelsPerKm / reference.frames[0]!.pixelsPerKm)
-    const ratioIn = (frameCode: string, code: string) => {
-      const entries = computeScaleRatios(new Map([[reference.code, projections.get(reference.frames[0]!.code)!], [code, projections.get(frameCode)!]]), contours)
-      const ratioOf = (wanted: string) => entries.find(entry => entry.code === wanted)!.ratio
-      return ratioOf(code) / ratioOf(reference.code)
-    }
+    const densityIn = (frameCode: string, code: string) => drawnDensity(contours.features.find(({ properties }) => properties.code === code)!, projections.get(frameCode)!)!
+    const ratioIn = (frameCode: string, code: string) => densityIn(frameCode, code) / densityIn(reference.frames[0]!.code, reference.code)
 
     expect(territories.flatMap(({ codes }) => codes).sort()).toEqual(readAtlasConfig<{ territories: { code: string }[] }>(atlasId).territories.map(({ code }) => code).sort())
     for (const territory of territories) {

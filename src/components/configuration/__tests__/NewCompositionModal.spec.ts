@@ -39,7 +39,7 @@ describe('new composition window', () => {
     checkboxNamed('Ryukyu Islands').click()
     await nextTick()
 
-    expect(document.body.textContent).toContain('2 territories checked')
+    expect(document.body.textContent).not.toContain('No territory checked')
     buttonNamed('Compose')!.click()
     await flushPromises()
 

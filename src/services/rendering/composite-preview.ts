@@ -67,8 +67,7 @@ export function renderCompositePreview(
     const antimeridianPath = path(ANTIMERIDIAN_LINE) ?? ''
 
     const title = group.codes.map(code => labels.get(code) ?? code).join(' / ')
-    const projectionName = projectionLabels.get(primary.projection.id) ?? primary.projection.id
-    const subtitle = `${projectionName} · ×${Number(scaleMultiplier.toFixed(2))}`
+    const subtitle = projectionLabels.get(primary.projection.id) ?? primary.projection.id
     const laterRects = groups.slice(index + 1).map(later => rectFromCorners(later.extent))
     const { labelX, labelY, labelAnchor } = placeFrameLabel(group.extent, laterRects)
 

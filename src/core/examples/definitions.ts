@@ -13,7 +13,6 @@ export interface ExampleDefinition {
   id: string
   presetId: PresetId
   presetIds?: PresetId[]
-  showsScaleRatios?: boolean
   // TopoJSON of src/public/examples, whose `entities` object has a `name`, a `group` and the value property
   dataPath: string
   valueProperty: string
@@ -34,7 +33,6 @@ export const EXAMPLES: ExampleDefinition[] = [
       createPresetId('france-inhabited-equal'),
       createPresetId('france-inhabited-adjusted'),
     ],
-    showsScaleRatios: true,
     dataPath: 'examples/france-departements.json',
     valueProperty: 'density',
     thresholds: [20, 50, 100, 300, 1000],

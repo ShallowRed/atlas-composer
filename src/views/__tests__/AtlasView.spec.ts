@@ -51,33 +51,22 @@ describe('atlasView', () => {
     expect(origin.text()).toContain('@atlas-composer/preset-library/europe/europe-adjusted-east')
   })
 
-  it('gives each frame its scale bar, and the facts of the territory that the reader chooses', async () => {
+  it('names the territories without any figure, and keeps the chosen one from a view to the next one', async () => {
     const wrapper = await mountAtlasPage('/atlas/france?preset=france-inhabited-adjusted')
-    expect(targetOf(wrapper, 'New Caledonia').attributes('aria-label')).toMatch(/^New Caledonia, \d+\skm$/)
-    expect(targetOf(wrapper, 'Hexagon and Corsica').attributes('aria-label')).toMatch(/^Hexagon and Corsica, \d+\skm$/)
-    expect(targetOf(wrapper, 'Hexagon and Corsica').find('.bar').exists()).toBe(true)
-
     await choose(wrapper, 'Mayotte')
-    expect(cardOf(wrapper)).toMatch(/^Mayotte\d{3}\skm²$/)
     expect(wrapper.findAll('.chosen-frame')).toHaveLength(1)
-
-    await choose(wrapper, 'Mayotte')
     expect(wrapper.find('[role=status]').exists()).toBe(false)
-  })
 
-  it('keeps the chosen territory from a view to the next one, where the distances start from it', async () => {
-    const wrapper = await mountAtlasPage('/atlas/france?preset=france-inhabited-adjusted')
-    await chooseView(wrapper, 'At their true places')
-    expect(wrapper.find('.way').exists()).toBe(false)
+    for (const view of ['On this map', 'At the same scale', 'At their true places']) {
+      await chooseView(wrapper, view)
+      expect(new Set(wrapper.findAll('.land.is-selected').map(land => land.attributes('data-code')))).toEqual(new Set(['FR-YT']))
+      expect(wrapper.findAll('.target').map(target => target.text()).join(' ')).not.toMatch(/\d/)
+    }
+    expect(wrapper.find('.frame').exists()).toBe(false)
     expect(targetOf(wrapper, 'French Southern').attributes('aria-label')).toMatch(/, missing$/)
 
     await choose(wrapper, 'Mayotte')
-    expect(wrapper.findAll('.way')).toHaveLength(12)
-    expect(targetOf(wrapper, 'Hexagon and Corsica').attributes('aria-label')).toBe('Hexagon and Corsica, 7,800\u00A0km')
-
-    await chooseView(wrapper, 'At the same scale')
-    expect(wrapper.find('.frame').exists()).toBe(false)
-    expect(wrapper.findAll('.land.is-selected').map(land => land.attributes('data-code'))).toEqual(['FR-YT'])
+    expect(wrapper.find('.land.is-selected').exists()).toBe(false)
   })
 
   it('chooses a territory that shares its frame by its own outline', async () => {
@@ -129,7 +118,7 @@ describe('atlasView', () => {
   it('opens a preset by its former identifier, and the default preset for one of another atlas or an unknown one', async () => {
     const shown = async (preset: string) => layoutOf(await mountAtlasPage(`/atlas/france?preset=${preset}`))
 
-    expect(await shown('france-standard')).toContain('101 departments, one scale')
+    expect(await shown('france-standard')).toContain('Departments, one scale')
     expect(await shown('japan-adjusted')).toContain('Inhabited territories, adjusted scales')
     expect(await shown('atlantis')).toContain('Inhabited territories, adjusted scales')
   })

@@ -194,7 +194,7 @@ const PACKAGES = [
             {{ t('about.atlases.title') }}
           </h2>
           <p class="text-sm text-base-content/80">
-            {{ t('about.atlases.description', { count: atlases.length }) }}
+            {{ t('about.atlases.description') }}
           </p>
         </div>
         <div class="flex flex-wrap gap-2">

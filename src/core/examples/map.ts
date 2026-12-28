@@ -1,5 +1,3 @@
-import type { ScaleRatioEntry } from './scale-ratio'
-
 export interface ExampleFeature {
   path: string
   name: string
@@ -26,7 +24,6 @@ export interface ExampleMap {
   height: number
   features: ExampleFeature[]
   neutralTerritories?: Array<{ code: string, path: string }>
-  scaleRatios?: ScaleRatioEntry[]
   borders: ExampleBorders
   frames: ExampleFrame[]
 }

@@ -131,7 +131,6 @@ describe('display options section', () => {
     expect(panelId).toBeTruthy()
     expect(trigger.find('i.ri-stack-line').exists()).toBe(true)
     expect(trigger.text()).toContain('Calques')
-    expect(trigger.get('.tabular-nums').text()).toBe('3/5')
 
     i18n.global.locale.value = 'en'
     await nextTick()
@@ -156,39 +155,24 @@ describe('display options section', () => {
     expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(0)
   })
 
-  it('updates the active layer counter dynamically including outlines forced on without a basemap', async () => {
+  it('forces the outlines on without a basemap, and gives them back their state with one', async () => {
     setViewport({ width: 390, height: 844 })
     const uiStore = useUIStore()
     const wrapper = mountSection()
-    const counter = () => wrapper.get('button[aria-haspopup="true"] .tabular-nums').text()
-
-    expect(counter()).toBe('3/5')
-
     await wrapper.get('button[aria-haspopup="true"]').trigger('click')
     const toggles = () => wrapper.findAll<HTMLInputElement>('input[type="checkbox"]')
 
     await toggles()[0]?.setValue(false)
     expect(uiStore.showOutlines).toBe(false)
-    expect(counter()).toBe('2/5')
-
-    await toggles()[1]?.setValue(false)
-    expect(counter()).toBe('1/5')
-
-    await toggles()[3]?.setValue(true)
-    expect(counter()).toBe('2/5')
-
     uiStore.basemap = 'none'
     await nextTick()
     expect(toggles()[0]?.element.checked).toBe(true)
     expect(toggles()[0]?.element.disabled).toBe(true)
     expect(uiStore.showOutlines).toBe(false)
-    expect(counter()).toBe('3/5')
-
     uiStore.basemap = 'relief'
     await nextTick()
     expect(toggles()[0]?.element.checked).toBe(false)
     expect(toggles()[0]?.element.disabled).toBe(false)
-    expect(counter()).toBe('2/5')
   })
 
   it('closes the layers popover on Escape and returns focus to the trigger button', async () => {

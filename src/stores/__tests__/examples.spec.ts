@@ -29,7 +29,7 @@ describe('loadExampleMap', () => {
     expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('territories-10m'))).toBe(false)
   })
 
-  it('skips atlas contours when an example defines neither presetIds nor showsScaleRatios', async () => {
+  it('skips atlas contours when an example has a single preset', async () => {
     const portugal = EXAMPLES.find(example => example.id === 'portugal-density')!
     const fetchSpy = vi.fn(async (url: string) => new Response(await readFile(`.${url.replace(/^\/(?!configs\/)/, '/src/public/')}`, 'utf8')))
     vi.stubGlobal('fetch', fetchSpy)

@@ -77,8 +77,8 @@
           "id": "france-departments-equal",
           "formerIds": ["france-standard"],
           "name": {
-            "en": "101 departments, one scale",
-            "fr": "101 départements, même échelle"
+            "en": "Departments, one scale",
+            "fr": "Départements, même échelle"
           },
           "type": "composite-custom",
           "configPath": "./presets/france/france-departments-equal.json",
@@ -212,8 +212,8 @@
             { "date": "2026-12-24" }
           ],
           "description": {
-            "en": "The inhabited islands and three groups of islands that Japan presents as its territory, orange on the site: the Southern Kurils, Dokdo and the Senkaku islands",
-            "fr": "Les îles habitées et trois groupes d'îles que le Japon présente comme son territoire, en orange sur le site\u00a0: les Kouriles du Sud, Dokdo et les Senkaku"
+            "en": "The inhabited islands and groups of islands that Japan presents as its territory, orange on the site: the Southern Kurils, Dokdo and the Senkaku islands",
+            "fr": "Les îles habitées et des groupes d'îles que le Japon présente comme son territoire, en orange sur le site\u00a0: les Kouriles du Sud, Dokdo et les Senkaku"
           },
           "notes": [
             {
@@ -586,12 +586,12 @@
           },
           "notes": [
             {
-              "en": "Bioko is drawn at 1.5 times the scale of the mainland, and Annobón at 4 times",
-              "fr": "Bioko est dessinée à 1,5 fois l'échelle du continent, et Annobón à 4 fois"
+              "en": "Bioko and Annobón are drawn at a larger scale than the mainland",
+              "fr": "Bioko et Annobón sont dessinées à une plus grande échelle que le continent"
             },
             {
-              "en": "Corisco, the two Elobey islands, Mbanié, Cocotiers and Conga, in Corisco Bay, are not drawn",
-              "fr": "Corisco, les deux îles Elobey, Mbanié, Cocotiers et Conga, dans la baie de Corisco, ne sont pas dessinées"
+              "en": "Corisco, the Elobey islands, Mbanié, Cocotiers and Conga, in Corisco Bay, are not drawn",
+              "fr": "Corisco, les îles Elobey, Mbanié, Cocotiers et Conga, dans la baie de Corisco, ne sont pas dessinées"
             },
             {
               "en": "Gabon and Equatorial Guinea both claimed Mbanié, Cocotiers and Conga. On 19 May 2025, the International Court of Justice upheld the title that Equatorial Guinea inherited from Spain",
@@ -611,13 +611,13 @@
             { "date": "2026-12-26" }
           ],
           "description": {
-            "en": "The mainland and Bioko at their places, and Annobón, about 500 km from the country's mainland, in an inset",
-            "fr": "Le continent et Bioko à leur place, et Annobón, à environ 500 km de la partie continentale du pays, dans un encart"
+            "en": "The mainland and Bioko at their places, and Annobón in an inset",
+            "fr": "Le continent et Bioko à leur place, et Annobón dans un encart"
           },
           "notes": [
             {
-              "en": "Corisco, the two Elobey islands, Mbanié, Cocotiers and Conga, in Corisco Bay, are not drawn",
-              "fr": "Corisco, les deux îles Elobey, Mbanié, Cocotiers et Conga, dans la baie de Corisco, ne sont pas dessinées"
+              "en": "Corisco, the Elobey islands, Mbanié, Cocotiers and Conga, in Corisco Bay, are not drawn",
+              "fr": "Corisco, les îles Elobey, Mbanié, Cocotiers et Conga, dans la baie de Corisco, ne sont pas dessinées"
             },
             {
               "en": "Gabon and Equatorial Guinea both claimed Mbanié, Cocotiers and Conga. On 19 May 2025, the International Court of Justice upheld the title that Equatorial Guinea inherited from Spain",
@@ -660,24 +660,24 @@
           },
           "notes": [
             {
-              "en": "Banaba is drawn at 10 times the scale of the Gilbert Islands, and the central and southern Line Islands at about half",
-              "fr": "Banaba est dessinée à 10 fois l'échelle des îles Gilbert, et le centre et le sud des îles de la Ligne à environ la moitié"
+              "en": "Banaba is drawn at a larger scale than the Gilbert Islands, and the central and southern Line Islands at a smaller one",
+              "fr": "Banaba est dessinée à une plus grande échelle que les îles Gilbert, et le centre et le sud des îles de la Ligne à une plus petite"
             },
             {
               "en": "McKean, Birnie, Rawaki, Vostok and most of Caroline, which are uninhabited, are not drawn",
               "fr": "McKean, Birnie, Rawaki, Vostok et la plus grande partie de Caroline, inhabitées, ne sont pas dessinées"
             },
             {
-              "en": "Flint is drawn at about ten times its area",
-              "fr": "Flint est dessinée à environ dix fois sa surface"
+              "en": "Flint is drawn larger than its true size",
+              "fr": "Flint est dessinée plus grande que sa taille réelle"
             },
             {
               "en": "After the Second World War, the British authorities resettled most Banabans on Rabi, in Fiji. The constitution of Kiribati gives Banabans the right to enter Banaba and live there, and a seat in parliament to a representative nominated by the Rabi Council",
               "fr": "Après la Seconde Guerre mondiale, les autorités britanniques ont installé la plupart des Banabans à Rabi, aux Fidji. La constitution de Kiribati donne aux Banabans le droit d'entrer à Banaba et d'y vivre, et un siège au parlement à un représentant désigné par le conseil de Rabi"
             },
             {
-              "en": "In November 2026, the government moved the 40 to 50 inhabitants of Kanton, the only inhabited island of the Phoenix Islands, to Tarawa. It calls this move temporary",
-              "fr": "En novembre 2026, le gouvernement a déplacé à Tarawa les 40 à 50 habitants de Kanton, la seule île habitée des îles Phoenix. Il présente ce déplacement comme temporaire"
+              "en": "In November 2026, the government moved the inhabitants of Kanton, the only inhabited island of the Phoenix Islands, to Tarawa. It calls this move temporary",
+              "fr": "En novembre 2026, le gouvernement a déplacé à Tarawa les habitants de Kanton, la seule île habitée des îles Phoenix. Il présente ce déplacement comme temporaire"
             }
           ]
         }
@@ -803,8 +803,8 @@
           },
           "notes": [
             {
-              "en": "The projection keeps areas in proportion. The five insets share one scale, 5 times that of the continent",
-              "fr": "La projection conserve les proportions des surfaces. Les cinq encarts ont la même échelle, 5 fois celle du continent"
+              "en": "The projection keeps areas in proportion. The insets share one scale, larger than that of the continent",
+              "fr": "La projection conserve les proportions des surfaces. Les encarts ont tous la même échelle, plus grande que celle du continent"
             },
             {
               "en": "The borders are those of Natural Earth, which states that it draws them by de facto control. The map does not take a position on the status of a territory",
@@ -823,8 +823,8 @@
               "fr": "Natural Earth dessine la région de Las Anod et l'est du Sanaag avec le Somaliland. D'après l'Agence de l'Union européenne pour l'asile, l'administration du Somaliland ne les contrôlait pas le 31 mars 2026"
             },
             {
-              "en": "Natural Earth draws the Halaib Triangle in Egypt and Abyei in Sudan, and shares the Ilemi Triangle, at 1:10 million, between Kenya and South Sudan. Several governments claim each of these three areas",
-              "fr": "Natural Earth dessine le triangle de Halaïb en Égypte et Abyei au Soudan, et partage, au 1:10\u00a0000\u00a0000, le triangle d'Ilemi entre le Kenya et le Soudan du Sud. Plusieurs gouvernements revendiquent chacune de ces trois zones"
+              "en": "Natural Earth draws the Halaib Triangle in Egypt and Abyei in Sudan, and shares the Ilemi Triangle, at its most detailed scale, between Kenya and South Sudan. Several governments claim each of these areas",
+              "fr": "Natural Earth dessine le triangle de Halaïb en Égypte et Abyei au Soudan, et partage, à son échelle la plus détaillée, le triangle d'Ilemi entre le Kenya et le Soudan du Sud. Plusieurs gouvernements revendiquent chacune de ces zones"
             },
             {
               "en": "Rodrigues and Agaléga (Mauritius) and the outer islands of Seychelles, including Aldabra, are not drawn",
@@ -866,17 +866,17 @@
             { "date": "2026-12-26" }
           ],
           "description": {
-            "en": "The continent, Madagascar and five insets of islands, with five areas that several governments claim, in orange on the site",
-            "fr": "Le continent, Madagascar et cinq encarts d'îles, avec cinq zones que plusieurs gouvernements revendiquent, en orange sur le site"
+            "en": "The continent, Madagascar and insets of islands, with areas that several governments claim, in orange on the site",
+            "fr": "Le continent, Madagascar et des encarts d'îles, avec des zones que plusieurs gouvernements revendiquent, en orange sur le site"
           },
           "notes": [
             {
-              "en": "The projection keeps areas in proportion. The five insets share one scale, 5 times that of the continent",
-              "fr": "La projection conserve les proportions des surfaces. Les cinq encarts ont la même échelle, 5 fois celle du continent"
+              "en": "The projection keeps areas in proportion. The insets share one scale, larger than that of the continent",
+              "fr": "La projection conserve les proportions des surfaces. Les encarts ont tous la même échelle, plus grande que celle du continent"
             },
             {
-              "en": "In orange on the site: five areas that several governments claim and that the maps of the United Nations draw or attach otherwise than Natural Earth, the source of the borders. The map does not take a position on their status",
-              "fr": "En orange sur le site, cinq zones que plusieurs gouvernements revendiquent et que les cartes de l'ONU délimitent ou rattachent autrement que Natural Earth, la source des frontières. La carte ne prend pas position sur leur statut"
+              "en": "In orange on the site: the areas that several governments claim and that the maps of the United Nations draw or attach otherwise than Natural Earth, the source of the borders. The map does not take a position on their status",
+              "fr": "En orange sur le site, les zones que plusieurs gouvernements revendiquent et que les cartes de l'ONU délimitent ou rattachent autrement que Natural Earth, la source des frontières. La carte ne prend pas position sur leur statut"
             },
             {
               "en": "Western Sahara: the maps of the United Nations draw it whole, and Natural Earth gives its western part to Morocco. The African Union counts both Morocco and the Sahrawi Arab Democratic Republic among its members",
@@ -891,8 +891,8 @@
               "fr": "Natural Earth dessine la région de Las Anod et l'est du Sanaag avec le Somaliland. D'après l'Agence de l'Union européenne pour l'asile, l'administration du Somaliland ne les contrôlait pas le 31 mars 2026"
             },
             {
-              "en": "Natural Earth gives the Halaib Triangle to Egypt and Abyei to Sudan, and shares the Ilemi Triangle, at 1:10 million, between Kenya and South Sudan. The maps of the United Nations attach Halaib to Sudan and Ilemi to South Sudan, and leave the status of Abyei undetermined",
-              "fr": "Natural Earth donne le triangle de Halaïb à l'Égypte et Abyei au Soudan, et partage, au 1:10\u00a0000\u00a0000, le triangle d'Ilemi entre le Kenya et le Soudan du Sud. Les cartes de l'ONU rattachent Halaïb au Soudan et Ilemi au Soudan du Sud, et laissent indéterminé le statut d'Abyei"
+              "en": "Natural Earth gives the Halaib Triangle to Egypt and Abyei to Sudan, and shares the Ilemi Triangle, at its most detailed scale, between Kenya and South Sudan. The maps of the United Nations attach Halaib to Sudan and Ilemi to South Sudan, and leave the status of Abyei undetermined",
+              "fr": "Natural Earth donne le triangle de Halaïb à l'Égypte et Abyei au Soudan, et partage, à son échelle la plus détaillée, le triangle d'Ilemi entre le Kenya et le Soudan du Sud. Les cartes de l'ONU rattachent Halaïb au Soudan et Ilemi au Soudan du Sud, et laissent indéterminé le statut d'Abyei"
             },
             {
               "en": "Bir Tawil, between Egypt and Sudan, keeps the color of the countries: neither of them claims it",
@@ -1010,8 +1010,8 @@
             }
           ],
           "description": {
-            "en": "The ocean and its islands: 22 countries and territories, with insets at one scale for 17 of them",
-            "fr": "L'océan et ses îles\u00a0: 22 pays et territoires, avec des encarts à une même échelle pour dix-sept d'entre eux"
+            "en": "The ocean and its islands, with insets at one scale for the smallest countries and territories",
+            "fr": "L'océan et ses îles, avec des encarts à une même échelle pour les plus petits pays et territoires"
           },
           "notes": [
             {
@@ -1019,8 +1019,8 @@
               "fr": "Les encarts accompagnent une carte de l'océan entier. En 1993, l'écrivain tongien Epeli Hau'ofa a critiqué l'image de petites îles isolées dans une mer lointaine, et décrit l'Océanie comme une mer d'îles"
             },
             {
-              "en": "Every inset has the same scale, about 14 times that of the ocean, and shows the island of the capital. Tokelau has no capital: its inset shows the atoll of Fakaofo",
-              "fr": "Tous les encarts ont la même échelle, environ 14 fois celle de l'océan, et montrent l'île de la capitale. Les Tokelau n'ont pas de capitale\u00a0: leur encart montre l'atoll de Fakaofo"
+              "en": "Every inset has the same scale and shows the island of the capital. Tokelau has no capital: its inset shows the atoll of Fakaofo",
+              "fr": "Tous les encarts ont la même échelle et montrent l'île de la capitale. Les Tokelau n'ont pas de capitale\u00a0: leur encart montre l'atoll de Fakaofo"
             },
             {
               "en": "Papua New Guinea, Solomon Islands, Vanuatu, New Caledonia and Fiji have no inset: their main islands are large enough on the map of the ocean",

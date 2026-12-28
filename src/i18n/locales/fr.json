@@ -131,7 +131,7 @@
     "description": "Le territoire le plus étendu occupe la zone principale, les autres sont placés en encarts.",
     "checkAll": "Tout cocher",
     "uncheckAll": "Tout décocher",
-    "checkedCount": "Aucun territoire coché | 1 territoire coché | {count} territoires cochés",
+    "noneChecked": "Aucun territoire coché",
     "compose": "Composer",
     "arrangement": "Disposition",
     "arrangements": {
@@ -157,7 +157,6 @@
     "title": "Exporter la projection composite",
     "showPreview": "Afficher l'aperçu",
     "hidePreview": "Masquer l'aperçu",
-    "previewLines": "{count} ligne | {count} lignes",
     "howToUse": "Comment utiliser cette configuration",
     "usageDescription": "Utilisez cette configuration JSON avec le paquet {'@'}atlas-composer/projection-loader pour créer votre projection composite dans D3.js ou Observable Plot.",
     "npmPackage": "Documentation du paquet npm",
@@ -175,13 +174,11 @@
     "or": "ou",
     "chooseFile": "Choisir un fichier",
     "removeFile": "Retirer",
-    "kb": "Ko",
     "processing": "Lecture du fichier…",
     "valid": "La configuration est valide et prête à être importée",
     "errorsTitle": "Erreurs de validation",
     "detailsTitle": "Détails de la configuration",
     "atlas": "Atlas",
-    "territories": "Territoires",
     "exportDate": "Date d'export",
     "apply": "Appliquer la configuration"
   },
@@ -221,7 +218,7 @@
     },
     "atlases": {
       "title": "Atlas et Monde libre",
-      "description": "{count} atlas de pays et de régions dispersés, avec une page qui décrit la carte de chacun. Le Monde libre sert à tracer vos propres zones."
+      "description": "Des atlas de pays et de régions dispersés, avec une page qui décrit la carte de chacun. Le Monde libre sert à tracer vos propres zones."
     }
   },
   "projections": {
@@ -456,13 +453,9 @@
       "scale": "À la même échelle",
       "place": "À leur vraie place"
     },
-    "facts": {
-      "missing": "Absent de cette carte",
-      "shown": "Partie montrée\u00a0: {share}",
-      "absent": "absent",
-      "distanceAbsent": "{distance}, absent",
-      "areaValue": "{value}\u00a0km²",
-      "distanceValue": "{value}\u00a0km"
+    "presence": {
+      "missing": "absent",
+      "partial": "en partie"
     },
     "thisMap": {
       "title": "Cette carte"
@@ -491,7 +484,7 @@
     "portugal-density": {
       "nav": "Densité au Portugal",
       "title": "Portugal\u00a0: le continent, les Açores et Madère",
-      "description": "Habitants par km² et par région NUTS 3, selon Eurostat. Les Açores sont à 1 500 km de Lisbonne et Madère à 1 000 km\u00a0; le preset les place à côté du continent, à une échelle lisible."
+      "description": "Habitants par km² et par région NUTS 3, selon Eurostat. Le preset place les Açores et Madère à côté du continent, à une échelle lisible."
     },
     "code": {
       "nav": "Code",
@@ -512,11 +505,6 @@
       "density": "hab./km²"
     },
     "noData": "Sans données",
-    "scaleRatio": {
-      "title": "Surface dessinée par rapport à la surface réelle",
-      "subtitle": "Échelle logarithmique",
-      "ariaLabel": "Ratio surface dessinée sur surface réelle par territoire"
-    },
     "composition": {
       "nav": "Placer les données",
       "title": "Comment la composite place les données",
@@ -528,7 +516,7 @@
       "raw": "Longitude et latitude",
       "composite": "Composite",
       "places": "Villes",
-      "earthquakes": "Séismes du mois ({count})",
+      "earthquakes": "Séismes du mois",
       "earthquakesUnavailable": "Séismes du mois (flux indisponible)",
       "frames": "Cadres",
       "population": "{population} hab.",
@@ -545,7 +533,6 @@
       "territory": "Territoire",
       "previewLabel": "Cadres composites interactifs pour {preset}",
       "sample": "Échantillon\u00a0",
-      "clip": "Cadre\u00a0",
       "omittedEmpty": "Écartés (cadre vide)\u00a0: {list}",
       "unsupported": "Non pris en charge par PROJ\u00a0: {list}",
       "commandTabsLabel": "Format de commande PROJ",
@@ -560,7 +547,7 @@
   "basemap": {
     "label": "Fond de carte",
     "loading": "Chargement du fond de carte...",
-    "missingTiles": "{count} tuile manquante | {count} tuiles manquantes",
+    "missingTiles": "Des tuiles manquent",
     "sources": {
       "none": "Sans fond",
       "relief": "Relief",
@@ -579,7 +566,7 @@
     },
     "replacement": {
       "title": "Remplacer la composition gardée",
-      "message": "L'éditeur va remplacer la composition gardée le {date}, qui contient une zone tracée. | L'éditeur va remplacer la composition gardée le {date}, qui contient {n} zones tracées.",
+      "message": "L'éditeur va remplacer la composition gardée le {date}, qui contient une zone tracée. | L'éditeur va remplacer la composition gardée le {date}, qui contient des zones tracées.",
       "keep": "Ne pas remplacer",
       "replace": "Remplacer"
     }

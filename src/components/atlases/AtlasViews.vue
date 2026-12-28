@@ -4,7 +4,6 @@ import type { PresetPreviewSource } from '@/stores/examples'
 import { useElementSize } from '@vueuse/core'
 import { computed, shallowRef, toRef, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import LabelDetail from '@/components/atlases/LabelDetail.vue'
 import Alert from '@/components/ui/primitives/Alert.vue'
 import { useAtlasViews } from '@/composables/useAtlasViews'
 import { useErrorMessage } from '@/composables/useErrorMessage'
@@ -25,12 +24,11 @@ const { width, height } = useElementSize(stageElement)
 // Before its first layout, and in a test, the stage has no size
 const stage = computed(() => ({ width: width.value || 960, height: height.value || 600 }))
 
-// A pointer shows the facts of a territory as it passes, and a click keeps them until the next one
+// A pointer shows a territory as it passes, and a click keeps it until the next one
 const pointedCode = shallowRef<string>()
 const keptCode = shallowRef<string>()
-const activeCode = computed(() => keptCode.value ?? pointedCode.value)
 
-const { frames, territories, placements, targets, captions, map, land, ways, factsOf, worldError, loadWorld } = useAtlasViews(toRef(props, 'source'), stage, props.nameOf, activeCode)
+const { frames, territories, placements, targets, map, land, presenceText, worldError, loadWorld } = useAtlasViews(toRef(props, 'source'), stage, props.nameOf)
 
 const view = shallowRef<AtlasViewId>('map')
 const { moment, isMoving, leave } = usePlacementTransition(view, frames, placements)
@@ -47,8 +45,7 @@ const chosenView = computed({
 })
 
 const viewTargets = computed(() => targets[view.value].value)
-const selected = computed(() => territories.value.get(activeCode.value ?? ''))
-const facts = computed(() => selected.value ? factsOf(selected.value) : [])
+const selected = computed(() => territories.value.get(keptCode.value ?? pointedCode.value ?? ''))
 watch(territories, () => pointedCode.value = undefined)
 
 const transformOf = ({ scale, x, y }: Placement) => `translate(${x} ${y}) scale(${scale})`
@@ -123,12 +120,12 @@ const cardPosition = computed(() => {
   if (!selectedRect.value) {
     return undefined
   }
-  const { left, top } = placeCard(selectedRect.value, { width: cardWidth.value || 160, height: cardHeight.value || 68 }, stage.value)
+  const { left, top } = placeCard(selectedRect.value, { width: cardWidth.value || 160, height: cardHeight.value || 46 }, stage.value)
   return { left: `${left}px`, top: `${top}px` }
 })
-// At one scale, a label can already say all of it
-const isSaidByLabel = computed(() => view.value === 'scale' && facts.value.length === 1 && viewTargets.value.some(({ code, label }) => code === selected.value?.code && label?.detail))
-const showsCard = computed(() => !isMoving.value && selected.value && !isSaidByLabel.value && cardPosition.value)
+// A label already says what the card would
+const isNamed = computed(() => viewTargets.value.some(({ code, label }) => code === selected.value?.code && label))
+const showsCard = computed(() => !isMoving.value && selected.value && !isNamed.value && cardPosition.value)
 </script>
 
 <template>
@@ -178,12 +175,6 @@ const showsCard = computed(() => !isMoving.value && selected.value && !isSaidByL
           <path
             :d="land"
             class="world"
-          />
-          <path
-            v-for="way in ways"
-            :key="way.code"
-            :d="way.path"
-            class="way"
           />
           <path
             v-for="territory in map.territories"
@@ -268,10 +259,6 @@ const showsCard = computed(() => !isMoving.value && selected.value && !isSaidByL
           </template>
         </template>
 
-        <LabelDetail
-          v-if="!isMoving && captions[view]"
-          :label="captions[view]!"
-        />
         <template v-if="!isMoving">
           <g
             v-for="(target, index) in viewTargets"
@@ -312,8 +299,13 @@ const showsCard = computed(() => !isMoving.value && selected.value && !isSaidByL
                   class="label-name"
                   :class="{ 'is-small': target.label.isSmall }"
                 >{{ line }}</tspan>
+                <tspan
+                  v-if="target.label.detail"
+                  :x="target.label.x"
+                  :y="target.label.y + 13 + 14 * target.label.lines.length"
+                  class="label-detail"
+                >{{ target.label.detail }}</tspan>
               </text>
-              <LabelDetail :label="target.label" />
             </template>
           </g>
         </template>
@@ -327,10 +319,7 @@ const showsCard = computed(() => !isMoving.value && selected.value && !isSaidByL
         role="status"
       >
         <strong class="text-base font-semibold">{{ nameOf(selected!.code) }}</strong>
-        <span
-          v-for="fact in facts"
-          :key="fact"
-        >{{ fact }}</span>
+        <span v-if="presenceText(selected!.code)">{{ presenceText(selected!.code) }}</span>
       </div>
 
       <div
@@ -424,13 +413,6 @@ line {
   fill: color-mix(in oklch, var(--color-base-content) 11%, var(--color-base-100));
 }
 
-.way {
-  fill: none;
-  stroke: color-mix(in srgb, var(--color-primary) 55%, var(--color-base-100));
-  stroke-width: 1.4;
-  pointer-events: none;
-}
-
 .mark {
   fill: transparent;
   stroke: color-mix(in oklch, var(--color-base-content) 70%, var(--color-base-100));
@@ -471,6 +453,11 @@ text {
   stroke: var(--color-base-100);
   stroke-width: 3.5px;
   stroke-linejoin: round;
+}
+
+.label-detail {
+  fill: color-mix(in oklab, var(--color-base-content) 72%, transparent);
+  font-size: 12px;
 }
 
 .label-name {

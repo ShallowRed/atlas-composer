@@ -2,7 +2,7 @@
   "$schema": "../schemas/atlas.schema.json",
   "id": "europe",
   "name": "Europe",
-  "description": "European countries including EU members (27), non-EU states, and their territories in the Atlantic, Indian and Pacific Oceans",
+  "description": "European countries including EU members, non-EU states, and their territories in the Atlantic, Indian and Pacific Oceans",
   "category": "region",
   "dataSources": {
     "territories": "europe-territories-10m.json",
@@ -1507,8 +1507,8 @@
       }, {
         "id": "continental-eu",
         "label": {
-          "en": "Continental EU (27 Members)",
-          "fr": "UE continentale (27 membres)"
+          "en": "Continental EU",
+          "fr": "UE continentale"
         },
         "territories": [
           "AT",

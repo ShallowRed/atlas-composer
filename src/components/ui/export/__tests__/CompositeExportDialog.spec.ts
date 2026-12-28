@@ -93,7 +93,7 @@ describe('compositeExportDialog', () => {
     expect(reportError.mock.calls).toEqual([[unexpected]])
   })
 
-  it('toggles syntax-highlighted preview with metadata and resets it when the dialog closes', async () => {
+  it('toggles syntax-highlighted preview and resets it when the dialog closes', async () => {
     i18n.global.locale.value = 'en'
     const sample = { version: '1.2', referenceScale: 2700, empty: null, flag: true } as unknown as CompositeProjectionConfig
     vi.spyOn(useGeoDataStore(), 'exportConfiguration').mockReturnValue(ok(sample))
@@ -113,19 +113,11 @@ describe('compositeExportDialog', () => {
     const preview = dialog().querySelector(`#${previewButton().getAttribute('aria-controls')}`)!
     expect(preview.querySelector('.mockup-code')).toBeNull()
     expect(preview.querySelectorAll('button')).toHaveLength(0)
-    expect(preview.textContent).toContain('JSON')
-    expect(preview.textContent).toContain('6 lines')
-    expect(preview.textContent).toContain('KB')
     expect(preview.querySelector('code')?.textContent).toBe(JSON.stringify(sample, null, 2))
     expect(preview.querySelector('.json-key')?.textContent).toBe('"version"')
     expect(preview.querySelector('.json-string')?.textContent).toBe('"1.2"')
     expect(preview.querySelector('.json-number')?.textContent).toBe('2700')
     expect([...preview.querySelectorAll('.json-keyword')].map(node => node.textContent)).toEqual(['null', 'true'])
-
-    i18n.global.locale.value = 'fr'
-    await flushPromises()
-    expect(preview.textContent).toContain('6 lignes')
-    expect(preview.textContent).toContain('Ko')
 
     await wrapper.setProps({ modelValue: false })
     await wrapper.setProps({ modelValue: true })
