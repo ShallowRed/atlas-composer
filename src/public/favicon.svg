@@ -1,6 +1,12 @@
 <svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-<path d="M0 0H16V16H0z" fill="#18181b"/>
-<path d="M1 1H15V15H1z" fill="#fff"/>
-<path d="M0 7H9V16H0z" fill="#422ad5"/>
-<path d="M2 9H7V14H2z" fill="#fff"/>
+<style>
+.frame { fill: #18181b }
+.inset { fill: #422ad5 }
+@media (prefers-color-scheme: dark) {
+.frame { fill: #fff }
+.inset { fill: #9d8cff }
+}
+</style>
+<path class="frame" d="M0 0H16V16H9V14H14V2H2V7H0z"/>
+<path class="inset" fill-rule="evenodd" d="M0 9H7V16H0zM2 11V14H5V11z"/>
 </svg>
