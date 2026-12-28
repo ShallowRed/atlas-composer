@@ -14,6 +14,7 @@ import MapRenderer from '@/components/MapRenderer.vue'
 import MainLayout from '@/components/ui/layout/MainLayout.vue'
 import CardContainer from '@/components/ui/primitives/CardContainer.vue'
 import MapFootnote from '@/components/ui/primitives/MapFootnote.vue'
+import MapSkeleton from '@/components/ui/primitives/MapSkeleton.vue'
 import BorderRuleChoice from '@/components/zones/BorderRuleChoice.vue'
 import ZoneDrawingMap from '@/components/zones/ZoneDrawingMap.vue'
 import { useCompositionHistory } from '@/composables/useCompositionHistory'
@@ -193,14 +194,7 @@ watch(step, async () => {
                 </MapFootnote>
               </div>
 
-              <Transition name="fade">
-                <div
-                  v-if="appStore.showSkeleton"
-                  class="absolute inset-0 z-20 bg-base-100"
-                >
-                  <div class="skeleton rounded-none h-full w-full opacity-50" />
-                </div>
-              </Transition>
+              <MapSkeleton :loading="appStore.showSkeleton" />
             </div>
           </CardContainer>
         </template>

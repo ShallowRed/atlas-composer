@@ -78,7 +78,7 @@ const PACKAGES = [
       <ExampleFigure
         v-if="shownAtlas && preset"
         :error-message="error ? errorMessage(error) : null"
-        :loading="isLoading && !scene"
+        :loading="isLoading"
       >
         <template #map>
           <CompositePreview

@@ -20,11 +20,12 @@ export function usePlacementTransition(view: Ref<AtlasViewId>, frames: Ref<reado
   const motion = usePreferredReducedMotion()
   const progress = shallowRef(1)
   const departure = shallowRef<Moment | null>(null)
+  const destination = shallowRef(view.value)
 
   const arrival = computed((): Moment => ({
-    placements: placements.value[view.value],
-    framesOpacity: view.value === 'map' ? 1 : 0,
-    worldOpacity: view.value === 'place' ? 1 : 0,
+    placements: placements.value[destination.value],
+    framesOpacity: destination.value === 'map' ? 1 : 0,
+    worldOpacity: destination.value === 'place' ? 1 : 0,
   }))
 
   const moment = computed((): Moment => {
@@ -37,7 +38,7 @@ export function usePlacementTransition(view: Ref<AtlasViewId>, frames: Ref<reado
     const early = Math.min(1, progress.value / 0.45)
     // The drawings leave their place to the outlines of the world once they have reached them
     const late = Math.max(0, (progress.value - 0.55) / 0.45)
-    const opacityShare = view.value === 'place' ? late : early
+    const opacityShare = destination.value === 'place' ? late : early
     return {
       placements: new Map(frames.value.map(({ key, center }) => {
         const target = to.placements.get(key)!
@@ -49,13 +50,11 @@ export function usePlacementTransition(view: Ref<AtlasViewId>, frames: Ref<reado
   })
 
   let run = 0
-  // Before the views change, so that the departure is what the stage shows
-  function leave() {
-    departure.value = moment.value
-  }
-
-  watch(view, () => {
+  watch(view, (next) => {
     const current = ++run
+    // Before the destination changes, so that the departure is what the stage shows
+    departure.value = moment.value
+    destination.value = next
     if (motion.value === 'reduce') {
       progress.value = 1
       return
@@ -70,5 +69,5 @@ export function usePlacementTransition(view: Ref<AtlasViewId>, frames: Ref<reado
   })
 
   const isMoving = computed(() => progress.value < 1)
-  return { moment, isMoving, leave }
+  return { moment, isMoving }
 }

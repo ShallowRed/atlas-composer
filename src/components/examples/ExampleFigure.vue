@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import { toRef } from 'vue'
 import Alert from '@/components/ui/primitives/Alert.vue'
+import MapSkeleton from '@/components/ui/primitives/MapSkeleton.vue'
+import { useLoadingCover } from '@/composables/useLoadingCover'
 
-defineProps<{ errorMessage: string | null, loading: boolean }>()
+const props = defineProps<{ errorMessage: string | null, loading: boolean }>()
 
-const { t } = useI18n()
+const isCovered = useLoadingCover(toRef(props, 'loading'))
 </script>
 
 <template>
@@ -23,14 +25,12 @@ const { t } = useI18n()
         {{ errorMessage }}
       </Alert>
       <div
-        v-else-if="loading"
-        class="aspect-[3/2] rounded-box bg-base-200"
-        :aria-label="t('actions.loading')"
-      />
-      <slot
         v-else
-        name="map"
-      />
+        class="relative not-has-[svg]:aspect-[3/2]"
+      >
+        <slot name="map" />
+        <MapSkeleton :loading="isCovered" />
+      </div>
     </div>
     <div
       v-if="$slots.controls"

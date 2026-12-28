@@ -51,6 +51,26 @@ describe('atlasView', () => {
     expect(origin.text()).toContain('@atlas-composer/preset-library/europe/europe-adjusted-east')
   })
 
+  it('removes the map of an atlas as soon as the page of another one opens', async () => {
+    const wrapper = await mountAtlasPage('/atlas/france')
+    let finish = () => {}
+    const load = useExamplesStore().loadPresetPreview
+    vi.spyOn(useExamplesStore(), 'loadPresetPreview').mockImplementation(async (id) => {
+      await new Promise<void>(resolve => finish = resolve)
+      return load(id)
+    })
+
+    await wrapper.setProps({ atlasId: 'japan' as AtlasId })
+    expect(wrapper.get('h1').text()).toBe('Japan')
+    expect(wrapper.find('.land').exists()).toBe(false)
+    expect(wrapper.findAll('fieldset input')).toHaveLength(3)
+    await vi.waitFor(() => expect(wrapper.get('.skeleton').isVisible()).toBe(true))
+
+    finish()
+    await vi.waitFor(() => expect(wrapper.find('.land[data-code^=JP]').exists()).toBe(true))
+    await vi.waitFor(() => expect(wrapper.find('.skeleton').exists()).toBe(false))
+  })
+
   it('names the territories without any figure, and keeps the chosen one from a view to the next one', async () => {
     const wrapper = await mountAtlasPage('/atlas/france?preset=france-inhabited-adjusted')
     await choose(wrapper, 'Mayotte')
@@ -66,6 +86,27 @@ describe('atlasView', () => {
     expect(targetOf(wrapper, 'French Southern').attributes('aria-label')).toMatch(/, missing$/)
 
     await choose(wrapper, 'Mayotte')
+    expect(wrapper.find('.land.is-selected').exists()).toBe(false)
+  })
+
+  it('shows the territory that has the keyboard focus, and keeps it on Enter alone', async () => {
+    const wrapper = await mountAtlasPage('/atlas/france?preset=france-inhabited-adjusted')
+    const mayotte = targetOf(wrapper, 'Mayotte')
+    vi.spyOn(mayotte.element, 'matches').mockReturnValue(true)
+    await mayotte.trigger('focus')
+    expect(wrapper.find('.land.is-selected').attributes('data-code')).toBe('FR-YT')
+    expect(mayotte.attributes('aria-pressed')).toBe('false')
+
+    await choose(wrapper, 'Mayotte')
+    expect(wrapper.find('.land.is-selected').attributes('data-code')).toBe('FR-YT')
+    expect(mayotte.attributes('aria-pressed')).toBe('true')
+
+    await mayotte.trigger('blur')
+    const reunion = targetOf(wrapper, 'Réunion')
+    vi.spyOn(reunion.element, 'matches').mockReturnValue(true)
+    await reunion.trigger('focus')
+    expect(wrapper.find('.land.is-selected').attributes('data-code')).toBe('FR-RE')
+    await reunion.trigger('blur')
     expect(wrapper.find('.land.is-selected').exists()).toBe(false)
   })
 

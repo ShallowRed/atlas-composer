@@ -64,7 +64,7 @@ function territoryName(code: string): string {
 <template>
   <ExampleFigure
     :error-message="error ? errorMessage(error) : null"
-    :loading="isLoading && !map"
+    :loading="isLoading"
   >
     <template #controls>
       <ChoiceList

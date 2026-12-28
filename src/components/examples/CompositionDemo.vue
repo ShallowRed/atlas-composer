@@ -73,7 +73,7 @@ function leave() {
 <template>
   <ExampleFigure
     :error-message="error ? errorMessage(error) : null"
-    :loading="isLoading && !demo"
+    :loading="isLoading"
   >
     <template #controls>
       <DropdownControl

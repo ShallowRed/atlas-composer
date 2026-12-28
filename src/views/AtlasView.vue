@@ -25,7 +25,9 @@ const { atlasList } = useAtlasList()
 
 const atlas = computed(() => atlasList.value.flatMap(group => group.options).find(({ value }) => value === props.atlasId))
 const { preset, presetId, presetQuery, editorTo } = usePresetChoice(atlas)
-const { source, localizedLabels, isLoading, error } = usePresetPreviewSource(presetId)
+const { source: loadedSource, localizedLabels, isLoading, error } = usePresetPreviewSource(presetId)
+// While another atlas loads, the page keeps nothing of the previous one
+const source = computed(() => loadedSource.value?.config.metadata?.atlasId === props.atlasId ? loadedSource.value : null)
 const nameOf = (code: string) => localizedLabels.value.get(code) ?? code
 
 const router = useRouter()
@@ -33,10 +35,13 @@ const presetOptions = computed(() => (atlas.value?.layouts ?? []).map(({ id, nam
 const openPreset = (id: string) => void router.replace({ query: presetQuery(id) })
 
 const { explanations, error: explanationsError } = useExplanations(() => props.atlasId)
-const statements = computed(() => explanations.value.map(explanation => ({
-  explanation,
-  name: explanation.place ? localize(explanation.place) : (explanation.territories ?? []).map(nameOf).join(', '),
-})))
+// The names of the territories come with the map
+const statements = computed(() => isLoading.value && !source.value
+  ? []
+  : explanations.value.map(explanation => ({
+      explanation,
+      name: explanation.place ? localize(explanation.place) : (explanation.territories ?? []).map(nameOf).join(', '),
+    })))
 
 const revisionDate = computed(() => preset.value?.revision && new Intl.DateTimeFormat(locale.value, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(preset.value.revision.date)))
 
@@ -89,16 +94,12 @@ const layoutSourceUrl = computed(() => layoutSource.value?.replace(/^d3-composit
         {{ errorMessage(error) }}
       </Alert>
       <AtlasViews
-        v-else-if="source"
+        v-else
         :key="atlasId"
         :source="source"
+        :loading="isLoading"
         :label="t('atlases.preview.compositeLabel', { atlas: atlas.label, layout: preset.name })"
         :name-of="nameOf"
-      />
-      <div
-        v-else-if="isLoading"
-        class="card card-border h-[clamp(27rem,calc(100svh-12rem),50rem)] bg-base-100"
-        :aria-label="t('actions.loading')"
       />
     </div>
 

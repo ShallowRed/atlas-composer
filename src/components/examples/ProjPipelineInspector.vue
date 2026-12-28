@@ -93,7 +93,7 @@ function formatCodeList(items: ReadonlyArray<{ code: string, label: string }>): 
 <template>
   <ExampleFigure
     :error-message="error ? errorMessage(error) : null"
-    :loading="isLoading && !inspection"
+    :loading="isLoading"
   >
     <template #controls>
       <DropdownControl

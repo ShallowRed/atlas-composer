@@ -5,6 +5,7 @@ import type { TerritoryCode } from '@/types/branded'
 import { useElementBounding, useEventListener } from '@vueuse/core'
 import { computed, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import MapSkeleton from '@/components/ui/primitives/MapSkeleton.vue'
 import { useErrorMessage } from '@/composables/useErrorMessage'
 import { useZoneDrawing } from '@/composables/useZoneDrawing'
 import { formatGeoBounds, isZoneLargeEnough, normalizeBox } from '@/core/zones'
@@ -482,14 +483,12 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
       />
       {{ t('zones.form.tooSmallError') }}
     </p>
-    <div
-      v-if="isLoading"
-      class="skeleton absolute inset-0 rounded-none opacity-50"
-      role="status"
-      :aria-label="t('zones.drawing.loading')"
+    <MapSkeleton
+      :loading="isLoading"
+      :label="t('zones.drawing.loading')"
     />
     <div
-      v-else-if="error"
+      v-if="error"
       class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center"
       role="alert"
     >
