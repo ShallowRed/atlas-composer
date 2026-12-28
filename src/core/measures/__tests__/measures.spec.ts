@@ -1,6 +1,6 @@
 import type { TerritoryMeasure } from '@/core/measures'
 import { describe, expect, it } from 'vitest'
-import { distanceKm, mostRescaled, presenceOf, scalesOf } from '@/core/measures'
+import { distanceKm, presenceOf, scalesOf } from '@/core/measures'
 
 function measure(code: string, ...pixelsPerKm: number[]): TerritoryMeasure {
   return {
@@ -9,7 +9,7 @@ function measure(code: string, ...pixelsPerKm: number[]): TerritoryMeasure {
     areaKm2: 1,
     centroid: [0, 0],
     shownShare: pixelsPerKm.length > 0 ? 1 : 0,
-    frames: pixelsPerKm.map((value, index) => ({ code: `${code}-${index}`, pixelsPerKm: value, anchor: [0, 0] })),
+    frames: pixelsPerKm.map((value, index) => ({ code: `${code}-${index}`, pixelsPerKm: value })),
   }
 }
 
@@ -25,14 +25,6 @@ describe('measures', () => {
     expect(scalesOf(measure('A', 8), reference)).toEqual([2])
     expect(scalesOf(measure('B'), reference)).toEqual([])
     expect(scalesOf(reference, measure('B'))).toEqual([])
-  })
-
-  it('finds the territory whose scale is the farthest from the reference, enlarged or reduced', () => {
-    const reference = measure('REF', 1)
-    const reduced = measure('A', 0.1)
-
-    expect(mostRescaled([reference, measure('B', 5), reduced, measure('C')], reference)).toBe(reduced)
-    expect(mostRescaled([reference], reference)).toBe(reference)
   })
 
   it('measures a quarter of the equator', () => {

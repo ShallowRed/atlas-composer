@@ -63,7 +63,7 @@ function choose(atlasId: AtlasId) {
         :to="{ path: '/atlas', query: { atlas: atlasStore.selectedAtlasId } }"
         class="link self-start text-sm"
       >
-        {{ t('start.gallery') }}
+        {{ t('start.atlasPage') }}
       </RouterLink>
     </div>
   </Modal>

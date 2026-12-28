@@ -1,13 +1,14 @@
+import type { RouteLocation } from 'vue-router'
 import type { I18nValue } from '#types'
 import { createRouter, createWebHistory } from 'vue-router'
+import { DEFAULT_ATLAS } from '@/core/atlases/registry'
 import AboutView from '@/views/AboutView.vue'
-import AtlasesView from '@/views/AtlasesView.vue'
 import AtlasView from '@/views/AtlasView.vue'
 import ExamplesView from '@/views/ExamplesView.vue'
 import MapView from '@/views/MapView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import PrivacyView from '@/views/PrivacyView.vue'
-import { ATLAS_PAGES, PAGE_PATHS } from './page-paths'
+import { ATLAS_PAGES, atlasPagePath, PAGE_PATHS } from './page-paths'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -19,12 +20,20 @@ declare module 'vue-router' {
     fillViewport?: boolean
     /** The page takes more width than a column of text */
     isWide?: boolean
+    /** The hash of the address is a section of the page */
+    hasSections?: boolean
   }
 }
 
 function sectionOffset(hash: string): number {
-  const section = document.querySelector(hash)
+  const section = document.getElementById(hash.slice(1))
   return section ? Number.parseFloat(getComputedStyle(section).scrollMarginTop) || 0 : 0
+}
+
+// The title of the page of an atlas opens the list of the atlases: /atlas opens the one that its address asks for, or the default one
+function openAtlasPage({ query: { atlas, ...query } }: RouteLocation) {
+  const page = ATLAS_PAGES.find(({ atlasId }) => atlasId === atlas)
+  return { path: page?.path ?? atlasPagePath(DEFAULT_ATLAS), query }
 }
 
 const router = createRouter({
@@ -44,7 +53,7 @@ const router = createRouter({
     {
       path: PAGE_PATHS.atlases,
       name: 'atlases',
-      component: AtlasesView,
+      redirect: openAtlasPage,
       meta: {
         titleKey: 'nav.atlases',
         nav: { labelKey: 'nav.atlases' },
@@ -55,7 +64,7 @@ const router = createRouter({
       name: `atlas-${atlasId}`,
       component: AtlasView,
       props: { atlasId },
-      meta: { title: name },
+      meta: { title: name, isWide: true },
     })),
     {
       path: PAGE_PATHS.examples,

@@ -8,8 +8,6 @@ import { boxRects, insetsShowing, isZoneCode } from '@/core/zones'
 export type {
   CompositePreviewFrame,
   CompositePreviewScene,
-  GlobeFootprintBox,
-  GlobeFootprintScene,
 } from './preview'
 
 type Point = [number, number]

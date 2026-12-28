@@ -20,24 +20,3 @@ export interface CompositePreviewScene {
   height: number
   frames: CompositePreviewFrame[]
 }
-
-export interface GlobeFootprintBox {
-  codes: string[]
-  path: string
-  label: string
-  labelX: number
-  labelY: number
-  labelAnchor: 'start' | 'middle' | 'end'
-  showLabel: boolean
-}
-
-export interface GlobeFootprintScene {
-  width: number
-  height: number
-  isGlobal: boolean
-  spherePath: string
-  graticulePath: string
-  worldPath: string
-  antimeridianPath: string
-  boxes: GlobeFootprintBox[]
-}

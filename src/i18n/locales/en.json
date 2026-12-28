@@ -441,73 +441,86 @@
     }
   },
   "atlases": {
-    "intro": "{count} built-in atlases for dispersed countries and regions, plus the free world to compose your own zones.",
-    "open": "Open the atlas",
-    "layouts": "Layouts",
     "explain": "Understand this map",
     "layout": "Layout",
     "preview": {
-      "modeLabel": "Preview mode",
-      "composite": "Composite",
-      "footprint": "Globe footprint",
       "compositeLabel": "{atlas} composite preview ({layout})",
-      "footprintLabel": "Globe footprint: {atlas}",
       "retry": "Try again"
     }
   },
   "atlasPage": {
-    "back": "All atlases",
     "openInEditor": "Open in the editor",
-    "measures": {
-      "area": "Area",
+    "views": {
+      "label": "View",
+      "map": "On this map",
+      "scale": "At the same scale",
+      "place": "At their true places"
+    },
+    "summary": {
+      "scales": "Different scales. {extremes} than {reference}.",
+      "extreme": "{name}: {scale}",
+      "insets": "The insets are {value} times larger than the map.",
+      "oneScale": "All the territories already have the same scale, brought closer together.",
+      "trueSizes": "Their true sizes, next to {ofReference}.",
+      "sameSizes": "Their true sizes, as on this map.",
+      "farthest": "The farthest: {name}, {distance} from {ofReference}."
+    },
+    "scales": {
+      "larger": "{value} times larger",
+      "smaller": "{value} times smaller",
+      "same": "same scale"
+    },
+    "facts": {
+      "reference": "The scales are relative to this territory",
+      "sameScale": "At the scale of {ofReference}",
+      "drawn": "Drawn {scale} than {reference}",
+      "inset": "An inset {scale} than {reference}",
+      "frames": "Drawn in two insets, {scales} than {reference}",
+      "missing": "Missing from this map",
+      "shown": "Part shown: {share}",
+      "distance": "{distance} away, {direction}",
+      "distanceMissing": "{distance}, missing",
       "areaValue": "{value} km²",
-      "scale": "Scale",
-      "scaleValue": "×{value}",
-      "shown": "Part shown",
-      "distance": "Distance",
       "distanceValue": "{value} km",
-      "reference": "Reference",
-      "missing": "not on the map",
-      "onMap": "On this map",
-      "atReferenceScale": "At the scale of the reference"
-    },
-    "explanations": {
-      "title": "Status",
-      "readOn": "read on {date}"
-    },
-    "comparison": {
-      "title": "Sizes and distances",
-      "inversion": "{larger} and {smaller}: the first territory is {onGround} times the size of the second. On this map, the second looks {onMap} times larger.",
-      "mapLabel": "Map centered on {name}, with real distances and directions",
-      "territory": "Territory",
-      "realDirection": "Real direction",
-      "drawnDirection": "On this map",
       "compass": {
-        "n": "north",
-        "ne": "northeast",
-        "e": "east",
-        "se": "southeast",
-        "s": "south",
-        "sw": "southwest",
-        "w": "west",
-        "nw": "northwest"
-      },
-      "side": {
-        "n": "above",
-        "ne": "upper right",
-        "e": "right",
-        "se": "lower right",
-        "s": "below",
-        "sw": "lower left",
-        "w": "left",
-        "nw": "upper left"
+        "n": "to the north",
+        "ne": "to the northeast",
+        "e": "to the east",
+        "se": "to the southeast",
+        "s": "to the south",
+        "sw": "to the southwest",
+        "w": "to the west",
+        "nw": "to the northwest"
       }
     },
-    "territories": {
-      "title": "Territories",
-      "partial": "{share} of the land",
-      "missing": "missing",
-      "zone": "{name}, {count} territories"
+    "references": {
+      "BR-MAIN": "mainland Brazil",
+      "CD": "the Democratic Republic of the Congo",
+      "CL-CONT": "mainland Chile",
+      "EC-CONT": "mainland Ecuador",
+      "ES-CONT": "peninsular Spain and the Balearic Islands",
+      "FJ-MAIN": "the main islands of Fiji",
+      "FR": "France",
+      "FR-MET": "metropolitan France",
+      "GQ-MAIN": "mainland Equatorial Guinea",
+      "JP-MAIN": "Honshu, Shikoku and Kyushu",
+      "KI-G": "the Gilbert Islands",
+      "MG": "Madagascar",
+      "MY-PEN": "peninsular Malaysia",
+      "NO-MAIN": "mainland Norway",
+      "NZ-MAIN": "the North Island and the South Island",
+      "PG": "Papua New Guinea",
+      "PT-20": "the Azores",
+      "PT-CONT": "mainland Portugal",
+      "US-CONT": "the contiguous United States",
+      "ZA-MAIN": "mainland South Africa"
+    },
+    "thisMap": {
+      "title": "This map"
+    },
+    "explanations": {
+      "title": "Statuses",
+      "readOn": "read on {date}"
     },
     "origin": {
       "title": "Origin",
@@ -702,10 +715,10 @@
   "start": {
     "world": "Free world",
     "pickAtlas": "Choose an atlas",
-    "gallery": "See the atlas gallery"
+    "atlasPage": "See the page of the atlas",
+    "atlases": "See the atlases"
   },
   "freeWorld": {
-    "description": "Draw zones anywhere on the world and compose their insets, without starting from an atlas.",
     "open": "Start from the world"
   },
   "steps": {

@@ -202,7 +202,7 @@ const PACKAGES = [
             to="/atlas"
             class="btn"
           >
-            {{ t('start.gallery') }}
+            {{ t('start.atlases') }}
           </RouterLink>
           <RouterLink
             :to="{ path: '/', query: { atlas: FREE_WORLD_ATLAS_ID } }"

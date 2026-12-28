@@ -441,73 +441,86 @@
     }
   },
   "atlases": {
-    "intro": "{count} atlas intégrés pour des pays et régions dispersés, plus le Monde libre pour composer vos propres zones.",
-    "open": "Ouvrir l'atlas",
-    "layouts": "Mises en page",
     "explain": "Comprendre cette carte",
     "layout": "Mise en page",
     "preview": {
-      "modeLabel": "Mode d'aperçu",
-      "composite": "Composite",
-      "footprint": "Emprise sur le globe",
       "compositeLabel": "Aperçu composite\u00a0: {atlas} ({layout})",
-      "footprintLabel": "Emprise sur le globe\u00a0: {atlas}",
       "retry": "Réessayer"
     }
   },
   "atlasPage": {
-    "back": "Tous les atlas",
     "openInEditor": "Ouvrir dans l'éditeur",
-    "measures": {
-      "area": "Superficie",
+    "views": {
+      "label": "Vue",
+      "map": "Sur cette carte",
+      "scale": "À la même échelle",
+      "place": "À leur vraie place"
+    },
+    "summary": {
+      "scales": "Des échelles différentes. {extremes} que {reference}.",
+      "extreme": "{name}\u00a0: {scale}",
+      "insets": "Les encarts sont {value} fois plus grands que la carte.",
+      "oneScale": "Tous les territoires ont déjà la même échelle, rapprochés les uns des autres.",
+      "trueSizes": "Leur vraie taille, à côté {ofReference}.",
+      "sameSizes": "Leur vraie taille, comme sur cette carte.",
+      "farthest": "Le plus éloigné\u00a0: {name}, à {distance} {ofReference}."
+    },
+    "scales": {
+      "larger": "{value} fois plus grand",
+      "smaller": "{value} fois plus petit",
+      "same": "même échelle"
+    },
+    "facts": {
+      "reference": "Les échelles se comparent à ce territoire",
+      "sameScale": "À l'échelle {ofReference}",
+      "drawn": "Dessiné {scale} que {reference}",
+      "inset": "Un encart {scale} que {reference}",
+      "frames": "Dessiné dans deux encarts, {scales} que {reference}",
+      "missing": "Absent de cette carte",
+      "shown": "Partie montrée\u00a0: {share}",
+      "distance": "À {distance}, {direction}",
+      "distanceMissing": "{distance}, absent",
       "areaValue": "{value} km²",
-      "scale": "Échelle",
-      "scaleValue": "×{value}",
-      "shown": "Partie montrée",
-      "distance": "Distance",
       "distanceValue": "{value} km",
-      "reference": "Repère",
-      "missing": "absent de la carte",
-      "onMap": "Sur cette carte",
-      "atReferenceScale": "À l'échelle du repère"
-    },
-    "explanations": {
-      "title": "Statut",
-      "readOn": "lu le {date}"
-    },
-    "comparison": {
-      "title": "Tailles et distances",
-      "inversion": "{larger} et {smaller}\u00a0: le premier territoire est {onGround} fois plus étendu que le second. Sur cette carte, le second paraît {onMap} fois plus grand.",
-      "mapLabel": "Carte centrée sur {name}, avec les distances et les directions réelles",
-      "territory": "Territoire",
-      "realDirection": "Direction réelle",
-      "drawnDirection": "Sur cette carte",
       "compass": {
-        "n": "nord",
-        "ne": "nord-est",
-        "e": "est",
-        "se": "sud-est",
-        "s": "sud",
-        "sw": "sud-ouest",
-        "w": "ouest",
-        "nw": "nord-ouest"
-      },
-      "side": {
-        "n": "au-dessus",
-        "ne": "en haut à droite",
-        "e": "à droite",
-        "se": "en bas à droite",
-        "s": "en dessous",
-        "sw": "en bas à gauche",
-        "w": "à gauche",
-        "nw": "en haut à gauche"
+        "n": "au nord",
+        "ne": "au nord-est",
+        "e": "à l'est",
+        "se": "au sud-est",
+        "s": "au sud",
+        "sw": "au sud-ouest",
+        "w": "à l'ouest",
+        "nw": "au nord-ouest"
       }
     },
-    "territories": {
-      "title": "Territoires",
-      "partial": "{share} des terres",
-      "missing": "absent",
-      "zone": "{name}, {count} territoires"
+    "references": {
+      "BR-MAIN": "le Brésil continental",
+      "CD": "la République démocratique du Congo",
+      "CL-CONT": "le Chili continental",
+      "EC-CONT": "l'Équateur continental",
+      "ES-CONT": "l'Espagne péninsulaire et les îles Baléares",
+      "FJ-MAIN": "les îles principales des Fidji",
+      "FR": "la France",
+      "FR-MET": "la France métropolitaine",
+      "GQ-MAIN": "la Guinée équatoriale continentale",
+      "JP-MAIN": "Honshū, Shikoku et Kyūshū",
+      "KI-G": "les îles Gilbert",
+      "MG": "Madagascar",
+      "MY-PEN": "la Malaisie péninsulaire",
+      "NO-MAIN": "la Norvège continentale",
+      "NZ-MAIN": "l'île du Nord et l'île du Sud",
+      "PG": "la Papouasie-Nouvelle-Guinée",
+      "PT-20": "les Açores",
+      "PT-CONT": "le Portugal continental",
+      "US-CONT": "les États-Unis contigus",
+      "ZA-MAIN": "l'Afrique du Sud continentale"
+    },
+    "thisMap": {
+      "title": "Cette carte"
+    },
+    "explanations": {
+      "title": "Statuts",
+      "readOn": "lu le {date}"
     },
     "origin": {
       "title": "Origine",
@@ -702,10 +715,10 @@
   "start": {
     "world": "Monde libre",
     "pickAtlas": "Choisir un atlas",
-    "gallery": "Voir la galerie des atlas"
+    "atlasPage": "Voir la page de l'atlas",
+    "atlases": "Voir les atlas"
   },
   "freeWorld": {
-    "description": "Tracez des zones n'importe où sur le monde et composez leurs encarts, sans partir d'un atlas.",
     "open": "Partir du monde"
   },
   "steps": {
