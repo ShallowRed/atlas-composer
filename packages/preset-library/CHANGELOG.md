@@ -1,5 +1,11 @@
 # @atlas-composer/preset-library
 
+## 4.6.1
+
+### Patch Changes
+
+- [#290](https://github.com/ShallowRed/atlas-composer/pull/290) [`fe25417`](https://github.com/ShallowRed/atlas-composer/commit/fe25417a46817afd6e74b96a61154a5828e0357d) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Name the territory `FR-MET` "Hexagone et Corse" in the presets of France, and the preset `france-departments-equal` "Departments, one scale". Remove the counts of territories, insets and scales from the descriptions and the notes.
+
 ## 4.6.0
 
 ### Minor Changes

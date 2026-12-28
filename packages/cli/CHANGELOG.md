@@ -1,5 +1,13 @@
 # @atlas-composer/cli
 
+## 0.6.1
+
+### Patch Changes
+
+- [#290](https://github.com/ShallowRed/atlas-composer/pull/290) [`fe25417`](https://github.com/ShallowRed/atlas-composer/commit/fe25417a46817afd6e74b96a61154a5828e0357d) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Describe in the README that `compose` puts each territory in its frame of the canvas.
+- Updated dependencies [[`fe25417`](https://github.com/ShallowRed/atlas-composer/commit/fe25417a46817afd6e74b96a61154a5828e0357d)]:
+  - @atlas-composer/preset-library@4.6.1
+
 ## 0.6.0
 
 ### Minor Changes
