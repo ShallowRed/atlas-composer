@@ -6,7 +6,6 @@ import LanguageSelector from '@/components/ui/settings/LanguageSelector.vue'
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
-const { BASE_URL } = import.meta.env
 
 const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
   meta?.nav ? [{ path, ...meta.nav }] : [],
@@ -20,11 +19,20 @@ const NAV_LINKS = router.options.routes.flatMap(({ path, meta }) =>
       <nav class="navbar px-1 sm:px-2">
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5 px-1.5 py-1.5 sm:gap-3 sm:px-2 sm:whitespace-nowrap">
-            <img
-              :src="`${BASE_URL}favicon.svg`"
-              alt=""
+            <!-- Same drawing as favicon.svg: in an <img>, Safari applies its dark colors on this light page. -->
+            <svg
+              viewBox="0 0 16 16"
+              fill="currentColor"
+              aria-hidden="true"
               class="size-4 shrink-0 sm:size-8"
             >
+              <path d="M0 0H16V16H9V14H14V2H2V7H0z" />
+              <path
+                class="text-primary"
+                fill-rule="evenodd"
+                d="M0 9H7V16H0zM2 11V14H5V11z"
+              />
+            </svg>
             <div class="flex flex-col items-start justify-center">
               <span class="text-base font-bold leading-tight sm:text-lg">
                 {{ t('app.title') }}
