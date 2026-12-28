@@ -21,7 +21,6 @@ const open = computed({
   <Modal
     v-model="open"
     :title="pendingTitle"
-    icon="ri-error-warning-line"
     max-width="md"
   >
     <p>{{ pendingMessage }}</p>

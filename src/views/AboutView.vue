@@ -63,10 +63,6 @@ const PACKAGES = [
             to="/examples"
             class="btn"
           >
-            <i
-              class="ri-gallery-line"
-              aria-hidden="true"
-            />
             {{ t('nav.examples') }}
           </RouterLink>
           <a
@@ -75,10 +71,6 @@ const PACKAGES = [
             rel="noopener noreferrer"
             class="btn"
           >
-            <i
-              class="ri-github-line"
-              aria-hidden="true"
-            />
             GitHub
           </a>
         </div>
@@ -122,10 +114,6 @@ const PACKAGES = [
           rel="noopener noreferrer"
           class="link inline-flex items-center gap-2 self-start text-sm"
         >
-          <i
-            class="ri-line-chart-line"
-            aria-hidden="true"
-          />
           {{ t('export.observableNotebook') }}
           <i
             class="ri-external-link-line"
@@ -214,10 +202,6 @@ const PACKAGES = [
             to="/atlas"
             class="btn"
           >
-            <i
-              class="ri-earth-line"
-              aria-hidden="true"
-            />
             {{ t('start.gallery') }}
           </RouterLink>
           <RouterLink

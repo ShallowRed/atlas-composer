@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ProjectionCategoryType, ProjectionDefinition, ProjectionRecommendation } from '@/core/projections/types'
+import type { ProjectionDefinition, ProjectionRecommendation } from '@/core/projections/types'
 import type { ProjectionId } from '@/types/branded'
 
 import { computed, ref, toRef } from 'vue'
@@ -10,7 +10,6 @@ import Modal from '@/components/ui/primitives/Modal.vue'
 import ProjectionInfo from '@/components/ui/projections/ProjectionInfo.vue'
 import { useProjectionRecommendations } from '@/composables/useProjectionRecommendations'
 import { projectionRegistry } from '@/core/projections/registry'
-import { getCategoryIcon } from '@/utils/projection-icons'
 
 interface ProjectionOption {
   value: string
@@ -59,7 +58,6 @@ const projectionGroupsWithBadges = computed(() => {
   return props.projectionGroups.map(group => ({
     key: group.category,
     label: t(`projections.categories.${group.category}`),
-    icon: getCategoryIcon(group.category as ProjectionCategoryType),
     options: group.options?.map((option) => {
       const projectionId = option.value as ProjectionId
       const badge = props.showRecommendations ? getBadge(projectionId) : undefined
@@ -72,7 +70,7 @@ const projectionGroupsWithBadges = computed(() => {
         ...option,
         label: t(option.label),
         badge: badgeWithClass,
-        badgeLabel: level ? t(`projections.recommendation.${level}`) : undefined,
+        badgeLabel: badge && level ? t(`projections.recommendation.${level}`) : undefined,
       }
     }),
   }))
@@ -111,7 +109,6 @@ function handleUpdate(value: string) {
       v-else
       :model-value="modelValue as string"
       :label="label"
-      icon="ri-global-line"
       :disabled="disabled"
       :option-groups="projectionGroupsWithBadges"
       @update:model-value="handleUpdate"
@@ -136,7 +133,6 @@ function handleUpdate(value: string) {
     <!-- Projection info modal -->
     <Modal
       v-model="showInfoModal"
-      icon="ri-information-line"
       :title="t('common.projectionInformation')"
       max-width="2xl"
     >

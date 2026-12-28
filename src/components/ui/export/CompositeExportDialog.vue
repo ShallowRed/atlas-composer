@@ -133,22 +133,15 @@ function downloadSuccess() {
   <Modal
     :model-value="modelValue"
     :title="t('export.title')"
-    icon="ri-file-download-line"
     max-width="2xl"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <!-- JSON Export Block -->
     <div class="mb-4 rounded-box bg-base-200 p-4">
       <!-- File info -->
-      <div class="mb-2 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <i
-            class="ri-file-code-line text-lg"
-            aria-hidden="true"
-          />
-          <span class="font-medium">{{ fileName }}</span>
-        </div>
-      </div>
+      <p class="mb-2 font-medium">
+        {{ fileName }}
+      </p>
 
       <Alert
         v-if="!exported.ok"
@@ -223,11 +216,7 @@ function downloadSuccess() {
 
     <!-- Usage documentation section -->
     <div>
-      <h3 class="mb-1 flex items-center gap-1.5 text-sm font-semibold">
-        <i
-          class="ri-book-open-line"
-          aria-hidden="true"
-        />
+      <h3 class="mb-1 text-sm font-semibold">
         {{ t('export.howToUse') }}
       </h3>
       <p class="mb-3 text-sm text-base-content/70">
@@ -240,15 +229,11 @@ function downloadSuccess() {
           href="https://www.npmjs.com/package/@atlas-composer/projection-loader"
           target="_blank"
           rel="noopener noreferrer"
-          class="link link-hover flex items-center gap-2 text-sm"
+          class="link link-hover inline-flex items-center gap-2 self-start text-sm"
         >
-          <i
-            class="ri-npmjs-line text-lg"
-            aria-hidden="true"
-          />
           <span>{{ t('export.npmPackage') }}</span>
           <i
-            class="ri-external-link-line ml-auto"
+            class="ri-external-link-line"
             aria-hidden="true"
           />
         </a>
@@ -256,15 +241,11 @@ function downloadSuccess() {
           href="https://observablehq.com/@shallowred/atlas-composer"
           target="_blank"
           rel="noopener noreferrer"
-          class="link link-hover flex items-center gap-2 text-sm"
+          class="link link-hover inline-flex items-center gap-2 self-start text-sm"
         >
-          <i
-            class="ri-line-chart-line text-lg"
-            aria-hidden="true"
-          />
           <span>{{ t('export.observableNotebook') }}</span>
           <i
-            class="ri-external-link-line ml-auto"
+            class="ri-external-link-line"
             aria-hidden="true"
           />
         </a>

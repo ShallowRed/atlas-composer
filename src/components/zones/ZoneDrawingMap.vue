@@ -429,10 +429,6 @@ const transform = computed(() => `translate(${view.value.x},${view.value.y}) sca
         :title="option === 'pan' ? t('zones.drawing.panTitle') : undefined"
         @click="tool = option"
       >
-        <i
-          :class="option === 'draw' ? 'ri-shape-line' : 'ri-hand'"
-          aria-hidden="true"
-        />
         {{ t(`zones.drawing.${option}`) }}
       </button>
     </div>

@@ -41,7 +41,6 @@ const indexedGroups = computed(() => {
       key: group.key ?? group.label,
       labelId: `${props.menuId}-group-${groupIndex}`,
       label: group.label,
-      icon: group.icon,
       items,
     }
   })
@@ -105,13 +104,8 @@ function handleKeydown(event: KeyboardEvent, value: string) {
       >
         <span
           :id="group.labelId"
-          class="menu-title flex items-center gap-1"
+          class="menu-title"
         >
-          <i
-            v-if="group.icon"
-            :class="group.icon"
-            aria-hidden="true"
-          />
           {{ group.label }}
         </span>
         <ul

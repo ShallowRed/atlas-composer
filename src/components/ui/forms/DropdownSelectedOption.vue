@@ -32,6 +32,7 @@ const badgeClasses = computed(() => {
     class="flex min-w-0 items-center text-left leading-tight gap-2"
   >
     <DropdownOptionIcon :icon="selectedOption.icon" />
+    <span class="min-w-0 truncate">{{ selectedOption.label }}</span>
 
     <i
       v-if="showBadge && selectedOption.badge && isBadgeIcon"
@@ -45,7 +46,6 @@ const badgeClasses = computed(() => {
       class="badge badge-soft badge-xs"
       :title="selectedOption.badgeLabel"
     >{{ selectedOption.badge }}</span>
-    <span class="min-w-0 truncate">{{ selectedOption.label }}</span>
     <span
       v-if="showBadge && selectedOption.badgeLabel"
       class="sr-only"

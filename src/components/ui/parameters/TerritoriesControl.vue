@@ -190,10 +190,6 @@ onUnmounted(() => {
         :disabled="!compositionStore.differsFromReference"
         @click="compositionStore.resetTransforms"
       >
-        <i
-          class="ri-restart-line"
-          aria-hidden="true"
-        />
         {{ t('territory.reset') }}
       </button>
     </template>
@@ -246,10 +242,6 @@ onUnmounted(() => {
       :disabled="compositionStore.zoneTracingDisabled"
       @click="toggleInsetTracing"
     >
-      <i
-        class="ri-zoom-in-line"
-        aria-hidden="true"
-      />
       {{ t('zones.inset.add') }}
     </button>
   </PanelSection>

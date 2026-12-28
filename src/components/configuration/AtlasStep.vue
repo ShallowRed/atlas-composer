@@ -152,10 +152,6 @@ const choices = computed(() => [
             class="btn btn-sm"
             @click="showNewComposition = true"
           >
-            <i
-              class="ri-add-line"
-              aria-hidden="true"
-            />
             {{ t('proposal.newComposition') }}
           </button>
         </fieldset>

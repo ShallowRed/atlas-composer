@@ -36,7 +36,7 @@ export function useProjectionRecommendations(
       case 'good':
         return 'ri-star-half-line'
       case 'usable':
-        return 'ri-star-line'
+        return ''
     }
   }
 
@@ -51,7 +51,7 @@ export function useProjectionRecommendations(
       case 'good':
         return 'text-info'
       case 'usable':
-        return 'text-base-content/70'
+        return ''
     }
   }
 

@@ -60,6 +60,7 @@ function handleKeyDown(event: KeyboardEvent, value: string) {
       class="w-full flex items-center justify-between gap-2"
     >
       <span class="flex items-center gap-1.5">
+        <span>{{ option.label }}</span>
         <i
           v-if="isBadgeIcon"
           :class="badgeClasses"
@@ -72,7 +73,6 @@ function handleKeyDown(event: KeyboardEvent, value: string) {
           class="badge badge-soft badge-xs"
           :title="option.badgeLabel"
         >{{ option.badge }}</span>
-        <span>{{ option.label }}</span>
         <span
           v-if="option.badgeLabel"
           class="sr-only"

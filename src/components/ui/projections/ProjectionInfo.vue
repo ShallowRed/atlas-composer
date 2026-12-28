@@ -2,7 +2,6 @@
 import type { ProjectionDefinition } from '@/core/projections/types'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getCategoryIcon } from '@/utils/projection-icons'
 
 interface Props {
   projection: ProjectionDefinition
@@ -34,8 +33,6 @@ const distorts = computed(() => {
 const categoryLabel = computed(() => {
   return t(`projections.categories.${props.projection.category}`)
 })
-
-const categoryIcon = computed(() => getCategoryIcon(props.projection.category))
 </script>
 
 <template>
@@ -48,11 +45,7 @@ const categoryIcon = computed(() => getCategoryIcon(props.projection.category))
       <h3 class="text-base font-semibold">
         {{ t(projection.name) }}
       </h3>
-      <div class="badge badge-outline gap-1.5">
-        <i
-          :class="categoryIcon"
-          aria-hidden="true"
-        />
+      <div class="badge badge-outline">
         {{ categoryLabel }}
       </div>
     </div>
@@ -70,36 +63,21 @@ const categoryIcon = computed(() => getCategoryIcon(props.projection.category))
       v-if="!compact"
       class="flex flex-wrap gap-6"
     >
-      <div class="flex items-start gap-2.5">
-        <i
-          class="ri-check-line text-success text-base shrink-0 mt-0.5"
-          aria-hidden="true"
-        />
-        <div class="flex-1">
-          <div class="font-medium text-sm mb-0.5">
-            {{ t('projections.info.preserves') }}
-          </div>
-          <div class="text-sm text-base-content/70">
-            {{ preserves }}
-          </div>
+      <div>
+        <div class="font-medium text-sm mb-0.5">
+          {{ t('projections.info.preserves') }}
+        </div>
+        <div class="text-sm text-base-content/70">
+          {{ preserves }}
         </div>
       </div>
 
-      <div
-        v-if="distorts"
-        class="flex items-start gap-2.5"
-      >
-        <i
-          class="ri-close-line text-error text-base shrink-0 mt-0.5"
-          aria-hidden="true"
-        />
-        <div class="flex-1">
-          <div class="font-medium text-sm mb-0.5">
-            {{ t('projections.info.distorts') }}
-          </div>
-          <div class="text-sm text-base-content/70">
-            {{ distorts }}
-          </div>
+      <div v-if="distorts">
+        <div class="font-medium text-sm mb-0.5">
+          {{ t('projections.info.distorts') }}
+        </div>
+        <div class="text-sm text-base-content/70">
+          {{ distorts }}
         </div>
       </div>
     </div>
@@ -109,26 +87,11 @@ const categoryIcon = computed(() => getCategoryIcon(props.projection.category))
       v-if="showMetadata && (projection.creator || projection.year) && !compact"
       class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-base-content/70"
     >
-      <div
-        v-if="projection.creator"
-        class="flex items-center gap-2"
-      >
-        <i
-          class="ri-user-line"
-          aria-hidden="true"
-        />
-        <span>{{ projection.creator }}</span>
-      </div>
-      <div
+      <span v-if="projection.creator">{{ projection.creator }}</span>
+      <span
         v-if="projection.year"
-        class="flex items-center gap-2 tabular-nums"
-      >
-        <i
-          class="ri-calendar-line"
-          aria-hidden="true"
-        />
-        <span>{{ projection.year }}</span>
-      </div>
+        class="tabular-nums"
+      >{{ projection.year }}</span>
     </div>
   </div>
 </template>

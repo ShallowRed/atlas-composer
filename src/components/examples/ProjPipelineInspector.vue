@@ -106,7 +106,6 @@ function formatCodeList(items: ReadonlyArray<{ code: string, label: string }>): 
           v-model="presetId"
           class="min-w-0"
           :label="t('examples.proj.preset')"
-          icon="ri-map-2-line"
           :option-groups="presetOptionGroups"
         />
         <DropdownControl
@@ -114,7 +113,6 @@ function formatCodeList(items: ReadonlyArray<{ code: string, label: string }>): 
           :model-value="selectedCode"
           class="min-w-0"
           :label="t('examples.proj.territory')"
-          icon="ri-focus-3-line"
           :options="territoryOptions"
           @update:model-value="selectTerritory"
         />

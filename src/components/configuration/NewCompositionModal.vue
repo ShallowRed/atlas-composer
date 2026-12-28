@@ -150,10 +150,6 @@ async function compose() {
         :disabled="checked.size === 0"
         @click="compose"
       >
-        <i
-          class="ri-check-line"
-          aria-hidden="true"
-        />
         {{ t('proposal.compose') }}
       </button>
     </template>

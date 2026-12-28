@@ -83,7 +83,6 @@ function leave() {
           class="min-w-0 flex-1 sm:w-56 sm:flex-none"
           hide-label
           :label="t('examples.composition.preset')"
-          icon="ri-map-2-line"
           :options="presetOptions"
         />
         <button
@@ -91,10 +90,6 @@ function leave() {
           class="btn btn-sm btn-primary min-w-32"
           @click="play"
         >
-          <i
-            class="ri-play-line"
-            aria-hidden="true"
-          />
           {{ target < 0.5 ? t('examples.composition.compose') : t('examples.composition.decompose') }}
         </button>
         <label class="flex min-w-64 flex-1 items-center gap-3 text-xs text-base-content/70">

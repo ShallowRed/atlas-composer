@@ -113,10 +113,6 @@ const hasCustomValues = computed(() => presetDefaults.canvasDiffersFromPreset({
         :disabled="!hasCustomValues"
         @click="resetToDefaults"
       >
-        <i
-          class="ri-restart-line"
-          aria-hidden="true"
-        />
         {{ t('projectionControls.global.resetToDefaults') }}
       </button>
     </template>

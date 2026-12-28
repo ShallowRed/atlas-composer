@@ -116,7 +116,6 @@ function downloadReplaced() {
   <Modal
     :model-value="isUnreadableOpen"
     :title="t('savedComposition.unreadable.title')"
-    icon="ri-error-warning-line"
     max-width="md"
     @update:model-value="onUnreadableClosed"
   >
@@ -142,7 +141,6 @@ function downloadReplaced() {
   <Modal
     :model-value="isReplacementOpen"
     :title="t('savedComposition.replacement.title')"
-    icon="ri-error-warning-line"
     max-width="md"
     @update:model-value="onReplacementClosed"
   >

@@ -162,10 +162,6 @@ function clearFile() {
             {{ t('import.or') }}
           </p>
           <label class="btn btn-wide focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
-            <i
-              class="ri-folder-3-line"
-              aria-hidden="true"
-            />
             {{ t('import.chooseFile') }}
             <input
               type="file"
@@ -192,10 +188,6 @@ function clearFile() {
             class="btn btn-sm btn-ghost"
             @click="clearFile"
           >
-            <i
-              class="ri-close-line"
-              aria-hidden="true"
-            />
             {{ t('import.removeFile') }}
           </button>
         </div>
@@ -289,10 +281,6 @@ function clearFile() {
         :disabled="!canApply"
         @click="applyImport"
       >
-        <i
-          class="ri-check-line"
-          aria-hidden="true"
-        />
         {{ t('import.apply') }}
       </button>
     </template>

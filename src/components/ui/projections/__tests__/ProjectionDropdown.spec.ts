@@ -7,7 +7,6 @@ import ProjectionInfo from '@/components/ui/projections/ProjectionInfo.vue'
 import { ProjectionCategory, ProjectionFamily } from '@/core/projections/types'
 import i18n from '@/i18n'
 import { createProjectionId } from '@/types/branded'
-import { getCategoryIcon } from '@/utils/projection-icons'
 
 const SAMPLE_PROJECTION: ProjectionDefinition = {
   id: createProjectionId('conic-conformal'),
@@ -26,7 +25,7 @@ const SAMPLE_PROJECTION: ProjectionDefinition = {
 }
 
 describe('projectionDropdown', () => {
-  it('gives the menu the translated name and the icon of each category, and the translated name of each projection', async () => {
+  it('gives the menu the translated names of the categories and of the projections', async () => {
     i18n.global.locale.value = 'en'
     const recommendations: ProjectionRecommendation[] = [
       { projection: SAMPLE_PROJECTION, level: 'good', score: 80 },
@@ -50,7 +49,6 @@ describe('projectionDropdown', () => {
 
     const title = wrapper.find('.menu-title')
     expect(title.text()).toBe(i18n.global.t('projections.categories.CONIC'))
-    expect(title.find('i').classes()).toContain(getCategoryIcon(ProjectionCategory.CONIC))
 
     const option = wrapper.find('[role="option"]')
     expect(option.text()).toContain(i18n.global.t('projections.conicConformal.name'))
