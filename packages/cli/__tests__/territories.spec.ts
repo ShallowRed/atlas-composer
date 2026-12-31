@@ -93,8 +93,9 @@ describe('atlas-composer territories', () => {
     }
   })
 
-  it('should refuse --out, which compose reads', () => {
+  it('should refuse --out and --coordinates', () => {
     expect(failureOf(['territories', 'portugal', '--out', 'portugal.geojson'])).toContain('standard output')
+    expect(failureOf(['territories', 'portugal', '--coordinates', 'canvas'])).toContain('--coordinates')
   })
 
   it('should name the atlases for an unknown atlas', () => {
