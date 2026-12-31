@@ -22,8 +22,9 @@ describe('atlas-composer describe', () => {
     expect(run(['describe', 'portugal-standard'])).toBe(run(['describe', 'portugal-adjusted']))
   })
 
-  it('refuses --data and --out', () => {
+  it('refuses --data, --out and --coordinates', () => {
     expect(failureOf(['describe', 'portugal-adjusted', '--data', 'features.json'])).toContain('describe reads no geometry')
     expect(failureOf(['describe', 'portugal-adjusted', '--out', 'out.json'])).toContain('describe writes to the standard output')
+    expect(failureOf(['describe', 'portugal-adjusted', '--coordinates', 'canvas'])).toContain('--coordinates')
   })
 })

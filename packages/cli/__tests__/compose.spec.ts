@@ -191,6 +191,15 @@ describe('atlas-composer compose', () => {
     const refused = join(directory, 'refused.json')
     writeFileSync(refused, JSON.stringify({ ...config, territories: [] }))
     expect(failureOf(['compose', refused, '--out', out])).toContain('Invalid composite projection configuration')
+    expect(failureOf(['compose', 'portugal-adjusted', '--out', out, '--coordinates', 'invalid'])).toContain('Unknown coordinate space')
+  })
+
+  it('should compose in main-frame coordinates when --coordinates main-frame is passed', async () => {
+    const { collection, composition } = runCompose('portugal-adjusted', 'portugal-main', ['--coordinates', 'main-frame'])
+
+    expect(composition.coordinateSpace).toBe('main-frame')
+    expect(composition.mainFrame).toBe('PT-CONT')
+    expect(collection.features.map(feature => feature.properties.code)).toEqual(['PT-CONT', 'PT-30', 'PT-20'])
   })
 })
 
@@ -277,6 +286,27 @@ describe('composeTerritories', async () => {
 
     const [polygon] = ringsOf(collection.features[0]!.geometry)
     expect(polygon).toHaveLength(2)
+    expectFeatures(collection)
+  })
+
+  it('should remove flat rings and oversized stray holes in canvas coordinates', () => {
+    const line = [[-8, 39.5], [-8, 39.6], [-8, 39.7], [-8, 39.5]]
+    expect(composeTerritories(loader, config, { features: [territory('PT-CONT', [line])] })).toMatchObject({
+      collection: { features: [] },
+      emptyCodes: ['PT-CONT'],
+    })
+
+    const atoll = square(-8.5, 39, -7.5, 40)
+    const islet = square(-8.3, 39.2, -8.2, 39.3)
+    const lagoon = [[-8.29, 39.21], [-8.15, 39.15], [-8.15, 39.35], [-8.35, 39.35], [-8.29, 39.21]]
+    const multi: TerritoryFeature = {
+      type: 'Feature',
+      id: 'PT-CONT',
+      properties: { id: 'PT-CONT', code: 'PT-CONT', name: 'Portugal', iso: 'PRT' },
+      geometry: { type: 'MultiPolygon', coordinates: [[islet], [atoll, lagoon]] },
+    }
+    const { collection } = composeTerritories(loader, config, { features: [multi] })
+    expect(ringsOf(collection.features[0]!.geometry).map(polygon => polygon.length)).toEqual([1, 1])
     expectFeatures(collection)
   })
 })
