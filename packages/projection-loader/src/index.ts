@@ -4,8 +4,11 @@ export {
 } from './projection-loader'
 
 export type {
+  CompositeFrame,
   CompositeProjectionLike,
   LoaderOptions,
+  LocatedPixel,
+  ProjectedPoint,
   ProjectionFactory,
   ProjectionLike,
   SubProjectionOptions,
@@ -15,4 +18,4 @@ export type { StreamLike } from '@atlas-composer/projection-core'
 
 export { validateConfig } from '@atlas-composer/specification'
 
-export type { CompositeProjectionConfig, ValidationError, ValidationResult } from '@atlas-composer/specification'
+export type { CompositeProjectionConfig, GeoBounds, ValidationError, ValidationResult } from '@atlas-composer/specification'

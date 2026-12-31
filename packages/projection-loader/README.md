@@ -10,37 +10,114 @@ This package turns exported Atlas Composer configurations into d3 projections. I
 npm install @atlas-composer/projection-loader d3-geo
 ```
 
-## Usage
+## Usage with d3
 
 ```typescript
 import { ProjectionLoader } from '@atlas-composer/projection-loader'
-import * as d3 from 'd3-geo'
+import { d3ProjectionFactories } from '@atlas-composer/projection-loader/helpers'
+import { geoPath } from 'd3-geo'
+import { select } from 'd3-selection'
 import config from './my-exported-config.json'
 
 const loader = new ProjectionLoader()
-loader.register('mercator', () => d3.geoMercator())
-loader.register('conic-conformal', () => d3.geoConicConformal())
+loader.registerAll(d3ProjectionFactories)
 
 const projection = loader.load(config, {
   width: 800,
   height: 600,
 })
 
-const path = d3.geoPath(projection)
+const path = geoPath(projection)
+const svg = select('svg')
 
-d3.select('svg')
-  .selectAll('path')
+svg.selectAll('path.territory')
   .data(geojson.features)
   .join('path')
+  .attr('class', 'territory')
   .attr('d', path)
+
+svg.append('path')
+  .attr('class', 'composition-borders')
+  .attr('d', projection.getCompositionBorders())
+  .attr('fill', 'none')
+  .attr('stroke', '#ccc')
 ```
 
-`@atlas-composer/projection-loader/helpers` exports `d3ProjectionFactories`, mapping `@atlas-composer/specification` identifiers to `d3-geo` factories for bulk registration with `loader.registerAll(d3ProjectionFactories)`. A catalog alias (`albers` for `conic-equal-area`, `natural-earth-1` for `natural-earth`) uses a factory registered under the alias first, then the canonical identifier's factory. To use `geoAlbers` for `albers`:
+Register individual factories with `loader.register(id, factory)` when bundling a subset of projections. `@atlas-composer/projection-loader/helpers` exports `d3ProjectionFactories`, mapping `@atlas-composer/specification` identifiers to `d3-geo` factories for bulk registration. A catalog alias (`albers` for `conic-equal-area`, `natural-earth-1` for `natural-earth`) uses a factory registered under the alias first, then the canonical identifier's factory. To use `geoAlbers` for `albers`:
 
 ```typescript
 import { albers } from '@atlas-composer/projection-loader/helpers'
 
 loader.register('albers', albers)
+```
+
+## Usage with Observable Plot
+
+Observable Plot accepts a projection factory `({ width, height }) => ...` that fits the composite to the plot area, or `() => projection` when reusing a projection already loaded at fixed dimensions. `Plot.geo({ type: 'Sphere' })` traces each territory's frame through the projection stream:
+
+```typescript
+import { ProjectionLoader } from '@atlas-composer/projection-loader'
+import { d3ProjectionFactories } from '@atlas-composer/projection-loader/helpers'
+import * as Plot from '@observablehq/plot'
+import config from './my-exported-config.json'
+
+const loader = new ProjectionLoader()
+loader.registerAll(d3ProjectionFactories)
+
+const chart = Plot.plot({
+  width: 800,
+  height: 500,
+  projection: ({ width, height }) => loader.load(config, { width, height }),
+  marks: [
+    Plot.geo({ type: 'Sphere' }, { stroke: '#ccc' }),
+    Plot.geo(departements, { fill: 'density', stroke: '#fff', strokeWidth: 0.5 }),
+  ],
+})
+```
+
+Wrap a pre-loaded projection in a function (`projection: () => projection`) when reusing the same instance with `projection.getCompositionBorders()` or `projection.locatePixel(...)`.
+
+## Composition borders and frames
+
+`projection.getCompositionBorders()` returns an SVG path string (`M...H...V...H...Z`) for every visible frame, clamped to the current canvas extent, dropping empty frames and deduplicating territories that share a frame (such as Saint-Martin and Saint-Barthélemy). The path stays aligned after `scale`, `translate`, `fitSize` and `fitExtent`.
+
+`geoPath(projection)({ type: 'Sphere' })` and `Plot.geo({ type: 'Sphere' })` also trace frame rectangles through the projection stream using each territory's raw `clipExtent`, so frames extending past the canvas rely on the SVG viewport for clipping and shared frames trace once per territory.
+
+`projection.getFrames()` returns each visible, clamped frame (`{ code, projection, extent, bounds }`) in back-to-front drawing order: main world map first, outer zones before inner zones, atlas territories, then zoomed insets traced on a territory. Use it for Canvas borders, per-frame SVG labels or tiled basemaps:
+
+```typescript
+for (const { extent: [[x0, y0], [x1, y1]] } of projection.getFrames()) {
+  context.strokeRect(x0, y0, x1 - x0, y1 - y0)
+}
+```
+
+## Point maps, zoomed insets and pointer lookup
+
+Calling `projection([lon, lat])` places a point in the first entry in configuration order whose `bounds` and `clipExtent` accept it. In a composition with a zoomed inset (a zone whose `bounds` lie inside a host territory), a point inside the inset falls in the inset entry alone.
+
+`projection.projectAll([lon, lat])` returns every matching `{ code, point }` in routing order, so points inside a zoomed inset draw on both the inset and the host map, and inter-territory routes know each endpoint's frame:
+
+```typescript
+const marks = places.flatMap(place =>
+  projection.projectAll([place.lon, place.lat]).map(({ code, point: [x, y] }) => ({
+    ...place,
+    frame: code,
+    x,
+    y,
+  })),
+)
+```
+
+`projection.locatePixel([x, y])` inverts a canvas pixel and returns `{ code, coordinates }` (`[lon, lat]`) for the matching frame, or `null` outside all frames or off the globe (for projections such as `orthographic`, `natural-earth` and `equal-earth`). Its `coordinates` match `projection.invert([x, y])`:
+
+```typescript
+svg.on('pointermove', (event) => {
+  const hit = projection.locatePixel(pointer(event))
+  if (hit) {
+    const [lon, lat] = hit.coordinates
+    console.log(hit.code, lon.toFixed(2), lat.toFixed(2))
+  }
+})
 ```
 
 ## Validation
@@ -85,19 +162,14 @@ projection.invert([400, 300])
 
 ## Sub-projections
 
-`createSubProjections(config, { scale, translate })` returns a `Map` from territory code to clipped sub-projection, useful when projecting each geometry through its own territory projection. Passing `referenceScale` and the center of `canvasDimensions` reproduces the configured layout:
+`createSubProjections(config, options?)` returns a `Map` from territory code to clipped sub-projection, useful when projecting each geometry through its own territory projection. Omitting `options` uses `referenceScale` and the center of `canvasDimensions`:
 
 ```typescript
-const { referenceScale, canvasDimensions: { width, height } } = config
-const subProjections = loader.createSubProjections(config, {
-  scale: referenceScale,
-  translate: [width / 2, height / 2],
-})
-
+const subProjections = loader.createSubProjections(config)
 const path = geoPath(subProjections.get('FR-GP'))
 ```
 
-The composite projection places a point in the first entry whose bounds hold it. In a composition with an inset, a zone whose bounds lie within those of another entry, a point of this zone goes in the inset. To place it on the main map, call the sub-projection of the territory: `subProjections.get('FR-MET')([2.35, 48.86])`. The example above matches a map loaded at the size of `canvasDimensions`. For a map of another size, multiply `referenceScale` by the smaller of the two ratios between this size and the canvas, and translate to the center of the map.
+Pass `{ scale, translate }` to build sub-projections at another size, or read the live sub-projections of a loaded composite from `projection.getFrames()`.
 
 ## Neutral description
 
@@ -124,7 +196,14 @@ Each pipeline maps `(longitude, latitude)` in degrees to canvas pixels (y axis p
 echo "-8 39.5 0 0" | cct -d 9 +proj=pipeline +step +proj=unitconvert +xy_in=deg +xy_out=rad +step +proj=ob_tran +o_proj=lcc +o_lon_p=0 +o_lat_p=50.7 +lon_0=-10 +lat_1=0 +lat_2=60 +R=1 +step +proj=affine +s11=4200 +s22=-4200 +xoff=480 +yoff=250
 ```
 
-`ogr2ogr -ct` expects `(latitude, longitude)` input and swaps output axes, so insert `+step +proj=axisswap +order=2,1` right after `+proj=pipeline` and at the end of the pipeline.
+```python
+from pyproj import Transformer
+
+to_canvas = Transformer.from_pipeline(territory["pipeline"])
+x, y = to_canvas.transform(-8.0, 39.5)
+```
+
+`ogr2ogr -ct` expects `(latitude, longitude)` input and swaps output axes, so insert `+step +proj=axisswap +order=2,1` right after `+proj=pipeline` and at the end of the pipeline. For pre-composed GeoJSON ready for QGIS, tippecanoe or MapLibre (with `renderWorldCopies: false` when displaying a canvas-space composition), use `@atlas-composer/cli`.
 
 `clip` is the closed pixel ring of the territory frame intersected with the canvas (or the full canvas for an unframed territory). `bounds` copies the territory's geographic bounding box when present. Known limits:
 

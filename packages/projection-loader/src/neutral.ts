@@ -78,10 +78,7 @@ export function describeComposite(config: CompositeProjectionConfig): NeutralCom
 
   const { referenceScale, canvasDimensions } = config
   const { width, height } = canvasDimensions
-  const subProjections = loader.createSubProjections(config, {
-    scale: referenceScale,
-    translate: [width / 2, height / 2],
-  })
+  const subProjections = loader.createSubProjections(config)
 
   const description: NeutralComposite = {
     canvasDimensions,
