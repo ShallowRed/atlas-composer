@@ -1,4 +1,5 @@
 import type { BackendConfig } from '#types'
+import type { MultiPolygonGeometry } from '../packages/preset-library/src/rewind.js'
 import { readdir, readFile } from 'node:fs/promises'
 import { basename, join, relative, resolve } from 'node:path'
 import process from 'node:process'
@@ -7,6 +8,7 @@ import { listConfigs, listPresetFiles, loadConfig, loadRegistry } from '#scripts
 import { listExplanationErrors } from '#scripts/utils/explanations'
 import { logger } from '#scripts/utils/logger'
 import { validateCoastlinesSchema, validateRegistrySchema, validateUnBordersSchema } from '#scripts/utils/schema-validator'
+import { listCoastGeometryErrors } from '../packages/preset-library/src/geometry-validity.js'
 
 interface ValidationResults {
   errors: string[]
@@ -46,7 +48,7 @@ interface TopoJSONData {
 }
 
 interface CoastlinesFile {
-  features: Array<{ properties: { code: string } }>
+  features: Array<{ properties: { code: string }, geometry: MultiPolygonGeometry }>
 }
 
 type GeneratedData = GeoJSONFeatureCollection | TopoJSONData
@@ -196,7 +198,10 @@ async function validateCoastlines(atlases: string[]): Promise<string[]> {
   }
   const configs = await Promise.all(atlases.map(loadBackendConfig))
   const codes = new Set(configs.flatMap(config => config ? extractBackendCodes(config) : []))
-  return (coastlines as CoastlinesFile).features.filter(({ properties }) => !codes.has(properties.code)).map(({ properties }) => `No atlas has the territory ${properties.code}`)
+  const { features } = coastlines as CoastlinesFile
+  const unknownTerritories = features.filter(({ properties }) => !codes.has(properties.code)).map(({ properties }) => `No atlas has the territory ${properties.code}`)
+  const geometryErrors = features.flatMap(({ properties, geometry }) => listCoastGeometryErrors(properties.code, geometry))
+  return [...unknownTerritories, ...geometryErrors]
 }
 
 async function validateUnBorders(): Promise<string[]> {
@@ -367,7 +372,7 @@ async function main(): Promise<void> {
       logger.error(msg)
     })
     if (coastlineErrors.length === 0) {
-      logger.success('The coasts match configs/schemas/coastlines.schema.json, and each has the code of a territory')
+      logger.success('The coasts match configs/schemas/coastlines.schema.json, have valid geometries, and each has the code of a territory')
     }
     logger.newline()
 
