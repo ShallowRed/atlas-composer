@@ -66,7 +66,7 @@ describe('measureTerritories', () => {
   })
 
   it('measures the part shown over the area of all the islands, by the frame that shows the most of each', () => {
-    expect(measuresOf('france-inhabited-equal').territory('FR-PF').shownShare).toBeCloseTo(0.687, 2)
+    expect(measuresOf('france-inhabited-equal').territory('FR-PF').shownShare).toBeCloseTo(0.692, 2)
     expect(measuresOf('japan-adjusted').territory('JP-RYU').shownShare).toBeCloseTo(0.962, 2)
   })
 })

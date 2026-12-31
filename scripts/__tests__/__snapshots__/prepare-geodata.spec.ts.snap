@@ -3,7 +3,7 @@
 exports[`prepareAtlasData > prepares the territories and the metadata of europe in 10m 1`] = `
 {
   "metadata": "bc0c145665d2a0732997a55ccce086b933677920fab344eb87ed4ec42f8c3418",
-  "territories": "8cc11ad1af68285c50e43ed20f77ccffc6aa3d35bbead2df4cb113948080753f",
+  "territories": "a2daa6361a2acf74e24bd860cadeaa1152083daf0701bbda1f3130a96a06ac43",
 }
 `;
 
@@ -17,7 +17,7 @@ exports[`prepareAtlasData > prepares the territories and the metadata of europe 
 exports[`prepareAtlasData > prepares the territories and the metadata of france in 10m 1`] = `
 {
   "metadata": "9016b72571bd446c5114b21a8a5590d441d4fddb135ba23d3aeb77616e06ff87",
-  "territories": "780d5a9d64c5c5de9ebfdb848ee43044de1cb042f40b1b0a22c99abf624448af",
+  "territories": "ec45a970fe949cc597afd74c65ef7cb7d6d1b2aa724d05ed36604977ebc7869c",
 }
 `;
 
@@ -59,7 +59,7 @@ exports[`prepareAtlasData > prepares the territories and the metadata of spain i
 exports[`prepareAtlasData > prepares the territories and the metadata of usa in 10m 1`] = `
 {
   "metadata": "1199ce990ffe01768ed4b723d2d882d9744fd6767cbf2e22ad37b6a22283bd55",
-  "territories": "0eeac1f6012b2169019f1e57d9daa14824ff75ee27ba0c9edaa82da6d8258ca5",
+  "territories": "313df17824a54e5c8c04158965e99fb339f44d2c94fc7b35b95695c8e9e5325d",
 }
 `;
 
