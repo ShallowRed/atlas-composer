@@ -107,8 +107,8 @@ describe('renderCompositionDemo', () => {
   it('filters europe-adjusted-west contours through zone ZZ-1 bounds and keeps cities in continental countries and insets', () => {
     const demo = renderCompositionDemo(demoInput('europe-adjusted-west'), [])
     const drawnCodes = demo.drawnContours.map(({ properties }) => properties.code)
-    const zoneCodes = [...demo.frameByContour.entries()].filter(([, frameCode]) => frameCode === 'ZZ-1').map(([code]) => code)
-    const insetCodes = [...demo.frameByContour.entries()].filter(([, frameCode]) => frameCode !== 'ZZ-1').map(([code]) => code)
+    const zoneCodes = [...demo.frameByContour.entries()].filter(([, frameCodes]) => frameCodes.includes('ZZ-1')).map(([code]) => code)
+    const insetCodes = [...demo.frameByContour.entries()].filter(([, frameCodes]) => !frameCodes.includes('ZZ-1')).map(([code]) => code)
 
     expect(drawnCodes).toHaveLength(47)
     expect(zoneCodes).toHaveLength(38)
@@ -173,5 +173,70 @@ describe('renderCompositionDemo', () => {
     const franceWithEmptyFrame = renderCompositionDemo({ ...france, config: withEmptyFrame(france.config) }, [])
     expect(franceWithEmptyFrame.frames.map(({ code }) => code)).not.toContain('FR-TF')
     expect(franceWithEmptyFrame.drawnContours.map(({ properties }) => properties.code)).not.toContain('FR-TF')
+  })
+
+  it('draws territories in both zoomed insets and the host zone on pacific-adjusted, clipping paths to their frames', () => {
+    const demo = renderCompositionDemo(demoInput('pacific-adjusted'), [])
+    const frameOf = (code: string) => {
+      const frame = demo.frames.find(candidate => candidate.code === code)
+      if (!frame) {
+        throw new Error(`Missing frame ${code}`)
+      }
+      return frame
+    }
+
+    expect(demo.frameByContour.get('FR-PF')).toEqual(['ZZ-17', 'ZZ-1'])
+    expect(demo.frameByContour.get('TO')).toEqual(['ZZ-14', 'ZZ-1'])
+    expect(demo.antimeridianPath.length).toBeGreaterThan(0)
+
+    const shapes = demo.territoriesAt(1)
+    const frPfPath = shapes.find(({ code }) => code === 'FR-PF')?.path ?? ''
+    const coords = [...frPfPath.matchAll(/[ML]([\d.e-]+),([\d.e-]+)/g)].map(match => [Number(match[1]), Number(match[2])] as const)
+    const [[ix0, iy0], [ix1, iy1]] = frameOf('ZZ-17').extent
+    const [[oz0, oy0], [oz1, oy1]] = frameOf('ZZ-1').extent
+    const inInset = coords.some(([x, y]) => x >= ix0 && x <= ix1 && y >= iy0 && y <= iy1)
+    const inOcean = coords.some(([x, y]) => x >= oz0 && x <= oz1 && y >= oy0 && y <= oy1)
+    expect(inInset).toBe(true)
+    expect(inOcean).toBe(true)
+    expect(coords.every(([x, y]) => x >= -0.5 && y >= -0.5 && x <= demo.width + 0.5 && y <= demo.height + 0.5)).toBe(true)
+
+    const [x0, y0] = firstPoint(demo.territoriesAt(0).find(({ code }) => code === 'FR-PF')?.path ?? '')
+    const [xh, yh] = firstPoint(demo.territoriesAt(0.5).find(({ code }) => code === 'FR-PF')?.path ?? '')
+    const [x1, y1] = firstPoint(frPfPath)
+    expect(xh).toBeCloseTo((x0 + x1) / 2, 2)
+    expect(yh).toBeCloseTo((y0 + y1) / 2, 2)
+
+    const papeete = demo.marks.find(({ label }) => label === 'Papeete')
+    const neiafu = demo.marks.find(({ label }) => label === 'Neiafu')
+    const nukualofa = demo.marks.find(({ label }) => label === 'Nuku\'alofa')
+    expect(papeete?.territory).toBe('FR-PF')
+    expect(papeete?.composite).toEqual(frameOf('ZZ-17').projection([-149.567, -17.533]))
+    expect(nukualofa?.territory).toBe('TO')
+    expect(neiafu?.territory).toBe('TO')
+    expect(neiafu && neiafu.composite[0] >= oz0 && neiafu.composite[0] <= oz1 && neiafu.composite[1] >= oy0 && neiafu.composite[1] <= oy1).toBe(true)
+  })
+
+  it('keeps island inset cities visible above the continental zone on africa-adjusted and draws kiribati, equatorial guinea and japan-inhabited-equal', () => {
+    const africa = renderCompositionDemo(demoInput('africa-adjusted'), [])
+    const africaMark = (name: string) => africa.marks.find(({ label }) => label === name)
+    expect(africaMark('Praia')?.territory).toBe('CV')
+    expect(africaMark('São Tomé')?.territory).toBe('ST')
+    expect(africaMark('Victoria')?.territory).toBe('SC')
+    expect(africaMark('Moroni')?.territory).toBe('KM')
+    expect(africaMark('Port Louis')?.territory).toBe('MU')
+    expect(africaMark('Cairo')?.territory).toBe('EG')
+
+    const kiribati = renderCompositionDemo(demoInput('kiribati-adjusted'), [])
+    expect(kiribati.marks.find(({ label }) => label === 'Tarawa')?.territory).toBe('KI-G')
+
+    const gq = renderCompositionDemo(demoInput('equatorial-guinea-adjusted'), [])
+    expect(gq.marks.find(({ label }) => label === 'Bata')?.territory).toBe('GQ-MAIN')
+    expect(gq.marks.find(({ label }) => label === 'Malabo')?.territory).toBe('GQ-BI')
+
+    const japan = renderCompositionDemo(demoInput('japan-inhabited-equal'), [])
+    expect(japan.territoriesAt(1).map(({ code }) => code).sort()).toEqual(['JP-01', 'JP-MAIN', 'JP-OGA', 'JP-RYU'])
+    expect(japan.marks.find(({ label }) => label === 'Tokyo')?.territory).toBe('JP-MAIN')
+    expect(japan.marks.find(({ label }) => label === 'Sapporo')?.territory).toBe('JP-01')
+    expect(japan.marks.find(({ label }) => label === 'Naha')?.territory).toBe('JP-RYU')
   })
 })

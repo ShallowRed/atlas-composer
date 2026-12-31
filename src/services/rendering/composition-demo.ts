@@ -1,13 +1,15 @@
 import type { GeoBounds } from '@atlas-composer/specification'
 import type { GeoStream } from 'd3-geo'
 import type { CompositionDemoInput, CompositionMark, Earthquake, TerritoryContours } from '@/core/examples'
-import type { ProjectionFrame } from '@/core/frames'
+import type { Extent, ProjectionFrame } from '@/core/frames'
 import { inExtent } from '@atlas-composer/projection-core'
-import { geoBounds, geoEquirectangular, geoPath } from 'd3-geo'
+import { geoBounds, geoEquirectangular, geoPath, geoStream } from 'd3-geo'
 import { interpolate, territoryOf } from '@/core/examples'
-import { ANTIMERIDIAN_LINE, assignContoursToFrames, clampExtent, groupSharedFrames, hasNonEmptyExtent, longitudeSpan, visibleLabels } from '@/core/frames'
+import { ANTIMERIDIAN_LINE, clampExtent, contoursByFrame, groupSharedFrames, hasNonEmptyExtent, longitudeSpan, visibleLabels } from '@/core/frames'
 import { parentCountryId } from '@/core/geometry'
+import { drawingOrder } from '@/core/zones'
 import { presetFrames } from '@/services/rendering/preset-frames'
+import { createTerritoryCode } from '@/types/branded'
 
 type Point = [number, number]
 
@@ -23,6 +25,11 @@ interface TerritoryShape {
   path: string
 }
 
+interface InterpolatedRing {
+  points: Array<[Point, Point]>
+  closed: boolean
+}
+
 export interface CompositionDemo {
   width: number
   height: number
@@ -30,24 +37,53 @@ export interface CompositionDemo {
   framesPath: string
   antimeridianPath: string
   drawnContours: TerritoryContours['features']
-  frameByContour: ReadonlyMap<string, string>
+  frameByContour: ReadonlyMap<string, readonly string[]>
   marks: CompositionMark[]
   // The contours, each vertex between its raw position (0) and its place through the sub-projection of its territory (1)
   territoriesAt: (progress: number) => TerritoryShape[]
 }
 
+function frameArea([[x0, y0], [x1, y1]]: Extent): number {
+  return (x1 - x0) * (y1 - y0)
+}
+
 // The demo places the territories through the sub-projections of the published loader, as the composite of the preset draws them
 export function renderCompositionDemo({ config, territories, places }: CompositionDemoInput, earthquakes: Earthquake[]): CompositionDemo {
   const { width, height } = config.canvasDimensions
-  const frames = presetFrames(config)
-    .map(frame => ({ ...frame, extent: clampExtent(frame.extent, config.canvasDimensions) }))
+  const entryByCode = new Map(config.territories.map(territory => [territory.code, territory]))
+  const clampedFrames = presetFrames(config)
+    .map((frame) => {
+      const extent = clampExtent(frame.extent, config.canvasDimensions)
+      frame.projection.clipExtent?.(extent)
+      return { ...frame, extent }
+    })
     .filter(({ extent }) => hasNonEmptyExtent(extent))
+  const frames = drawingOrder(clampedFrames, ({ code }) => ({ code: createTerritoryCode(code), bounds: entryByCode.get(code)?.bounds }))
+    .sort((a, b) => frameArea(b.extent) - frameArea(a.extent))
   const frameIndex = new Map(frames.map(({ code }, index) => [code, index]))
 
-  const assigned = assignContoursToFrames(territories.features, config)
-    .filter(({ frameCode }) => frameIndex.has(frameCode))
-  const drawnContours = assigned.map(({ feature }) => feature)
-  const frameByContour = new Map(assigned.map(({ feature, frameCode }) => [feature.properties.code, frameCode]))
+  const framesPerContour = new Map<string, string[]>()
+  for (const [frameCode, features] of contoursByFrame(territories.features, config)) {
+    if (!frameIndex.has(frameCode)) {
+      continue
+    }
+    for (const { properties } of features) {
+      const existing = framesPerContour.get(properties.code)
+      if (existing) {
+        existing.push(frameCode)
+      }
+      else {
+        framesPerContour.set(properties.code, [frameCode])
+      }
+    }
+  }
+  const frameByContour = new Map<string, readonly string[]>(
+    [...framesPerContour].map(([code, frameCodes]) => [
+      code,
+      [...frameCodes].sort((a, b) => (frameIndex.get(b) ?? 0) - (frameIndex.get(a) ?? 0)),
+    ]),
+  )
+  const drawnContours = territories.features.filter(({ properties }) => frameByContour.has(properties.code))
 
   const boxes: GeoBounds[] = config.territories.flatMap(({ code, bounds }) => (frameIndex.has(code) && bounds ? [bounds] : []))
   const { center } = longitudeSpan(boxes.length > 0 ? boxes : drawnContours.map(feature => geoBounds(feature) as GeoBounds))
@@ -57,20 +93,28 @@ export function renderCompositionDemo({ config, territories, places }: Compositi
 
   function markAt(point: Point, iso?: string): Omit<CompositionMark, 'kind' | 'label' | 'radius' | 'value'> & { frame: number, x: number, y: number } | null {
     const located = territoryOf(config, drawnContours, point, frameByContour)
+    if (located === null) {
+      return null
+    }
     // A place in a zone but outside its contours, such as Nicosia in the buffer zone of the United Nations, takes the territory of its country
-    const territory = drawnContours.find(({ properties }) => properties.iso === iso && frameByContour.get(properties.code) === located)?.properties.code ?? located
-    const frameCode = territory === null ? undefined : (frameByContour.get(territory) ?? territory)
-    const index = frameCode === undefined ? undefined : frameIndex.get(frameCode)
-    if (territory === null || index === undefined) {
-      return null
-    }
-    const { projection, extent } = frames[index]!
-    const composite = projection(point)
+    const territory = drawnContours.find(({ properties }) => properties.iso === iso && (frameByContour.get(properties.code)?.includes(located) ?? false))?.properties.code ?? located
+    const candidateFrames = frameByContour.get(territory) ?? (frameIndex.has(territory) ? [territory] : [])
     const rawPosition = raw(point)
-    if (!composite || !rawPosition || !inExtent(extent, composite)) {
+    if (!rawPosition) {
       return null
     }
-    return { territory, raw: rawPosition, composite, frame: index, x: composite[0], y: composite[1] }
+    for (const frameCode of candidateFrames) {
+      const index = frameIndex.get(frameCode)
+      const frame = index === undefined ? undefined : frames[index]
+      if (index === undefined || !frame) {
+        continue
+      }
+      const composite = frame.projection(point)
+      if (composite && inExtent(frame.extent, composite)) {
+        return { territory, raw: rawPosition, composite, frame: index, x: composite[0], y: composite[1] }
+      }
+    }
+    return null
   }
 
   // The places of Réunion have the code of France: a place belongs to a drawn territory or to the country that contains it
@@ -101,25 +145,77 @@ export function renderCompositionDemo({ config, territories, places }: Compositi
     .filter(Boolean)
     .join('')
 
+  const pathByFrame = frames.map(({ projection }) => geoPath(projection))
+  let cachedRings: Array<{ code: string, rings: InterpolatedRing[] }> | null = null
+
+  function ringsForContours(): Array<{ code: string, rings: InterpolatedRing[] }> {
+    if (cachedRings) {
+      return cachedRings
+    }
+    cachedRings = drawnContours.map((feature) => {
+      const rings: InterpolatedRing[] = []
+      for (const frameCode of frameByContour.get(feature.properties.code) ?? []) {
+        const index = frameIndex.get(frameCode)
+        const frame = index === undefined ? undefined : frames[index]
+        if (!frame) {
+          continue
+        }
+        const sub = frame.projection
+        let current: Array<[Point, Point]> | null = null
+        let inPolygon = false
+        const sink: GeoStream = {
+          point(x, y) {
+            const geographic = sub.invert?.([x, y])
+            const from = geographic && Number.isFinite(geographic[0]) && Number.isFinite(geographic[1]) ? raw(geographic) : null
+            if (from && current) {
+              current.push([from, [x, y]])
+            }
+          },
+          lineStart() {
+            current = []
+          },
+          lineEnd() {
+            if (current && current.length > 0) {
+              rings.push({ points: current, closed: inPolygon })
+            }
+            current = null
+          },
+          polygonStart() {
+            inPolygon = true
+          },
+          polygonEnd() {
+            inPolygon = false
+          },
+        }
+        geoStream(feature, sub.stream(sink))
+      }
+      return { code: feature.properties.code, rings }
+    })
+    return cachedRings
+  }
+
   function territoriesAt(progress: number): TerritoryShape[] {
-    return drawnContours.map((feature) => {
-      const frameCode = frameByContour.get(feature.properties.code)!
-      const sub = frames[frameIndex.get(frameCode)!]!.projection
-      const stream = (output: GeoStream): GeoStream => ({
-        point(longitude, latitude) {
-          const from = raw([longitude, latitude])
-          const to = sub([longitude, latitude])
-          if (from && to) {
-            output.point(...interpolate(from, to, progress), 0)
-          }
-        },
-        lineStart: () => output.lineStart(),
-        lineEnd: () => output.lineEnd(),
-        polygonStart: () => output.polygonStart(),
-        polygonEnd: () => output.polygonEnd(),
-        sphere: () => output.sphere?.(),
+    if (progress === 1) {
+      return drawnContours.map((feature) => {
+        const path = (frameByContour.get(feature.properties.code) ?? [])
+          .map((frameCode) => {
+            const index = frameIndex.get(frameCode)
+            const pathGenerator = index === undefined ? undefined : pathByFrame[index]
+            return pathGenerator ? (pathGenerator(feature) ?? '') : ''
+          })
+          .join('')
+        return { code: feature.properties.code, path }
       })
-      return { code: feature.properties.code, path: geoPath({ stream })(feature) ?? '' }
+    }
+    return ringsForContours().map(({ code, rings }) => {
+      const path = rings.map(({ points, closed }) => {
+        const commands = points.map(([from, to], index) => {
+          const [x, y] = interpolate(from, to, progress)
+          return `${index === 0 ? 'M' : 'L'}${x},${y}`
+        })
+        return `${commands.join('')}${closed ? 'Z' : ''}`
+      }).join('')
+      return { code, path }
     })
   }
 

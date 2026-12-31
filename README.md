@@ -2,7 +2,7 @@
 
 A composite map shows territories far from each other together, each with its own projection, scale and position. Atlas Composer is an editor for these maps, with npm packages to draw them with your own data in D3, Observable Plot and GIS tools.
 
-[Open the editor](https://shallowred.github.io/atlas-composer/) · [Atlases](https://shallowred.github.io/atlas-composer/atlas) · [Examples](https://shallowred.github.io/atlas-composer/examples)
+[Open the editor](https://shallowred.github.io/atlas-composer/) · [Atlases](https://shallowred.github.io/atlas-composer/atlas) · [Examples](https://shallowred.github.io/atlas-composer/examples) · [Observable notebook](https://observablehq.com/@shallowred/atlas-composer)
 
 <p align="center">
   <img src="src/public/og-img.png" alt="Map of the Hexagon and Corsica, with Guadeloupe, Martinique, French Guiana, Mayotte and Réunion in frames" width="800" />
@@ -10,9 +10,10 @@ A composite map shows territories far from each other together, each with its ow
 
 ## Editor
 
-- Start from a built-in atlas (for example France, Japan or Africa) or trace your own zones on the world map.
-- Set the projection, scale and frame of each territory.
-- Save the composition as JSON for `@atlas-composer/projection-loader`, share it with a link, or download the outlines as GeoJSON and the map as SVG or PNG.
+- Start from a built-in atlas (for example France, Japan, Africa or Pacific Islands) or trace your own zones in the free world, with borders following de facto control or United Nations maps.
+- Add zoomed insets over a territory or a zone, and set the projection, scale and frame of each one.
+- Choose a basemap (relief, satellite imagery or street map) and display frame labels, borders, graticules and France department boundaries.
+- Save the composition as JSON for `@atlas-composer/projection-loader`, share the full composition with a link, or download the outlines as GeoJSON and the map as SVG or PNG.
 
 ## Local setup
 
