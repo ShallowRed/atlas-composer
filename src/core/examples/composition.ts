@@ -4,11 +4,12 @@ import type { ProjectionFrame } from '@/core/frames'
 import type { PresetId } from '@/types/branded'
 import { boundsFromArray, inExtent, isPointInBounds } from '@atlas-composer/projection-core'
 import { geoBounds, geoCentroid, geoContains, geoDistance } from 'd3-geo'
-import { assignContoursToFrames, extentKey, invertOnGlobe } from '@/core/frames'
+import { contoursByFrame, extentKey, invertOnGlobe } from '@/core/frames'
 import { isZoneCode } from '@/core/zones'
 import { createPresetId } from '@/types/branded'
 
 type Point = [number, number]
+type ContourFrames = ReadonlyMap<string, string | readonly string[]>
 
 // A place of examples/world-places.json: longitude, latitude, population, name, 1 for a capital, code of the country, as the iso of a territory
 export type Place = [number, number, number, string, number, string]
@@ -48,19 +49,23 @@ export interface PointerLocation {
   territory: string | null
 }
 
-// Presets of the demo: dispersed countries, regional composites, shared frames and antimeridian crossings
+// Presets of the demo: dispersed countries, regional composites, shared frames, zoomed insets and antimeridian crossings
 export const COMPOSITION_PRESETS: PresetId[] = [
-  createPresetId('japan-adjusted'),
+  createPresetId('japan-inhabited-equal'),
   createPresetId('france-departments-equal'),
   createPresetId('portugal-adjusted'),
   createPresetId('norway-equal'),
   createPresetId('chile-adjusted'),
   createPresetId('ecuador-equal'),
+  createPresetId('equatorial-guinea-adjusted'),
   createPresetId('fiji-adjusted'),
+  createPresetId('kiribati-adjusted'),
   createPresetId('new-zealand-adjusted'),
   createPresetId('macaronesia-adjusted'),
   createPresetId('south-west-indian-ocean-adjusted'),
   createPresetId('europe-adjusted-west'),
+  createPresetId('africa-adjusted'),
+  createPresetId('pacific-adjusted'),
 ]
 
 export const COMPOSITION_SOURCES: ExampleSource[] = [
@@ -83,22 +88,46 @@ function contourContains(contour: GeoJSON.Feature<GeoJSON.Geometry>, point: Poin
   return isPointInBounds(point[0], point[1], bounds) && geoContains(contour, point)
 }
 
+function framesOf(code: string, frameByContour: ContourFrames): readonly string[] {
+  const frames = frameByContour.get(code)
+  if (frames === undefined) {
+    return []
+  }
+  return typeof frames === 'string' ? [frames] : frames
+}
+
 // The territory of the preset whose contour contains the point (named insets before zone countries); else bounds fallback (named insets before zones)
 export function territoryOf(
   config: CompositeProjectionConfig,
   territories: TerritoryContour[],
   point: Point,
-  frameByContour?: ReadonlyMap<string, string>,
+  frameByContour?: ContourFrames,
 ): string | null {
-  const assigned = frameByContour
-    ? territories.flatMap((feature) => {
-        const frameCode = frameByContour.get(feature.properties.code)
-        return frameCode ? [{ feature, frameCode }] : []
-      })
-    : assignContoursToFrames(territories, config)
+  const framesFor = frameByContour
+    ? (code: string) => framesOf(code, frameByContour)
+    : (() => {
+        const byCode = new Map<string, string[]>()
+        for (const [frameCode, features] of contoursByFrame(territories, config)) {
+          for (const { properties } of features) {
+            const existing = byCode.get(properties.code)
+            if (existing) {
+              existing.push(frameCode)
+            }
+            else {
+              byCode.set(properties.code, [frameCode])
+            }
+          }
+        }
+        return (code: string) => byCode.get(code) ?? []
+      })()
 
-  const namedAssigned = assigned.filter(({ frameCode }) => !isZoneCode(frameCode))
-  const zoneAssigned = assigned.filter(({ frameCode }) => isZoneCode(frameCode))
+  const assigned = territories.flatMap((feature) => {
+    const frameCodes = framesFor(feature.properties.code)
+    return frameCodes.length > 0 ? [{ feature, frameCodes }] : []
+  })
+
+  const namedAssigned = assigned.filter(({ frameCodes }) => frameCodes.some(code => !isZoneCode(code)))
+  const zoneAssigned = assigned.filter(({ frameCodes }) => frameCodes.every(code => isZoneCode(code)))
 
   const namedHit = namedAssigned.find(({ feature }) => contourContains(feature, point))
   if (namedHit) {
@@ -132,7 +161,7 @@ export function locate(
   frames: ProjectionFrame[],
   territories: Array<GeoJSON.Feature<GeoJSON.Geometry, { code: string }>>,
   [x, y]: Point,
-  frameByContour?: ReadonlyMap<string, string>,
+  frameByContour?: ContourFrames,
 ): PointerLocation | null {
   const topFrame = [...frames].reverse().find(({ extent }) => inExtent(extent, [x, y]))
   const topPoint = topFrame && invertOnGlobe(topFrame.projection, [x, y])
@@ -149,7 +178,7 @@ export function locate(
       continue
     }
     const candidates = isZoneCode(frame.code)
-      ? (frameByContour ? territories.filter(({ properties }) => frameByContour.get(properties.code) === frame.code) : [])
+      ? (frameByContour ? territories.filter(({ properties }) => framesOf(properties.code, frameByContour).includes(frame.code)) : [])
       : territories.filter(({ properties }) => properties.code === frame.code)
     const hit = candidates.find(contour => contourContains(contour, point))
     if (hit) {
