@@ -1,5 +1,11 @@
 # @atlas-composer/preset-library
 
+## 4.6.2
+
+### Patch Changes
+
+- [#292](https://github.com/ShallowRed/atlas-composer/pull/292) [`cf83a41`](https://github.com/ShallowRed/atlas-composer/commit/cf83a41aee1d549d9ebdb835e6d3c8b641190c73) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Repair invalid 10m coast geometries in `coastlines.json` (`FJ-MAIN`, `FR-PF`, `FR-RE`, `FR-TF`, `FR-YT`, `KI-G`, `KI-P`, `MU`, `TO` and `US-PR`), removing duplicate lake and lagoon polygons, resolving inter-polygon crossings, untangling self-crossing Natural Earth fallback rings and aligning antimeridian cuts. Strip collapsed flat holes and zero-area 180° fold-backs in `buildTerritories`.
+
 ## 4.6.1
 
 ### Patch Changes

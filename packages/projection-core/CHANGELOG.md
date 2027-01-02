@@ -1,5 +1,11 @@
 # @atlas-composer/projection-core
 
+## 1.4.2
+
+### Patch Changes
+
+- [#293](https://github.com/ShallowRed/atlas-composer/pull/293) [`bd40142`](https://github.com/ShallowRed/atlas-composer/commit/bd40142e59a2ac956ff2a7fe6771f0feeb2960cd) Thanks [@ShallowRed](https://github.com/ShallowRed)! - `invertWithBoundsValidation` rejects non-finite coordinates, latitudes beyond 90 degrees and off-globe pixels whose forward projection diverges by more than 0.5 pixel (such as corners outside `orthographic`, `natural-earth`, `equal-earth`, `azimuthal-equal-area`, `conic-equal-area` or wrapped `mercator` copies).
+
 ## 1.4.1
 
 ### Patch Changes
