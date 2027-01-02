@@ -75,7 +75,7 @@
     {
       "name": "Main bundle (ESM)",
       "path": "dist/index.js",
-      "limit": "9 KB",
+      "limit": "10 KB",
       "gzip": true
     },
     {

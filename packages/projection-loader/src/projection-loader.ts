@@ -1,7 +1,8 @@
-import type { ProjectionLike as CoreProjectionLike, SubProjectionEntry } from '@atlas-composer/projection-core'
+import type { ProjectionLike as CoreProjectionLike, StreamLike, SubProjectionEntry } from '@atlas-composer/projection-core'
 import type {
   CanvasDimensions,
   CompositeProjectionConfig,
+  GeoBounds,
   TerritoryConfig,
   ValidationError,
 } from '@atlas-composer/specification'
@@ -10,10 +11,15 @@ import {
   applyRenderingParameters,
   boundsFromArray,
   buildCompositeProjection,
+  createPointCaptureStream,
+  invertWithBoundsValidation,
+  isPointInBounds,
   placeCylindrical,
 } from '@atlas-composer/projection-core'
 import {
   DEFAULT_SCALE_MULTIPLIER,
+  isInsetOf,
+  isZoneCode,
   resolveProjectionAlias,
   validateConfig,
 } from '@atlas-composer/specification'
@@ -23,6 +29,23 @@ export interface ProjectionLike extends CoreProjectionLike {
   fitSize?: (size: [number, number], object: any) => ProjectionLike
   fitWidth?: (width: number, object: any) => ProjectionLike
   fitHeight?: (height: number, object: any) => ProjectionLike
+}
+
+export interface CompositeFrame {
+  code: string
+  projection: ProjectionLike
+  extent: [[number, number], [number, number]]
+  bounds?: GeoBounds
+}
+
+export interface ProjectedPoint {
+  code: string
+  point: [number, number]
+}
+
+export interface LocatedPixel {
+  code: string
+  coordinates: [number, number]
 }
 
 export interface CompositeProjectionLike extends ProjectionLike {
@@ -37,13 +60,24 @@ export interface CompositeProjectionLike extends ProjectionLike {
   }
   fitSize: (size: [number, number], object: any) => CompositeProjectionLike
   fitExtent: (extent: [[number, number], [number, number]], object: any) => CompositeProjectionLike
+  getCompositionBorders: () => string
+  getFrames: () => CompositeFrame[]
+  projectAll: (coordinates: [number, number]) => ProjectedPoint[]
+  locatePixel: (point: [number, number]) => LocatedPixel | null
 }
+
+type PixelExtent = [[number, number], [number, number]]
 
 interface TerritoryLayout {
   territory: TerritoryConfig
   factory: ProjectionFactory
   translateCoefficient: [number, number]
   clipCoefficients: [number, number, number, number] | null
+}
+
+interface BuiltEntry {
+  entry: SubProjectionEntry
+  bounds?: GeoBounds
 }
 
 export type ProjectionFactory = () => ProjectionLike
@@ -70,11 +104,61 @@ function computeScaleFactor(
   targetWidth: number,
   targetHeight: number,
 ): number {
-  // Scale to fit: use the smaller ratio to ensure content fits within target
   const widthRatio = targetWidth / canvasDimensions.width
   const heightRatio = targetHeight / canvasDimensions.height
 
   return Math.min(widthRatio, heightRatio)
+}
+
+function scaledCanvasExtent(
+  canvasDimensions: CanvasDimensions,
+  referenceScale: number,
+  scale: number,
+  translate: [number, number],
+): PixelExtent {
+  const factor = scale / referenceScale
+  const halfWidth = (canvasDimensions.width / 2) * factor
+  const halfHeight = (canvasDimensions.height / 2) * factor
+  return [
+    [translate[0] - halfWidth, translate[1] - halfHeight],
+    [translate[0] + halfWidth, translate[1] + halfHeight],
+  ]
+}
+
+function clampExtent(extent: PixelExtent, canvas: PixelExtent): PixelExtent | null {
+  const x0 = Math.max(extent[0][0], canvas[0][0])
+  const y0 = Math.max(extent[0][1], canvas[0][1])
+  const x1 = Math.min(extent[1][0], canvas[1][0])
+  const y1 = Math.min(extent[1][1], canvas[1][1])
+  return x1 > x0 && y1 > y0 ? [[x0, y0], [x1, y1]] : null
+}
+
+function roundBorderCoordinate(value: number): number {
+  return Number(value.toFixed(3)) + 0
+}
+
+function coversWorld(bounds: GeoBounds | undefined): boolean {
+  return bounds !== undefined
+    && bounds[0][0] === -180
+    && bounds[0][1] === -90
+    && bounds[1][0] === 180
+    && bounds[1][1] === 90
+}
+
+function orderForDrawing<T extends { code: string, bounds?: GeoBounds }>(items: readonly T[]): T[] {
+  const zones = items.filter(item => isZoneCode(item.code))
+  if (zones.length === 0) {
+    return [...items]
+  }
+  const territories = items.filter(item => !zones.includes(item))
+  const worldZones = zones.filter(zone => coversWorld(zone.bounds))
+  const insets = zones.filter(zone => territories.some(territory => isInsetOf(zone, territory)))
+  return [
+    ...worldZones,
+    ...zones.filter(zone => !worldZones.includes(zone) && !insets.includes(zone)).reverse(),
+    ...territories,
+    ...insets.reverse(),
+  ]
 }
 
 function assertValidConfig(config: CompositeProjectionConfig): void {
@@ -132,7 +216,7 @@ export class ProjectionLoader {
     let currentScale = referenceScale * scaleFactor
     let currentTranslate: [number, number] = [width / 2, height / 2]
 
-    const rebuildEntries = (): SubProjectionEntry[] => {
+    const rebuildEntries = (): BuiltEntry[] => {
       return layouts.map((layout) => {
         const proj = this.createSubProjectionFromLayout(
           layout,
@@ -142,32 +226,70 @@ export class ProjectionLoader {
         )
         const { bounds } = layout.territory
         return {
-          id: layout.territory.code,
-          projection: proj,
-          ...(bounds && {
-            bounds: {
-              minLon: bounds[0][0],
-              minLat: bounds[0][1],
-              maxLon: bounds[1][0],
-              maxLat: bounds[1][1],
-            },
-          }),
+          entry: {
+            id: layout.territory.code,
+            projection: proj,
+            ...(bounds && { bounds: boundsFromArray(bounds) }),
+          },
+          ...(bounds && { bounds }),
         }
       })
     }
 
-    let entries = rebuildEntries()
+    let builtEntries = rebuildEntries()
+    let entries = builtEntries.map(({ entry }) => entry)
     let baseProjection = buildCompositeProjection({ entries, debug })
+    let captureState: {
+      getCapturedPoint: () => [number, number] | null
+      resetCapture: () => void
+      streams: Array<{ entry: SubProjectionEntry, stream: StreamLike }>
+    } | null = null
 
     const composite = ((coords: [number, number]) => baseProjection(coords)) as CompositeProjectionLike
 
     const rebuild = () => {
-      entries = rebuildEntries()
+      builtEntries = rebuildEntries()
+      entries = builtEntries.map(({ entry }) => entry)
+      captureState = null
       baseProjection = buildCompositeProjection({ entries, debug })
     }
 
+    const getFrames = (): CompositeFrame[] => {
+      const canvas = scaledCanvasExtent(canvasDimensions, referenceScale, currentScale, currentTranslate)
+      const frames: CompositeFrame[] = []
+      for (const { entry, bounds } of builtEntries) {
+        const rawExtent = entry.projection.clipExtent?.() ?? canvas
+        const extent = clampExtent(rawExtent, canvas)
+        if (!extent) {
+          continue
+        }
+        frames.push({
+          code: entry.id,
+          projection: entry.projection,
+          extent,
+          ...(bounds && { bounds }),
+        })
+      }
+      return orderForDrawing(frames)
+    }
+
+    const getCaptureState = () => {
+      if (!captureState) {
+        const { pointStream, getCapturedPoint, resetCapture } = createPointCaptureStream()
+        captureState = {
+          getCapturedPoint,
+          resetCapture,
+          streams: entries.map(entry => ({
+            entry,
+            stream: entry.projection.stream(pointStream),
+          })),
+        }
+      }
+      return captureState
+    }
+
     composite.stream = stream => baseProjection.stream(stream)
-    composite.invert = coords => baseProjection.invert?.(coords) ?? null
+    composite.invert = coords => invertWithBoundsValidation(coords, entries, { debug })?.coordinates ?? null
 
     composite.scale = function (s?: number): any {
       if (arguments.length === 0)
@@ -206,6 +328,55 @@ export class ProjectionLoader {
         .translate([(x0 + x1) / 2, (y0 + y1) / 2])
     }
 
+    composite.getFrames = getFrames
+
+    composite.getCompositionBorders = (): string => {
+      const seen = new Set<string>()
+      let path = ''
+      for (const { extent: [[rawX0, rawY0], [rawX1, rawY1]] } of getFrames()) {
+        const x0 = roundBorderCoordinate(rawX0)
+        const y0 = roundBorderCoordinate(rawY0)
+        const x1 = roundBorderCoordinate(rawX1)
+        const y1 = roundBorderCoordinate(rawY1)
+        if (x1 <= x0 || y1 <= y0) {
+          continue
+        }
+        const key = `${x0},${y0},${x1},${y1}`
+        if (seen.has(key)) {
+          continue
+        }
+        seen.add(key)
+        path += `M${x0},${y0}H${x1}V${y1}H${x0}Z`
+      }
+      return path
+    }
+
+    composite.projectAll = (coordinates: [number, number]): ProjectedPoint[] => {
+      const [lon, lat] = coordinates
+      const { getCapturedPoint, resetCapture, streams } = getCaptureState()
+      const matches: ProjectedPoint[] = []
+
+      for (const { entry, stream } of streams) {
+        if (entry.bounds && isPointInBounds(lon, lat, entry.bounds)) {
+          resetCapture()
+          stream.point(lon, lat)
+          const point = getCapturedPoint()
+          if (point) {
+            matches.push({ code: entry.id, point })
+          }
+        }
+      }
+
+      return matches
+    }
+
+    composite.locatePixel = (point: [number, number]): LocatedPixel | null => {
+      const result = invertWithBoundsValidation(point, entries, { debug })
+      return result && result.territoryId !== undefined
+        ? { code: result.territoryId, coordinates: result.coordinates }
+        : null
+    }
+
     if (debug) {
       console.log('[CompositeProjection] Created with relative scaling:', {
         territories: config.territories.map(t => t.code),
@@ -220,14 +391,20 @@ export class ProjectionLoader {
 
   /**
    * Builds the sub-projection of each territory of a composite, with its clipping,
-   * at the given scale and translation.
+   * at the given scale and translation, defaulting to the configuration's canvas layout.
    */
-  createSubProjections(config: CompositeProjectionConfig, options: SubProjectionOptions): Map<string, ProjectionLike> {
+  createSubProjections(config: CompositeProjectionConfig, options?: SubProjectionOptions): Map<string, ProjectionLike> {
     assertValidConfig(config)
+
+    const scale = options?.scale ?? config.referenceScale
+    const translate: [number, number] = options?.translate ?? [
+      config.canvasDimensions.width / 2,
+      config.canvasDimensions.height / 2,
+    ]
 
     return new Map(this.createLayouts(config).map(layout => [
       layout.territory.code,
-      this.createSubProjectionFromLayout(layout, options.scale, options.translate),
+      this.createSubProjectionFromLayout(layout, scale, translate),
     ]))
   }
 

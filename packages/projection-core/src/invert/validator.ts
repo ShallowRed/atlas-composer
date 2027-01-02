@@ -12,6 +12,8 @@ function normalizeBounds(bounds: GeoBounds | GeoBoundsArray): GeoBounds {
 
 type ClipExtent = [[number, number], [number, number]]
 
+const ROUND_TRIP_TOLERANCE = 0.5
+
 function clipExtentOf({ projection }: SubProjectionEntry): ClipExtent | undefined {
   return projection.clipExtent?.() ?? undefined
 }
@@ -50,9 +52,25 @@ function invertInEntry(
   }
 
   const [lon, lat] = result
+  if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90) {
+    return null
+  }
+
   if (bounds && !isPointInBounds(lon, lat, normalizeBounds(bounds), tolerance)) {
     if (debug) {
       console.log(`[Invert] Rejected ${id}: [${lon}, ${lat}] outside bounds`)
+    }
+    return null
+  }
+
+  const projected = projection(result)
+  if (
+    !projected
+    || !(Math.abs(projected[0] - screenCoords[0]) <= ROUND_TRIP_TOLERANCE)
+    || !(Math.abs(projected[1] - screenCoords[1]) <= ROUND_TRIP_TOLERANCE)
+  ) {
+    if (debug) {
+      console.log(`[Invert] Rejected ${id}: [${screenCoords[0]}, ${screenCoords[1]}] outside globe`)
     }
     return null
   }

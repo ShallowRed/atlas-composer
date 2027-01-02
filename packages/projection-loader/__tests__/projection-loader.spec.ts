@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { applyRenderingParameters, boundsToArray, buildCompositeProjection, calculateClipExtentFromBounds, CENTER_PLACED_CYLINDRICAL_IDS, invertWithBoundsValidation } from '@atlas-composer/projection-core'
 import { DEFAULT_SCALE_MULTIPLIER, PROJECTION_CATALOG } from '@atlas-composer/specification'
-import { geoConicConformal, geoConicEqualArea, geoEquirectangular, geoMercator } from 'd3-geo'
+import { geoConicConformal, geoConicEqualArea, geoEquirectangular, geoMercator, geoPath } from 'd3-geo'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { ConfigValidationError, ProjectionLoader, validateConfig } from '../src'
 import { d3ProjectionFactories } from '../src/d3-projection-helpers'
@@ -753,6 +753,385 @@ describe('projection-loader', () => {
       expect(x).toBeLessThan(x1)
       expect(y0).toBeLessThan(y)
       expect(y).toBeLessThan(y1)
+    })
+  })
+
+  describe('createSubProjections default options', () => {
+    it('defaults to referenceScale and the center of canvasDimensions when options are omitted', () => {
+      const config = presetOf('france-departments-equal')
+      const { width, height } = config.canvasDimensions
+      const implicit = loader.createSubProjections(config)
+      const explicit = loader.createSubProjections(config, { scale: config.referenceScale, translate: [width / 2, height / 2] })
+      const paris: [number, number] = [2.35, 48.86]
+
+      expect([...implicit.keys()]).toEqual([...explicit.keys()])
+      const implicitMet = implicit.get('FR-MET')
+      const explicitMet = explicit.get('FR-MET')
+      expect(implicitMet).toBeDefined()
+      expect(explicitMet).toBeDefined()
+      if (implicitMet && explicitMet) {
+        const a = implicitMet(paris)
+        const b = explicitMet(paris)
+        expect(a).not.toBeNull()
+        expect(b).not.toBeNull()
+        if (a && b) {
+          expect(Math.abs(a[0] - b[0])).toBeLessThan(1e-6)
+          expect(Math.abs(a[1] - b[1])).toBeLessThan(1e-6)
+        }
+        expect(implicitMet.clipExtent?.()).toEqual(explicitMet.clipExtent?.())
+      }
+    })
+  })
+
+  describe('getFrames and getCompositionBorders', () => {
+    const franceWithInset: CompositeProjectionConfig = {
+      ...presetOf('france-departments-equal'),
+      version: '1.3',
+      canvasDimensions: { width: 1060, height: 500 },
+      territories: [
+        {
+          code: 'ZZ-1',
+          name: 'Île-de-France',
+          projection: {
+            id: 'conic-conformal',
+            family: 'CONIC',
+            parameters: { rotate: [-2.5, 0, 0], center: [0, 48.7], parallels: [48.2, 49.2], scaleMultiplier: 3.5 },
+          },
+          layout: {
+            translateOffset: [455, -140],
+            pixelClipExtent: [-70, -70, 70, 70],
+          },
+          bounds: [[1.45, 48.12], [3.56, 49.24]],
+        },
+        ...presetOf('france-departments-equal').territories,
+      ],
+    }
+
+    const freeWorldWithNestedInsets: CompositeProjectionConfig = {
+      version: '1.3',
+      metadata: { atlasId: 'world', atlasName: 'World' },
+      referenceScale: 150,
+      canvasDimensions: { width: 960, height: 500 },
+      territories: [
+        {
+          code: 'ZZ-3',
+          name: 'Guadeloupe',
+          projection: { id: 'mercator', family: 'CYLINDRICAL', parameters: { center: [-61.46, 16.14], scaleMultiplier: 20 } },
+          layout: { translateOffset: [-340, 150], pixelClipExtent: [-60, -60, 60, 60] },
+          bounds: [[-62, 15.8], [-60.8, 16.6]],
+        },
+        {
+          code: 'ZZ-2',
+          name: 'Caribbean',
+          projection: { id: 'mercator', family: 'CYLINDRICAL', parameters: { center: [-74, 18], scaleMultiplier: 4 } },
+          layout: { translateOffset: [-200, 150], pixelClipExtent: [-80, -60, 80, 60] },
+          bounds: [[-90, 7], [-58, 28]],
+        },
+        {
+          code: 'ZZ-1',
+          name: 'World',
+          projection: { id: 'equal-earth', family: 'PSEUDOCYLINDRICAL', parameters: { scaleMultiplier: 1 } },
+          layout: { translateOffset: [0, -30], pixelClipExtent: [-460, -200, 460, 200] },
+          bounds: [[-180, -90], [180, 90]],
+        },
+      ],
+    }
+
+    function parseBorderRects(path: string): Array<[number, number, number, number]> {
+      return [...path.matchAll(/M(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)H(-?\d+(?:\.\d+)?)V(-?\d+(?:\.\d+)?)H\1Z/g)]
+        .map(match => [Number(match[1]), Number(match[2]), Number(match[3]), Number(match[4])])
+    }
+
+    it('returns clamped non-empty frames with bounds and sub-projections', () => {
+      const config = presetOf('portugal-adjusted')
+      const { width, height } = config.canvasDimensions
+      const projection = loader.load(config, { width, height })
+      const frames = projection.getFrames()
+
+      expect(frames.map(({ code }) => code)).toEqual(['PT-CONT', 'PT-30', 'PT-20'])
+      const mainland = frames[0]
+      expect(mainland).toBeDefined()
+      if (mainland) {
+        expect(mainland.extent[0][0]).toBeCloseTo(431.7, 3)
+        expect(mainland.extent[0][1]).toBe(0)
+        expect(mainland.extent[1][0]).toBe(width)
+        expect(mainland.extent[1][1]).toBe(height)
+        expect(mainland.bounds).toEqual(config.territories[0]?.bounds)
+      }
+    })
+
+    it('drops zero-area and off-canvas frames from getFrames and getCompositionBorders', () => {
+      const base = presetOf('france-departments-equal')
+      const withEmpty: CompositeProjectionConfig = {
+        ...base,
+        territories: [
+          ...base.territories,
+          {
+            ...base.territories[1],
+            code: 'FR-TF',
+            name: 'TAAF',
+            layout: { translateOffset: [0, 0], pixelClipExtent: [0, -250, 0, -250] },
+          },
+          {
+            ...base.territories[1],
+            code: 'FR-OFF',
+            name: 'Off canvas',
+            layout: { translateOffset: [2000, 0], pixelClipExtent: [-40, -40, 40, 40] },
+          },
+        ],
+      }
+
+      const projection = loader.load(withEmpty, base.canvasDimensions)
+      const codes = projection.getFrames().map(({ code }) => code)
+
+      expect(codes).not.toContain('FR-TF')
+      expect(codes).not.toContain('FR-OFF')
+      expect(parseBorderRects(projection.getCompositionBorders())).toHaveLength(6)
+    })
+
+    it('returns the full canvas extent for an unframed territory', () => {
+      const base = mockConfig.territories[0]
+      const unframed: CompositeProjectionConfig = {
+        ...mockConfig,
+        territories: [{ ...base, layout: { translateOffset: [0, 0] }, bounds: undefined }],
+      }
+      const projection = loader.load(unframed, { width: 960, height: 500 })
+
+      expect(projection.getFrames()).toHaveLength(1)
+      expect(projection.getFrames()[0]?.extent).toEqual([[0, 0], [960, 500]])
+      expect(projection.getCompositionBorders()).toBe('M0,0H960V500H0Z')
+    })
+
+    it('orders frames back-to-front for presets, zoomed insets and free-world nested zones', () => {
+      const japan = loader.load(presetOf('japan-adjusted'), { width: 960, height: 500 })
+      expect(japan.getFrames().map(({ code }) => code)).toEqual(['JP-MAIN', 'JP-01', 'JP-RYU'])
+
+      const france = loader.load(franceWithInset, franceWithInset.canvasDimensions)
+      const franceCodes = france.getFrames().map(({ code }) => code)
+      expect(franceCodes.at(-1)).toBe('ZZ-1')
+      expect(franceCodes.indexOf('FR-MET')).toBeLessThan(franceCodes.indexOf('ZZ-1'))
+
+      const world = loader.load(freeWorldWithNestedInsets, freeWorldWithNestedInsets.canvasDimensions)
+      expect(world.getFrames().map(({ code }) => code)).toEqual(['ZZ-1', 'ZZ-2', 'ZZ-3'])
+    })
+
+    it('deduplicates shared frames in getCompositionBorders while keeping every territory in getFrames', () => {
+      const franceInhabited = presetOf('france-inhabited-equal')
+      const franceProj = loader.load(franceInhabited, franceInhabited.canvasDimensions)
+      expect(franceProj.getFrames()).toHaveLength(13)
+      expect(parseBorderRects(franceProj.getCompositionBorders())).toHaveLength(12)
+
+      const swio = presetOf('south-west-indian-ocean-adjusted')
+      const swioProj = loader.load(swio, swio.canvasDimensions)
+      expect(swioProj.getFrames()).toHaveLength(6)
+      expect(parseBorderRects(swioProj.getCompositionBorders())).toHaveLength(4)
+    })
+
+    it('clamps out-of-canvas frames in getCompositionBorders while Sphere traces raw clip extents', () => {
+      const config = presetOf('portugal-adjusted')
+      const { width, height } = config.canvasDimensions
+      const projection = loader.load(config, { width, height })
+      const borderRects = parseBorderRects(projection.getCompositionBorders())
+
+      expect(borderRects).toHaveLength(3)
+      for (const [x0, y0, x1, y1] of borderRects) {
+        expect(x0).toBeGreaterThanOrEqual(0)
+        expect(y0).toBeGreaterThanOrEqual(0)
+        expect(x1).toBeLessThanOrEqual(width)
+        expect(y1).toBeLessThanOrEqual(height)
+      }
+
+      const spherePath = geoPath(projection)({ type: 'Sphere' })
+      expect(spherePath).toBeTruthy()
+      expect(spherePath).toContain('-228')
+    })
+
+    it('updates getFrames and getCompositionBorders after scale, translate, fitSize and fitExtent', () => {
+      const config = presetOf('france-departments-equal')
+      const projection = loader.load(config, { width: 760, height: 500 })
+
+      projection.fitSize([380, 250], {})
+      const fittedDirect = loader.load(config, { width: 380, height: 250 })
+      expect(projection.getCompositionBorders()).toBe(fittedDirect.getCompositionBorders())
+      for (const [index, frame] of projection.getFrames().entries()) {
+        const ref = fittedDirect.getFrames()[index]
+        expect(ref).toBeDefined()
+        if (ref) {
+          expect(Math.abs(frame.extent[0][0] - ref.extent[0][0])).toBeLessThan(1e-6)
+          expect(Math.abs(frame.extent[0][1] - ref.extent[0][1])).toBeLessThan(1e-6)
+          expect(Math.abs(frame.extent[1][0] - ref.extent[1][0])).toBeLessThan(1e-6)
+          expect(Math.abs(frame.extent[1][1] - ref.extent[1][1])).toBeLessThan(1e-6)
+        }
+      }
+
+      projection.fitExtent([[20, 10], [400, 260]], {})
+      const rects = parseBorderRects(projection.getCompositionBorders())
+      for (const [x0, y0, x1, y1] of rects) {
+        expect(x0).toBeGreaterThanOrEqual(20)
+        expect(y0).toBeGreaterThanOrEqual(10)
+        expect(x1).toBeLessThanOrEqual(400)
+        expect(y1).toBeLessThanOrEqual(260)
+      }
+
+      const beforeTranslate = projection.getFrames()[0]?.extent
+      projection.translate([projection.translate()[0] + 30, projection.translate()[1] - 15])
+      const afterTranslate = projection.getFrames()[0]?.extent
+      expect(beforeTranslate).toBeDefined()
+      expect(afterTranslate).toBeDefined()
+      if (beforeTranslate && afterTranslate) {
+        expect(afterTranslate[0][0] - beforeTranslate[0][0]).toBeCloseTo(30, 6)
+        expect(afterTranslate[0][1] - beforeTranslate[0][1]).toBeCloseTo(-15, 6)
+      }
+    })
+  })
+
+  describe('projectAll and locatePixel', () => {
+    const paris: [number, number] = [2.35, 48.86]
+    const marseille: [number, number] = [5.37, 43.3]
+
+    const franceWithInset: CompositeProjectionConfig = {
+      ...presetOf('france-departments-equal'),
+      version: '1.3',
+      canvasDimensions: { width: 1060, height: 500 },
+      territories: [
+        {
+          code: 'ZZ-1',
+          name: 'Île-de-France',
+          projection: {
+            id: 'conic-conformal',
+            family: 'CONIC',
+            parameters: { rotate: [-2.5, 0, 0], center: [0, 48.7], parallels: [48.2, 49.2], scaleMultiplier: 3.5 },
+          },
+          layout: {
+            translateOffset: [455, -140],
+            pixelClipExtent: [-70, -70, 70, 70],
+          },
+          bounds: [[1.45, 48.12], [3.56, 49.24]],
+        },
+        ...presetOf('france-departments-equal').territories,
+      ],
+    }
+
+    it('projects a zoomed-inset point into both the inset and the host territory in routing order', () => {
+      const projection = loader.load(franceWithInset, franceWithInset.canvasDimensions)
+      const subs = loader.createSubProjections(franceWithInset)
+      const parisHits = projection.projectAll(paris)
+      const primaryParis = projection(paris)
+
+      expect(parisHits.map(({ code }) => code)).toEqual(['ZZ-1', 'FR-MET'])
+      expect(primaryParis).not.toBeNull()
+      if (primaryParis) {
+        expect(Math.abs(parisHits[0].point[0] - primaryParis[0])).toBeLessThan(1e-6)
+        expect(Math.abs(parisHits[0].point[1] - primaryParis[1])).toBeLessThan(1e-6)
+      }
+      const mainParis = subs.get('FR-MET')?.(paris)
+      expect(mainParis).not.toBeNull()
+      if (mainParis) {
+        expect(Math.abs(parisHits[1].point[0] - mainParis[0])).toBeLessThan(1e-6)
+        expect(Math.abs(parisHits[1].point[1] - mainParis[1])).toBeLessThan(1e-6)
+      }
+
+      const marseilleHits = projection.projectAll(marseille)
+      expect(marseilleHits.map(({ code }) => code)).toEqual(['FR-MET'])
+      expect(projection.projectAll([0, 0])).toEqual([])
+    })
+
+    it('does not leak a captured point when a later entry matches bounds but clips the point out', () => {
+      const config: CompositeProjectionConfig = {
+        ...mockConfig,
+        territories: [
+          mockConfig.territories[0],
+          {
+            ...mockConfig.territories[0],
+            code: 'FR-CLIPPED',
+            layout: { translateOffset: [0, 0], pixelClipExtent: [-10, -10, 10, 10] },
+          },
+        ],
+      }
+      const projection = loader.load(config, config.canvasDimensions)
+      const lille: [number, number] = [3.06, 50.63]
+
+      const hits = projection.projectAll(lille)
+      expect(hits.map(({ code }) => code)).toEqual(['FR-MET'])
+    })
+
+    it('handles antimeridian presets in projectAll and locatePixel within 1e-6', () => {
+      const fiji = presetOf('fiji-adjusted')
+      const projection = loader.load(fiji, fiji.canvasDimensions)
+
+      for (const point of [[179.9, -16.5], [-179.9, -16.5]] as [number, number][]) {
+        const hits = projection.projectAll(point)
+        expect(hits).toHaveLength(1)
+        expect(hits[0]?.code).toBe('FJ-MAIN')
+        const located = projection.locatePixel(hits[0].point)
+        expect(located?.code).toBe('FJ-MAIN')
+        expect(Math.abs((located?.coordinates[0] ?? 0) - point[0])).toBeLessThan(1e-6)
+        expect(Math.abs((located?.coordinates[1] ?? 0) - point[1])).toBeLessThan(1e-6)
+      }
+    })
+
+    it('locates pixels consistently with invert across overlapping and shared frames', () => {
+      const japan = loader.load(presetOf('japan-adjusted'), { width: 960, height: 500 })
+      const naha: [number, number] = [127.68, 26.21]
+      const nahaPixel = japan(naha)
+      expect(nahaPixel).not.toBeNull()
+      if (nahaPixel) {
+        const located = japan.locatePixel(nahaPixel)
+        expect(located?.code).toBe('JP-RYU')
+        expect(located?.coordinates).toEqual(japan.invert(nahaPixel))
+        expect(Math.abs((located?.coordinates[0] ?? 0) - naha[0])).toBeLessThan(1e-6)
+        expect(Math.abs((located?.coordinates[1] ?? 0) - naha[1])).toBeLessThan(1e-6)
+      }
+      expect(japan.locatePixel([385, 50])).toBeNull()
+
+      const franceInhabited = loader.load(presetOf('france-inhabited-equal'), { width: 960, height: 500 })
+      for (const [code, coords] of [['FR-MF', [-63.09, 18.07]], ['FR-BL', [-62.85, 17.9]]] as const) {
+        const px = franceInhabited([...coords])
+        expect(px).not.toBeNull()
+        if (px) {
+          const located = franceInhabited.locatePixel(px)
+          expect(located?.code).toBe(code)
+          expect(located?.coordinates).toEqual(franceInhabited.invert(px))
+        }
+      }
+    })
+
+    it('returns null from locatePixel and invert on off-globe corners of orthographic and natural-earth frames', () => {
+      const worldConfig = (projectionId: string): CompositeProjectionConfig => ({
+        ...mockConfig,
+        referenceScale: 150,
+        territories: [{
+          code: 'ZZ-1',
+          name: 'World',
+          projection: { id: projectionId, family: 'AZIMUTHAL', parameters: { scaleMultiplier: 1 } },
+          layout: { translateOffset: [0, 0], pixelClipExtent: [-480, -250, 480, 250] },
+          bounds: [[-180, -90], [180, 90]],
+        }],
+      })
+
+      for (const id of ['orthographic', 'natural-earth', 'equal-earth']) {
+        const projection = loader.load(worldConfig(id), { width: 960, height: 500 })
+        expect(projection.locatePixel([10, 10])).toBeNull()
+        expect(projection.invert([10, 10])).toBeNull()
+        const center = projection.locatePixel([480, 250])
+        expect(center?.code).toBe('ZZ-1')
+        expect(center?.coordinates[0]).toBeCloseTo(0, 6)
+        expect(center?.coordinates[1]).toBeCloseTo(0, 6)
+      }
+    })
+
+    it('updates projectAll and locatePixel after dynamic scale and translate', () => {
+      const projection = loader.load(franceWithInset, franceWithInset.canvasDimensions)
+      projection.fitSize([530, 250], {})
+
+      const hits = projection.projectAll(paris)
+      expect(hits.map(({ code }) => code)).toEqual(['ZZ-1', 'FR-MET'])
+      for (const hit of hits) {
+        const located = projection.locatePixel(hit.point)
+        expect(located?.code).toBe(hit.code)
+        expect(Math.abs((located?.coordinates[0] ?? 0) - paris[0])).toBeLessThan(1e-6)
+        expect(Math.abs((located?.coordinates[1] ?? 0) - paris[1])).toBeLessThan(1e-6)
+      }
     })
   })
 })
