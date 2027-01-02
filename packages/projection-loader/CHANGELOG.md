@@ -1,5 +1,15 @@
 # @atlas-composer/projection-loader
 
+## 4.2.0
+
+### Minor Changes
+
+- [#293](https://github.com/ShallowRed/atlas-composer/pull/293) [`bd40142`](https://github.com/ShallowRed/atlas-composer/commit/bd40142e59a2ac956ff2a7fe6771f0feeb2960cd) Thanks [@ShallowRed](https://github.com/ShallowRed)! - Add `getCompositionBorders()`, `getFrames()`, `projectAll(coordinates)` and `locatePixel(point)` to `CompositeProjectionLike`, make `options` optional in `ProjectionLoader.createSubProjections` (defaulting to `referenceScale` and the center of `canvasDimensions`), and export `CompositeFrame`, `ProjectedPoint`, `LocatedPixel` and `GeoBounds`. The size limit of the main bundle goes from 9 KB to 10 KB, because the new methods and drawing-order helpers add 0.86 KB gzipped (9.76 KB in all).
+
+### Patch Changes
+
+- [#293](https://github.com/ShallowRed/atlas-composer/pull/293) [`bd40142`](https://github.com/ShallowRed/atlas-composer/commit/bd40142e59a2ac956ff2a7fe6771f0feeb2960cd) Thanks [@ShallowRed](https://github.com/ShallowRed)! - `invertWithBoundsValidation` rejects non-finite coordinates, latitudes beyond 90 degrees and off-globe pixels whose forward projection diverges by more than 0.5 pixel (such as corners outside `orthographic`, `natural-earth`, `equal-earth`, `azimuthal-equal-area`, `conic-equal-area` or wrapped `mercator` copies).
+
 ## 4.1.1
 
 ### Patch Changes
