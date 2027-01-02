@@ -63,7 +63,7 @@
     "@atlas-composer/specification": "workspace:*",
     "@fontsource-variable/figtree": "^5.3.1",
     "@mapbox/vector-tile": "^3.0.0",
-    "@sentry/browser": "10.76.2",
+    "@sentry/browser": "11.28.0",
     "@vueuse/core": "^15.1.0",
     "d3": "^7.9.2",
     "d3-geo": "^3.1.2",
