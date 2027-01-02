@@ -5,8 +5,16 @@ import { geoContains } from 'd3-geo'
 import { feature } from 'topojson-client'
 import { describe, expect, it } from 'vitest'
 import { buildTerritories, createNaturalEarthSource } from '../src'
+import {
+  alignAntimeridianHalves,
+  duplicatesHoleOf,
+  listCoastGeometryErrors,
+  ringCrossingOf,
+  tidyAntimeridianRing,
+  trimOverlappingPolygon,
+  untangleRing,
+} from '../src/geometry-validity'
 import { hasArea, rewindToD3 } from '../src/rewind'
-import { crossingOf } from './rings'
 
 interface Coast extends FeatureInput {
   properties: { code: string, sources: string[] }
@@ -96,10 +104,7 @@ describe('configs/coastlines.json', () => {
   // Each case builds its atlas twice at 10m, which takes 2.5 s in the CI for the United States
   }, 20_000)
 
-  // Natural Earth draws the atoll of Vanavana and a side of that of Nikumaroro as slivers, which the grid of its topology crosses
-  const crossedRings: Record<string, number> = { 'FR-PF': 1, 'KI-P': 1 }
-
-  it.each(coasts.map(coast => [coast.properties.code, coast.geometry] as const))('draws %s with closed rings that have an area, turn as d3-geo reads them and do not cross themselves', (code, geometry) => {
+  it.each(coasts.map(coast => [coast.properties.code, coast.geometry] as const))('draws %s with valid, closed, non-overlapping rings oriented for d3-geo', (code, geometry) => {
     expect(rewindToD3(geometry)).toEqual(geometry)
     for (const polygon of geometry.coordinates) {
       expect(hasArea(polygon)).toBe(true)
@@ -107,7 +112,8 @@ describe('configs/coastlines.json', () => {
         expect(ring.at(-1)).toEqual(ring[0])
       }
     }
-    expect(geometry.coordinates.flat().filter(crossingOf)).toHaveLength(crossedRings[code] ?? 0)
+    expect(geometry.coordinates.flat().filter(ringCrossingOf)).toEqual([])
+    expect(listCoastGeometryErrors(code, geometry)).toEqual([])
   })
 
   it.each<[string, string, [number, number]]>([
@@ -123,5 +129,60 @@ describe('configs/coastlines.json', () => {
     ['Kuria', 'KI-G', [173.43, 0.22]],
   ])('holds %s', (_place, code, point) => {
     expect(geoContains(coasts.find(({ properties }) => properties.code === code)!.geometry, point)).toBe(true)
+  })
+})
+
+describe('coast geometry validation and repair', () => {
+  const cwSquare = (x: number, y: number, size: number): Ring =>
+    [[x, y], [x, y + size], [x + size, y + size], [x + size, y], [x, y]]
+  const ccwSquare = (x: number, y: number, size: number): Ring => [...cwSquare(x, y, size)].reverse()
+
+  it('flags self-intersections, duplicate hole-polygons, inter-polygon crossings, flat holes and ±180° fold-backs', () => {
+    const bowtie: Ring = [[0, 0], [2, 2], [2, 0], [0, 2], [0, 0]]
+    expect(listCoastGeometryErrors('BOW', { type: 'MultiPolygon', coordinates: [[bowtie]] }))
+      .toContain('BOW polygon 0 exterior self-intersects')
+
+    const hostWithHole = [cwSquare(0, 0, 10), ccwSquare(2, 2, 4)]
+    const dupHolePoly = [cwSquare(2, 2, 4)]
+    expect(listCoastGeometryErrors('LAKE', { type: 'MultiPolygon', coordinates: [hostWithHole, dupHolePoly] }))
+      .toContain('LAKE polygon 0 and polygon 1: duplicates a hole of another polygon')
+    expect(duplicatesHoleOf(dupHolePoly, hostWithHole)).toBe(true)
+
+    const crossingPair: MultiPolygonGeometry = { type: 'MultiPolygon', coordinates: [[cwSquare(0, 0, 2)], [cwSquare(1, 1, 2)]] }
+    expect(listCoastGeometryErrors('CROSS', crossingPair))
+      .toContain('CROSS polygon 0 and polygon 1: crosses or shares an edge with another polygon')
+
+    const flatHole: Ring = [[2, 2], [2, 2], [3, 2], [2, 2]]
+    expect(listCoastGeometryErrors('FLAT', { type: 'MultiPolygon', coordinates: [[cwSquare(0, 0, 10), flatHole]] }))
+      .toContain('FLAT polygon 0 hole 1 has no area (flat ring)')
+
+    const antiFoldBack: Ring = [[180, -16.54], [179.99, -16.54], [179.99, -16.50], [180, -16.492], [180, -16.490], [180, -16.54]]
+    const antiErrors = listCoastGeometryErrors('ANTI', { type: 'MultiPolygon', coordinates: [[antiFoldBack]] })
+    expect(antiErrors).toContain('ANTI polygon 0 exterior has 3+ consecutive vertices along ±180°')
+    expect(antiErrors).toContain('ANTI polygon 0 exterior has a 180° fold-back or spike')
+  })
+
+  it('tidies ±180° runs, untangles self-crossing slivers, trims overlapping polygons and aligns antimeridian halves', () => {
+    const antiFoldBack: Ring = [[180, -16.54], [179.99, -16.54], [179.99, -16.50], [180, -16.492], [180, -16.490], [180, -16.54]]
+    const tidied = tidyAntimeridianRing(antiFoldBack)
+    expect(listCoastGeometryErrors('ANTI', { type: 'MultiPolygon', coordinates: [[tidied]] })).toEqual([])
+
+    const sliver: Ring = [[-139.13599, -20.79934], [-139.14319, -20.80271], [-139.14319, -20.8044], [-139.14679, -20.8044], [-139.13599, -20.79934]]
+    const untangled = untangleRing(sliver)
+    expect(listCoastGeometryErrors('SLIVER', { type: 'MultiPolygon', coordinates: [[untangled]] })).toEqual([])
+    expect(geoContains({ type: 'Polygon', coordinates: [untangled] }, [-139.144, -20.804])).toBe(true)
+
+    const host = [cwSquare(0, 0, 10)]
+    const poking: Ring[] = [[[12, 4], [9.5, 5], [12, 6], [14, 5], [12, 4]]]
+    const trimmed = trimOverlappingPolygon(poking, host)
+    expect(trimmed).not.toBeNull()
+    expect(listCoastGeometryErrors('TRIM', { type: 'MultiPolygon', coordinates: [host, trimmed!] })).toEqual([])
+
+    const westHalf: Ring[] = [[[179.9, -16.14], [180, -16.135], [180, -16.172], [179.9, -16.17], [179.9, -16.14]]]
+    const eastHalf: Ring[] = [[[-180, -16.169], [-180, -16.149], [-179.97, -16.15], [-179.97, -16.165], [-180, -16.169]]]
+    expect(listCoastGeometryErrors('CUT', { type: 'MultiPolygon', coordinates: [westHalf, eastHalf] }))
+      .toContain('CUT polygon 0 and polygon 1: overlapping ±180° cuts do not match for stitching')
+    const aligned = alignAntimeridianHalves([westHalf, eastHalf])
+    expect(listCoastGeometryErrors('CUT', { type: 'MultiPolygon', coordinates: aligned })).toEqual([])
   })
 })

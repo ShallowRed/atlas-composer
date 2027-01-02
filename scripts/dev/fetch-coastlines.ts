@@ -12,7 +12,7 @@
  */
 
 import type { Polygon, Topology } from 'topojson-specification'
-import type { MultiPolygonGeometry, Ring } from '../../packages/preset-library/src/rewind.js'
+import type { MultiPolygonGeometry, Position, Ring } from '../../packages/preset-library/src/rewind.js'
 import { readFile, writeFile } from 'node:fs/promises'
 import process from 'node:process'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -22,8 +22,19 @@ import { topology } from 'topojson-server'
 import { presimplify, simplify, sphericalTriangleArea } from 'topojson-simplify'
 import { logger } from '#scripts/utils/logger'
 import { readWorldData } from '#scripts/utils/ne-data'
+import {
+  alignAntimeridianHalves,
+  duplicatesHoleOf,
+  listCoastGeometryErrors,
+  pointStrictlyInPolygon,
+  polygonsCrossingOf,
+  ringCrossingOf,
+  tidyAntimeridianRing,
+  trimOverlappingPolygon,
+  untangleRing,
+} from '../../packages/preset-library/src/geometry-validity.js'
 import { EARTH_RADIUS_KM } from '../../packages/preset-library/src/polygons.js'
-import { hasArea, rewindToD3 } from '../../packages/preset-library/src/rewind.js'
+import { cleanRing, hasArea, rewindToD3, ringHasArea, signedArea } from '../../packages/preset-library/src/rewind.js'
 
 const OUTPUT = 'configs/coastlines.json'
 const SERVICE = 'https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Global_Islands/FeatureServer'
@@ -57,6 +68,12 @@ interface Coast {
   type: 'Feature'
   properties: { code: string, sources: Source[], atEveryResolution?: true }
   geometry: MultiPolygonGeometry
+}
+
+interface SimplifiableIsland {
+  weighted: Topology<{ island: Polygon }>
+  threshold: number
+  rings: Ring[]
 }
 
 // The country of each territory in Natural Earth, the zone that holds its islands, whose west is east of its east across the
@@ -188,10 +205,14 @@ async function readJson(url: string): Promise<any> {
 }
 
 // d3-geo joins the two halves of an island only along the antimeridian: the service cuts them a few meters before it, and
-// Natural Earth gives some points of the west half the longitude -180
+// Natural Earth gives some points of the west half the longitude -180. Keeping only the two ends of each run along ±180°
+// avoids collinear fold-backs after snapping
 function cutOnAntimeridian(polygon: Ring[]): Ring[] {
   const side = Math.sign(centroidOf(polygon)[0])
-  return polygon.map(ring => ring.map(([longitude, latitude]) => [180 - Math.abs(longitude!) < ANTIMERIDIAN_MARGIN ? side * 180 : longitude!, latitude!]))
+  return polygon.map((ring) => {
+    const snapped = ring.map(([longitude, latitude]) => [180 - Math.abs(longitude!) < ANTIMERIDIAN_MARGIN ? side * 180 : longitude!, latitude!])
+    return tidyAntimeridianRing(snapped)
+  }).filter(ringHasArea)
 }
 
 async function readIslands(zone: Zone): Promise<Island[]> {
@@ -217,7 +238,9 @@ async function readIslands(zone: Zone): Promise<Island[]> {
       }
       for (const { properties, geometry } of answer.features) {
         const { coordinates } = rewindToD3(geometry)
-        const polygons = ((geometry.type === 'Polygon' ? [coordinates] : coordinates) as Ring[][]).map(cutOnAntimeridian)
+        const polygons = ((geometry.type === 'Polygon' ? [coordinates] : coordinates) as Ring[][])
+          .map(cutOnAntimeridian)
+          .filter(hasArea)
         islands.set(`${layer}/${properties.OBJECTID_1}`, polygons.map(polygon => ({ polygon, drawnByUsgs: properties.Linework_S.startsWith('USGS') })))
       }
       await wait(1_200)
@@ -250,63 +273,119 @@ function nearestCountry(polygon: Ring[], countries: CountryPolygon[]): string {
   return nearest.country
 }
 
-// The ends of the first two segments of a ring that cross
-function crossingOf(ring: Ring): Ring | undefined {
-  const side = (a: number[], b: number[], c: number[]) => Math.sign((b[0]! - a[0]!) * (c[1]! - a[1]!) - (b[1]! - a[1]!) * (c[0]! - a[0]!))
-  const last = ring.length - 1
-  for (let first = 0; first < last; first++) {
-    const [a, b] = [ring[first]!, ring[first + 1]!]
-    for (let second = first + 2; second < last; second++) {
-      if (first === 0 && second === last - 1) {
-        continue
-      }
-      const [c, d] = [ring[second]!, ring[second + 1]!]
-      if (side(a, b, c) * side(a, b, d) <= 0 && side(c, d, a) * side(c, d, b) <= 0
-        && Math.max(a[0]!, b[0]!) >= Math.min(c[0]!, d[0]!) && Math.max(c[0]!, d[0]!) >= Math.min(a[0]!, b[0]!)
-        && Math.max(a[1]!, b[1]!) >= Math.min(c[1]!, d[1]!) && Math.max(c[1]!, d[1]!) >= Math.min(a[1]!, b[1]!)) {
-        return [a, b, c, d]
-      }
-    }
-  }
-  return undefined
-}
-
 function extentOf(values: number[]): Extent {
   return [Math.min(...values), Math.max(...values)]
 }
 
 function rounded(polygon: Ring[]): Ring[] {
-  return polygon.map(ring => ring
-    .map(position => position.map(value => Number(value.toFixed(COORDINATE_DECIMALS))))
-    .filter((position, index, positions) => index === 0 || position[0] !== positions[index - 1]![0] || position[1] !== positions[index - 1]![1]))
+  return polygon.map(ring => cleanRing(tidyAntimeridianRing(ring
+    .map(position => position.map(value => Number(value.toFixed(COORDINATE_DECIMALS))))))).filter(ringHasArea)
+}
+
+function keepAround(weighted: Topology<{ island: Polygon }>, points: Position[]): boolean {
+  const [[west, east], [south, north]] = [0, 1].map(axis => extentOf(points.map(position => position[axis]!))) as [Extent, Extent]
+  const margin = Math.max(east - west, north - south)
+  let locked = false
+  for (const point of weighted.arcs.flat()) {
+    if (point[2] !== Infinity && point[0]! >= west - margin && point[0]! <= east + margin && point[1]! >= south - margin && point[1]! <= north + margin) {
+      point[2] = Infinity
+      locked = true
+    }
+  }
+  return locked
 }
 
 // A simplification can make a ring cross itself on a narrow bay: every point around the crossing then stays
-function simplified(polygon: Ring[]): Ring[] {
+function prepareSimplified(polygon: Ring[]): SimplifiableIsland {
   const outlines = [polygon[0]!, ...polygon.slice(1).filter(hole => areaOf([[...hole].reverse()]) >= SMALLEST_ISLAND_KM2)]
   const island: GeoJSON.Polygon = { type: 'Polygon', coordinates: outlines }
   const weighted = presimplify(topology({ island }) as Topology<{ island: Polygon }>, sphericalTriangleArea)
-  const keep = (isKept: (longitude: number, latitude: number) => boolean) => {
-    for (const point of weighted.arcs.flat()) {
-      if (isKept(point[0]!, point[1]!)) {
-        point[2] = Infinity
+  for (const point of weighted.arcs.flat()) {
+    if (Math.abs(point[0]!) === 180) {
+      point[2] = Infinity
+    }
+  }
+  const threshold = Math.min(SIMPLIFICATION_KM2, areaOf(polygon) * SIMPLIFICATION_SHARE) / EARTH_RADIUS_KM ** 2
+  const state: SimplifiableIsland = { weighted, threshold, rings: [] }
+  refineSelfCrossings(state, polygon)
+  return state
+}
+
+function refineSelfCrossings(state: SimplifiableIsland, sourcePolygon: Ring[]): void {
+  for (let attempt = 0; attempt < MOST_CROSSINGS; attempt++) {
+    const coarser = simplify(state.weighted, state.threshold)
+    const rings = rounded(feature(coarser, coarser.objects.island).geometry.coordinates)
+    const crossing = rings.map(ringCrossingOf).find(ends => ends !== undefined)
+    if (!crossing) {
+      state.rings = rings
+      return
+    }
+    if (!keepAround(state.weighted, crossing)) {
+      break
+    }
+  }
+  throw new Error(`The coast near ${centroidOf(sourcePolygon).join()} still crosses itself`)
+}
+
+function resolveInterPolygonCrossings(drawn: SimplifiableIsland[], sourcePolygons: Ring[][], undrawn: Ring[][]): Ring[][] {
+  const all = (): Ring[][] => [...drawn.map(item => item.rings), ...undrawn]
+
+  // First try locking vertices of USGS polygons around any inter-polygon crossing so simplification stays clear
+  for (let attempt = 0; attempt < MOST_CROSSINGS; attempt++) {
+    const polygons = all()
+    let refined = false
+    for (let i = 0; i < polygons.length && !refined; i++) {
+      for (let j = i + 1; j < polygons.length && !refined; j++) {
+        const crossing = polygonsCrossingOf(polygons[i]!, polygons[j]!)
+        if (!crossing) {
+          continue
+        }
+        const lockedI = i < drawn.length && keepAround(drawn[i]!.weighted, crossing)
+        const lockedJ = j < drawn.length && keepAround(drawn[j]!.weighted, crossing)
+        if (lockedI) {
+          refineSelfCrossings(drawn[i]!, sourcePolygons[i]!)
+        }
+        if (lockedJ) {
+          refineSelfCrossings(drawn[j]!, sourcePolygons[j]!)
+        }
+        refined = lockedI || lockedJ
+      }
+    }
+    if (!refined) {
+      break
+    }
+  }
+
+  // Fallback for residual overlaps (such as USGS against a coarser Natural Earth island or touching raw USGS polygons)
+  const resolved = all().filter(hasArea)
+  let changed = true
+  while (changed) {
+    changed = false
+    for (let i = 0; i < resolved.length && !changed; i++) {
+      for (let j = i + 1; j < resolved.length && !changed; j++) {
+        const polyI = resolved[i]!
+        const polyJ = resolved[j]!
+        const overlaps = polygonsCrossingOf(polyI, polyJ) !== undefined
+          || polyI[0]!.slice(0, -1).some(point => pointStrictlyInPolygon(point, polyJ))
+          || polyJ[0]!.slice(0, -1).some(point => pointStrictlyInPolygon(point, polyI))
+        if (!overlaps) {
+          continue
+        }
+        const areaI = Math.abs(signedArea(polyI[0]!))
+        const areaJ = Math.abs(signedArea(polyJ[0]!))
+        const [smallIdx, largeIdx] = areaI <= areaJ ? [i, j] : [j, i]
+        const trimmed = trimOverlappingPolygon(resolved[smallIdx]!, resolved[largeIdx]!)
+        if (trimmed) {
+          resolved[smallIdx] = trimmed
+        }
+        else {
+          resolved.splice(smallIdx, 1)
+        }
+        changed = true
       }
     }
   }
-  keep(longitude => Math.abs(longitude) === 180)
-  const threshold = Math.min(SIMPLIFICATION_KM2, areaOf(polygon) * SIMPLIFICATION_SHARE) / EARTH_RADIUS_KM ** 2
-  for (let attempt = 0; attempt < MOST_CROSSINGS; attempt++) {
-    const coarser = simplify(weighted, threshold)
-    const rings = rounded(feature(coarser, coarser.objects.island).geometry.coordinates)
-    const crossing = rings.map(crossingOf).find(ends => ends !== undefined)
-    if (!crossing) {
-      return rings
-    }
-    const [[west, east], [south, north]] = [0, 1].map(axis => extentOf(crossing.map(position => position[axis]!))) as [Extent, Extent]
-    const margin = Math.max(east - west, north - south)
-    keep((longitude, latitude) => longitude >= west - margin && longitude <= east + margin && latitude >= south - margin && latitude <= north + margin)
-  }
-  throw new Error(`The coast near ${centroidOf(polygon).join()} still crosses itself`)
+  return resolved
 }
 
 // The polygons of Natural Earth for the islands that the USGS did not draw: those whose nearest island of the service has another author
@@ -321,7 +400,8 @@ function undrawnIslands(country: string, zone: Zone, islands: Island[], countrie
       const centroid = centroidOf(polygon)
       return !centers.reduce((a, b) => geoDistance(b.center, centroid) < geoDistance(a.center, centroid) ? b : a).drawnByUsgs
     })
-    .map(({ polygon }) => rounded(cutOnAntimeridian(polygon)))
+    .map(({ polygon }) => rounded(cutOnAntimeridian(polygon)).map(ring => untangleRing(ring)).filter(ringHasArea))
+    .filter(hasArea)
 }
 
 async function readWays(ways: number[]): Promise<Ring[][]> {
@@ -333,29 +413,40 @@ async function readWays(ways: number[]): Promise<Ring[][]> {
     await wait(1_000)
   }
   const { coordinates } = rewindToD3({ type: 'MultiPolygon', coordinates: polygons }) as MultiPolygonGeometry
-  return coordinates.map(simplified)
+  const drawn = coordinates.map(prepareSimplified)
+  return resolveInterPolygonCrossings(drawn, coordinates, [])
 }
 
 async function readCoast(code: string, countries: CountryPolygon[]): Promise<Coast> {
   const ways = OPENSTREETMAP_WAYS[code]
   if (ways) {
-    return { type: 'Feature', properties: { code, sources: ['OpenStreetMap'], atEveryResolution: true }, geometry: { type: 'MultiPolygon', coordinates: await readWays(ways) } }
+    const geometry: MultiPolygonGeometry = { type: 'MultiPolygon', coordinates: await readWays(ways) }
+    const errors = listCoastGeometryErrors(code, geometry)
+    if (errors.length > 0) {
+      throw new Error(`Invalid coast geometry for ${code}: ${errors.join('; ')}`)
+    }
+    return { type: 'Feature', properties: { code, sources: ['OpenStreetMap'], atEveryResolution: true }, geometry }
   }
   const { country, zone, without } = TERRITORIES[code]!
   const isElsewhere = (polygon: Ring[]) => without !== undefined && isInZone(centroidOf(polygon), TERRITORIES[without]!.zone)
   const found = (await readIslands(zone)).filter(({ polygon }) => !isElsewhere(polygon)).map(island => ({ ...island, country: nearestCountry(island.polygon, countries) }))
   const holdsOneOf = (polygon: Ring[], points: [number, number][] = []) => points.some(point => geoContains({ type: 'Polygon', coordinates: polygon }, point))
   const isInCountry = (island: typeof found[number]) => island.country === country || holdsOneOf(island.polygon, MISSING_FROM_COUNTRY[code])
-  const islands = found.filter(island => isInCountry(island) && !holdsOneOf(island.polygon, WITHOUT_FREE_COAST[code])).map(({ polygon, drawnByUsgs }) => ({
+  const filteredIslands = found.filter(island => isInCountry(island) && !holdsOneOf(island.polygon, WITHOUT_FREE_COAST[code])).map(({ polygon, drawnByUsgs }) => ({
     polygon,
     drawnByUsgs: drawnByUsgs && !holdsOneOf(polygon, MISDRAWN_BY_USGS[code]),
   }))
+  // USGS Layer 0/1 exports enclosed lakes/lagoons both as holes of the host island and as separate island polygons
+  const islands = filteredIslands.filter(({ polygon }, index) =>
+    !filteredIslands.some((other, otherIndex) => otherIndex !== index && duplicatesHoleOf(polygon, other.polygon)))
   const undrawn = undrawnIslands(country, zone, islands, countries).filter(polygon => !isElsewhere(polygon))
   // The outline that Natural Earth gives an island can cover an islet of the USGS
   const isCovered = (polygon: Ring[]) => undrawn.some(coordinates => geoContains({ type: 'Polygon', coordinates }, centroidOf(polygon)))
-  const drawn = islands.filter(({ polygon, drawnByUsgs }) => drawnByUsgs && !isCovered(polygon)).map(({ polygon }) => simplified(polygon))
+  const drawnSources = islands.filter(({ polygon, drawnByUsgs }) => drawnByUsgs && !isCovered(polygon)).map(({ polygon }) => polygon)
+  const drawn = drawnSources.map(prepareSimplified)
+  const coordinates = alignAntimeridianHalves(resolveInterPolygonCrossings(drawn, drawnSources, undrawn))
 
-  const [area, expected] = [totalArea([...drawn, ...undrawn]), totalArea(islands.map(({ polygon }) => polygon))]
+  const [area, expected] = [totalArea(coordinates), totalArea(islands.map(({ polygon }) => polygon))]
   logger.data(code, `${drawn.length} islands of the USGS, ${undrawn.length} of Natural Earth, ${area.toFixed(0)} km² for ${expected.toFixed(0)}`)
   for (const { polygon, country: other } of found.filter(island => !isInCountry(island))) {
     logger.dim(`  Left to the country ${other}: ${areaOf(polygon).toFixed(1)} km² at ${centroidOf(polygon).map(value => value.toFixed(2)).join()}`)
@@ -363,10 +454,15 @@ async function readCoast(code: string, countries: CountryPolygon[]): Promise<Coa
   if (Math.abs(area - expected) > expected * LARGEST_AREA_GAP) {
     throw new Error(`The coast of ${code} covers ${area.toFixed(1)} km², and the islands of the service ${expected.toFixed(1)}`)
   }
+  const geometry = rewindToD3({ type: 'MultiPolygon', coordinates }) as MultiPolygonGeometry
+  const errors = listCoastGeometryErrors(code, geometry)
+  if (errors.length > 0) {
+    throw new Error(`Invalid coast geometry for ${code}: ${errors.join('; ')}`)
+  }
   return {
     type: 'Feature',
     properties: { code, sources: undrawn.length > 0 ? ['USGS', 'Natural Earth'] : ['USGS'] },
-    geometry: { type: 'MultiPolygon', coordinates: [...drawn, ...undrawn] },
+    geometry,
   }
 }
 
